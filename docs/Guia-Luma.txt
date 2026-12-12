@@ -1,0 +1,43 @@
+﻿LUMA RGB  ·  Guía rápida
+
+Al iniciar sesión, Luma queda en el área de notificaciones, junto al reloj. Si Windows oculta el icono circular, abre la flecha de iconos ocultos. Un clic abre los controles y el botón derecho permite cambiar de modo. También puedes buscar Luma RGB en Inicio.
+Minimizar o pulsar la X oculta los controles. Elige Salir de Luma en el menú del icono para cerrar la aplicación.
+
+WIDGET DE XBOX GAME BAR
+
+Pulsa Casa en el Manba o Windows + G. En el menú de widgets elige Luma RGB. Puedes marcarlo como favorito en Game Bar. Usa la cruceta y el botón de aceptar o haz clic en el control.
+La fila superior ofrece diez colores. Elegir uno cambia el color general y activa Fijo. Las excepciones por zona se conservan.
+La fila inferior cambia entre Fijo, Pantalla y Solo en juegos. Cierra Game Bar para devolver el foco al juego y reanudar la detección automática.
+El widget usa Luma en segundo plano. Si has salido de Luma, vuelve a abrirla desde Inicio.
+
+PERSONALIZAR LAS 12 ZONAS
+
+Pulsa Personalizar zonas o selecciona una luz en la ilustración del equipo. La ilustración representa las zonas de forma aproximada. Usa los tres puntos de cada dispositivo para ajustar el grupo completo. Selecciona una zona y pulsa Identificar para encenderla en blanco durante dos segundos y apagar momentáneamente las demás. Se recuperan los ajustes al terminar.
+• Gráfica MSI RTX 4070. Una zona.
+• NZXT Kraken. Tres tramos de ocho LED en la salida RGB, el aro y el logotipo.
+• Gabinete NZXT. Dos tramos de diez y seis LED.
+• Memoria. Dos módulos Corsair y dos TEAMGROUP, identificados por dirección. Usa Identificar para averiguar su posición física.
+Los tramos de ventiladores dependen del cableado y pueden abarcar más de un elemento físico.
+
+Elige un color habitual y un brillo para cada zona. Usar general recupera el color general. El brillo individual se multiplica por el general.
+En Al sincronizar, elige Pantalla, una región, Fijo o Apagar. Apagar afecta también al modo fijo. Para bloquear un color durante el juego, elige Fijo. Restablecer zona recupera la configuración inicial de esa zona.
+Editar una zona devuelve su grupo al modo sincronizado. Un color fijo de grupo prevalece sobre los colores individuales. Los cambios se guardan al instante.
+
+MODOS
+
+Fijo usa tus colores habituales. Pantalla sigue el monitor activo. Solo en juegos sigue la ventana de juego en primer plano y restaura los colores al cambiar a otra aplicación.
+El interruptor Por regiones activa o desactiva la distribución espacial para todo el equipo. Si se desactiva, las zonas sincronizadas siguen el mismo color dominante.
+Añadir juego permite registrar un ejecutable adicional. Selecciónalo de nuevo para quitarlo de la lista personalizada.
+Se reconocen carpetas locales de Steam, Epic, GOG y Xbox, juegos Win64-Shipping y varios emuladores. Xbox a pantalla completa cuenta como juego, también en sus menús. Para juegos en navegador puedes usar Pantalla.
+Si una captura aparece negra, prueba ventana sin bordes. El contenido protegido, HDR o la pantalla completa exclusiva pueden afectar al color. Las muestras de pantalla se procesan en memoria y no se guardan ni se transmiten.
+
+INICIO
+
+El acceso Luma RGB de shell:startup inicia la app en la bandeja. El Programador de tareas inicia Luma RGB - RAM al entrar en tu cuenta, con los permisos necesarios para OpenRGB. Puede tardar unos segundos en conectarse. Si la RAM está desconectada, pulsa Activar RAM. Los motores pueden seguir activos hasta cerrar sesión.
+La app solo cambia la iluminación. Evita usar otras aplicaciones RGB sobre los mismos dispositivos al mismo tiempo.
+
+Aplicación    %LOCALAPPDATA%\LumaPC
+Motor RAM     C:\Program Files\LumaRAM
+Preferencias  HKEY_CURRENT_USER\Software\LumaPC
+OpenRGB 1.1   https://openrgb.org/releases.html
+Red local     127.0.0.1 en los puertos 16842 y 16843
