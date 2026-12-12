@@ -42,6 +42,31 @@ static class Checks
             for (int j = 0; j < lengths[i]; j++)
                 actual[(int)zone.Invoke(null, new object[] { i, j })]++;
         Check(actual.SequenceEqual(new[] { 1, 8, 8, 8, 8, 1, 10, 6, 10, 10, 8, 8 }), "Mapa de 86 LED");
+        var scene = new Luz.Scene {
+            Hue=0x123456, Level=86, Speed=150, Effect=5, Spatial=true,
+            Gain=Enumerable.Repeat(65,12).ToArray(), Tint=Enumerable.Repeat(-1,12).ToArray(),
+            Map=Enumerable.Range(0,12).Select(i=>i%8).ToArray(), Group=new[]{-1,-2,0,0xff00}
+        };
+        Check(Luz.Scene.Decode(scene.Encode()).Encode()==scene.Encode(),"Perfil persistente");
+        bool invalid=false;
+        try { Luz.Scene.Decode("0,5,8"); } catch(FormatException){invalid=true;}
+        Check(invalid,"Perfil incompleto");
+        var games=new System.Collections.Generic.Dictionary<string,Luz.Scene>(StringComparer.OrdinalIgnoreCase);
+        games.Add("Demo.exe",scene);
+        Check(Luz.Scene.Match(games,"DEMO.exe",true)==scene,"Activación de perfil");
+        Check(Luz.Scene.Match(games,"Discord.exe",true)==null,"Cambio a otra app");
+        Check(Luz.Scene.Match(games,"demo.exe",false)==null,"Perfil fuera del modo juego");
+        for(int fx=1;fx<=4;fx++)
+            Check(Luz.Motion(fx,Color.White,0,0,0)!=Luz.Motion(fx,Color.White,1,0,0),"Animación "+fx);
+        Check(Luz.Motion(5,Color.Blue,0,0,.9).B>Luz.Motion(5,Color.Blue,0,0,.01).B,"Audio dinámico");
+        Check(Luz.Motion(0,Color.Red,8,1,1)==Color.Red,"Sin efecto");
+        var packet=Motor.PacketColors(3,new[]{Color.Red,Color.Blue});
+        Check(packet.Length==18 && packet[6]==255 && packet[12]==255 && packet[14]==255,"Orden del búfer RGB");
+        int samples=0;
+        for(int j=0;j<6;j++)
+        for(int t=0;t<60;t++)
+            if(Luz.Motion(j,Color.Gold,t*.1,t/60.0,t/60.0).A==255)samples++;
+        Check(samples==360,"Barrido de efectos");
         Console.WriteLine("{0} pruebas correctas", count);
     }
 }

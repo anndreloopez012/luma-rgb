@@ -13,7 +13,7 @@ using System.Collections.Generic;
 using Microsoft.Win32;
 using System.Linq;
 
-class Motor : IDisposable
+partial class Motor : IDisposable
 {
     public TcpClient c = new TcpClient();
     BinaryReader r;
@@ -43,12 +43,12 @@ class Motor : IDisposable
         c.Close();
     }
 
-    public void Open(bool ram = false)
+    public void Open(bool ram = false, int port = 16842)
     {
         c.ReceiveTimeout = 3000;
         c.SendTimeout = 1500;
         c.NoDelay = true;
-        var connection = c.BeginConnect(System.Net.IPAddress.Loopback, ram ? 16843 : 16842, null, null);
+        var connection = c.BeginConnect(System.Net.IPAddress.Loopback, ram ? 16843 : port, null, null);
         using (var wait = connection.AsyncWaitHandle)
         {
             if (!wait.WaitOne(550))
@@ -59,7 +59,7 @@ class Motor : IDisposable
         r = new BinaryReader(c.GetStream());
         w = new BinaryWriter(c.GetStream());
         int n = total = Count();
-        if (n > 80 || n < 1)
+        if (n > 80 || n < 0 || ram && n == 0)
             throw new IOException();
         for (int j = 0; j < n; j++)
         {
@@ -71,7 +71,7 @@ class Motor : IDisposable
             string location = Str(d);
             if (ram)
                 i = Array.FindIndex(new[] { "0x5A", "0x5B", "0x70", "0x71" }, tag => location.EndsWith(tag, StringComparison.OrdinalIgnoreCase));
-            if (i < 0)
+            if (ram && i < 0)
                 continue;
             int m = d.ReadUInt16();
             d.ReadInt32();
@@ -93,7 +93,14 @@ class Motor : IDisposable
             }
 
             int l = d.ReadUInt16();
-            if (l == 0 || l > 512 || !direct)
+            if (!ram)
+            {
+                bool other = i < 0 && direct && l > 0 && l <= 512 && name.IndexOf("DRAM", StringComparison.OrdinalIgnoreCase) < 0;
+                string deviceKey = port + "-" + name + "-" + l + "-" + Devices.Count(entry => entry.Name == name);
+                Devices.Add(new Accessory { Id = j, Name = name, Count = l, Key = deviceKey, Direct = other });
+            }
+
+            if (i < 0 || l == 0 || l > 512 || !direct || port == 6742)
                 continue;
             for (int k = 0; k < l; k++)
             {
@@ -157,17 +164,7 @@ class Motor : IDisposable
     {
         if (ids[i] < 0 || pixels.Length == 0)
             return;
-        var b = new MemoryStream();
-        var a = new BinaryWriter(b);
-        a.Write(6 + 4 * leds[i]);
-        a.Write((ushort)leds[i]);
-        for (int k = 0; k < leds[i]; k++)
-        {
-            Color color = pixels[k % pixels.Length];
-            a.Write(color.R + 256 * color.G + 65536 * color.B);
-        }
-
-        byte[] data = b.ToArray();
+        byte[] data = PacketColors(leds[i], pixels);
         if (history[i] == null)
             Packet(ids[i], 1100, new byte[0]);
         else if (history[i].SequenceEqual(data))
@@ -177,7 +174,7 @@ class Motor : IDisposable
     }
 }
 
-class Luz : Form
+partial class Luz : Form
 {
     [DllImport("user32.dll")]
     static extern bool SetProcessDPIAware();
@@ -278,14 +275,23 @@ class Luz : Form
 
     Color Shade(int z, Color[] frame)
     {
-        int g = custom[group[z]], m = map[z];
+        var scene = active;
+        int g = (scene == null ? custom : scene.Group)[group[z]], m = (scene == null ? map : scene.Map)[z];
         if (identify >= 0)
             return identify == z ? Color.White : Color.Black;
         if (!enabled || m == 7 || g == -2)
             return Color.Black;
-        int baseColor = g >= 0 ? g : tint[z] >= 0 ? tint[z] : normal;
-        Color col = frame != null && m < 6 && g < 0 ? frame[spatial ? m : 0] : C(baseColor);
-        return Scale(Scale(col, gain[z]), brightness);
+        int tintValue = (scene == null ? tint : scene.Tint)[z];
+        Color col = C(g >= 0 ? g : tintValue >= 0 ? tintValue : scene == null ? normal : scene.Hue);
+        if (m < 6 && g < 0)
+        {
+            if (frame != null)
+                col = frame[(scene == null ? spatial : scene.Spatial) ? m : 0];
+            else if (runningEffect > 0)
+                col = Motion(runningEffect, col, rhythm.Elapsed.TotalSeconds * (scene == null ? speed : scene.Speed) / 100.0, z / 12.0, power);
+        }
+
+        return Scale(Scale(col, (scene == null ? gain : scene.Gain)[z]), scene == null ? brightness : scene.Level);
     }
 
     volatile Color[] preview;
@@ -301,6 +307,7 @@ class Luz : Form
         }
 
         Memory(frame);
+        Extras(m, frame);
     }
 
     static Rectangle[] parts =
@@ -347,7 +354,12 @@ class Luz : Form
             }
         }
 
-        return parts.Select(part => Extract(sample, part)).ToArray();
+        return Analyze(sample);
+    }
+
+    public static Color[] Analyze(Bitmap bitmap)
+    {
+        return parts.Select(part => Extract(bitmap, part)).ToArray();
     }
 
     public static Color Extract(Bitmap b, Rectangle part)
@@ -431,6 +443,7 @@ class Luz : Form
 
     bool Playing(IntPtr h, Rectangle s)
     {
+        currentPath = "";
         int pid;
         GetWindowThreadProcessId(h, out pid);
         Rectangle r;
@@ -441,10 +454,16 @@ class Luz : Form
             using (var p = Process.GetProcessById(pid))
             {
                 string n = p.ProcessName;
-                if (Game(n, "", full))
-                    return true;
-                string path = p.MainModule.FileName;
-                return more.Contains(path, StringComparer.OrdinalIgnoreCase) || Game(n, path, full);
+                try
+                {
+                    currentPath = p.MainModule.FileName ?? "";
+                }
+                catch
+                {
+                    return Game(n, "", full);
+                }
+
+                return profiles.ContainsKey(currentPath) || more.Contains(currentPath, StringComparer.OrdinalIgnoreCase) || Game(n, currentPath, full);
             }
         }
         catch
@@ -575,11 +594,14 @@ class Luz : Form
                     using (var m = Connect())
                     {
                         counts = m.leds;
+                        nextScan = 0;
                         var watch = Stopwatch.StartNew();
                         long next = 0, check = 0;
                         Rectangle area = Screen.PrimaryScreen.Bounds;
                         Color[] frame = null;
                         IntPtr seen = IntPtr.Zero;
+                        int lastMode = -1;
+                        bool lastEnabled = false;
                         while (!stop)
                         {
                             if (watch.ElapsedMilliseconds >= check)
@@ -590,9 +612,13 @@ class Luz : Form
                             }
 
                             var h = GetForegroundWindow();
-                            if (seen != h || watch.ElapsedMilliseconds >= next || ((mode != 2 || !enabled) && playing))
+                            if (seen != h || watch.ElapsedMilliseconds >= next || lastMode != mode || lastEnabled != enabled)
                             {
+                                if (seen != h)
+                                    frame = null;
                                 seen = h;
+                                lastMode = mode;
+                                lastEnabled = enabled;
                                 area = Screen.FromHandle(h).Bounds;
                                 playing = mode == 2 && enabled && Playing(h, area);
                                 if (playing)
@@ -600,13 +626,29 @@ class Luz : Form
                                 next = watch.ElapsedMilliseconds + 900;
                             }
 
-                            bool sync = enabled && (mode == 1 || mode == 2 && playing);
-                            status = !enabled ? "Luces apagadas" : mode == 0 ? "Color fijo" : mode == 1 ? "Pantalla en directo" : sync ? "Juego en primer plano" : "Esperando un juego";
+                            Scene scene = Scene.Match(profiles, currentPath, enabled && mode == 2 && playing);
+                            active = scene;
+                            bool sync = enabled && (mode == 1 || mode == 2 && playing && (scene == null || scene.Effect < 0));
+                            runningEffect = !enabled || sync ? 0 : scene != null ? scene.Effect : mode == 1 ? 0 : effect;
+                            if (runningEffect == 5)
+                                power = (float)audio.Read();
+                            else if (audio.Connected)
+                                audio.Dispose();
+                            if (!sync && backend != "En reposo")
+                            {
+                                feed.Dispose();
+                                backend = feed.Backend;
+                            }
+
+                            status = !enabled ? "Luces apagadas" : runningEffect == 5 && !audio.Connected ? "Sin salida de audio" : scene != null ? "Perfil · " + Path.GetFileNameWithoutExtension(currentPath) : sync ? "Pantalla · " + backend : runningEffect > 0 ? effectNames[runningEffect] : mode == 2 ? "Esperando un juego" : "Color fijo";
+                            if (status.Length > 30)
+                                status = status.Substring(0, 27) + "…";
                             if (sync && identify < 0)
                             {
                                 try
                                 {
-                                    Color[] goal = ScreenColor(area);
+                                    Color[] goal = feed.Read(area, gpu);
+                                    backend = feed.Backend;
                                     if (frame == null)
                                         frame = goal;
                                     else
@@ -623,14 +665,20 @@ class Luz : Form
                                 frame = null;
                             live = frame == null ? normal : frame[0].ToArgb() & 0xffffff;
                             Push(m, frame);
-                            wake.WaitOne(sync ? 80 : 430);
+                            wake.WaitOne(sync ? 80 : runningEffect > 0 ? 65 : 430);
                         }
 
+                        active = null;
+                        runningEffect = 0;
+                        identify = -1;
                         Push(m, null);
                     }
                 }
                 catch (Exception ex)
                 {
+                    feed.Dispose();
+                    backend = feed.Backend;
+                    audio.Dispose();
                     counts = new int[3];
                     status = "Reconectando con OpenRGB…";
                     try
@@ -647,6 +695,10 @@ class Luz : Form
         }
         finally
         {
+            feed.Dispose();
+            audio.Dispose();
+            if (extra != null)
+                extra.Dispose();
             if (ram != null)
                 ram.Dispose();
             try
@@ -702,7 +754,7 @@ class Luz : Form
     static EventWaitHandle show;
     void AddGame()
     {
-        using (var file = new OpenFileDialog
+        using (var file = new System.Windows.Forms.OpenFileDialog
         {
             Title = "Añadir o quitar un juego de la detección automática",
             Filter = "Ejecutable de juego (*.exe)|*.exe"
@@ -791,6 +843,8 @@ class Luz : Form
                 return;
             enabled = true;
             mode = m;
+            if (m == 0)
+                effect = 0;
             published = "";
             Save();
         }
@@ -806,6 +860,7 @@ class Luz : Form
     {
         using (var k = Registry.CurrentUser.CreateSubKey(key))
         {
+            LoadStudio(k);
             spatial = (int)k.GetValue("Spatial", 1) != 0;
             more = k.GetValue("Games") as string[] ?? new string[0];
             for (int i = 0; i < 12; i++)
@@ -828,6 +883,7 @@ class Luz : Form
     {
         using (var k = Registry.CurrentUser.CreateSubKey(key))
         {
+            SaveStudio(k);
             k.SetValue("Spatial", spatial ? 1 : 0);
             k.SetValue("Games", more, RegistryValueKind.MultiString);
             for (int i = 0; i < 12; i++)
@@ -992,6 +1048,8 @@ class Luz : Form
     void SetMode(int i)
     {
         mode = i;
+        if (i == 0)
+            effect = 0;
         enabled = true;
         Save();
     }
@@ -1074,7 +1132,7 @@ class Luz : Form
 
             if (show.WaitOne(0))
                 Reveal();
-            if (Visible && (identify < 0 && preview != null || status != lastStatus || counts.Sum() + ramLeds != lastCount || identify != lastIdentify))
+            if (Visible && (identify < 0 && (preview != null || runningEffect > 0) || status != lastStatus || counts.Sum() + ramLeds != lastCount || identify != lastIdentify))
             {
                 Render();
             }
@@ -1363,6 +1421,8 @@ class Luz : Form
         if (zone < 0)
         {
             normal = v;
+            if (mode == 0)
+                effect = 0;
             enabled = true;
             Save();
         }
@@ -1449,7 +1509,7 @@ class Luz : Form
         for (int i = 0; i < 3; i++)
         {
             int k = i;
-            Chip(modes[i], 406 + 164 * i, 115, 158, () => SetMode(k), mode == i, new[] { 0xe793, 0xe7f4, 0xe7fc }[i], 43);
+            Chip(modes[i], 406 + 164 * i, 115, 158, () => SetMode(k), mode == i && (i != 0 || effect == 0), new[] { 0xe793, 0xe7f4, 0xe7fc }[i], 43);
         }
 
         Txt("Color habitual", 406, 191, 15, white, true);
@@ -1557,7 +1617,8 @@ class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("RGB", 130, 32, 13, lav, true);
+        Txt("2.0", 130, 32, 13, lav, true);
+        StudioBar();
         Txt(enabled ? "Luces encendidas" : "Luces apagadas", 589, 31, 14, muted, true, 152);
         Switch(748, 19, enabled, () =>
         {
@@ -1614,7 +1675,7 @@ class Luz : Form
             Line(46, 466, 352, 466, stroke);
             Dot(54, 494, 4, enabled && total > 0 ? mint : muted);
             Txt(status, 68, 493, 16, white, true);
-            Txt(enabled ? (mode == 2 ? "Solo en juegos" : modes[mode]) + "   ·   " + (spatial ? "Por regiones" : "Color uniforme") : "Enciende las luces con el interruptor superior", 48, 522, 13, muted);
+            Txt(enabled ? (mode == 2 ? "Solo en juegos" : mode == 0 && effect > 0 ? "Efecto activo" : modes[mode]) + "   ·   " + (spatial ? "Por regiones" : "Color uniforme") : "Enciende las luces con el interruptor superior", 48, 522, 13, muted);
             Dashboard();
         }
         else
