@@ -1,14 +1,17 @@
-﻿# Validación y próximos pasos
+# Validación y próximos pasos
 
 ## Comprobaciones automáticas
 
-Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las once comprobaciones de tests/Checks.cs se ejecutan sin controlar luces ni abrir juegos.
+Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las 24 comprobaciones de tests/Checks.cs se ejecutan sin controlar luces ni abrir juegos.
 
 | Área | Casos |
 | --- | --- |
 | Detección | Steam, exclusión de lanzadores, Discord, Xbox en ventana y pantalla completa, sufijo Win64-Shipping |
 | Color | Negro, rojo, verde y azul sobre una imagen sintética |
 | Zonas | Distribución exacta de los 86 LED en 12 segmentos |
+| Perfiles | Serialización, entrada incompleta, selección por ruta, salida y modo manual |
+| Animación | Patrones, reacción al audio, color fijo y barrido de 360 muestras |
+| Transporte | Longitud, orden RGB y repetición en el paquete |
 
 ## Prueba manual de una versión
 
@@ -20,9 +23,14 @@ Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las
 
 En el equipo de referencia se comprobaron los colores físicos, la sincronización regional, el retorno al color habitual y la conexión del widget. Las órdenes de Game Bar también se probaron por el canal local. Quedan por confirmar la navegación física completa con el mando, un inicio de sesión limpio con la tarea de RAM y la compatibilidad con otros equipos.
 
-## Prioridades propuestas
+## Validación de la versión 2.0
 
-1. **Perfiles por juego**. Guardar modo, brillo, mapa de regiones y excepciones por ejecutable. Restaurar el perfil al volver de Discord.
-2. **Calibración guiada**. Enumerar canales, encender uno a la vez y guardar nombres y posiciones sin modificar C#.
-3. **Rendimiento medible**. Comparar consumo y tiempos de cuadro con sincronización desactivada y activa. Evaluar captura por GPU para HDR y varios monitores.
-4. **Control con mando**. Verificar el foco del widget, el retorno al juego y los cambios rápidos antes de ampliar sus controles.
+Se comprobó la captura real con DXGI y con GDI, la disponibilidad de la salida de audio, el renderizado del panel y de la vista 3D y la detección del equipo de referencia. Los resultados de tiempo de captura no representan una medición de FPS.
+
+Pruebas manuales adicionales para cada equipo
+
+- Crear un perfil con un efecto y otro con pantalla. Verificar el retorno al escritorio y la selección al volver a cada juego.
+- Cambiar de salida de audio durante la reproducción. Esperar cinco segundos y comprobar la respuesta al volumen.
+- Seleccionar una luz en 3D y comparar Identificar con la ubicación física.
+- Probar con un accesorio Direct de otra marca en un servidor independiente. Comprobar que solo cambie al vincularlo.
+- Probar captura en HDR, varios monitores y pantalla exclusiva. Si el contenido aparece negro, usar ventana sin bordes o desactivar DXGI.

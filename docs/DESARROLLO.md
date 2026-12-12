@@ -1,14 +1,20 @@
-﻿# Compilar desde el código fuente
+# Compilar desde el código fuente
 
 ## Panel de escritorio
 
-Se ha probado en Windows 11 x64 con Windows PowerShell 5.1 y el compilador de .NET Framework 4.x situado en `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319`. El panel usa WinForms y GDI+. No necesita Visual Studio para compilar.
+Se ha probado en Windows 11 x64 con Windows PowerShell 5.1 y el compilador de .NET Framework 4.x situado en `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319`. El panel usa WinForms, GDI+ y WPF para el editor 3D. Se requieren curl.exe y tar.exe para la primera restauración de paquetes. No necesita Visual Studio para compilar.
 
 ~~~powershell
 .\scripts\build.ps1 -Test
 ~~~
 
 El resultado queda en `build\Luma.exe`. Las pruebas se ejecutan en un proceso separado y no arrancan el controlador. Si ya hay otra versión de Luma activa, sal de ella desde la bandeja antes de probar el nuevo ejecutable. Una segunda instancia solo solicita abrir el panel actual.
+
+## Dependencias del escritorio 2.0
+
+El script desktop.ps1 recupera cuatro paquetes de NuGet y compara cada SHA-256 con scripts/desktop-packages.json antes de extraer las DLL. Conserva SharpDX.dll, SharpDX.DXGI.dll, SharpDX.Direct3D11.dll y NAudio.dll junto a Luma.exe. El script no descarga OpenRGB ni modifica las tareas de inicio.
+
+La conexión adicional es opcional. Se utiliza un servidor SDK existente en 127.0.0.1, puerto 6742. No lances dos motores que abran los mismos dispositivos. Los accesorios elegibles deben exponer modo Direct y entre 1 y 512 LED. No se crea un modelo 3D automáticamente a partir de la detección. La detección del servidor está limitada a los dispositivos que este ya reconoce.
 
 ### Motores de iluminación
 

@@ -1,4 +1,27 @@
-﻿LUMA RGB  ·  Guía rápida
+LUMA RGB 2.0  ·  Guía rápida
+
+EFECTOS Y AUDIO
+
+Elige Efectos para activar Arcoíris, Respiración, Onda, Fuego o Audio. Ajusta la velocidad de las animaciones de tiempo entre 50 y 200 %. Audio usa el nivel de la salida multimedia predeterminada de Windows. La música, el juego y las notificaciones pueden hacer que varíe el brillo. No se activa el micrófono.
+Pulsa Fijo o elige un color general en modo fijo para volver a la iluminación estática. Las zonas bloqueadas, apagadas o con color fijo de grupo conservan su prioridad. Si el efecto no aparece, comprueba esas excepciones.
+
+PERFILES DE JUEGO
+
+1. Ajusta el color, el brillo, las regiones y la velocidad que quieras guardar.
+2. Abre Perfiles y selecciona un título en ejecución o busca su archivo .exe con Nuevo perfil.
+3. Elige pantalla, color fijo o un efecto. Al guardarlo se activa Solo en juegos.
+4. Al volver al juego se aplica esa copia de los ajustes. Al cambiar a otra aplicación se recupera el escritorio. Los demás juegos reconocidos usan la sincronización de pantalla habitual.
+5. Para actualizar el perfil, modifica los ajustes generales y guárdalos otra vez en el mismo ejecutable. Para quitarlo, abre Perfiles, selecciona la entrada y pulsa Eliminar este perfil.
+Los títulos en la nube que comparten el mismo ejecutable comparten perfil. Para excluir un lanzador, elige el ejecutable real del juego.
+
+HARDWARE
+
+La captura automática utiliza DXGI y vuelve a GDI si la GPU o el monitor no admiten la operación. El menú muestra el método actual mientras hay captura. Puedes desactivar la opción para usar solo GDI.
+El inventario lee los dispositivos que OpenRGB expone. Si ya hay otro servidor OpenRGB local en el puerto 6742 con equipos diferentes, activa OpenRGB adicional y vuelve a abrir Hardware. Enlaza únicamente los accesorios que quieras sincronizar con la gráfica. Desvincularlos detiene los envíos y puede dejar aplicado el último color. Evita duplicar controladores entre servidores.
+
+VISTA 3D
+
+Arrastra para girar y utiliza la rueda para acercarte. Selecciona una luz o usa la lista. Identificar enciende la zona en blanco durante dos segundos. La paleta cambia el color habitual. Editar zona y brillo abre el editor completo. Escape vuelve al panel.
 
 Al iniciar sesión, Luma queda en el área de notificaciones, junto al reloj. Si Windows oculta el icono circular, abre la flecha de iconos ocultos. Un clic abre los controles y el botón derecho permite cambiar de modo. También puedes buscar Luma RGB en Inicio.
 Minimizar o pulsar la X oculta los controles. Elige Salir de Luma en el menú del icono para cerrar la aplicación.

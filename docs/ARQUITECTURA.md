@@ -1,4 +1,4 @@
-﻿# Arquitectura de Luma
+# Arquitectura de Luma
 
 ## Flujo de iluminación
 
@@ -8,6 +8,15 @@
 4. Mix combina un 60 % del valor anterior con un 40 % del nuevo. La espera entre ciclos es de 80 ms en sincronización y 430 ms en reposo, más el tiempo de procesamiento.
 5. Shade resuelve el estado de cada zona. Identificar la ilumina temporalmente en blanco. El apagado y los colores fijos tienen prioridad sobre la sincronización. El brillo individual se multiplica por el general.
 6. Motor usa el protocolo TCP de OpenRGB, activa Direct y envía solo cambios. La instancia de RAM mantiene una conexión separada.
+
+## Componentes 2.0
+
+- Studio.cs conserva escenas por ruta de ejecutable en ProfilesV2. Cada escena guarda el color base, el brillo, la velocidad, el efecto, la distribución espacial y las excepciones de grupos y zonas. El hilo de iluminación consulta una instantánea sin reescribir el escritorio al cambiar de ventana.
+- ScreenFeed.cs usa Desktop Duplication de DXGI. Direct3D 11 genera niveles reducidos en la GPU. Solo se leen los píxeles de un nivel pequeño, que se remuestrea a 48 × 27. Ante un error se libera la sesión y se reintenta tras 12 segundos con GDI como alternativa. No se conserva la captura en disco.
+- OutputLevel consulta el pico de la salida multimedia mediante NAudio y suaviza el descenso. El efecto sigue la amplitud agregada y no distingue instrumentos ni aplicaciones. No se leen muestras del micrófono. La salida predeterminada se vuelve a consultar cada cinco segundos.
+- Hardware.cs enlaza accesorios de modo Direct al color final de la gráfica por decisión del usuario. Los vínculos se identifican por puerto, nombre, cantidad de LED y orden entre dispositivos del mismo nombre. Revisa los vínculos si reordenas dispositivos iguales.
+- Chassis.cs construye mallas 3D en WPF, con cámara orbital, selección por intersección del puntero y materiales emisivos. La representación usa el mapa de referencia. El widget conserva la interfaz de tres modos.
+- Los efectos esperan 65 ms por ciclo. El efecto de fuego y los demás patrones son visuales y no consultan temperaturas.
 
 ## Mapa de referencia
 

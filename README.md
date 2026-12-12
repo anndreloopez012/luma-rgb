@@ -1,8 +1,17 @@
-﻿# Luma RGB
+# Luma RGB 2.0
 
 Iluminación ambiental para Windows 11 con acceso rápido desde Xbox Game Bar. Luma toma colores de la pantalla, los distribuye entre las luces del equipo y recupera la configuración habitual al cambiar de aplicación.
 
 ![Panel de Luma RGB con la vista del equipo](docs/img/Luma-panel.png)
+
+## Novedades de la versión 2.0
+
+- **Perfiles** guarda una escena por ejecutable y la activa mientras el juego está en primer plano.
+- **Efectos** incluye arcoíris, respiración, onda, fuego y reacción al nivel de audio de Windows.
+- **Hardware** muestra los controladores OpenRGB, permite enlazar dispositivos adicionales y seleccionar captura GPU o GDI.
+- **Vista 3D** permite girar el gabinete, seleccionar una zona, identificarla físicamente y cambiar su color.
+
+![Vista 3D interactiva de Luma con colores de ejemplo](docs/img/Luma-3D.png)
 
 ## Qué puedes hacer
 
@@ -12,7 +21,7 @@ Iluminación ambiental para Windows 11 con acceso rápido desde Xbox Game Bar. L
 - **Game Bar** ofrece diez colores y tres modos. Elegir un color activa Fijo.
 - **Bandeja** mantiene Luma disponible al cerrar el panel.
 
-La configuración de referencia tiene 86 LED distribuidos en 12 zonas. El mapa está definido en el código. La compatibilidad de OpenRGB con un periférico no garantiza que Luma lo reconozca.
+La configuración de referencia tiene 86 LED distribuidos en 12 zonas. El mapa 3D está definido en el código. Los accesorios adicionales pueden seguir el color de la gráfica. La compatibilidad de OpenRGB con un periférico no garantiza que Luma lo reconozca.
 
 ## Empezar
 
