@@ -1,4 +1,4 @@
-# Compatibilidad y distribución de Luma 5.1.1
+# Compatibilidad y distribución de Luma 5.2
 
 Luma se instala por usuario en Windows 10 (compilación 17763 o posterior) y Windows 11 x64 con .NET Framework 4.8. El motor RGB viene incluido. Las funciones dependen del dispositivo, firmware, controladores, permisos y protocolos.
 
@@ -9,7 +9,7 @@ Luma se instala por usuario en Windows 10 (compilación 17763 o posterior) y Win
 | Audio | Entradas y salidas activas de Windows. | Nivel y silencio donde lo permita el controlador. |
 | Iluminación | [Catálogo OpenRGB 1.1](https://openrgb.org/devices_1.1.html). | Direct de hasta 512 LED por controlador o aplicación manual en determinados modos Custom. La RAM y algunos buses pueden requerir privilegios o controladores adicionales. |
 
-En Windows abre **Más → Periféricos → Mi equipo**. En web o PWA usa **Equipo**. La lista web es de consulta y requiere Estadísticas. Audio avanzado permite ver las entradas y salidas. La aplicación comparte etiquetas y nombres con los teléfonos autorizados. La consulta de componentes se reutiliza durante 15 segundos.
+En Windows abre **Más → Periféricos → Mi equipo**. En web o PWA usa **Periféricos → Inventario**. La lista web es de consulta y requiere Estadísticas. Audio avanzado permite ver las entradas y salidas. La aplicación comparte etiquetas y nombres con los teléfonos autorizados. La consulta de componentes se reutiliza durante 15 segundos.
 
 ## Actualizar
 
@@ -20,3 +20,5 @@ En Windows abre **Más → Periféricos → Mi equipo**. En web o PWA usa **Equi
 ## Compartir
 
 Genera el paquete con scripts/setup.ps1. Distribuye el instalador y su huella SHA-256. No copies la carpeta del usuario, certificados, claves, configuraciones de red ni teléfonos. Mantén las licencias y el código fuente del motor. Este paquete no tiene firma Authenticode. Prueba en una instalación limpia antes de anunciar modelos compatibles. Registra versión de Windows, marca, modelo, conexión y función verificada, sin identificadores personales. El panel permanece en la red de cada usuario.
+
+En el Hub, abre Periféricos en la cabecera. En Gabinete o Accesorios elige una zona y revisa la vista previa antes de aplicar. Audio y Micrófono ofrecen controles por dispositivo. Entrada y Macros requieren confirmación en Windows al guardar. En Deck pulsa Editar, elige una tecla, revisa el dibujo, aplica y guarda el panel.

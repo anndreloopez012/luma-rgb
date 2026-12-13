@@ -156,7 +156,7 @@ const Suite=(()=>{
           if(!groups.has(entry.group))groups.set(entry.group,[]);
           groups.get(entry.group).push(entry);
         }
-        note.textContent='Luma 5.1.1 · '+devices.length+' interfaces detectadas';
+        note.textContent='Luma 5.2 · '+devices.length+' interfaces detectadas';
         if(!devices.length)node(list,'p','Sin datos todavía. Vuelve a consultar tras el arranque.');
         for(const [name,entries] of groups){
           const part=node(list,'details');

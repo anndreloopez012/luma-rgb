@@ -82,7 +82,7 @@ partial class Luz
         var caption=Label51(d,"",235,62,610,21,13,false);
         Label51(menu,"Luma",24,21,165,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
-        Label51(menu,"LUMA HUB   /   5.1.1",24,548,170,26,11,false);
+        Label51(menu,"LUMA HUB   /   5.2",24,548,170,26,11,false);
         var pages51=new[]{"Iluminación","Audífonos","Micrófonos","Ratón y teclado","Macros","Mi equipo"};
         var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();
