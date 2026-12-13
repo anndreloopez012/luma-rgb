@@ -205,19 +205,20 @@ module.exports = function menus(read,write){
     .replace('Property="Margin" Value="13,2"', 'Property="Margin" Value="16,1"'));
   edit('Views/HelpMenu',s=>side(s,'{DynamicResource LOCMenuHelpTitle}','E897'));
   const categorySwitch=`<Button x:Name="LumaCategorySwitch" Tag="{DynamicResource LumaCategoryMode}"
-    Cursor="Hand" Focusable="False" IsTabStop="False" VerticalAlignment="Bottom" Margin="22,0,22,10"
+    Cursor="Hand" Focusable="True" IsTabStop="True" FocusVisualStyle="{x:Null}" VerticalAlignment="Bottom" Margin="22,0,22,10"
     AutomationProperties.Name="Alternar categorías entre nombres e iconos">
    <Button.Template><ControlTemplate TargetType="Button">
     <Border x:Name="Panel" CornerRadius="11" Height="46" Padding="14,4" Background="#CF17314B" BorderBrush="#666BF4D7" BorderThickness="1">
      <DockPanel LastChildFill="True">
-      <ContentControl DockPanel.Dock="Left" ContentTemplate="{DynamicResource ButtonPromptY}" VerticalAlignment="Center" Height="27" Focusable="False" Margin="0,0,12,0" Foreground="#FFDD89" FontWeight="Bold" FontSize="20" Content="Y"/>
+      <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource LumaSecondary62}" FontFamily="Segoe MDL2 Assets" FontSize="22" Text="&#xE80A;"/>
       <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource LumaSecondary62}" Text="{DynamicResource LumaCategoryMode}" VerticalAlignment="Center" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="21"/>
       <TextBlock Text="Categorías" FontFamily="Segoe UI" FontSize="21" Foreground="#FFF4FAFF" VerticalAlignment="Center"/>
      </DockPanel>
     </Border>
     <ControlTemplate.Triggers>
      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Panel" Property="Background" Value="#FF225071"/></Trigger>
-     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Panel" Property="Opacity" Value=".78"/></Trigger>
+     <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Panel" Property="BorderBrush" Value="{DynamicResource LumaSecondary62}"/><Setter TargetName="Panel" Property="BorderThickness" Value="3"/><Setter TargetName="Panel" Property="Background" Value="#FF225071"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Panel" Property="Opacity" Value=".78"/></Trigger>
      <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="Panel" Property="Visibility" Value="Collapsed"/></Trigger>
     </ControlTemplate.Triggers>
    </ControlTemplate></Button.Template>

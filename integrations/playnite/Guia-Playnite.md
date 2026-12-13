@@ -27,7 +27,7 @@ Las letras corresponden al esquema de Playnite. El mando físico puede llevar ot
 
 ## Categorías y cintas de las tiendas
 
-1. Abre **Back → Configuración**. En la cabecera pulsa **Y**, el símbolo equivalente de tu mando o la opción **Categorías** con el ratón.
+1. Abre **Back → Configuración**. Selecciona **Categorías** en la cabecera y confirma con **A** o haz clic. La búsqueda conserva su atajo independiente.
 2. Elige **Nombres** para leer los títulos de las categorías o **Iconos** para ver sus símbolos. Cada pulsación alterna la vista y guarda la preferencia. Al volver con **B** se conserva el juego seleccionado.
 3. También puedes abrir **Amigos → Configuración → Categorías de la biblioteca** y pulsar **A**. Para consultar los nombres mientras usas iconos, pulsa la palanca izquierda.
 

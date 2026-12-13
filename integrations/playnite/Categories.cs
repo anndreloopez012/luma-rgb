@@ -34,29 +34,23 @@ public sealed partial class LumaCollections {
     }
     string categoryMode=CategoryPreference.Text;
     string categoryFile;
-    int? categoryInputTick;
     private void StartCategories(){
         if(!artActive || Application.Current==null)return;
         categoryFile=Path.Combine(GetPluginUserDataPath(),"categories.txt");
         categoryMode=CategoryPreference.Load(categoryFile);
         Application.Current.Resources[CategoryKey]=categoryMode;
-        EventManager.RegisterClassHandler(typeof(Window),Keyboard.PreviewKeyDownEvent,
-            new KeyEventHandler(CategoryKeyDown),true);
-        EventManager.RegisterClassHandler(typeof(Window),Keyboard.KeyDownEvent,
+        // The built-in Search command owns Y. Route only the focused settings
+        // button; keep library search and every other screen untouched.
+        EventManager.RegisterClassHandler(typeof(ButtonBase),Keyboard.PreviewKeyDownEvent,
             new KeyEventHandler(CategoryKeyDown),true);
     }
     private void CategoryKeyDown(object sender,KeyEventArgs e){
-        if(!running || !artActive || center!=null || e.Handled || Keyboard.Modifiers!=ModifierKeys.None)return;
-        if(e.Key!=System.Windows.Input.Key.Y && Pad(e)!="Y")return;
-        var window=sender as Window;
-        if(window==null || !window.IsActive)return;
-        var button=FindElement(window,"LumaCategorySwitch") as ButtonBase;
-        if(button==null || !button.IsVisible || !button.IsEnabled)return;
+        var button=sender as ButtonBase;
+        if(button==null||button.Name!="LumaCategorySwitch"||!button.IsKeyboardFocusWithin||
+           !button.IsVisible||!button.IsEnabled||e.Handled||!running||!artActive||center!=null)return;
+        if(e.Key!=System.Windows.Input.Key.Enter&&Pad(e)!="A")return;
         e.Handled=true;
-        int now=Environment.TickCount;
-        if(e.IsRepeat || (categoryInputTick.HasValue && unchecked((uint)(now-categoryInputTick.Value))<230))return;
-        categoryInputTick=now;
-        ToggleCategory();
+        if(!e.IsRepeat)ToggleCategory();
     }
     private bool ToggleCategory(){
         if(!running || !artActive || Application.Current==null || String.IsNullOrEmpty(categoryFile))return false;
