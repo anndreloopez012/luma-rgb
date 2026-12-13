@@ -36,6 +36,7 @@ public sealed partial class LumaCollections : GenericPlugin
             api.Database.Platforms.ItemCollectionChanged+=Changes;
             Sync();
             StartArt();
+            StartCenter();
         }),DispatcherPriority.ApplicationIdle);
     }
     private void Changes(object sender,EventArgs e){ Schedule(); }

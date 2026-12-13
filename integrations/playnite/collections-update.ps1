@@ -38,4 +38,4 @@ try{
     foreach($item in $todo){Copy-Item -LiteralPath (Join-Path $backup $item.File) -Destination $item.Item -Force}
     throw
 }
-'OK Luma Deck · Colecciones 1.3.0'
+'OK Luma Deck · Colecciones 1.4.0'

@@ -1,0 +1,69 @@
+// Offline fixtures only. No credentials, account, visible window or storefront action.
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using System.Threading;
+using System.Linq;
+using System.Collections.Generic;
+using System.Runtime.Serialization;
+using Playnite.SDK.Models;
+
+public sealed partial class LumaCollections {
+    internal sealed partial class GameCenter {
+        static void AssertUi(bool ok,string name){if(!ok)throw new Exception("UI "+name);}
+        static void WaitLayout(){
+            var frame=new DispatcherFrame();
+            var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(310)};
+            timer.Tick+=delegate{timer.Stop();frame.Continue=false;};
+            timer.Start();Dispatcher.PushFrame(frame);
+        }
+        void Render(string folder,string page){
+            WaitLayout();
+            host.Measure(new Size(1280,720));host.Arrange(new Rect(0,0,1280,720));host.UpdateLayout();
+            AssertUi(host.Children.Contains(layer)&&stage.Children.Count==2&&actions.Count>0,page);
+            AssertUi(feature.ActualHeight<=stage.ActualHeight+2,page+" height");
+            if(folder==null)return;
+            var render=new RenderTargetBitmap(1280,720,96,96,PixelFormats.Pbgra32);
+            render.Render(host);
+            var png=new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(render));
+            using(var output=File.Create(Path.Combine(folder,page+".png")))png.Save(output);
+        }
+        [STAThread]public static void Main(string[] args){
+            var app=new Application();
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            var plugin=(LumaCollections)FormatterServices.GetUninitializedObject(typeof(LumaCollections));
+            plugin.market="GT";
+            var game=new Game("Horizonte boreal"){GameId="128",PluginId=SteamLibraryId,CriticScore=87,CommunityScore=94,UserScore=91};
+            var ui=new GameCenter(plugin,game);
+            var folder=args.Length==1?args[0]:null;
+            var parent=new Grid();
+            ui.Show(parent,1);ui.Render(folder,"social");
+            AssertUi(!PublicLink("file:///c:/test")&&!PublicLink("https://www.gog.com.invalid/path")&&
+                !PublicLink("https://www.xbox.com@invalid.com/")&&PublicLink("https://store.steampowered.com/app/620/"),"host");
+            ui.Load(0);WaitLayout();
+            ui.awards=Enumerable.Range(1,31).Select(i=>new AchievementRow{
+                Name=i==1?"El último faro":i==2?"Por encima de las nubes":i==3?"Todos a bordo":"Exploración "+i,
+                Description="Cruza la cordillera y encuentra la estación del norte.",Unlocked=i<=7,UnlockDate=i<=7?"10 dic 2026":""
+            }).ToList();
+            ui.RenderAwards();ui.Render(folder,"achievements");
+            ui.Invoke(0);ui.Cycle();AssertUi(ui.awardFilter==1,"filter");
+            ui.Move(26);AssertUi(ui.cursor==ui.actions.Count-1,"clamp");
+            var data=ui.store.Copy();
+            data.Price="14,99 USD";data.Original="29,99 USD";data.Discount="-50%";data.Ends="22/12/2026 10:00";
+            data.Reviews="96% positivas · 18 324";data.Players="13 825";data.Checked="13/12/2026 14:05";data.Expires=DateTime.UtcNow.AddMinutes(3);
+            StoreWire.Cache[game.Id.ToString("N")+"|Steam|128|GT"]=data;
+            ui.Load(2);ui.Render(folder,"price");
+            PromoCache.Items=new List<StoreInfo>{new StoreInfo{Title="Viaje al norte",Expires=data.Expires,Ends=data.Ends,Checked=data.Checked}};
+            PromoCache.Market="GT";PromoCache.Refresh=data.Expires;
+            ui.Load(3);ui.Render(folder,"free");
+            ui.Load(0);ui.Close();WaitLayout();
+            AssertUi(parent.Children.Count==0&&!ui.timer.IsEnabled,"release");
+            Console.WriteLine("PASS center · 4 screens, links, achievements, cancellation, navigation");
+        }
+    }
+}

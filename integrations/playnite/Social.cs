@@ -83,11 +83,18 @@ public sealed partial class LumaCollections {
         finally{voiceBusy=false;}
     }
     public override IEnumerable<MainMenuItem> GetMainMenuItems(GetMainMenuItemsArgs args){
-        if(!Directory.Exists(DiscordRoot))return new MainMenuItem[0];
-        return VoiceLabels.Select(label=>new MainMenuItem{MenuSection="Discord",Description=label,Action=_=>Voice(label)}).ToList();
+        var items=new List<MainMenuItem>();
+        if(artActive)items.Add(new MainMenuItem{Description="Centro del juego",Action=_=>OpenCenter(null,1)});
+        if(Directory.Exists(DiscordRoot))items.AddRange(VoiceLabels.Select(label=>new MainMenuItem{MenuSection="Discord",Description=label,Action=_=>Voice(label)}));
+        return items;
     }
     public override IEnumerable<GameMenuItem> GetGameMenuItems(GetGameMenuItemsArgs args){
-        if(!Directory.Exists(DiscordRoot))return new GameMenuItem[0];
-        return VoiceLabels.Select(label=>new GameMenuItem{MenuSection="Discord",Description=label,Action=_=>Voice(label)}).ToList();
+        var items=new List<GameMenuItem>();
+        if(artActive&&args!=null&&args.Games!=null&&args.Games.Count==1){
+            var game=args.Games.First();
+            items.Add(new GameMenuItem{Description="Centro del juego",Action=_=>OpenCenter(game,0)});
+        }
+        if(Directory.Exists(DiscordRoot))items.AddRange(VoiceLabels.Select(label=>new GameMenuItem{MenuSection="Discord",Description=label,Action=_=>Voice(label)}));
+        return items;
     }
 }
