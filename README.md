@@ -1,4 +1,6 @@
-# Luma RGB 5.7.1
+# Luma RGB 5.8
+
+[Deck ajustable, mapas de entrada y gabinete 5.8](docs/REVISION-58.md)
 
 [Guía visual y validación de Windows y Hub 5.7](docs/REVISION-57.md)
 

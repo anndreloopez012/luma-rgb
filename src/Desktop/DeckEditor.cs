@@ -296,7 +296,7 @@ partial class Luz
             bool loading = false, dirty = false, preview=false;
             Action showDraft=()=>{
                 if(loading||actions.SelectedIndex<0||tones.SelectedIndex<0)return;
-                if(moving>=0)return;
+                if(moving>=0){moving=-1;move58.Text="Mover";}
                 preview=true;clear.Text="Deshacer";
                 board.Invalidate(true);
                 info.Text="Vista previa de la tecla "+(selected+1)+"   ·   Pulsa Asignar y luego Guardar en el móvil.";
@@ -378,6 +378,13 @@ partial class Luz
                 var matrix=pad.keys;
                 var current=selected<pad.keys.Count?pad.keys[selected]:null;
                 int focus=selected;
+                if(!sizing&&current==null){
+                    for(int j=start;j<selected;j++){
+                        if(j<matrix.Count&&matrix[j]!=null&&HubServer.Slots58(pad,j,matrix[j]).Contains(selected)){
+                            selected=focus=j;current=matrix[j];break;
+                        }
+                    }
+                }
                 if(sizing){
                     focus=HubServer.Anchor58(pad,selected,wide,tall);
                     matrix=HubServer.Arrange58(pad,selected,focus,draft58());
@@ -469,7 +476,8 @@ partial class Luz
                 if(focus58!=null)board.ScrollControlIntoView(focus58);
                 if(sizing){loading=false;return;}
                 if(moving>=0)info.Text="Selecciona el destino. Puedes pasar a otra página.";
-                if(preview&&info.Text.StartsWith("Vista previa"))info.Text=dirty?"Cambios sin guardar":"Elige una tecla para editarla.";
+                else if(info.Text.StartsWith("Selecciona el destino"))info.Text="Elige una tecla.";
+                if(!sizing&&info.Text.StartsWith("Vista previa"))info.Text=dirty?"Cambios sin guardar":"Elige una tecla para editarla.";
                 preview=false;
 
                 tabKey.Text="Tecla "+(selected+1).ToString("00");
@@ -598,7 +606,8 @@ partial class Luz
                 info.Text=moving<0?"Movimiento cancelado.":"Elige una posición en esta página o en otra.";
             };
             size58.Click+=async delegate{
-                if(moving>=0||draft58()==null)return;
+                if(moving>=0){info.Text="Elige primero el destino o cancela el movimiento.";return;}
+                if(draft58()==null){info.Text="Elige una acción antes de cambiar el tamaño.";return;}
                 var size=await PickSize58(f,pad,selected,wide,tall);
                 if(size.IsEmpty||f.IsDisposed)return;
                 wide=size.Width;tall=size.Height;

@@ -220,8 +220,12 @@ html body dialog.sheet{max-width:min(100%,100vw);box-sizing:border-box;overflow-
 .quick58{grid-template-columns:1fr 1fr}
 #suite .hub52 :is(.jump58,.quick58) button{min-width:0;min-height:39px;font-size:12px;padding:0 3px;background:#2b3450}
 .jump58[hidden],.quick58[hidden]{display:none}
-@media(min-width:550px){
- .stage53.mouse58{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.stage53.mouse58{container-type:inline-size;display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
+.mouse58 .top53,.mouse58 .side53{width:100%;min-width:0;flex:none}
+.mouse58 small{flex:0 0 100%}
+@container (min-width:480px){
+ .mouse58 .top53{width:47%;margin:0}
+ .mouse58 .side53{width:53%;margin:0}
  .mouse58 small{grid-column:1/-1}
 }
 @media(max-width:370px){#suite .hub52 .group53 button{font-size:11px}.side53 .thumb58{gap:3px}}

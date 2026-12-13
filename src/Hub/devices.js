@@ -570,7 +570,6 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
   ['Gabinete','Accesorios','Audio','Micrófono','Ajustes','Botones'].forEach((v,i)=>button(tabs,v,()=>load(i)));
   const bottom=node(root,'div','','bottom52');
   button(bottom,'Actualizar dispositivos',()=>load(screen),'secondary52');
-  button(bottom,'Ratón y teclado',()=>go(5),'secondary52');
   note(root,'Los controles disponibles dependen del dispositivo y de los permisos de este teléfono.');
   load(online.rgb?0:can(4)?2:4,true);
 };
