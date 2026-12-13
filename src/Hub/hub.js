@@ -45,7 +45,7 @@ function show(s) {
   document.documentElement.style.setProperty('--scene',hex);
   [...$('palette').children].forEach((el,i)=>el.setAttribute('aria-pressed',parseInt(colors[i],16)===s.color));
   if(!editing){$('brightness').value=s.brightness;$('level').textContent=s.brightness+' %';}
-  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 5.6  ·  '+s.backend;
+  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 5.7  ·  '+s.backend;
 }
 async function refresh() {
   if(LinkHub.active()||pairing||document.hidden)return;

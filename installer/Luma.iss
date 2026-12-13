@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=5.6
+AppVersion=5.7
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -15,11 +15,11 @@ WizardSizePercent=115
 SetupIconFile=..\src\Desktop\Luma.ico
 UninstallDisplayIcon={app}\Luma.exe
 OutputDir=..\build
-OutputBaseFilename=Luma-Setup-56
+OutputBaseFilename=Luma-Setup-57
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
-CloseApplicationsFilter=Luma.exe,OpenRGB.exe
+CloseApplicationsFilter=Luma.exe,OpenRGB.exe,LumaPanel.exe
 RestartApplications=no
 UsePreviousTasks=yes
 LicenseFile=Avisos.txt
@@ -29,6 +29,18 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "startup"; Description: "Iniciar Luma en la bandeja al entrar en Windows"
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 [Files]
+Source: "GameBar.ps1"; DestDir: "{app}\GameBar\5.7"; Flags: ignoreversion
+Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\5.7"; Flags: ignoreversion
+Source: "..\.cache\sdk\license.txt"; DestDir: "{app}\Licencias"; DestName: "GameBar-SDK.txt"; Flags: ignoreversion
+Source: "..\.cache\libs\LICENSE.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Libs.txt"; Flags: ignoreversion
+Source: "..\.cache\libs\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Libs-ThirdParty.txt"; Flags: ignoreversion
+Source: "..\.cache\runtime\LICENSE.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Runtime.txt"; Flags: ignoreversion
+Source: "..\.cache\runtime\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Runtime-ThirdParty.txt"; Flags: ignoreversion
+#ifdef SignedWidget
+Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\5.7"; DestName: "LumaWidget.msix"; Flags: ignoreversion
+#else
+Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\5.7\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 Source: "{#EnginePath}\OpenRGB Windows 64-bit\*"; DestDir: "{app}\Rgb51"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#EnginePath}\openrgb\LICENSE"; DestDir: "{app}\Licencias"; DestName: "OpenRGB-GPL-2.txt"; Flags: ignoreversion
 Source: "..\.cache\rgb-source51.tar.gz"; DestDir: "{app}\Licencias"; DestName: "OpenRGB-1.1-source.tar.gz"; Flags: ignoreversion
@@ -48,11 +60,32 @@ Source: "..\build\package\LICENSE"; DestDir: "{app}\Licencias"; DestName: "jsQR-
 Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"
 Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; Tasks: desktopicon
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
+[UninstallRun]
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\5.7\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"
 [Run]
 Filename: "{app}\Luma.exe"; Description: "Abrir Luma Hub"; Flags: nowait postinstall skipifsilent
 [Code]
 var
   WakeNote: String;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
+  Lines: TArrayOfString;
+  Note, Params: String;
+begin
+  if CurStep <> ssPostInstall then Exit;
+  Note := 'No se pudo iniciar la integración de Xbox Game Bar.';
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\5.7\GameBar.ps1') + '"';
+  WizardForm.StatusLabel.Caption := 'Configurando Luma RGB en Xbox Game Bar…';
+  if Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'),Params,'',SW_HIDE,ewWaitUntilTerminated,Code) then begin
+    Log('Resultado de Game Bar ' + IntToStr(Code));
+    if LoadStringsFromFile(ExpandConstant('{app}\GameBar\5.7\estado.txt'),Lines) then
+      if GetArrayLength(Lines)>0 then Note := Lines[0];
+  end;
+  Log(Note);
+  WizardForm.FinishedLabel.Caption := Note;
+end;
 
 function InitializeSetup(): Boolean;
 var

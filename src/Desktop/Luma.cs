@@ -837,7 +837,15 @@ partial class Luz : Form
         }
     }
 
-    static readonly string wd = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Packages\Luma.RGB.Widget_y2wv709yx9gvp\LocalState");
+    static readonly string wd = WidgetFolder57();
+    static string WidgetFolder57(){
+        var family="Luma.RGB.Widget_y2wv709yx9gvp";
+        using(var settings=Registry.CurrentUser.OpenSubKey(key)){
+            var package=settings==null?null:settings.GetValue("WidgetFamily57") as string;
+            if(package!=null&&System.Text.RegularExpressions.Regex.IsMatch(package,@"\ALuma\.RGB\.Widget_[a-z0-9]{13}\z"))family=package;
+        }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Packages",family,"LocalState");
+    }
     long used = DateTime.UtcNow.Ticks - TimeSpan.TicksPerSecond * 2;
     DateTime change;
     string published = "";
@@ -1118,7 +1126,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 5.6";
+        Text = "Luma Hub 5.7";
         BackColor = C(0x111522);
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -1680,7 +1688,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("5.6", 126, 32, 11, lav, true);
+        Txt("5.7", 126, 32, 11, lav, true);
         Header42();
         using(var edge56=new LinearGradientBrush(new Point(22,55),new Point(900,55),A(160,C(normal)),A(64,mint)))
             g.FillRectangle(edge56,25,58,868,1);

@@ -81,7 +81,17 @@ partial class Luz{
             app.ConfigurePhone(server.Devices[0]);snap("permissions57");
             click(779);expect(7);click(779);expect(1);
             app.OpenPanel();snap("panel57");expect(6);
-            click(187);expect(0);app.OpenModel();snap("model57");expect(8);click(779);expect(0);
+            click(187);expect(0);app.OpenModel();snap("model57");expect(8);
+            var host=(System.Windows.Forms.Integration.ElementHost)app.Front57.View.Controls[0];
+            var box=(System.Windows.Controls.Viewbox)host.Child;
+            box.UpdateLayout();
+            double factor=904/box.ActualWidth;
+            var pic=new System.Windows.Media.Imaging.RenderTargetBitmap(904,585,96*factor,96*factor,System.Windows.Media.PixelFormats.Pbgra32);
+            pic.Render(box);
+            var enc=new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(pic));
+            using(var stream=File.Create(Path.Combine(folder,"host57.png")))enc.Save(stream);
+            click(779);expect(0);
             if(app.layers57.Count>0)throw new Exception("page leak");
             app.hub=null;app.Hide();
             Console.WriteLine("OK shell");
