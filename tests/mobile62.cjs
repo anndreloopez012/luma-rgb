@@ -22,7 +22,7 @@ function extras(kind,name,labels){return {id:kind,kind,name,manual:false,labels,
 const lights={parts:[],normal:0x55ffaa,extras:[extras(5,'Teclado RGB','Q W E R T Y U I O P A S D F G H J K L'.split(' ')),extras(6,'Mouse RGB',['Logo']),extras(12,'Auriculares',['A'])]};
 const files=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 for(const m of files.matchAll(/(?:href|src)="(.*?\?v=\d+)"/g)){
-  assert.ok(m[1].endsWith('?v=640'));
+  assert.ok(m[1].endsWith('?v=650'));
   assert.ok(fs.existsSync(path.join(dir,m[1].split('?')[0])));
 }
 async function run(browser,width,height,access=255){
@@ -121,13 +121,37 @@ async function run(browser,width,height,access=255){
     await see('.players64 li');
     const entries=roster.locator('li');
     assert.deepEqual(await entries.locator('strong').allTextContents(),['DualShock 4','Sin confirmar','Xbox 360','Switch físico']);
-    assert.deepEqual(await entries.locator('span').allTextContents(),['Dos entradas','Sin controlador','En pausa','Activa']);
+    assert.deepEqual(await entries.locator('span').allTextContents(),['Dos entradas','Sin controlador','En pausa','Física']);
     assert.equal(await entries.locator('small').count(),1);
     assert.doesNotMatch(await roster.textContent(),/PRIVATE_TEST_ID/);
     assert.match(await roster.textContent(),/calibración/);
     await roster.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await check('jugadores');
     if(report)await page.screenshot({path:path.join(report,'equipo-'+width+'.png')});
+    assert.equal(await page.locator('.filter65').isVisible(),false);
+    pad.hideStatus='restart';pad.hidden=false;pad.compatibleHide=true;
+    await see('.filter65[data-confirmed=no] :has-text("Reinicia Windows")');
+    await check('reinicio');
+    pad.hideStatus='ready';
+    await see('.filter65[data-confirmed=no] :has-text("puede estar visible")');
+    pad.outputStatus='ready';pad.hidden=true;
+    Object.assign(pad.players[1],{hidden:true,compatibleHide:true,outputStatus:'ready'});
+    Object.assign(pad.players[2],{hidden:true,compatibleHide:true});
+    await see('.filter65[data-confirmed=yes] :has-text("HidHide")');
+    await see('.outputTop63 span:has-text("Entrada única")');
+    assert.deepEqual(await entries.locator('span').allTextContents(),['Entrada única','Sin controlador','En pausa','Física']);
+    assert.equal(await entries.locator('small:has-text("Entrada única")').count(),1);
+    assert.equal(await page.locator('.warn63').isVisible(),false);
+    await page.locator('.route63').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+    await check('filtro');
+    if(report)await page.screenshot({path:path.join(report,'individual-'+width+'.png')});
+    pad.outputStatus='shared';
+    await see('.filter65[data-confirmed=no]');
+    pad.hidden=false;
+    for(const [code,message] of [['waiting','comprobando'],['missing','no está disponible'],['off','desactivado'],['error','no pudo'],['conflict','reglas']]){
+      pad.hideStatus=code;
+      await see('.filter65 small:has-text("'+message+'")');
+    }
     pad.players[0]={...pad.players[0],provider:'vibeshine',outputStatus:'ready',activeOutput:'xbox'};
     await see('.players64 li:has-text("Xbox Series")');
     pad.players=pad.players.slice(0,1);
@@ -147,7 +171,8 @@ async function run(browser,width,height,access=255){
       pad.provider=provider;
       await page.waitForFunction(name=>document.querySelector('.forced63').textContent.includes(name),title);
       assert.deepEqual(await page.locator('.route63 strong').allTextContents(),[title,title]);
-      assert.doesNotMatch(await page.locator('.output63').textContent(),/HidHide|ViGEm/i);
+      assert.doesNotMatch(await page.locator('.route63').textContent(),/HidHide|ViGEm|VibeShine/i);
+      assert.doesNotMatch(await page.locator('.forced63').textContent(),/HidHide|ViGEm|VibeShine/i);
     }
     await check('xbox-app');
     pad.xboxForced=false;pad.provider='vibeshine';pad.outputNeutral=true;
@@ -174,6 +199,7 @@ async function run(browser,width,height,access=255){
     pad.outputStatus='ready';
     pad.family='switch';
     await click('Original');await see('.route63 strong:has-text("Switch físico")');
+    assert.equal(await page.locator('.filter65').isVisible(),false);
     assert.ok(!(await page.locator('.hint63').textContent()).includes('Nintendo'));
     await click('Auto');await see('.policy63 button[aria-pressed=true]:has-text("Auto")');
     for(const [name,mode] of [['Nintendo','switch'],['PlayStation','ps'],['Xbox','xbox'],['Auto · Usar el perfil','auto']]){

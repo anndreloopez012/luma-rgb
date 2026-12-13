@@ -120,6 +120,10 @@ window.Pad62=(()=>{
     glyph(route,'arrow');
     const to=tag(route,'div');tag(to,'small','En uso');
     const current=tag(to,'strong');current.setAttribute('aria-live','polite');
+    const filter=tag(box,'div','','filter65');filter.hidden=true;
+    const filterText=tag(filter,'p');
+    const filterTitle=tag(filterText,'strong');
+    const filterInfo=tag(filterText,'small');
       const group=tag(box,'div','','players64');
       group.hidden=true;
       const count=tag(group,'strong');
@@ -154,6 +158,27 @@ window.Pad62=(()=>{
       disconnected:['Sin conexión','Enciende o conecta el mando a la PC para comprobar la salida.']
     };
       const xboxModel=p=>p.provider==='vibeshine'?'Xbox Series':p.provider==='vigem'?'Xbox 360':'Xbox · XInput';
+      const hidden=p=>p.hidden===true&&p.outputStatus==='ready'&&
+          ['vigem','vibeshine'].includes(p.provider)&&['xbox','ps'].includes(p.activeOutput);
+      const filterMessages={
+        restart:'Reinicia Windows para terminar de instalar HidHide.',
+        waiting:'HidHide está comprobando la entrada física.',
+        missing:'HidHide no está disponible en esta PC.',
+        off:'HidHide está desactivado en esta PC.',
+        conflict:'Revisa las reglas de HidHide en la PC.',
+        error:'HidHide no pudo confirmar el filtro de este mando.'
+      };
+      function updateFilter(s,state){
+        const single=hidden(s)&&s.connected;
+        const show=s.connected&&typeof s.hidden==='boolean'&&(single||state==='shared');
+        filter.hidden=!show;
+        if(!show)return;
+        filter.dataset.confirmed=single?'yes':'no';
+        label(filterTitle,single?'Entrada única':'Entrada compartida');
+        label(filterInfo,single?'HidHide oculta el mando físico a los juegos.':
+          Object.hasOwn(filterMessages,s.hideStatus)?filterMessages[s.hideStatus]:
+          s.compatibleHide?'El mando físico aún puede estar visible.':'No se pudo identificar una entrada física segura.');
+      }
       function updatePlayers(s){
         const rows=Array.isArray(s.players)?s.players.filter(p=>Number.isSafeInteger(p?.slot)&&p.slot>0):[];
         group.hidden=rows.length<2;
@@ -168,18 +193,21 @@ window.Pad62=(()=>{
           const virtual=['ps','xbox'].includes(p.activeOutput)&&p.provider!=='none';
           const device=virtual?(p.activeOutput==='ps'?'DualShock 4':xboxModel(p)):family+' físico';
           const muted=virtual&&p.outputNeutral===true&&ready;
-          return [p.slot,!!p.selected,ready?device:'Sin confirmar',status,muted?'En pausa':states[status][0]];
+          const safe=hidden(p);
+          const note=muted?'En pausa':safe?'Entrada única':status==='ready'&&!virtual?'Física':states[status][0];
+          return [p.slot,!!p.selected,ready?device:'Sin confirmar',status,note,safe&&muted];
         });
         const stamp=JSON.stringify(list);
         if(stamp===lineup)return;
         lineup=stamp;
         label(count,list.length+' mandos');
         const items=document.createDocumentFragment();
-        for(const [slot,selected,device,status,detail] of list){
+        for(const [slot,selected,device,status,detail,protectedPause] of list){
           const row=tag(items,'li');row.dataset.state=status;
           const index=tag(row,'b','J'+slot);index.setAttribute('aria-label','Jugador '+slot);
           const name=tag(row,'div');tag(name,'strong',device);
           if(selected)tag(name,'small','Seleccionado');
+          if(protectedPause)tag(name,'small','Entrada única');
           tag(row,'span',detail);
         }
         players.replaceChildren(items);
@@ -190,6 +218,7 @@ window.Pad62=(()=>{
       if(!available)return;
       const state=!s.connected?'disconnected':Object.hasOwn(states,s.outputStatus)?s.outputStatus:'unavailable';
       const [short,reason]=states[state];
+        updateFilter(s,state);
         updatePlayers(s);
         const xboxName=xboxModel(s);
       const names={xbox:xboxName,ps:'DualShock 4',switch:'Mando físico',auto:'Automática'};
@@ -203,7 +232,7 @@ window.Pad62=(()=>{
       const requested=xbox?names.xbox:Object.hasOwn(names,s.output)?names[s.output]:'Sin confirmar';
       forced.hidden=!xbox;
       label(forced,xbox?'La app Xbox solicita '+xboxName+' y pausa el modo y el perfil manuales. Puedes cambiarlos ahora. Se recuperarán al salir de Xbox.':'');
-      label(status,short);box.dataset.state=state;jump.dataset.state=state;
+      label(status,s.connected&&hidden(s)?'Entrada única':short);box.dataset.state=state;jump.dataset.state=state;
       label(context,'Perfil · '+profile);
       label(request,requested);label(current,real);
       label(badge,'Salida · '+(state==='ready'?real:short));

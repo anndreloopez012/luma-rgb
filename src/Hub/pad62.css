@@ -166,6 +166,13 @@ header button.toggle62[aria-pressed=true],header button.device511[aria-pressed=t
 .route63 strong{margin-top:3px;font-size:clamp(13px,3.6vw,15px);font-weight:650;color:#eef2ff}
 .route63 div:last-child strong{color:var(--signal63)}
 .route63 svg{width:17px;height:17px;color:var(--signal63);opacity:.7}
+.filter65:not([hidden]){display:flex;align-items:center;gap:11px;margin:10px 0 13px;padding:10px 12px;border-radius:13px;background:color-mix(in srgb,var(--signal63) 6%,transparent);border:1px solid color-mix(in srgb,var(--signal63) 17%,transparent)}
+.filter65:before{content:"!";display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--signal63) 13%,transparent);flex:none;color:var(--signal63);font-weight:800}
+.filter65[data-confirmed=yes]:before{content:"✓"}
+#suite .filter65 p{margin:0;line-height:1.4;min-width:0}
+.filter65 strong,.filter65 small{display:block;overflow-wrap:anywhere}
+.filter65 strong{font-size:13px;color:var(--signal63)}
+#suite .filter65 small{font-size:12px;margin-top:3px}
 .players64{margin:13px 0 16px}
 .players64>strong{font-size:14px;color:var(--light)}
 .players64 ul{padding:0;margin:6px 0;list-style:none;border-block:1px solid #ffffff12}
