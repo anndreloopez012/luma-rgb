@@ -67,11 +67,66 @@ class Review {
             await Shot(root,"widget-invalid");
             File.WriteAllText(state,"255 2");ui.Poll();
             if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.Keys[12])!="Seleccionado") throw new Exception("recover");
+            var pad=Path.Combine(dir,"pad61.txt");
+            var padCommand=Path.Combine(dir,"padclick61.txt");
+            string[] profiles={"xbox","ps","switch","auto"};
+            string previousLight=File.ReadAllText(cmd);
+            if(ui.PadKeys[0].ActualHeight>0||File.Exists(padCommand))throw new Exception("legacy support");
+            foreach(var invalid in new[]{"","auto","XBOX","ps 1","custom!"}){
+              File.WriteAllText(pad,invalid);ui.Poll();root.UpdateLayout();
+              if(ui.PadKeys[0].ActualHeight>0)throw new Exception("invalid profile");
+            }
+            File.WriteAllText(pad,"custom");ui.Poll();
+            root.Width=442;root.Height=176;
+            await Shot(root,"widget-custom");
+            for(int k=0;k<4;k++){
+              var button=ui.PadKeys[k];
+              if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(button)!="")throw new Exception("custom profile");
+              if(button.XYFocusUp!=ui.Keys[Math.Min(12,k+10)]||k<3&&ui.Keys[k+10].XYFocusDown!=button)
+                throw new Exception("pad navigation");
+            }
+            for(int k=0;k<4;k++){
+              var button=ui.PadKeys[k];
+              var peer=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(button);
+              ((Windows.UI.Xaml.Automation.Provider.IInvokeProvider)peer.GetPattern(Windows.UI.Xaml.Automation.Peers.PatternInterface.Invoke)).Invoke();
+              await Task.Delay(110);ui.Poll();
+              var fields=File.ReadAllText(padCommand).Split(' ');
+              if(fields.Length!=2||fields[1]!=profiles[k]||Math.Abs(DateTime.UtcNow.Ticks-long.Parse(fields[0]))>TimeSpan.TicksPerSecond*2)
+                throw new Exception("pad command "+k);
+              if(File.ReadAllText(cmd)!=previousLight||Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(button)!="Aplicando")
+                throw new Exception("pending / isolated "+k);
+              int effective=k==3?2:k;
+              File.WriteAllText(pad,profiles[effective]);ui.Poll();
+              if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.PadKeys[effective])!="En uso")
+                throw new Exception("effective profile "+k);
+            }
+            Console.WriteLine("4 pad controls acknowledged, Auto resolved to current profile");
+            n=0;
+            foreach(var size in new[]{new[]{352,112},new[]{420,126},new[]{442,176},new[]{540,204},new[]{352,176},new[]{540,112},new[]{352,139}}){
+              root.Width=size[0];root.Height=size[1];
+              File.WriteAllText(pad,profiles[n%3]);
+              File.WriteAllText(state,LumaPanel.LightPanel.Colors[n]+" "+n%3);ui.Poll();
+              await Shot(root,"widget-pad"+n++);
+              foreach(var set in new[]{ui.Keys,ui.PadKeys})foreach(var b in set){
+                var p=b.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0,0));
+                if(b.ActualWidth<28||b.ActualHeight<30||p.X<0||p.Y<0||p.X+b.ActualWidth>root.Width+1||p.Y+b.ActualHeight>root.Height+1)
+                  throw new Exception("pad layout "+size[0]+"x"+size[1]+" tab "+b.TabIndex+" at "+p+" "+b.ActualWidth+"x"+b.ActualHeight);
+              }
+            }
+            var padAgain=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(ui.PadKeys[1]);
+            ((Windows.UI.Xaml.Automation.Provider.IInvokeProvider)padAgain.GetPattern(Windows.UI.Xaml.Automation.Peers.PatternInterface.Invoke)).Invoke();
             var again=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(ui.Keys[2]);
             ((Windows.UI.Xaml.Automation.Provider.IInvokeProvider)again.GetPattern(Windows.UI.Xaml.Automation.Peers.PatternInterface.Invoke)).Invoke();
             await Task.Delay(2700);ui.Poll();
             if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.Keys[2])!="")throw new Exception("timeout");
+            if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.PadKeys[1])!="")throw new Exception("pad timeout");
             await Shot(root,"widget-timeout");
+            File.WriteAllText(pad,"ps");ui.Poll();
+            if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.PadKeys[1])!="En uso")throw new Exception("reconnect");
+            File.Delete(padCommand);File.Delete(pad);
+            ui.Poll();await Task.Delay(2600);ui.Poll();root.UpdateLayout();
+            if(ui.Keys[12].XYFocusDown!=null||ui.PadKeys[1].Parent==null||((Grid)ui.PadKeys[1].Parent).Visibility!=Visibility.Collapsed)
+              throw new Exception("Return to lighting-only layout");
             File.Delete(cmd);File.Delete(state);Directory.Delete(dir);
             Console.WriteLine("Recovery/timeout OK");
             result=0;

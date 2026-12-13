@@ -28,6 +28,22 @@ namespace LumaPanel
         };
         internal readonly Grid Root = new Grid { RequestedTheme = ElementTheme.Dark };
         internal readonly Button[] Keys = new Button[13];
+        internal readonly Button[] PadKeys = new Button[4];
+        static readonly string[] Profiles={"xbox","ps","switch","auto"};
+        static readonly string[] PadNames={"Xbox","PS","Switch","Auto"};
+        static readonly string[] PadHelp={
+            "Xbox · Arriba Y, derecha B, abajo A, izquierda X.",
+            "PlayStation · Arriba triángulo, derecha círculo, abajo cruz, izquierda cuadrado.",
+            "Switch · Arriba X, derecha A, abajo B, izquierda Y.",
+            "Auto · Usar la configuración de cada juego."
+        };
+        readonly Grid pads=new Grid();
+        readonly Border[] padTiles=new Border[4];
+        readonly TextBlock[] padLabels=new TextBlock[4];
+        readonly FrameworkElement[] padSymbols=new FrameworkElement[4];
+        readonly TextBlock padHint=Text("",12);
+        readonly Border chipBox=new Border{Background=Ink(0x222539),CornerRadius=new CornerRadius(14),VerticalAlignment=VerticalAlignment.Center};
+        readonly Viewbox mark=new Viewbox{Width=26,Height=19,Margin=new Thickness(0,0,7,0)};
         readonly Border[] rings = new Border[10];
         readonly TextBlock[] ticks = new TextBlock[10], labels = new TextBlock[3];
         readonly FrameworkElement[] icons = new FrameworkElement[3];
@@ -38,12 +54,15 @@ namespace LumaPanel
         readonly Ellipse dot = new Ellipse{Width=10,Height=10};
         readonly LinearGradientBrush light = Blend(0x63eddb,0xb997ff);
         readonly UISettings settings = new UISettings();
-        readonly string state, command;
+        readonly string state, command, padState, padCommand;
         readonly Action<string> log;
         string last;
         DateTime pending, stamp;
         int hue=0x6755ff, mode=2;
         bool offline=true, compact;
+        bool hasPad,padError;
+        string activePad,requested;
+        DateTime padStamp,padSent,invalidSince;
         Storyboard motion;
 
         static Color ColorOf(int c) { return Color.FromArgb(255,(byte)(c>>16),(byte)(c>>8),(byte)c); }
@@ -81,25 +100,34 @@ namespace LumaPanel
             return new Viewbox{Child=canvas,Stretch=Stretch.Fill,Margin=new Thickness(12,3,12,3),IsHitTestVisible=false};
         }
         void Header() {
-            Col(header,0);Col(header);Col(header,0);
+            Col(header,0);Col(header);Col(header,0);Col(header,0);
             var brand=new StackPanel{Orientation=Orientation.Horizontal};
-            brand.Children.Add(new Ellipse{Stroke=Blend(0x67edef,0x9675ff),StrokeThickness=3.7,Width=22,Height=22,Margin=new Thickness(0,0,7,0)});
+            var logo=new Canvas{Width=29,Height=18};
+            for(int i=0;i<3;i++){
+                var slash=new Border{Width=5.5,Height=18,Background=Blend(0xaffff4,i==2?0x64adff:0x47ead4),
+                    RenderTransform=new SkewTransform{AngleX=-21}};
+                Canvas.SetLeft(slash,7+i*8);logo.Children.Add(slash);
+            }
+            mark.Child=logo;brand.Children.Add(mark);
             brand.Children.Add(word);
             Add(header,brand,0);
             Add(header,Ribbon(),1);
             var swatch=new StackPanel{Orientation=Orientation.Horizontal};
             dot.Margin=new Thickness(0,0,7,0);
             swatch.Children.Add(dot);swatch.Children.Add(chip);
-            Add(header,new Border{Background=Ink(0x222539),CornerRadius=new CornerRadius(14),
-                VerticalAlignment=VerticalAlignment.Center,Padding=new Thickness(10,4,10,4),Child=swatch},2);
+            padHint.Margin=new Thickness(0,0,10,0);padHint.Visibility=Visibility.Collapsed;
+            Add(header,padHint,2);
+            chipBox.Child=swatch;Add(header,chipBox,3);
             AutomationProperties.SetLiveSetting(chip,Windows.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+            AutomationProperties.SetLiveSetting(padHint,Windows.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         }
 
         internal LightPanel(string dir,Action<string> report) {
             state=Path.Combine(dir,"state.txt");command=Path.Combine(dir,"click.txt");log=report;
-            Root.Background=Blend(0x1d1c35,0x0e111c);
+            padState=Path.Combine(dir,"pad61.txt");padCommand=Path.Combine(dir,"padclick61.txt");
+            Root.Background=Blend(0x132637,0x0c1120);
             Root.XYFocusKeyboardNavigation=Windows.UI.Xaml.Input.XYFocusKeyboardNavigationMode.Enabled;
-            Row(Root,0.85);Row(Root,1);Row(Root,1);
+            Row(Root,0.85);Row(Root,1);Row(Root,1);Row(Root,0);
             Header();
             Add(Root,header,0);Add(Root,palette,0,1);Add(Root,modes,0,2);
             for(int i=0;i<13;i++) {
@@ -143,6 +171,7 @@ namespace LumaPanel
             }
             for(int i=0;i<10;i++) Keys[i].XYFocusDown=Keys[i<3?10:i<6?11:12];
             for(int i=10;i<13;i++) Keys[i].XYFocusUp=Keys[(i-10)*3+1];
+            PadRow();
             Root.SizeChanged+=(s,e)=>Resize(e.NewSize.Width,e.NewSize.Height);
             Resize(430,170);
             Paint();
@@ -151,13 +180,28 @@ namespace LumaPanel
         void Resize(double width,double height) {
             compact=height<139;
             double pad=width<380?6:10;
-            Root.Padding=new Thickness(pad,compact?4:6,pad,compact?4:9);
+            double top=hasPad?(compact?1:4):(compact?4:6);
+            double bottom=hasPad?(compact?1:6):(compact?4:9);
+            Root.Padding=new Thickness(pad,top,pad,bottom);
             header.Margin=new Thickness(6,0,6,0);
-            bool hideHeader=compact&&!offline;
+            bool hideHeader=compact&&!offline&&!hasPad;
             header.Visibility=hideHeader?Visibility.Collapsed:Visibility.Visible;
-            Root.RowDefinitions[0].Height=new GridLength(hideHeader?0:compact?0.68:0.85,GridUnitType.Star);
-            double size=Math.Min(39,Math.Min((width-2*pad)/10-2,(height-(compact?8:15))/(hideHeader?2:compact?2.68:2.85)-5));
+            bool tiny=hasPad&&compact;
+            double cap=hasPad?Math.Max(20,Math.Min(34,Math.Floor(height*0.19))):0;
+            if(tiny)cap=Math.Min(cap,Math.Max(20,height-92));
+            Root.RowDefinitions[0].Height=hasPad?new GridLength(cap):new GridLength(hideHeader?0:compact?0.68:0.85,GridUnitType.Star);
+            Root.RowDefinitions[3].Height=new GridLength(hasPad?1:0,GridUnitType.Star);
+            word.FontSize=tiny?14:hasPad?17:19;mark.Width=tiny?19:26;mark.Height=tiny?13:19;
+            chipBox.Padding=new Thickness(tiny?6:10,tiny?1:3,tiny?6:10,tiny?1:3);
+            chip.FontSize=padHint.FontSize=tiny?11:12;
+            double row=hasPad?(height-top-bottom-cap)/3:(height-top-bottom)/(hideHeader?2:compact?2.68:2.85);
+            double size=Math.Min(39,Math.Min((width-2*pad)/10-2,row-(tiny?2:5)));
             foreach(var r in rings) r.Width=r.Height=Math.Max(19,Math.Floor(size));
+            for(int i=0;i<13;i++){
+                double h=i<10?0:3;
+                Keys[i].Margin=new Thickness(h,tiny?0:2,h,tiny?0:2);
+                if(i>=10)tiles[i-10].Margin=tiny?new Thickness(0,1,0,1):new Thickness(0);
+            }
             for(int i=0;i<3;i++) {
                 // Keep room for system text scaling and the full mode label.
                 double available=(width-2*pad)*(i==2?1.44:i==1?1.12:1)/3.56-14;
@@ -165,6 +209,153 @@ namespace LumaPanel
                 labels[i].Measure(new Size(1000,100));
                 icons[i].Visibility=labels[i].DesiredSize.Width+23<=available?Visibility.Visible:Visibility.Collapsed;
                 if(labels[i].DesiredSize.Width>available) labels[i].FontSize=Math.Max(10,labels[i].FontSize*available/labels[i].DesiredSize.Width);
+            }
+            if(hasPad)for(int i=0;i<4;i++){
+                PadKeys[i].Margin=new Thickness(3,tiny?0:2,3,tiny?0:2);
+                padTiles[i].Margin=tiny?new Thickness(0,1,0,1):new Thickness(0);
+                padLabels[i].FontSize=width<400?12:13;
+                padLabels[i].Measure(new Size(1000,100));
+                double available=(width-2*pad)*(i==1?0.84:i==2?1.16:1)/4-13;
+                double h=Math.Min(35,Math.Max(22,row-(tiny?8:12)));
+                padSymbols[i].Height=h;
+                padSymbols[i].Width=Math.Min(i==3?18:h*1.07,Math.Max(21,available-padLabels[i].DesiredSize.Width-4));
+            }
+        }
+        static FrameworkElement PadSymbol(int index) {
+            if(index==3)return new Viewbox{Child=new FontIcon{FontFamily=new FontFamily("Segoe MDL2 Assets"),
+                Glyph="\uE895",FontSize=20,Foreground=Ink(0x91eadb)}};
+            // Top, right, bottom, left. Draw the four PS marks with geometry so
+            // they do not depend on the machine's emoji or fallback fonts.
+            var face=new Canvas{Width=36,Height=34};
+            string letters=index==2?"XABY":"YBAX";
+            int[] ink=index==0?new[]{0xffd875,0xff898c,0x87f0ac,0x86caff}:
+                index==1?new[]{0x71ffdb,0xff898c,0x90caff,0xf5a8ff}:new[]{0xf3f6ff,0xff9296,0xf3f6ff,0x92e2ff};
+            for(int n=0;n<4;n++){
+                FrameworkElement symbol;
+                if(index==1){
+                    if(n==1)symbol=new Ellipse{Height=9,Width=9,Stroke=Ink(ink[n]),StrokeThickness=1.9};
+                    else if(n==3)symbol=new Border{Width=9,Height=9,BorderThickness=new Thickness(1.9),BorderBrush=Ink(ink[n])};
+                    else if(n==0){
+                        var t=new Polyline{Stroke=Ink(ink[n]),StrokeThickness=1.8};
+                        t.Points.Add(new Point(5,1));t.Points.Add(new Point(10,10));
+                        t.Points.Add(new Point(0,10));t.Points.Add(new Point(5,1));symbol=t;
+                    }else{
+                        var cross=new Grid{Width=10,Height=10};
+                        for(int k=0;k<2;k++)cross.Children.Add(new Border{Height=2.2,Width=12,Background=Ink(ink[n]),
+                            RenderTransformOrigin=new Point(.5,.5),RenderTransform=new RotateTransform{Angle=k==0?45:-45}});
+                        symbol=cross;
+                    }
+                }else{
+                    var glyph=Text(letters[n].ToString(),13);
+                    glyph.IsTextScaleFactorEnabled=false;glyph.FontWeight=Windows.UI.Text.FontWeights.Bold;
+                    glyph.Foreground=Ink(ink[n]);glyph.HorizontalAlignment=HorizontalAlignment.Center;
+                    symbol=glyph;
+                }
+                var cell=new Grid{Width=14,Height=16};
+                cell.Children.Add(symbol);
+                Canvas.SetLeft(cell,n==1?22:n==3?0:11);Canvas.SetTop(cell,n==0?-2:n==2?20:9);
+                face.Children.Add(cell);
+            }
+            return new Viewbox{Child=face,Stretch=Stretch.Uniform};
+        }
+        void PadRow(){
+            Add(Root,pads,0,3);
+            pads.Visibility=Visibility.Collapsed;
+            for(int i=0;i<4;i++){
+                int index=i;
+                Col(pads,i==1?0.84:i==2?1.16:1);
+                var key=PadKeys[i]=new Button{Padding=new Thickness(0),BorderThickness=new Thickness(0),
+                    CornerRadius=new CornerRadius(10),MinHeight=0,MinWidth=0,TabIndex=13+i,UseSystemFocusVisuals=true,
+                    HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch,
+                    HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,
+                    FocusVisualMargin=new Thickness(-1),FocusVisualPrimaryBrush=Ink(0xffffff),FocusVisualSecondaryBrush=Ink(0x16253b),
+                    Background=new SolidColorBrush(Windows.UI.Colors.Transparent)};
+                string help=PadHelp[i]+(i==3?"":" Hasta cambiar de juego.");
+                AutomationProperties.SetName(key,help);
+                ToolTipService.SetToolTip(key,help);
+                var line=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center,
+                    HorizontalAlignment=HorizontalAlignment.Center};
+                padSymbols[i]=PadSymbol(i);
+                padLabels[i]=Text(PadNames[i],13);
+                padLabels[i].Margin=new Thickness(4,0,0,0);
+                line.Children.Add(padSymbols[i]);line.Children.Add(padLabels[i]);
+                key.Content=padTiles[i]=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(10),
+                    Child=line,IsHitTestVisible=false};
+                Add(pads,key,i);
+                key.XYFocusUp=Keys[Math.Min(12,10+i)];
+                if(i>0){key.XYFocusLeft=PadKeys[i-1];PadKeys[i-1].XYFocusRight=key;}
+                key.Click+=(s,e)=>ChoosePad(index);
+                key.PointerEntered+=(s,e)=>key.Opacity=.83;
+                key.PointerExited+=(s,e)=>key.Opacity=1;
+                key.PointerCaptureLost+=(s,e)=>key.Opacity=1;
+            }
+        }
+        void DisplayPad(bool visible){
+            if(hasPad==visible)return;
+            hasPad=visible;
+            if(!visible){
+                foreach(var key in PadKeys)if(key.FocusState!=FocusState.Unfocused){FocusMode();break;}
+                requested=activePad=null;padError=false;
+            }
+            pads.Visibility=padHint.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
+            for(int i=0;i<3;i++)Keys[i+10].XYFocusDown=visible?PadKeys[i]:null;
+            Resize(Root.ActualWidth>0?Root.ActualWidth:442,Root.ActualHeight>0?Root.ActualHeight:176);
+        }
+        void ChoosePad(int index){
+            if(!hasPad||index<0||index>=Profiles.Length)return;
+            try{
+                var now=DateTime.UtcNow;
+                padStamp=File.GetLastWriteTimeUtc(padState);
+                File.WriteAllText(padCommand,now.Ticks.ToString(CultureInfo.InvariantCulture)+" "+Profiles[index]);
+                requested=Profiles[index];padSent=now;padError=false;
+            }catch(Exception ex){log(ex.GetType().Name);requested=null;padError=true;}
+            PaintPad();
+        }
+        internal static bool ValidPad(string id){
+            return id=="xbox"||id=="ps"||id=="switch"||id=="custom";
+        }
+        void PollPad(){
+            var now=DateTime.UtcNow;
+            try{
+                var file=new FileInfo(padState);
+                if(file.Exists&&file.Length>=2&&file.Length<=16){
+                    var updated=file.LastWriteTimeUtc;
+                    if(hasPad&&updated==padStamp){
+                        invalidSince=default(DateTime);
+                        if(requested!=null&&(now-padSent).TotalSeconds>=2.5){
+                            requested=null;padError=true;PaintPad();
+                        }
+                        return;
+                    }
+                    var profile=File.ReadAllText(padState).Trim();
+                    if(ValidPad(profile)){
+                        invalidSince=default(DateTime);
+                        DisplayPad(true);
+                        padStamp=updated;activePad=profile;
+                        if(requested==null||requested=="auto"||requested==profile){requested=null;padError=false;}
+                        else if((now-padSent).TotalSeconds>=2.5){requested=null;padError=true;}
+                        PaintPad();return;
+                    }
+                }
+            }catch(IOException){}catch(UnauthorizedAccessException){}
+            // Ignore a partially written update, but don't expose these
+            // controls with an old or incompatible desktop application.
+            if(!hasPad)return;
+            if(invalidSince==default(DateTime))invalidSince=now;
+            if((now-invalidSince).TotalSeconds>=2.5)DisplayPad(false);
+        }
+        void PaintPad(){
+            string layout=activePad=="xbox"?"Xbox":activePad=="ps"?"PS":activePad=="switch"?"Switch":"Propio";
+            padHint.Text=padError?"Sin respuesta":requested!=null?"Aplicando mando…":"Mando · "+layout;
+            padHint.Foreground=Ink(padError?0xffc483:0x97f5e4);
+            for(int i=0;i<4;i++){
+                bool on=!padError&&requested==null&&Profiles[i]==activePad;
+                bool wait=Profiles[i]==requested;
+                var tile=padTiles[i];
+                tile.BorderBrush=Ink(on?0x81f4e1:wait?0xffc483:0x39445b);
+                tile.Background=on?Blend(0x19524f,0x1a344a):Blend(0x1a2839,0x151e30);
+                padLabels[i].Foreground=Ink(on?0xb4fff1:0xedf3ff);
+                AutomationProperties.SetItemStatus(PadKeys[i],on?"En uso":wait?"Aplicando":"");
             }
         }
         internal void FocusMode() { Keys[10+mode].Focus(FocusState.Programmatic); }
@@ -195,6 +386,7 @@ namespace LumaPanel
             offline=true;pending=default(DateTime);Paint();
         }
         internal void Poll() {
+            PollPad();
             try {
                 var modified=File.GetLastWriteTimeUtc(state);
                 if(!offline&&pending==default(DateTime)&&modified==stamp)return;

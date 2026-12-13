@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=6.0
+AppVersion=6.1
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,20 +23,21 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-60
+OutputBaseFilename=Luma-Bundle-61
 #else
-OutputBaseFilename=Luma-Setup-60
+OutputBaseFilename=Luma-Setup-61
 #endif
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
-CloseApplicationsFilter=Luma.exe,OpenRGB.exe,LumaPanel.exe
+CloseApplicationsFilter=Luma.exe,ManbaConsola.exe,OpenRGB.exe,LumaPanel.exe
 RestartApplications=no
 UsePreviousTasks=yes
 LicenseFile=Avisos.txt
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Tasks]
+Name: "mando"; Description: "Activar el puente Manba para mandos en modo Switch y abrirlo al entrar en Windows"; Flags: unchecked
 Name: "startup"; Description: "Iniciar Luma en la bandeja al entrar en Windows"
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 #ifdef PlaynitePath
@@ -49,6 +50,7 @@ Name: "playnite\frontend"; GroupDescription: "Modo consola opcional"; Descriptio
 Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "ConsoleFrontEnd"; ValueData: "Playnite"; Tasks: playnite\frontend; Check: PlayniteAvailable
 #endif
 [Files]
+Source: "..\build\Controller\*"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 #ifdef PlaynitePath
 Source: "{#PlaynitePath}\bundle\*"; DestDir: "{app}\Integraciones\Playnite\bundle"; Tasks: playnite; Flags: ignoreversion recursesubdirs
 Source: "{#PlaynitePath}\package.sha256"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
@@ -56,17 +58,17 @@ Source: "{#PlaynitePath}\deploy.ps1"; DestDir: "{app}\Integraciones\Playnite"; T
 Source: "{#PlaynitePath}\Guia-Playnite.md"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "{#PlaynitePath}\Playnite-license.txt"; DestDir: "{app}\Licencias"; Tasks: playnite; Flags: ignoreversion
 #endif
-Source: "GameBar.ps1"; DestDir: "{app}\GameBar\5.7"; Flags: ignoreversion
-Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\5.7"; Flags: ignoreversion
+Source: "GameBar.ps1"; DestDir: "{app}\GameBar\6.1"; Flags: ignoreversion
+Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\6.1"; Flags: ignoreversion
 Source: "..\.cache\sdk\license.txt"; DestDir: "{app}\Licencias"; DestName: "GameBar-SDK.txt"; Flags: ignoreversion
 Source: "..\.cache\libs\LICENSE.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Libs.txt"; Flags: ignoreversion
 Source: "..\.cache\libs\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Libs-ThirdParty.txt"; Flags: ignoreversion
 Source: "..\.cache\runtime\LICENSE.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Runtime.txt"; Flags: ignoreversion
 Source: "..\.cache\runtime\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Runtime-ThirdParty.txt"; Flags: ignoreversion
 #ifdef SignedWidget
-Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\5.7"; DestName: "LumaWidget.msix"; Flags: ignoreversion
+Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\6.1"; DestName: "LumaWidget.msix"; Flags: ignoreversion
 #else
-Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\5.7\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.1\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 Source: "{#EnginePath}\OpenRGB Windows 64-bit\*"; DestDir: "{app}\Rgb51"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#EnginePath}\openrgb\LICENSE"; DestDir: "{app}\Licencias"; DestName: "OpenRGB-GPL-2.txt"; Flags: ignoreversion
@@ -84,8 +86,9 @@ Source: "*-license.txt"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\src\Hub\fuse-license.txt"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\build\package\LICENSE"; DestDir: "{app}\Licencias"; DestName: "jsQR-license.txt"; Flags: ignoreversion
 [Icons]
+Name: "{userstartup}\Luma Mando"; Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Check: not ExistingManba
 #ifdef PlaynitePath
-Name: "{userprograms}\Luma Deck\Jugar con Luma Deck"; Filename: "{localappdata}\Playnite\Playnite.FullscreenApp.exe"; Parameters: "--startfullscreen"; WorkingDir: "{localappdata}\Playnite"; IconFilename: "{app}\Luma.exe"; Tasks: playnite; Check: PlayniteAvailable
+Name: "{userprograms}\Luma Deck\Jugar con Luma Deck"; Filename: "{localappdata}\Playnite\Playnite.FullscreenApp.exe"; Parameters: "--startfullscreen --hidesplashscreen"; WorkingDir: "{localappdata}\Playnite"; IconFilename: "{app}\Luma.exe"; Tasks: playnite; Check: PlayniteAvailable
 Name: "{userprograms}\Luma Deck\Configurar Luma Deck"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File ""{app}\Integraciones\Playnite\deploy.ps1"" -Apply -Interactive"; WorkingDir: "{app}\Integraciones\Playnite"; IconFilename: "{app}\Luma.exe"; Tasks: playnite
 Name: "{userprograms}\Luma Deck\Guía de Luma Deck"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\Integraciones\Playnite\Guia-Playnite.md"""; IconFilename: "{app}\Luma.exe"; Tasks: playnite
 #endif
@@ -93,10 +96,16 @@ Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"
 Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; Tasks: desktopicon
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
 [UninstallRun]
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\5.7\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.1\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"
 [Run]
+Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait; Check: not ExistingManba
 Filename: "{app}\Luma.exe"; Description: "Abrir Luma Hub"; Flags: nowait postinstall skipifsilent
 [Code]
+function ExistingManba: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{userstartup}\Manba Consola.lnk'));
+end;
+
 var
   WakeNote: String;
 #ifdef PlaynitePath
@@ -117,11 +126,11 @@ begin
 #endif
   if CurStep <> ssPostInstall then Exit;
   Note := 'No se pudo iniciar la integración de Xbox Game Bar.';
-  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\5.7\GameBar.ps1') + '"';
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\6.1\GameBar.ps1') + '"';
   WizardForm.StatusLabel.Caption := 'Configurando Luma RGB en Xbox Game Bar…';
   if Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'),Params,'',SW_HIDE,ewWaitUntilTerminated,Code) then begin
     Log('Resultado de Game Bar ' + IntToStr(Code));
-    if LoadStringsFromFile(ExpandConstant('{app}\GameBar\5.7\estado.txt'),Lines) then
+    if LoadStringsFromFile(ExpandConstant('{app}\GameBar\6.1\estado.txt'),Lines) then
       if GetArrayLength(Lines)>0 then Note := Lines[0];
   end;
   Log(Note);
