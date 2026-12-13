@@ -11,13 +11,13 @@ La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la
 | Pulsar la palanca derecha | Combinar condiciones de búsqueda |
 | Y | Buscar |
 | A | Abrir la ficha del juego |
-| X | Iniciar o instalar según la ficha |
+| X | Jugar o elegir cómo instalar |
 | Start | Opciones del juego |
 | Back | Menú principal |
 
 Las letras corresponden al esquema de Playnite. El mando físico puede llevar otras etiquetas. Si se configura el intercambio de acciones de inicio y detalles, se invierten A y X.
 
-## Aspecto y controles de la versión 1.5
+## Aspecto y controles de la versión 1.6
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -43,6 +43,15 @@ Pulsa **Y** en la ficha o elige **Centro del juego**. Con el ratón también pue
 | X en Ofertas | Filtrar por tienda |
 | B | Cerrar el centro y recuperar el foco anterior |
 
+### Instalar desde el mando
+
+En una portada sin instalar pulsa **X**, o elige **Instalar** en su ficha. También puedes abrir **Opciones del juego → Instalar con mando**. El panel se ofrece para Steam, Epic, GOG y Xbox en juegos disponibles que no estén en proceso de instalación. Si cambiaste los botones en Playnite, sigue las indicaciones en pantalla.
+
+- **Steam Big Picture** abre la biblioteca de Steam y después pide la ficha del juego. Dale unos diez segundos sin cambiar de ventana. Pulsa **Instalar** allí y elige la unidad y las opciones del cliente. Para salir usa **Steam → Iniciar/Apagar → Salir del modo Big Picture**. Si queda en Inicio, usa la biblioteca o vuelve a Luma y elige el instalador original.
+- **Instalador original** entrega la solicitud a la integración de Playnite. Steam administra su diálogo, Epic puede abrir la biblioteca y GOG puede abrir la ficha en GALAXY. Xbox depende de la aplicación Xbox o de Microsoft Store. Cada servicio controla las descargas, licencias, unidades, idioma y confirmaciones que ofrece.
+- **Cursor temporal** sirve para los clientes de escritorio compatibles. Al abrir el instalador original mantén **L3 + R3** un segundo dentro de la ventana de la tienda y suelta ambos. Mueve el stick izquierdo para posicionar el cursor. El derecho desplaza, **RT / ZR** hace clic y **LT / ZL** envía Esc y desactiva el cursor. Para salir sin pulsar Esc vuelve a mantener **L3 + R3**.
+- El cursor se limita a las rutas y ventanas reconocidas. Se detiene al cambiar de ventana una vez activado, tras 90 segundos sin usarlo o a los cinco minutos. No está disponible en Microsoft Store. Usa teclado o ratón para cuentas, pagos y avisos de administrador. Si la tienda no admite el mando ni el cursor, también puedes usar la pantalla **Control** de Luma Hub en tu teléfono vinculado para la navegación normal.
+
 ### Logros
 
 En un juego que ya hayas jugado, abre **Logros → Actualizar logros** para solicitar su progreso. Si la lista es larga, baja hasta el final de la página. Verás el porcentaje, la última fecha que se conoce, los objetivos pendientes y los conseguidos. Los secretos bloqueados conservan la sorpresa. Algunas ediciones carecen de logros o no se pueden identificar. Si falla una actualización, puede seguir visible la última copia guardada.
@@ -53,9 +62,9 @@ En modo escritorio entra en **F9 → Opciones de la extensión → Genérica →
 
 Desde la biblioteca, abre **Amigos** en la cabecera. Con el mando, pulsa **Back** para abrir el menú lateral y sube desde la primera opción hasta **Amigos**. También puedes usar **Y** dentro de una ficha y **RB** desde Logros. El contador de la cabecera solo aparece cuando hay datos recientes.
 
-**X** filtra a quienes están jugando. Las filas indican la plataforma y el juego cuando el amigo comparte esa información. **Y** en esta sección activa o silencia los avisos. **Probar un aviso** muestra un ejemplo local sin contactar a nadie. Steam Friends Fullscreen consulta Steam aproximadamente cada minuto. La primera lista establece el estado inicial sin avisos. Los cambios posteriores se muestran dentro de Playnite o mediante Windows cuando Playnite pierde el foco. El modo No molestar de Windows puede ocultarlos.
+**X** filtra a quienes están jugando. Las filas indican la plataforma y el juego cuando el amigo comparte esa información. **Y** en esta sección activa o silencia los avisos. **Probar un aviso** muestra un ejemplo local sin contactar a nadie. Steam Friends Fullscreen consulta Steam aproximadamente cada minuto. La primera lista establece el estado inicial sin avisos. Los cambios posteriores se muestran dentro de Playnite o mediante Windows cuando Playnite pierde el foco. El modo No molestar de Windows puede ocultarlos. Steam Friends 2.0 puede pausar la consulta durante los primeros diez minutos de juego. **Actualizar estado** solicita una consulta cuando el proveedor lo admite. La prueba de aviso usa un evento del complemento si está activo, o un ejemplo local si no está disponible.
 
-En **F9 → Opciones de la extensión → Genérica → Steam Friends Fullscreen**, conecta con Steam Guard desde la ventana del complemento. Confirma solo una solicitud iniciada por ti para ese complemento. Guarda y vuelve a pantalla completa. **Amigos** muestra hasta 15 personas visibles de Steam y su actividad disponible. Al elegir una, se abre su chat en el cliente. Si ves «Datos anteriores», la última consulta pudo fallar.
+Si ves **Falta vincular**, elige **Configurar Steam Friends**. Luma solicita los ajustes propios del complemento en el escritorio. También puedes entrar desde **F9 → Opciones de la extensión → Genérica → Steam Friends Fullscreen**. Conecta con Steam Guard desde la ventana del complemento. Confirma solo una solicitud iniciada por ti para ese complemento. Guarda y vuelve a pantalla completa. **Amigos** muestra hasta 15 personas visibles de Steam y su actividad disponible. Al elegir una, se abre su chat en el cliente. Si ves «Datos anteriores», la última consulta pudo fallar.
 
 Para Epic y GOG, abre el cliente correspondiente y entra en su lista de amigos. Xbox abre Game Bar, donde puedes elegir **Widgets → Xbox Social**. Discord abre su propia ventana. Para estas plataformas los estados, grupos y conversaciones se consultan en cada cliente.
 
@@ -69,14 +78,14 @@ En **Ofertas** puedes descubrir descuentos para Windows sin buscar un juego conc
 
 ### Música por tarjeta
 
-Deja una portada seleccionada un instante. Al cambiar de juego el sonido se desvanece y entra la siguiente pista. La barra superior indica **Banda sonora** cuando hay audio local y **Ambiente original** cuando Luma compone una pieza instrumental para esa tarjeta. El ambiente es una alternativa creada por Luma. La música se pausa durante la partida y al cambiar a otra aplicación.
+Deja una portada seleccionada un instante. El ambiente estéreo varía por juego y la mezcla entre portadas dura 650 ms cuando la nueva pista está lista. La barra superior indica **Banda sonora** cuando hay audio local y **Ambiente original** cuando Luma compone una pieza instrumental para esa tarjeta. El ambiente es una alternativa creada por Luma. La música se pausa durante la partida y al cambiar a otra aplicación.
 
-1. Abre la ficha con **A**, pulsa **Y** y luego **LB** desde Logros para entrar en **Música**.
+1. Abre la ficha con **A**, pulsa **Y** y busca **Música** con **LB / RB**.
 2. Usa **Elegir canción** para asociar un archivo local de menos de 512 MB. Se admiten MP3, WAV, FLAC y M4A según los códecs de Windows. El selector de archivos puede requerir teclado o ratón.
 3. **Volver a la selección automática** quita la asociación y conserva el archivo. Si mueves el archivo, vuelve a seleccionarlo.
 4. **Silenciar música** se aplica a toda la biblioteca. Para cambiar el volumen usa **Menú → Configuración → Audio**. Los efectos del mando se regulan por separado.
 
-En la biblioteca usa **Ver ficha** para leer la descripción. Con un teclado, Enter sobre una portada puede lanzar o iniciar la instalación del juego.
+En la biblioteca usa **Ver ficha** para leer la descripción. Con un teclado, Enter juega o abre las opciones de instalación en las bibliotecas compatibles.
 
 ## Discord
 
