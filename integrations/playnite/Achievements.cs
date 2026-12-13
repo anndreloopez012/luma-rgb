@@ -16,8 +16,8 @@ using Playnite.SDK.Models;
 
 public sealed partial class LumaCollections
 {
-    // SuccessStory 3.7.1. Only visible cards and the selected game. No account files,
-    // external image URLs, extension assemblies, credentials or Playnite databases.
+    // SuccessStory 3.7.1. Reading cards and the selected game is entirely local.
+    // Validated public artwork only loads when the achievement page is opened.
     private const string AchievementPluginId = "cebe6d32-8c46-4459-b993-5a5189d60788";
     private static volatile string achievementFolder;
     private AchievementSelection currentAchievements;
@@ -26,6 +26,7 @@ public sealed partial class LumaCollections
     {
         public string Name = "", Description = "", Icon = "", UnlockDate = "";
         public bool Unlocked, Hidden;
+        internal double GlobalPercent;
         internal DateTime SortDate;
     }
 
@@ -45,6 +46,10 @@ public sealed partial class LumaCollections
         [DataMember] public string Description { get; set; }
         [DataMember] public bool IsHidden { get; set; }
         [DataMember] public string DateUnlocked { get; set; }
+        [DataMember] public string UrlLocked { get; set; }
+        [DataMember] public string UrlUnlocked { get; set; }
+        [DataMember] public double? Percent { get; set; }
+        [DataMember] public bool NoRarety { get; set; }
     }
 
     private static string AchievementText(string value, int max)
@@ -65,8 +70,13 @@ public sealed partial class LumaCollections
         }, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out instant) && instant.Year > 1;
         bool hidden = data.IsHidden && !unlocked;
         bool dated = unlocked && instant.Year != 1982;
+        string icon=hidden?"":AwardArt.Canonical(unlocked?data.UrlUnlocked:data.UrlLocked);
+        if(!hidden&&!unlocked&&icon=="")icon=AwardArt.Canonical(data.UrlUnlocked);
+        // SuccessStory's default of 100 also means "not reported".
+        double percent=data.Percent.GetValueOrDefault();
         return new AchievementRow {
             Hidden = hidden, Unlocked = unlocked,
+            Icon=icon, GlobalPercent=!hidden&&!data.NoRarety&&percent>0&&percent<100?percent:0,
             Name = hidden ? "Logro secreto" : string.IsNullOrWhiteSpace(data.Name)
                 ? "Logro" : AchievementText(data.Name, 180),
             Description = hidden ? "" : AchievementText(data.Description, 1200),
@@ -123,27 +133,33 @@ public sealed partial class LumaCollections
     private sealed class TrophyStats
     {
         internal int Total, Unlocked;
+        internal bool Unknown;
         internal string Recent = "";
-        internal string Caption { get { return Total > 0 ? Unlocked + " / " + Total : "—"; } }
+        internal string Caption { get { return Total > 0 ? (Unknown?"—":Unlocked.ToString()) + " / " + Total : "—"; } }
     }
 
     // Steam may have a complete count but only a partial list of names.
     // Preserve the provider's totals rather than counting those partial rows.
+    // Use a single snapshot for cards, details and the achievement list. Never
+    // combine two accounts' unlocks. Prefer the active user's full Steam VDF;
+    // only a complete, matching SuccessStory list may replace a partial list.
+    private static SteamProgress AwardSnapshot(AchievementSelection key)
+    {
+        var local=IsSteamApp(key.PluginId,key.GameId)?ReadLocalSteam(key.PluginId,key.GameId):null;
+        if(local!=null&&!local.Unknown&&local.Rows.Count==local.Total)return local;
+        var rows = ReadAchievements(key.Id);
+        int done=rows.Count(x=>x.Unlocked);
+        if(local!=null&&(local.Unknown?rows.Count==0:rows.Count!=local.Total||done!=local.Unlocked))return local;
+        if(key.PluginId==SteamLibraryId)
+            foreach(var row in rows)row.Icon=AwardArt.Canonical(row.Icon,key.GameId);
+        return new SteamProgress{Rows=rows,Total=rows.Count,Unlocked=done,FromSuccessStory=true};
+    }
+
     private static TrophyStats TrophyCounts(AchievementSelection key)
     {
-        var rows = ReadAchievements(key.Id);
-        var stats = new TrophyStats { Total = rows.Count, Unlocked = rows.Count(x => x.Unlocked) };
-        if (stats.Total == 0 && key.PluginId == SteamLibraryId)
-        {
-            var local = ReadLocalSteam(key.PluginId, key.GameId);
-            if (local != null && local.Total > 0 && local.Unlocked >= 0 && local.Unlocked <= local.Total)
-            {
-                stats.Total = local.Total;
-                stats.Unlocked = local.Unlocked;
-                if (local.Rows != null) rows = local.Rows;
-            }
-        }
-        var latest = rows.FirstOrDefault(x => x.Unlocked && x.SortDate != DateTime.MinValue);
+        var snapshot=AwardSnapshot(key);
+        var stats = new TrophyStats { Total = snapshot.Total, Unlocked = snapshot.Unlocked, Unknown=snapshot.Unknown };
+        var latest = snapshot.Rows.FirstOrDefault(x => x.Unlocked && x.SortDate != DateTime.MinValue);
         if (latest != null) stats.Recent = latest.Name;
         return stats;
     }
@@ -240,7 +256,7 @@ public sealed partial class LumaCollections
             if (app == null || !app.Dispatcher.CheckAccess() || selection != Volatile.Read(ref currentAchievements) ||
                 (stats != null && (!running || !IsCurrentAchievement(selection, revision)))) return;
             var r = app.Resources;
-            r["LumaAchievementSummary"] = total == 0 ? "" : unlocked + " / " + total + (total == 1 ? " logro" : " logros");
+            r["LumaAchievementSummary"] = total == 0 ? "" : stats.Caption + (total == 1 ? " logro" : " logros");
             r["LumaAchievementProgress"] = total == 0 ? 0d : 100d * unlocked / total;
             r["LumaAchievementRecent"] = stats == null ? "" : stats.Recent;
             r["LumaAchievementAvailable"] = total > 0;

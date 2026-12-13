@@ -72,6 +72,15 @@ public sealed partial class LumaCollections
             CheckAchievement(!rows[3].Unlocked && rows[3].Hidden && rows[3].Name == "Logro secreto" &&
                 rows[3].Description == "" && rows[3].Icon == "", "no spoilers");
             CheckAchievement(!rows[4].Unlocked && !rows[5].Unlocked, "invalid unlock dates");
+            const string providerIcon="https://image-ssl.xboxlive.com/global/t.123456ab/ach/0/f1";
+            File.WriteAllText(file,sample.Replace("https://example.invalid/secret",providerIcon)
+                .Replace("https://example.invalid/icon",providerIcon)
+                .Replace("\"Pendiente\"","\"Pendiente\",\"Percent\":7.8,\"UrlLocked\":\"https://cdn1.epicgames.com/demo/achievements/locked.png\""));
+            var branded=ReadAchievements(first);
+            CheckAchievement(branded[1].Icon==providerIcon&&branded[3].Icon==""&&branded[3].Description=="","secret provider icon withheld");
+            CheckAchievement(branded[4].Icon.EndsWith("/locked.png")&&branded[4].GlobalPercent==7.8,"provider lock and rarity");
+            CheckAchievement(AwardArt.Canonical("https://images.gog.com/abcdef1234567890abcdef1234567890.jpg")!="","GOG provider");
+            File.WriteAllText(file,sample);
             Console.WriteLine("JSON, owner, dates, ordering, malformed files and spoiler masking: OK");
 
             var app = new Application();
