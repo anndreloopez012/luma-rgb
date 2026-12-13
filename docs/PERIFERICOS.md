@@ -1,8 +1,8 @@
-﻿# Luma Hub 5.8
+﻿# Luma Hub 5.9
 
 ## Instalación y detección
 
-Usa Luma-Setup-58.exe en Windows 10 u 11 x64 con .NET Framework 4.8. El paquete contiene OpenRGB 1.1 x64 con su código fuente y se instala para el usuario actual. Al abrir Luma, el proceso incluido escucha en la interfaz local 127.0.0.1 y el puerto 16842. La detección puede tardar durante el arranque. El motor de RAM de instalaciones anteriores se conserva en el puerto 16843. En una PC nueva, el acceso a ciertos buses exige controladores y permisos específicos que el instalador no concede. El puerto 6742 sigue siendo opcional para quien ya tiene un servidor propio.
+Usa Luma-Setup-59.exe en Windows 10 u 11 x64 con .NET Framework 4.8. El paquete contiene OpenRGB 1.1 x64 con su código fuente y se instala para el usuario actual. Al abrir Luma, el proceso incluido escucha en la interfaz local 127.0.0.1 y el puerto 16842. La detección puede tardar durante el arranque. El motor de RAM de instalaciones anteriores se conserva en el puerto 16843. En una PC nueva, el acceso a ciertos buses exige controladores y permisos específicos que el instalador no concede. El puerto 6742 sigue siendo opcional para quien ya tiene un servidor propio.
 
 Abre **Más → Periféricos** o el menú de la bandeja. Tras conectar un accesorio, pulsa Actualizar. Algunos modelos se enumeran solo al arrancar el motor. Si dos utilidades compiten por el mismo dispositivo, elige cuál controla su iluminación. Consulta el [catálogo de compatibilidad de OpenRGB](https://openrgb.org/devices_1.1.html). Se necesita modo Direct para el control por Luma.
 
@@ -26,6 +26,6 @@ Abre **Control** en la barra inferior. Autoriza cinco minutos en Windows para el
 
 El soporte varía por modelo. La velocidad del cursor es un ajuste de Windows. El DPI del sensor, acceso a teclas propietarias, firmware, filtros DSP, cancelación de ruido, ecualización y memoria interna dependen de interfaces específicas y quedan fuera de esta versión.
 
-Para compilar sigue los pasos de [Luma 5.0](LUMA-5.md) con Inno Setup 6.7.4. El script de empaquetado valida SHA-256 de los archivos oficiales y crea un directorio de preparación independiente. El resultado es build/Luma-Setup-58.exe. El instalador final funciona sin descargar el motor. Los datos privados de una instalación no se distribuyen.
+Para compilar sigue los pasos de [Luma 5.0](LUMA-5.md) con Inno Setup 6.7.4. El script de empaquetado valida SHA-256 de los archivos oficiales y crea un directorio de preparación independiente. El resultado es build/Luma-Setup-59.exe. El instalador final funciona sin descargar el motor. Los datos privados de una instalación no se distribuyen.
 
 En el Hub, abre Periféricos en la cabecera. En Gabinete o Accesorios elige una zona y revisa la vista previa antes de aplicar. Audio y Micrófono ofrecen controles por dispositivo. Entrada y Macros requieren confirmación en Windows al guardar. En Deck pulsa Editar, elige una tecla, revisa el dibujo, aplica y guarda el panel.

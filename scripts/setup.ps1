@@ -22,5 +22,5 @@ try {
     $stage=& "$PSScriptRoot\engine.ps1"
     & $Compiler /Q "/DEnginePath=$stage" @extra installer\Luma.iss
     if ($LASTEXITCODE) { throw 'Error al empaquetar Luma' }
-    Get-FileHash build\Luma-Setup-58.exe -Algorithm SHA256
+    Get-FileHash build\Luma-Setup-59.exe -Algorithm SHA256
 } finally { Pop-Location }

@@ -1,4 +1,6 @@
-# Luma RGB 5.8
+# Luma RGB 5.9
+
+[Arrastre y esquinas interactivas en Windows y Hub 5.9](docs/REVISION-59.md)
 
 [Deck ajustable, mapas de entrada y gabinete 5.8](docs/REVISION-58.md)
 
