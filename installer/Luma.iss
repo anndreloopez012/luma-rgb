@@ -14,7 +14,14 @@ WizardStyle=modern
 WizardSizePercent=115
 SetupIconFile=..\src\Desktop\Luma.ico
 UninstallDisplayIcon={app}\Luma.exe
+#ifdef SplitMedia
+OutputDir={#SplitMedia}
+DiskSpanning=yes
+DiskSliceSize=11000000
+SlicesPerDisk=1
+#else
 OutputDir=..\build
+#endif
 #ifdef PlaynitePath
 OutputBaseFilename=Luma-Bundle-60
 #else

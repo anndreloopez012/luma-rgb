@@ -2,6 +2,10 @@
 
 La variante `Luma-Bundle-60.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante habitual `Luma-Setup-60.exe` mantiene sus componentes anteriores.
 
+## Descargar desde GitHub
+
+La [edición para distribución](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.0-playnite-1.7.0.zip) lleva el instalador por volúmenes. Extrae el ZIP completo, mantén el ejecutable y los archivos .bin juntos y abre **Luma-Bundle-60.exe**. No necesitas unir los archivos. Esta edición no tiene firma de editor. Comprueba las huellas de SHA256.txt.
+
 ## Desde el instalador
 
 1. Si ya utilizas Playnite 10.67, ciérralo también en la bandeja. El perfil es compatible con la instalación por usuario en `%LOCALAPPDATA%\Playnite` y los datos en `%APPDATA%\Playnite`.
@@ -23,6 +27,8 @@ Si eliges **Usar Playnite al pulsar Consola**, el instalador conecta el botón d
 El instalador almacena la pista de fondo en formato diferencial reversible para reducir la descarga. El despliegue restaura el WAV en una ubicación temporal y comprueba su SHA-256 antes de copiarlo. La prueba de empaquetado también introduce un error en una copia aislada y verifica que se rechace.
 
 ## Compilación para distribución
+
+Añade el parámetro `-SplitMedia` a `scripts/setup.ps1` para distribuir el instalador en volúmenes nativos de Inno Setup de hasta 11 MB. Sin ese parámetro se genera un solo ejecutable.
 
 En un equipo de compilación preparado para [Luma Hub](../README.md) y [la integración](../integrations/playnite/README.md), usa PowerShell 7.5 desde la raíz del repositorio. Instala antes Playnite 10.67, Node.js, las herramientas de .NET Framework e Inno Setup 6 con traducción al español. El equipo receptor solo necesita las dependencias de uso.
 

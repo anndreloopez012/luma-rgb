@@ -1,5 +1,9 @@
 # Luma RGB 6.0
 
+[Descargar Luma Hub con Playnite opcional para Windows x64](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.0-playnite-1.7.0.zip) · [Solo Luma Deck para Playnite 10.67](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-6.0-playnite-1.7.0/Luma-Deck-1.7.0-Playnite.zip) · [Huellas de verificación](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-6.0-playnite-1.7.0/SHA256.txt)
+
+Extrae el ZIP completo y deja los cinco archivos .bin junto a Luma-Bundle-60.exe. El instalador aún no tiene firma de editor. Consulta la [guía de instalación](installer/Playnite.md) antes de abrirlo.
+
 [Guía de la versión 6.0](docs/LUMA-60.md) · [Deck móvil](docs/DECK-MOVIL-60.md) · [Perfiles de hardware](docs/PERFILES-60.md)
 
 [Tema de pantalla completa de Playnite y colecciones por tienda y consola](integrations/playnite/README.md) · [Controles y filtros](integrations/playnite/Guia-Playnite.md)

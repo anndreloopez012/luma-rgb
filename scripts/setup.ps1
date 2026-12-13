@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([string]$Compiler = 'ISCC.exe', [string]$WidgetMsix, [switch]$WithPlaynite)
+param([string]$Compiler = 'ISCC.exe', [string]$WidgetMsix, [switch]$WithPlaynite, [switch]$SplitMedia)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
@@ -12,6 +12,12 @@ try {
         $deck = & "$PSScriptRoot\playnite-package.ps1" -Source "$PWD\integrations\playnite" -BuildDirectory "$PWD\build"
         $extra+=("/DPlaynitePath="+$deck)
         $output='build\Luma-Bundle-60.exe'
+    }
+    if($SplitMedia){
+        $media=Join-Path "$PWD\build" ('media-'+[guid]::NewGuid().ToString('N'))
+        [void](New-Item -ItemType Directory -Path $media)
+        $extra+=("/DSplitMedia="+$media)
+        $output=Join-Path $media (Split-Path $output -Leaf)
     }
     & "$PSScriptRoot\build.ps1" -Test -Widget
     if($WidgetMsix){
@@ -32,4 +38,9 @@ try {
     & $Compiler /Q "/DEnginePath=$stage" @extra installer\Luma.iss
     if ($LASTEXITCODE) { throw 'Error al empaquetar Luma' }
     Get-FileHash -LiteralPath $output -Algorithm SHA256
+    if($SplitMedia){
+        $parts=@(Get-ChildItem -LiteralPath $media -File -Filter '*.bin')
+        if(!$parts.Count){throw 'Faltan los volúmenes del instalador'}
+        foreach($part in $parts){Get-FileHash -LiteralPath $part.FullName -Algorithm SHA256}
+    }
 } finally { Pop-Location }
