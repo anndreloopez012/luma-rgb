@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -27,13 +27,45 @@ public sealed partial class LumaCollections {
             if(File.Exists(file) && new FileInfo(file).Length<=8)market=MarketCode(File.ReadAllText(file).Trim());
         } catch { market=null; }
         if(String.IsNullOrEmpty(market))market=MarketCode(null);
-        EventManager.RegisterClassHandler(typeof(ButtonBase),FrameworkElement.LoadedEvent,
-            new RoutedEventHandler(delegate(object sender,RoutedEventArgs e){
-                var button=sender as ButtonBase;
-                if(running&&button!=null&&button.Name=="LumaCenter")Wire(button);
-            }),true);
-        var first=FindElement(Application.Current.MainWindow,"LumaCenter") as ButtonBase;
-        if(first!=null)Wire(first);
+        // Fullscreen templates can be created lazily, after startup and after a theme reload.
+        // Routed clicks and focus reliably reach us even when Loaded has already run.
+        EventManager.RegisterClassHandler(typeof(ButtonBase),ButtonBase.ClickEvent,
+            new RoutedEventHandler(HandleLumaClick),true);
+        EventManager.RegisterClassHandler(typeof(Control),Keyboard.GotKeyboardFocusEvent,
+            new KeyboardFocusChangedEventHandler(HandleLumaFocus),true);
+        BindDetails();
+    }
+    private Grid rootGrid;
+    private Grid ConsoleRoot(){
+        if(rootGrid!=null&&rootGrid.IsLoaded)return rootGrid;
+        var app=Application.Current;
+        if(app==null)return null;
+        foreach(Window w in app.Windows){
+            var grid=FindElement(w,"PART_MainHost") as Grid;
+            if(grid!=null&&grid.IsVisible){rootGrid=grid;return grid;}
+        }
+        return null;
+    }
+    private void HandleLumaClick(object sender,RoutedEventArgs e){
+        var button=sender as ButtonBase;
+        if(!running||!artActive||button==null)return;
+        if(button.Name=="LumaCenter"){
+            e.Handled=true;OpenCenter(null,0);
+        }else if(button.Name=="LumaFriends"){
+            e.Handled=true;
+            var win=Window.GetWindow(button);
+            if(win!=null&&win.GetType().Name=="MainMenuWindow")win.Close();
+            OpenCenter(null,1);
+        }
+    }
+    private void HandleLumaFocus(object sender,KeyboardFocusChangedEventArgs e){
+        if(!running||!artActive)return;
+        var c=sender as Control;
+        if(c!=null&&c.Name=="PART_ElemGameDetails")Wire(c);
+    }
+    private void BindDetails(){
+        var view=FindElement(ConsoleRoot(),"PART_ElemGameDetails") as Control;
+        if(view!=null)Wire(view);
     }
     internal static FrameworkElement FindElement(DependencyObject root,string name){
         if(root==null||!(root is Visual))return null;
@@ -45,16 +77,17 @@ public sealed partial class LumaCollections {
         }
         return null;
     }
-    private void Wire(ButtonBase button){
-        var details=button.TemplatedParent as Control;
-        if(details==null)return;
-        LumaDetailInput.Attach(details);
-        button.Click-=CenterClick;
-        button.Click+=CenterClick;
-        details.KeyDown-=CenterShortcut;
-        details.KeyDown+=CenterShortcut;
-        if(!button.IsLoaded)return;
-        logger.Debug("Luma · ficha conectada");
+    private Control currentDetail;
+    private void Wire(Control details){
+        try{
+            if(details.Template==null||details.Template.FindName("LumaCenter",details)==null)return;
+            LumaDetailInput.Attach(details);
+            if(currentDetail==details)return;
+            currentDetail=details;
+            details.KeyDown-=CenterShortcut;
+            details.KeyDown+=CenterShortcut;
+            logger.Debug("Luma · ficha conectada");
+        }catch(Exception ex){logger.Warn("Luma · ficha "+ex.GetType().Name);}
     }
     static string Pad(KeyEventArgs e){
         if(e.Key!=System.Windows.Input.Key.None||e.GetType().FullName!="Playnite.Input.GameControllerInputEventArgs")return "";
@@ -66,15 +99,14 @@ public sealed partial class LumaCollections {
         e.Handled=true;
         if(!e.IsRepeat)OpenCenter(null,0);
     }
-    private void CenterClick(object sender,RoutedEventArgs e){ e.Handled=true;OpenCenter(null,0); }
     private void OpenCenter(Game target,int tab){
         if(!running||!artActive||center!=null||dispatcher.HasShutdownStarted)return;
         dispatcher.BeginInvoke(new Action(delegate{
             if(!running||center!=null)return;
             try{
-                var game=target??api.MainView.SelectedGames.FirstOrDefault();
+                var game=target??(api.MainView.SelectedGames??new List<Game>()).FirstOrDefault();
                 if(game==null&&tab==0)tab=1;
-                var host=FindElement(Application.Current.MainWindow,"PART_MainHost") as Grid;
+                var host=ConsoleRoot();
                 if(host==null){api.Dialogs.ShowMessage("Para abrir esta vista selecciona el tema Luma Deck en pantalla completa.");return;}
                 center=new GameCenter(this,game);
                 center.Show(host,tab);
