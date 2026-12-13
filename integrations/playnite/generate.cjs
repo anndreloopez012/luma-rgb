@@ -22,7 +22,7 @@ config=config.replace('>300</sys:Double>', '>320</sys:Double>')
   .replace('x:Key="FontSizeSmall">18','x:Key="FontSizeSmall">20')
   .replace('x:Key="FontSize">22','x:Key="FontSize">24');
 write('Constants',config);
-fs.writeFileSync(path.join(dst,'theme.yaml'), 'Id: '+theme+'\nName: Luma Deck\nAuthor: Luma\nVersion: 1.1.0\nMode: Fullscreen\nThemeApiVersion: 2.0.0\n');
+fs.writeFileSync(path.join(dst,'theme.yaml'), 'Id: '+theme+'\nName: Luma Deck\nAuthor: Luma\nVersion: 1.2.0\nMode: Fullscreen\nThemeApiVersion: 2.0.0\n');
 const orig=read('Views/Main');
 const status=extract(orig,/<ContentControl x:Name="PART_ElemBatteryStatus"[\s\S]+?<\/ButtonEx>\s*<\/Grid>/).replace(/<Image RenderOptions.BitmapScalingMode="Fant" Margin="2"[\s\S]+?\/>/,'<TextBlock FontSize="28" Foreground="#F3F8FF" FontFamily="Segoe MDL2 Assets" Text="&#xE700;" VerticalAlignment="Center" HorizontalAlignment="Center"/>')
 .replace('x:Name="PART_TextClock"','x:Name="PART_TextClock" FontSize="26" FontWeight="SemiBold"')
@@ -73,3 +73,4 @@ write(bottom,read(bottom).replace('Margin="20,0,20,0"','Margin="16,0,16,0"').rep
 const scroll='DefaultControls/ScrollViewer';
 write(scroll,read(scroll).replace('Orientation="Horizontal"\n                                Grid.Row="1"', 'Orientation="Horizontal" Margin="86,0" Opacity="0.29"\n                                Grid.Row="1"').replace('<Setter Property="LayoutTransform" TargetName="PART_Track">', '<Setter Property="Width" Value="13" TargetName="PART_Track"/><Setter Property="LayoutTransform" TargetName="PART_Track">'));
 require('./sound.cjs')(path.join(dst,'Audio'));
+require('./menus.cjs')(read,write);

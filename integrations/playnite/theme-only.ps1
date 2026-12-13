@@ -24,7 +24,7 @@ $todo=foreach($line in Get-Content "$PSScriptRoot\package.sha256"){
     if((Test-Path (Split-Path $target -Parent)) -and (Get-Item -LiteralPath (Split-Path $target -Parent)).LinkType){throw $target}
     [pscustomobject]@{Relative=$relative;Hash=$sha;Target=$target;Original=(Test-Path $target)}
 }
-if(@($todo).Count -lt 12){throw 'Faltan recursos del tema'}
+if(@($todo).Count -ne 36){throw 'Faltan recursos del tema'}
 $backup=Join-Path $archive ('tema-'+(Get-Date -Format yyyyMMdd-HHmmss)+'-'+[guid]::NewGuid().ToString('N').Substring(0,6))
 [void](New-Item -ItemType Directory -Path $backup -Force)
 Copy-Item -LiteralPath $dest -Destination $backup -Recurse

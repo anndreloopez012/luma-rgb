@@ -1,4 +1,4 @@
-﻿param([string]$Base="$PSScriptRoot\bundle\LumaDeck_6f62a7ff-f19a-4cb7-89ab-fdd880056721")
+param([string]$Base="$PSScriptRoot\bundle\LumaDeck_6f62a7ff-f19a-4cb7-89ab-fdd880056721")
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $pn="$env:LOCALAPPDATA\Playnite"
@@ -7,13 +7,27 @@ foreach($lib in 'Playnite.SDK.dll','Playnite.dll','Playnite.FullscreenApp.exe'){
     $assembly=[Reflection.Assembly]::LoadFrom("$pn\$lib")
 }
 $defaults="$pn\Themes\Fullscreen\Default"
-foreach($file in (Get-ChildItem $Base -Filter *.xaml -Recurse)){
-    $path=$file.FullName.Substring($Base.Length+1)
-    $raw=[IO.File]::ReadAllText($file.FullName)
-    $parts=[regex]::Matches([IO.File]::ReadAllText("$defaults\$path"),'x:Name="PART_[^"]+"')|ForEach-Object Value
-    foreach($p in $parts){if([regex]::Matches($raw,$p).Count -ne 1){throw $p}}
+# Playnite loads the global styles before view resources. Reproduce the same lookup
+# chain in an isolated WPF application. Do not create any windows or start Playnite.
+$app=New-Object Windows.Application
+$app.Resources.Add("True",$true)
+$context=$app.Resources.MergedDictionaries
+$basePath=(Resolve-Path -LiteralPath $Base).ProviderPath
+$foundation=@('Constants.xaml','DefaultControls\Button.xaml','DefaultControls\CheckBox.xaml','DefaultControls\ComboBox.xaml','DefaultControls\Slider.xaml','DefaultControls\TextBox.xaml','DefaultControls\ToggleButton.xaml')
+$files=Get-ChildItem $basePath -Filter *.xaml -Recurse
+$ordered=@($foundation)+@($files|ForEach-Object {$_.FullName.Substring($basePath.Length+1)}|Where-Object {$_ -notin $foundation})
+foreach($path in $ordered){
+    $file=Join-Path $basePath $path
+    if(!(Test-Path $file)){$file=Join-Path $defaults $path}
+    $raw=[IO.File]::ReadAllText($file)
+    $before=[IO.File]::ReadAllText("$defaults\$path")
+    $partPattern='\bName="PART_[^"]+"'
+    if((([regex]::Matches($before,$partPattern)|ForEach-Object Value|Sort-Object)-join '|') -ne (([regex]::Matches($raw,$partPattern)|ForEach-Object Value|Sort-Object)-join '|')){throw "PART_ $path"}
     try{
-      $dict=[Windows.Markup.XamlReader]::Parse($raw);foreach($k in $dict.Keys){$val=$dict[$k];if($val -is [Windows.Style]){$val.Seal()}}
+      [xml]$doc=$raw
+      $dict=[Windows.Markup.XamlReader]::Parse($raw)
+      $context.Add($dict)
+      foreach($k in $dict.Keys){$val=$dict[$k];if($val -is [Windows.Style]){$val.Seal()}}
       "OK "+$path+" ("+$dict.Count+" resources)"
     }catch{
        $err=$_.Exception

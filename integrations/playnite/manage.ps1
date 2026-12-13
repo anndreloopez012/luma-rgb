@@ -59,7 +59,7 @@ function Assert-SameFolder ($From,$To) {
  }
 }
 function Assert-Package {
- if(@(Get-Content "$PSScriptRoot\package.sha256").Count -ne 14 -or @(Get-ChildItem -LiteralPath "$PSScriptRoot\bundle" -Recurse -File -Force).Count -ne 14){throw 'Recursos no reconocidos'}
+ if(@(Get-Content "$PSScriptRoot\package.sha256").Count -ne 38 -or @(Get-ChildItem -LiteralPath "$PSScriptRoot\bundle" -Recurse -File -Force).Count -ne 38){throw 'Recursos no reconocidos'}
  if(Get-ChildItem -LiteralPath "$PSScriptRoot\bundle" -Recurse -Force | Where-Object LinkType){throw 'Enlace inesperado'}
  foreach($line in Get-Content "$PSScriptRoot\package.sha256"){
    $sha,$file=$line.Split('|')
