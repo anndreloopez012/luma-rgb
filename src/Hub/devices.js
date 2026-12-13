@@ -61,6 +61,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
   const title=node(root,'div','','row');node(title,'h2','Periféricos','heading42');
   button(title,'Inventario',inventory,'secondary52');
   const tabs=node(root,'div','','tabs52');
+  const modes=node(root,'div','','sub62');
   const area=node(root,'div','','area52');
   let revision=0,part=0,unit=0,dirty=false,writing=false,screen=0;
   const note=(p,s)=>node(p,'p',s,'hint52');
@@ -119,7 +120,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
   let view58=0;
   function cabinet(data){
     const parts=data.parts;
-    if(!parts.length){note(area,'Sin zonas de gabinete detectadas. Revisa Accesorios o actualiza cuando termine la detección.');return;}
+    if(!parts.length){note(area,'Sin zonas de gabinete detectadas. Actualiza cuando termine la detección.');return;}
     const z=parts.find(x=>x.id===part)||parts[0];part=z.id;
     const [hero,form]=form52();
     const figure=node(hero,'div','','tower52');tower(figure,parts);
@@ -187,9 +188,9 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
   }
   function accessories(data){
     const devices=data.extras;
-    if(!devices.length){note(area,'No se detectaron accesorios modificables. Consulta Inventario para ver otros dispositivos.');return;}
+    if(!devices.length){note(area,'No se detectó iluminación compatible en esta categoría. Consulta Inventario para ver los dispositivos conectados.');return;}
     if(unit>=devices.length)unit=0;
-    const d=devices[unit],isMouse=d.kind===6||/mouse|ratón/i.test(d.name);
+    const d=devices[unit],isMouse=deviceGroup(d)===5;
     const [hero,form]=form52();
     const choose=node(hero,'div','','chooser52');
     const names=new Map();
@@ -205,9 +206,9 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     const colors=d.colors.slice(),chosen=new Set(),keys=[];
     let level=d.level,color=d.color,base=!d.manual;
     if(isMouse)mouse(picture);
-    const isKeyboard=d.kind===5||['W','A','S','D'].every(l=>d.labels.includes(l));
-    if((isMouse||isKeyboard)&&can(64))button(hero,isMouse?'Configurar botones  ›':'Configurar teclas  ›',()=>{if(!leave())return;trigger=isMouse?11:0;load(5,true);},'jump53');
-    const keyboard=node(picture,'div','',isKeyboard?'keyboard52':'leds52');
+    const isKeyboard=deviceGroup(d)===1;
+
+    const keyboard=node(picture,'div','',isKeyboard&&d.labels.length>8?'keyboard52':'leds52');
     if(isMouse&&d.labels.length===1)keyboard.hidden=true;
     const legend=node(hero,'div','','legend52');
     node(legend,'span',d.manual?'COLOR MANUAL':d.paired?'VINCULADO':'SIN VINCULAR');
@@ -233,7 +234,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
         base=!d.manual&&!chosen.size;draw();sync();
       });keys[i]=b;b.title=d.labels[i];b.setAttribute('aria-label',d.labels[i]+' · LED '+(i+1));
     }
-    if(isKeyboard){
+    if(isKeyboard&&d.labels.length>8){
       for(const line of ['Esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12','1 2 3 4 5 6 7 8 9 0 - = ⌫','Tab Q W E R T Y U I O P [ ]','Caps A S D F G H J K L ; Enter','Z X C V B N M , . / ↑','Space ← ↓ →']){
         const r=node(keyboard,'div');
         for(const label of line.split(' '))add(r,d.labels.indexOf(label));
@@ -241,7 +242,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     }
     const rest=node(keyboard,'div','','rest52');
     d.labels.forEach((label,i)=>add(rest,i));draw();
-    if(isKeyboard){
+    if(isKeyboard&&d.labels.length>8){
       const fit=node(picture,'div','','fit52');fit.append(keyboard);
       const auto=()=>{
         if(!fit.isConnected)return;
@@ -274,10 +275,10 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     const reset=()=>{dirty=false;colors.splice(0,colors.length,...d.colors);level=d.level;color=d.color;};
     if(!d.manual)button(groups,'Base',()=>{if(leave()){reset();chosen.clear();base=true;draw();sync();}});
     group('Todas',()=>true);
-    if(isKeyboard){
-      group('WASD',x=>['W','A','S','D'].includes(x));
-      group('Flechas',x=>['←','→','↑','↓'].includes(x));
-      group('F1–12',x=>/^F\d+$/.test(x));
+    if(isKeyboard&&d.labels.length>8){
+      if(d.labels.some(x=>['W','A','S','D'].includes(x)))group('WASD',x=>['W','A','S','D'].includes(x));
+      if(d.labels.some(x=>['←','→','↑','↓'].includes(x)))group('Flechas',x=>['←','→','↑','↓'].includes(x));
+      if(d.labels.some(x=>/^F\d+$/.test(x)))group('F1–12',x=>/^F\d+$/.test(x));
     }
     if(isMouse&&d.manual)chosen.add(0);
     let current=color;
@@ -449,9 +450,11 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     }
     const g604=data.mouseProfile==='g604'||(!data.mouseProfile&&data.receiver);
     const specific=k=>k.index>=20&&k.index<=25;
-    const visible=data.bindings.filter(k=>g604||!specific(k)||k.steps?.length);
-    if(!visible.some(k=>k.index===trigger))trigger=11;
-    const active=data.bindings[trigger];
+    const isMouse=screen===5;
+    const visible=data.bindings.filter(k=>(k.row<0)===isMouse&&(g604||!specific(k)||k.steps?.length));
+    if(!visible.length){note(hero,'No hay controles configurables.');return;}
+    if(!visible.some(k=>k.index===trigger))trigger=visible[0].index;
+    const active=visible.find(k=>k.index===trigger);
     if(!active||!active.label){note(hero,'Actualiza Luma en Windows para editar las asignaciones.');return;}
     const group=x=>x.row<0?0:x.row<6?1:x.row<9?2:3;
     const mode=group(active);
@@ -460,7 +463,9 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       if(i===trigger||!leave())return;
       dirty=false;trigger=i;inputs(data,true);
     };
-    ['Ratón','Teclado','Num y más','F directa'].forEach((title,i)=>{
+    menu.hidden=isMouse;
+    ['','Principal','Num y más','F directa'].forEach((title,i)=>{
+      if(!title||isMouse||!visible.some(k=>group(k)===i))return;
       const b=button(menu,title,()=>{if(mode!==i){const first=data.bindings.find(v=>group(v)===i);if(first)choose(first.index);}});
       b.setAttribute('aria-pressed',i===mode);
     });
@@ -473,7 +478,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       return b;
     }
     const profile=node(hero,'div','','legend52');
-    node(profile,'span',mode===0?'RATÓN':'TECLADO');
+    node(profile,'span',mode===0?'MOUSE':'TECLADO');
     const model=node(profile,'b',mode===0?(g604?'Logitech G604':'HID · Windows'):(data.keyboard||'Windows'));
     model.style.whiteSpace='normal';model.style.overflowWrap='anywhere';
     const stage=node(hero,'div','','stage53');
@@ -513,7 +518,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       for(const row of rows){
         const line=node(base,'div','','line53');line.dataset.row=row;
         const keys=data.bindings.filter(k=>k.row===row);
-        if(row===0)keys.unshift(keys.splice(keys.findIndex(k=>k.label==='Esc'),1)[0]);
+        if(row===0&&keys.some(k=>k.label==='Esc'))keys.unshift(keys.splice(keys.findIndex(k=>k.label==='Esc'),1)[0]);
         for(const [index,k] of keys.entries()){
           const b=key53(line,k);
           if(row===7){
@@ -545,9 +550,9 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     if(archived)note(hero,'G604 sin detectar. Vuelve a conectarlo para editar o elimina la asignación guardada.');
     if(needs)note(hero,'En Windows abre Periféricos → Botones y teclas → Identificar y pulsa la rueda del G604.');
     const flow=node(hero,'div','','flow52');
-    node(form,'label','Buscar botón o tecla');
+    node(form,'label',isMouse?'Buscar botón':'Buscar tecla');
     picker(form,Object.fromEntries(visible.map(b=>[b.index,b.title])),trigger,'Activador',v=>{trigger=Number(v);inputs(data,true);});
-    const picks=node(form,'div'),buttons=[];
+    const picks=node(form,'div','','steps62'),buttons=[];
     const quick=node(form,'div','','quick58');
     for(const [id,label] of [['mic','Micrófono'],['play','Play / pausa'],['switch','Cambiar app'],['shot','Captura']]){
       if(data.actions[id])button(quick,label,()=>{buttons[0].value=id;buttons[0].dispatchEvent(new Event('change',{bubbles:true}));});
@@ -558,13 +563,18 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       const chosen=actions();
       chosen.forEach((s,i)=>node(flow,'span',(i+1)+'  ·  '+data.actions[s]));
       quick.hidden=!!chosen.length;
-      save.disabled=archived||needs||!chosen.some(s=>!s.startsWith('wait'));
+      save.disabled=archived||needs||!chosen.some(s=>!s.startsWith('wait'))||JSON.stringify(chosen)===JSON.stringify(active.steps);
       add.hidden=buttons.length>=6;
     };
     const step=s=>{
       const label='Paso '+(buttons.length+1);
-      node(picks,'label',label);
-      const b=select(picks,data.actions,label);buttons.push(b);b.value=s;
+      const row=node(picks,'div','','step62');
+      node(row,'label',label);
+      const b=select(row,data.actions,label);buttons.push(b);b.value=s;
+      const remove=button(row,'×',()=>{
+        const next=buttons.filter(btn=>btn!==b).map(btn=>btn.value);
+        buttons.length=0;picks.replaceChildren();(next.length?next:['']).forEach(step);changed();render();
+      },'delete62');remove.setAttribute('aria-label','Quitar '+label.toLowerCase());
       b.onchange=()=>{changed();render();};
     };
     const add=button(form,'＋ Añadir paso',()=>{if(buttons.length<6)step('');render();});
@@ -572,24 +582,48 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     if(active.steps.length)button(form,'Eliminar macro',()=>commit('macro:'+trigger+':remove'),'danger');
     (active.steps.length?active.steps:['']).forEach(step);form.append(msg);render();
   }
-  async function load(i,force=false){
+
+  // Light zones and shortcuts belong to their device. Non-input RGB stays under Gabinete.
+  const deviceGroup=d=>{
+    if(d.kind===5)return 1;
+    if(d.kind===6)return 5;
+    if(/keyboard|teclado/i.test(d.name)||['W','A','S','D'].every(l=>d.labels.includes(l)))return 1;
+    return /mouse(?!pad)|ratón/i.test(d.name)?5:0;
+  };
+  let pane='';
+  async function load(i,force=false,target=''){
     if(!force&&!leave())return;
-    dirty=false;screen=i;const id=++revision;setTabs(i);
+    if(i!==screen)unit=0;
+    dirty=false;
+    const id=++revision;
+    const input=i===1||i===5,chosen=target||(i===screen?pane:'');
+    const options=i===0?[['cabinet','Componentes'],['rgb','Otras luces']]:
+      input?[...(can(64)?[['keys',i===1?'Teclas y macros':'Botones y macros']]:[]),...(online.rgb?[['rgb','Iluminación']]:[])]:[];
+    pane=options.some(([key])=>key===chosen)?chosen:options[0]?.[0]||'';
+    screen=i;setTabs(i);modes.replaceChildren();modes.hidden=options.length<2;
+    for(const [key,name] of options){
+      const b=button(modes,name,()=>{if(pane!==key)return load(i,false,key);});
+      b.setAttribute('aria-pressed',key===pane);
+    }
     area.className='area52';area.replaceChildren();
-    if(i<2?!online.rgb:i<4?!can(4):!can(64)){
-      note(area,'Activa '+(i<2?'Iluminación':i<4?'Audio avanzado':'Control remoto')+' en Luma para Windows → Conectar móvil → Permisos.');return;
+    if(input?!options.length:i===0?!online.rgb:i<4?!can(4):!can(64)){
+      note(area,'Activa '+(input?'Control remoto o Iluminación':i===0?'Iluminación':i<4?'Audio avanzado':'Control remoto')+' en Luma para Windows → Conectar móvil → Permisos.');return;
     }
     note(area,'Consultando Windows…');
     try{
-      const data=await api(i<2?'lights52':i<4?'sound52':'input52');
+      const data=await api(i===0||pane==='rgb'?'lights52':i===2||i===3?'sound52':'input52');
       if(!root.isConnected||revision!==id)return;
       area.replaceChildren();
-      if(i===0)cabinet(data);else if(i===1)accessories(data);else if(i<4)audio(data,i===3);else inputs(data,i===5);
+      if(pane==='rgb')accessories({...data,extras:data.extras.filter(d=>deviceGroup(d)===i)});
+      else if(i===0)cabinet(data);
+      else if(i===2||i===3)audio(data,i===3);
+      else inputs(data,input);
     }catch(e){if(revision===id){area.replaceChildren();note(area,e.message);button(area,'Reintentar',()=>load(i));}}
   }
-  ['Gabinete','Accesorios','Audio','Micrófono','Ajustes','Botones'].forEach((v,i)=>button(tabs,v,()=>load(i)));
+  ['Gabinete','Teclado','Audio','Micrófono','Ajustes','Mouse'].forEach((v,i)=>button(tabs,v,()=>load(i)));
   const bottom=node(root,'div','','bottom52');
   button(bottom,'Actualizar dispositivos',()=>load(screen),'secondary52');
+  button(bottom,'Mando',()=>go(7),'secondary52');
   note(root,'Los controles disponibles dependen del dispositivo y de los permisos de este teléfono.');
-  load(online.rgb?0:can(4)?2:4,true);
+  load(online.rgb?0:can(4)?2:can(64)?1:0,true);
 };
