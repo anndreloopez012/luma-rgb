@@ -1,10 +1,19 @@
 ﻿[CmdletBinding()]
-param([string]$Compiler = 'ISCC.exe', [string]$WidgetMsix)
+param([string]$Compiler = 'ISCC.exe', [string]$WidgetMsix, [switch]$WithPlaynite)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
-    & "$PSScriptRoot\build.ps1" -Test -Widget
     $extra=@()
+    $output='build\Luma-Setup-60.exe'
+    if($WithPlaynite){
+        # Compile and test the Playnite module separately against the supported SDK.
+        # Only files from the verified stage can enter the optional installer.
+        [void](New-Item -ItemType Directory -Path build -Force)
+        $deck = & "$PSScriptRoot\playnite-package.ps1" -Source "$PWD\integrations\playnite" -BuildDirectory "$PWD\build"
+        $extra+=("/DPlaynitePath="+$deck)
+        $output='build\Luma-Bundle-60.exe'
+    }
+    & "$PSScriptRoot\build.ps1" -Test -Widget
     if($WidgetMsix){
         $signed=(Resolve-Path -LiteralPath $WidgetMsix).Path
         if((Get-AuthenticodeSignature -LiteralPath $signed).Status -ne 'Valid'){throw 'Firma de widget no válida'}
@@ -22,5 +31,5 @@ try {
     $stage=& "$PSScriptRoot\engine.ps1"
     & $Compiler /Q "/DEnginePath=$stage" @extra installer\Luma.iss
     if ($LASTEXITCODE) { throw 'Error al empaquetar Luma' }
-    Get-FileHash build\Luma-Setup-60.exe -Algorithm SHA256
+    Get-FileHash -LiteralPath $output -Algorithm SHA256
 } finally { Pop-Location }
