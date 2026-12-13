@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Reflection;
 using System.Linq;
@@ -161,6 +161,15 @@ static class Checks
         Check(Luz.Stats60("{\"sampleUtc\":111}").StartsWith("{\"sampleUtc\":111,\"serverUtc\":"),"Tiempo del servidor sin duplicar muestra");
         HubChecks.Run(Check);
         Luz.CheckViews(Check);
+        Luz.VerifyMando61(null);
+        if(Luz.PadResult61("switch","ABXY")!="BAYX"||Luz.PadResult61("xbox","BAYX")!="BAYX"||
+           Luz.PadResult61("switch","BAYX")!="ABXY"||Luz.PadResult61("YBAX","ABXY")!="YBAX"||
+           Luz.PadOrder61("YABB"))throw new Exception("Pad layout");
+        long timestamp;
+        if(Luz.WidgetChoice61("567 ps",23,569,out timestamp)!="ps"||
+           Luz.WidgetChoice61("567 ps",567,569,out timestamp)!=""||
+           Luz.WidgetChoice61("567 mystery",20,569,out timestamp)!=""||
+           Luz.WidgetChoice61("567 auto",20,569,out timestamp)!="auto")throw new Exception("Pad widget");
         Console.WriteLine("{0} pruebas correctas", count);
     }
 }

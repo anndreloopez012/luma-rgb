@@ -173,26 +173,21 @@ partial class Luz
 
     void Header42()
     {
-        string[] labels =
+        string[] labels={"Luces","Mando","Monitor","Deck","Juegos","Más","Periféricos"};
+        int[] pages={0,9,1,2,3,4,5};
+        int[] glyphs={0xe793,0xe7fc,0xe9d9,0xe80a,0xe8f1,0xe713,0xe765};
+        int[] widths={60,70,87,75,84,67,114};
+        int x=151;
+        for(int i=0;i<pages.Length;i++)
         {
-            "Luces",
-            "Monitor",
-            "Deck",
-            "Juegos",
-            "Más"
-        };
-        int[] glyphs =
-        {
-            0xe793,
-            0xe9d9,
-            0xe80a,
-            0xe7fc,
-            0xe713
-        };
-        for (int i = 0; i < 5; i++)
-        {
-            int k = i;
-            Chip(labels[i], 165 + i * 94, 13, 89, () => Navigate57(k), Current57 == i, glyphs[i], 36);
+            int id=pages[i],w=widths[i];
+            bool hot=Hit(x,13,w,36,()=>{if(id==9)OpenPad61();else if(id==5)Devices51();else Navigate57(id);});
+            bool active=Current57==id;
+            Box(x,13,w,36,10,active?accent:hot?C(0x323548):card,active?C(0x9379fc):hot?lav:stroke);
+            Ico(glyphs[i],x+(w<72?13:16),31,14,active?white:lav);
+            int inset=w<72?17:20;
+            Txt(labels[i],x+inset,31,13,active||hot?white:C(0xd1d2e2),true,w-inset);
+            x+=w+5;
         }
 
         if (Front57==null && desktopTab == 0)
@@ -202,10 +197,7 @@ partial class Luz
                 enabled = !enabled;
                 Save();
             });
-            Chip("Periféricos", 635, 13, 107, Devices51, Current57==5, 0xe765);
         }
-        else
-            Chip("Periféricos", 635, 13, 107, Devices51, Current57==5, 0xe765);
     }
 
     void Footer42()
