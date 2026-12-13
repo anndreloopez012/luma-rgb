@@ -139,26 +139,15 @@ module.exports = function launch(original) {
             </LinearGradientBrush>
           </Border.Background>
         </Border>
-        <Border Grid.ColumnSpan="2" Height="4" Margin="0,0,0,26" Opacity=".82" IsHitTestVisible="False" ClipToBounds="True">
+        <Border Name="launchPulse" Grid.ColumnSpan="2" Height="4" Margin="0,0,0,26" Opacity=".82" IsHitTestVisible="False" ClipToBounds="True">
           <Border.Background>
             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0" SpreadMethod="Pad">
-              <LinearGradientBrush.RelativeTransform><TranslateTransform X="-1"/></LinearGradientBrush.RelativeTransform>
               <GradientStop Offset="0" Color="#0051CFDE"/>
               <GradientStop Offset=".22" Color="#A456E6FF"/>
               <GradientStop Offset=".33" Color="#F1CCFFEC"/>
-              <GradientStop Offset=".36" Color="#0056E6FF"/>
+              <GradientStop Offset=".72" Color="#0056E6FF"/>
             </LinearGradientBrush>
           </Border.Background>
-          <Border.Style><Style TargetType="Border"><Style.Triggers>
-            <MultiDataTrigger><MultiDataTrigger.Conditions>
-              <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True"/>
-              <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True"/>
-            </MultiDataTrigger.Conditions>
-              <MultiDataTrigger.EnterActions><BeginStoryboard><Storyboard FillBehavior="Stop">
-                <DoubleAnimation Storyboard.TargetProperty="(Border.Background).(Brush.RelativeTransform).(TranslateTransform.X)" From="-.36" To="1" Duration="0:0:1.5" RepeatBehavior="3x"/>
-              </Storyboard></BeginStoryboard></MultiDataTrigger.EnterActions>
-            </MultiDataTrigger>
-          </Style.Triggers></Style></Border.Style>
         </Border>
         <DockPanel Grid.Row="1" Margin="0,0,42,0" IsHitTestVisible="False">
           <Grid Width="44" Height="44" VerticalAlignment="Center" Margin="0,0,20,0">
@@ -204,6 +193,8 @@ module.exports = function launch(original) {
                              From=".3" To="1" Duration="0:0:0.18"/>
             <DoubleAnimation Storyboard.TargetName="identity" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
                              From="20" To="0" Duration="0:0:0.46" DecelerationRatio=".9"/>
+            <DoubleAnimation Storyboard.TargetName="launchPulse" Storyboard.TargetProperty="Opacity"
+                             From=".24" To="1" Duration="0:0:0.75" RepeatBehavior="3x" AutoReverse="True"/>
             <DoubleAnimation Storyboard.TargetName="signal" Storyboard.TargetProperty="Opacity"
                              From=".22" To=".95" Duration="0:0:0.48" RepeatBehavior="3x" AutoReverse="True"/>
           </Storyboard>

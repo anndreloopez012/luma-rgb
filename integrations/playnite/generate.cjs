@@ -5,6 +5,8 @@ const dst=path.join(__dirname,'bundle',theme);
 const read=f=>fs.readFileSync(path.join(src,f+'.xaml'),'utf8').replace(/\r/g,'');
 function write(f,s){
   fs.mkdirSync(path.dirname(path.join(dst,f)),{recursive:true});
+  // The view can become visible before WPF assigns the background brush.
+  if (/Storyboard\.TargetProperty="[^"]*RelativeTransform/.test(s)) throw Error('Unsafe brush animation in '+f);
   const old=read(f);
   for(const [,name] of old.matchAll(/x:Name="(PART_[^"]+)"/g)) if(s.split('x:Name="'+name+'"').length!==2)throw Error('Missing PART_ '+name);
   if(f==='Views/Main'||f==='Views/GameDetails'){
@@ -39,7 +41,7 @@ config=config.replace('>300</sys:Double>', '>320</sys:Double>')
   .replace('x:Key="FontSize">22','x:Key="FontSize">24');
 config=config.replace('</ResourceDictionary>', '<sys:String x:Key="LumaCategoryMode">Nombres</sys:String><Color x:Key="LumaGlow62">#60E6BA</Color><Color x:Key="LumaShine62">#B7A9FF</Color><SolidColorBrush x:Key="LumaAccent62" Color="#B7A9FF"/><SolidColorBrush x:Key="LumaSecondary62" Color="#60E6BA"/><SolidColorBrush x:Key="LumaGround62" Color="#101117"/></ResourceDictionary>');
 write('Constants',config);
-fs.writeFileSync(path.join(dst,'theme.yaml'), 'Id: '+theme+'\nName: Luma Deck\nAuthor: Luma\nVersion: 1.11.0\nMode: Fullscreen\nThemeApiVersion: 2.0.0\n');
+fs.writeFileSync(path.join(dst,'theme.yaml'), 'Id: '+theme+'\nName: Luma Deck\nAuthor: Luma\nVersion: 1.12.0\nMode: Fullscreen\nThemeApiVersion: 2.0.0\n');
 const orig=read('Views/Main');
 const status=extract(orig,/<ContentControl x:Name="PART_ElemBatteryStatus"[\s\S]+?<\/ButtonEx>\s*<\/Grid>/).replace(/<Image RenderOptions.BitmapScalingMode="Fant" Margin="2"[\s\S]+?\/>/,'<TextBlock FontSize="28" Foreground="#F3F8FF" FontFamily="Segoe MDL2 Assets" Text="&#xE700;" VerticalAlignment="Center" HorizontalAlignment="Center"/>')
 .replace('x:Name="PART_TextClock"','x:Name="PART_TextClock" FontSize="26" FontWeight="SemiBold"')

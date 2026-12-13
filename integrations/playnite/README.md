@@ -1,4 +1,10 @@
-# Luma Deck 1.11.0 para Playnite
+# Luma Deck 1.12.0 para Playnite
+
+## Apertura de juegos
+
+La tarjeta y la pantalla de inicio iluminan elementos de la plantilla mediante opacidad. Así se puede iniciar el juego aunque WPF aún esté preparando el fondo. Los botones nativos de Playnite siguen disponibles. Si Windows tiene desactivadas las animaciones de cliente, el estado de lanzamiento se muestra fijo.
+
+Al ejecutar `test.ps1`, `validate-launch-animation.ps1` prueba la transición en WPF de 32 bits, además de las composiciones estáticas. El caso crítico es conectar una vista visible antes de aplicar la plantilla. No basta con validar su XML.
 
 ## Instalación desde el mando
 

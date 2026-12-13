@@ -53,7 +53,6 @@ module.exports.cards=function cards(read,write) {
                                     <GradientStop Color="#00F3FFFA" Offset="0"/>
                                     <GradientStop Color="#8CE5FFFF" Offset=".5"/>
                                     <GradientStop Color="#00D3FCFF" Offset="1"/>
-                                    <LinearGradientBrush.RelativeTransform><TranslateTransform X="-1"/></LinearGradientBrush.RelativeTransform>
                                   </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
@@ -87,7 +86,6 @@ module.exports.cards=function cards(read,write) {
                             <Trigger.EnterActions>
                                 <BeginStoryboard><Storyboard>${move(1.078,.205)}
                                     <DoubleAnimation Storyboard.TargetName="flash" Storyboard.TargetProperty="Opacity" From=".4" To="0" Duration="0:0:0.48" FillBehavior="Stop"/>
-                                    <DoubleAnimation Storyboard.TargetName="flash" Storyboard.TargetProperty="(Border.Background).(LinearGradientBrush.RelativeTransform).(TranslateTransform.X)" From="-1" To="1.1" Duration="0:0:0.48" FillBehavior="Stop"/>
                                 </Storyboard></BeginStoryboard>
                             </Trigger.EnterActions>
                         </Trigger>
