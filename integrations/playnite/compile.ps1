@@ -3,7 +3,7 @@ function Build-LumaModule {
     param([Parameter(Mandatory)][string]$Output,[string]$Fixture)
     $pn="$env:LOCALAPPDATA\Playnite"
     $net="$env:windir\Microsoft.NET\Framework\v4.0.30319"
-    $sources=@('LumaCollections.cs','Social.cs','SteamArt.cs','Launch.cs','BootScene.cs','Achievements.cs','AwardArt.cs','SteamProgress.cs','StoreData.cs','Deals.cs','CenterDeals.cs','GameCenter.cs','CenterInstall.cs','InstallBackend.cs','Legendary.cs','InstallPointer.cs','CenterSocial.cs','CenterDiscord.cs','Presence.cs','Music.cs','CenterMusic.cs','CenterShop.cs','CenterAwards.cs','DetailsInput.cs')
+    $sources=@('LumaCollections.cs','Social.cs','SteamArt.cs','Launch.cs','BootScene.cs','ManbaMapping.cs','Achievements.cs','AwardArt.cs','SteamProgress.cs','StoreData.cs','Deals.cs','CenterDeals.cs','GameCenter.cs','CenterInstall.cs','InstallBackend.cs','Legendary.cs','InstallPointer.cs','CenterSocial.cs','CenterDiscord.cs','Presence.cs','Music.cs','CenterMusic.cs','CenterShop.cs','CenterAwards.cs','DetailsInput.cs')
     $target='library'
     if($Fixture){$target='exe';$sources+=$Fixture}
     $refs=@("$pn\Playnite.SDK.dll","$net\WPF\WindowsBase.dll","$net\WPF\PresentationFramework.dll","$net\WPF\PresentationCore.dll",

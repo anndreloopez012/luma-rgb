@@ -35,6 +35,7 @@ public sealed partial class LumaCollections {
             new KeyboardFocusChangedEventHandler(HandleLumaFocus),true);
         BindDetails();
         StartBootScene();
+        StartManba();
     }
     private Grid rootGrid;
     private Grid ConsoleRoot(){
@@ -276,7 +277,7 @@ public sealed partial class LumaCollections {
         }
         internal void Close(){
             if(closed)return;
-            closed=true;version++;
+            closed=true;version++;EndManbaCapture();
             if(pending!=null){pending.Cancel();pending.Dispose();}
             timer.Stop();timer.Tick-=Tick;
             if(host!=null){
@@ -385,6 +386,7 @@ public sealed partial class LumaCollections {
             if(closed||input=="")return;
             SavePointer();
             e.Handled=true;
+            if(ManbaCapture(input))return;
             if(input.StartsWith("RightStick",StringComparison.Ordinal)){
                 int now=Environment.TickCount;
                 if(unchecked((uint)(now-stickTime))>800)stickHeld=false;
@@ -413,6 +415,7 @@ public sealed partial class LumaCollections {
             SavePointer();
             if(e.Key==System.Windows.Input.Key.None||Keyboard.Modifiers!=ModifierKeys.None)return;
             e.Handled=true;
+            if(ManbaKeysBlocked())return;
             switch(e.Key){
                 case System.Windows.Input.Key.Left:Navigate("Left",false);break;
                 case System.Windows.Input.Key.Right:Navigate("Right",false);break;

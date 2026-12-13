@@ -224,6 +224,7 @@ public sealed partial class LumaCollections {
                     "Al guardar tu cuenta vinculada volverás a Conectados.",
                     error?"Revisar sesión":connected?"Escritorio":"Vincular",()=>owner.SwitchSocialMode(true),Mint);
             }
+            ManbaRow();
             SocialItem("toggle","\uE7ED",owner.notices?"Silenciar avisos":"Activar avisos","Conexiones y partidas de Steam.","Y",ToggleSocial,Gold);
             SocialItem("test","\uE91C","Probar un aviso","Muestra un ejemplo local sin enviar mensajes.","Vista previa",()=>hint.Text=owner.TestPresence(plugin));
             SocialItem("steam","\uE716","Amigos de Steam","Consulta la lista completa en el cliente oficial.","Abrir cliente",()=>OpenNetwork(0),Blue);
