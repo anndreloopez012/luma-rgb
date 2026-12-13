@@ -34,6 +34,7 @@ const progress=extract(orig,/<StackPanel x:Name="PART_ElemProgressIndicator"[\s\
 const hint=(name)=>'<ContentControl Focusable="False" VerticalAlignment="Center" Height="31" Margin="0,4" ContentTemplate="{DynamicResource ButtonPrompt'+name+'}"/>';
 const stats=(title,expr)=>'<StackPanel VerticalAlignment="Center" Margin="0,0,28,0"><TextBlock Text="'+title+'" Foreground="#94B9CE" FontSize="18" FontWeight="SemiBold"/><TextBlock Text="'+expr+'" Foreground="#F0F5FA" FontSize="24" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>';
 const main=orig.slice(0,orig.indexOf('<Grid.RowDefinitions>'))+fs.readFileSync('body.xml','utf8')
+.replace('@sky',()=>require('./horizon.cjs')(false))
 .replace('@status',status).replace('@actions',buttons.replace(/<ButtonEx x:Name="PART_Button(?:Play|Install|Search)"[\s\S]+?\/>/g,'')).replace('@filter',filter).replace('@activity',activity).replace('@progress',progress)
 .replace(/@hint([A-Za-z]+)/g,(_,name)=>hint(name))
 .replace('@time',stats("TIEMPO DE JUEGO","{Binding SelectedGame.Playtime, Converter={StaticResource PlayTimeToStringConverter}}"))

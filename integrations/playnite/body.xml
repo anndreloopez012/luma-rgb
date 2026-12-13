@@ -2,6 +2,7 @@
      <RowDefinition Height="84"/><RowDefinition Height="78"/><RowDefinition Height="*"/><RowDefinition Height="90"/>
    </Grid.RowDefinitions>
 <Border Grid.RowSpan="4" IsHitTestVisible="False"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.86"><GradientStop Offset="0" Color="#FF234B6B"/><GradientStop Offset="0.54" Color="#213E53"/><GradientStop Offset="1" Color="#121C2A"/></LinearGradientBrush></Border.Background></Border>
+   @sky
    <FadeImage x:Name="PART_ImageBackground" Grid.RowSpan="4" HorizontalAlignment="Center" VerticalAlignment="Top"/>
    <Border Grid.RowSpan="4" IsHitTestVisible="False">
      <Border.Background><LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">

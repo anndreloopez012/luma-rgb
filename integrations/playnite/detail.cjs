@@ -109,6 +109,7 @@ module.exports = function detail(read, write) {
     </Grid.RowDefinitions>
 
     ${veil(gradient([[0,'102D46'],[.53,'244B68'],[1,'171F39']],'1,.9'))}
+    ${require('./horizon.cjs')(true)}
     <FadeImage Grid.RowSpan="5" x:Name="PART_ImageBackground" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"/>
     ${veil(gradient([[0,'470A1621'],[.28,'050A1621'],[.49,'CC0B1723'],[.62,'FA0F1B26'],[1,'FF0B131C']],'0,1'))}
     ${veil(gradient([[0,'CC0A141C'],[.43,'700C1825'],[.8,'00101B25']]))}
@@ -180,7 +181,15 @@ module.exports = function detail(read, write) {
         <Border Width="246" Height="328" BorderBrush="#30496B81" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
            <Border.Background>${gradient([[0,'276687'],[1,'0D1D31']],'1,1')}</Border.Background>
            <Grid>
-               <Path Stroke="#4271C5EE" StrokeThickness="3" Data="M0,221 L42,180 L102,243 L204,108 L246,150"/>
+               <Grid>
+                   <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+                       <DataTrigger Binding="{Binding CoverImage}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                       <DataTrigger Binding="{Binding CoverImage}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                   </Style.Triggers></Style></Grid.Style>
+                   <Ellipse Margin="0,51,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Width="108" Height="108" StrokeThickness="15" Stroke="#36BBF2FF"/>
+                   <Path Fill="#55113657" Stroke="#6F86DDFF" StrokeThickness="2" Data="M0,187 L42,146 102,209 196,104 246,162 246,330 0,330Z"/>
+                   <TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="15,0,15,21" Foreground="White" FontWeight="SemiBold" FontSize="22" MaxHeight="93" TextTrimming="CharacterEllipsis"/>
+               </Grid>
                <Image x:Name="PART_ImageCover" Width="244" Height="326" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
            </Grid>
         </Border>
@@ -192,11 +201,11 @@ module.exports = function detail(read, write) {
          <Border Grid.Row="1" CornerRadius="4" BorderThickness="2" Padding="12,10,12,6" Margin="-14,-3,-8,0" x:Name="wrapDescription">
             <ScrollViewerEx CustomScrollAmount="64" x:Name="PART_ScrollHtmlDescription" FocusVisualStyle="{x:Null}"
                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="True" Background="Transparent">
-                <HtmlTextView x:Name="PART_HtmlDescription" Margin="0,0,12,0" HtmlFontSize="18"
+                <HtmlTextView x:Name="PART_HtmlDescription" Margin="0,0,12,0" HtmlFontSize="23"
                               HtmlForeground="{DynamicResource TextColor}" LinkForeground="{DynamicResource GlyphColor}" FocusVisualStyle="{x:Null}"/>
             </ScrollViewerEx>
          </Border>
-         <TextBlock Grid.Row="1" TextWrapping="Wrap" Text="La tienda todavía no ofrece una descripción para este título."
+         <TextBlock Grid.Row="1" TextWrapping="Wrap" Text="Todavía no hay una descripción en la biblioteca."
                     Foreground="#AAC3D7" FontSize="24" Visibility="Collapsed" x:Name="missingDescription"/>
       </Grid>
       <Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="#384D677A" Padding="40,0,0,6">
