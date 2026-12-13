@@ -33,6 +33,9 @@ internal sealed partial class HubServer
     internal static readonly Dictionary<string, string> Commands = new Dictionary<string, string>
     {
         {
+            "keyboard", "Teclado"
+        },
+        {
             "mic",
             "Micrófono"
         },

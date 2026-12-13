@@ -57,7 +57,7 @@ partial class Luz
                 "Archivos, enlaces, capturas y portapapeles",
                 "Pantalla y copia de ajustes",
                 "Energía y temporizador de apagado",
-                "Ratón y escritura con autorización local",
+                "Ratón y teclado con autorización local",
                 "Modos, reglas de iluminación y automatizaciones"
             };
             for (int i = 0; i < labels.Length; i++)
@@ -65,7 +65,7 @@ partial class Luz
             f.Controls.Add(list);
             var help = new Label
             {
-                Text = "El ratón requiere aprobación en la PC durante cinco minutos. No lo actives si hay aplicaciones sensibles abiertas.",
+                Text = "El ratón y el teclado requieren aprobación en la PC durante cinco minutos. No lo actives si hay aplicaciones sensibles abiertas.",
                 Left = 22,
                 Top = 302,
                 Width = 505,
@@ -368,7 +368,7 @@ partial class Luz
                 {
                     if (value == "off")
                         return "{}";
-                    if (!Confirm4("¿Permitir que el teléfono controle el ratón durante cinco minutos? Cierra primero las ventanas sensibles."))
+                    if (!Confirm4("¿Permitir que el teléfono controle el ratón y el teclado durante cinco minutos? Cierra primero las ventanas sensibles."))
                         return null;
                     mouseOwner = id;
                     mouseEnd = DateTime.UtcNow.AddMinutes(5);
@@ -451,6 +451,13 @@ partial class Luz
         GetWindowThreadProcessId(GetForegroundWindow(), out pid);
         if (pid == Process.GetCurrentProcess().Id)
             return null;
+        if (value.StartsWith("key-", StringComparison.Ordinal))
+            return Key5(value) ? "{}" : null;
+        if (value == "wheelUp" || value == "wheelDown")
+        {
+            mouse_event(2048, 0, 0, value == "wheelUp" ? 120 : -120, UIntPtr.Zero);
+            return "{}";
+        }
         if (value == "left" || value == "right")
         {
             uint flag = value == "left" ? 2u : 8u;

@@ -211,3 +211,9 @@ body:not([data-page="0"]) #lightActions{display:none}
   #controls.both #rgb{column-gap:24px}
 }
 @media(max-width:390px){#lightActions button{font-size:12px}.sessionTime{padding-inline:9px}#suite .heading42{font-size:24px}#suite .sections42 button{font-size:13px}}
+.sheet.kbd{width:min(100vw,620px);max-width:100vw;padding:14px 7px max(16px,env(safe-area-inset-bottom));overflow:auto}
+.kbd .kbrow{display:flex;gap:3px;margin:6px 0}
+.kbd .kbrow button{flex:1 1 0;min-width:0;width:auto;min-height:44px;padding:0 1px;border-radius:9px;touch-action:manipulation;font-size:clamp(11px,3.2vw,15px);user-select:none}
+.kbd .kbboard button{background:#272e42;font-size:clamp(14px,4vw,18px);font-weight:550;box-shadow:0 2px #080c16}
+.kbd .kbrow button[aria-pressed=true],.kbd .kbrow button:active{background:#99e9fb;color:#081221}
+.kbd small{display:block;margin:9px 4px}

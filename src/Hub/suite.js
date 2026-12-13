@@ -222,6 +222,7 @@ const Suite=(()=>{
     }catch{}finally{reading=false;}
   }
   const actions={
+    keyboard:['Teclado','keyboard','',64],
     mic:['Micrófono','microphone','',4],mute:['Mute Discord','discord','mute',4],deaf:['Ensordecer','discord','deaf',4],
     capture:['Captura','capture','',8],clip:['Últimos segundos','clip','',2],record:['Grabar / parar','record','',2],
     spotify:['Spotify','open','spotify',2],next:['Siguiente','media','next',0],play:['Play / pausa','media','play',0],
@@ -405,6 +406,7 @@ const Suite=(()=>{
         if(!k){draft=clone(layout);override=p.name;edit=true;renderDeck();return editKey(panelFor(draft),i);}
         if(!available(k.id))return toast('Habilita el permiso de esta acción en la PC.');
         const [,route,value]=a;
+        if(route==='keyboard')return keyboard();
         if(route==='tab')return go(Number(value));
         if(route==='mixer')return mixer();
         if(route==='capture')return receive(body,route);
@@ -445,6 +447,7 @@ const Suite=(()=>{
     }
     if(!edit){
       const row=node(body,'div','','deckBar');
+      if(can(64))button(row,'Teclado',keyboard);
       if(can(4))button(row,'Mezclador',mixer);
       if(can(128))button(row,'Modos',()=>go(4,true,'Modos inteligentes'));
       if(can(2))button(row,'Ventanas',()=>{go(3);el('windowSwitch')?.scrollIntoView({block:'center'});});
@@ -578,13 +581,61 @@ const Suite=(()=>{
     const a=node(card,'a','Guardar '+r.name);a.href=url;a.download=r.name;
     setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},180000);toast('Archivo disponible durante tres minutos');
   }
+  function keyboard(){
+    const d=sheet('Teclado');
+    d.classList.add('kbd');
+    const row=node(d,'div','','kbrow'),status=node(d,'small','Autoriza el control en tu PC durante 5 minutos.');
+    const send=async v=>{try{await api('mouse',v);status.textContent='Control activo · escribe en la ventana seleccionada';}
+      catch{status.textContent='Activa el control y selecciona una ventana en la PC.';throw Error(status.textContent);}};
+    button(row,'Activar',async()=>{status.textContent='Confirma en la PC…';try{await api('arm','on');status.textContent='Activo por 5 minutos · selecciona la ventana';}catch{status.textContent='Sin autorización';}},'primary');
+    button(row,'Detener',async()=>{await api('arm','off');status.textContent='Control detenido';});
+    button(row,'↑ Rueda',()=>send('wheelUp'));button(row,'↓ Rueda',()=>send('wheelDown'));
+    const tabs=node(d,'div','','kbrow'),board=node(d,'div','','kbboard'),mods=node(d,'div','','kbrow');
+    let flags=0,caps=false,mode=0,chain=Promise.resolve(),pending=0;
+    const keys={'Esc':27,'Tab':9,'↵':13,'⌫':8,'Espacio':32,'←':37,'↑':38,'→':39,'↓':40,'Inicio':36,'Fin':35,'Re Pág':33,'Av Pág':34,'Insert':45,'Supr':46,'Impr':44,'Pausa':19,'Bloq Num':144,'Bloq Des':145,'Menú':93,'Win':91};
+    for(let i=1;i<=12;i++)keys['F'+i]=111+i;
+    const rows=[
+      ['1234567890','qwertyuiop','asdfghjklñ',['⇧',...'zxcvbnm','⌫'],['Tab',',','Espacio','.','↵']],
+      ['¡!¿?@#$%&*','()[]{}<>/\\',...["+-=_|~^:;´","áéíóúü°€"].map(s=>[...s]),['⇧','"',"'",'Espacio','`','⌫','↵']],
+      [['Esc','Tab','Insert','Supr','⌫'],['Inicio','↑','Fin','Re Pág'],['←','↓','→','Av Pág'],['Impr','Pausa','Bloq Des','Menú'],['Win','Espacio','↵']],
+      [0,4,8].map(n=>Array.from({length:4},(_,i)=>'F'+(n+i+1))).concat([['Esc','Tab','⌫','↵']]),
+      [['Bloq Num','/','*','-'],['7','8','9','+'],['4','5','6','⌫'],['1','2','3','↵'],['0','.','←','→']]
+    ];
+    function draw(){
+      board.replaceChildren();
+      [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',mode===i));
+      [...mods.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===4?caps:!!(flags&(1<<i))));
+      for(const group of rows[mode]){
+        const line=node(board,'div','','kbrow');
+        for(let key of group){
+          if(!!(flags&1)!==caps)key=key.toUpperCase();
+          const b=node(line,'button',key);
+          if(key==='Espacio')b.style.flexGrow=4;
+          if(key==='⇧')b.setAttribute('aria-pressed',!!(flags&1));
+          b.onclick=()=>{
+            if(key==='⇧'){flags^=1;draw();return;}
+            if(pending>=10||!d.open)return;
+            const num=mode===4?'0123456789*+,-./'.indexOf(key):-1;
+            const vk=num>=0?96+num:keys[key];
+            const cmd='key-'+flags+'-'+(vk?'v'+vk:'u'+key.charCodeAt(0));
+            if(flags){flags=0;draw();}
+            pending++;chain=chain.then(()=>d.open&&!document.hidden&&send(cmd)).catch(()=>{}).finally(()=>pending--);
+          };
+        }
+      }
+    }
+    ['ABC','#+=','Navegar','F1–12','123'].forEach((name,i)=>button(tabs,name,()=>{mode=i;draw();}));
+    ['Shift','Ctrl','Alt','Win','Mayús'].forEach((name,i)=>button(mods,name,()=>{if(i===4)caps=!caps;else flags^=1<<i;draw();}));
+    draw();
+  }
   function tools(){
     if(!can(8)&&!can(16)&&!can(32)&&!can(64))locked('Utilidades del equipo');
     if(can(64)){
       const card=section('Touchpad','Autoriza cinco minutos en la PC. Un toque hace clic.');
+      button(card,'Abrir teclado completo',keyboard,'primary');
       const pad=node(card,'div','Desliza para mover el cursor','pad');
       const box=grid(card);
-      button(box,'Activar',async()=>{await run('arm','on');toast('Ratón habilitado durante cinco minutos');});
+      button(box,'Activar',async()=>{await run('arm','on');toast('Ratón y teclado habilitados durante cinco minutos');});
       button(box,'Detener',()=>run('arm','off'));
       button(box,'Clic izquierdo',()=>run('mouse','left'));button(box,'Clic derecho',()=>run('mouse','right'));
       let x,y,dx=0,dy=0,moving=false,moved=false,active=false;
