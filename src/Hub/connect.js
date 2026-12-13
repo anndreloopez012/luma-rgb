@@ -17,6 +17,18 @@ const LinkHub=(()=>{
     stream=null;get('camera').srcObject=null;get('scanner').hidden=get('alternatives').hidden=true;
     canvas.width=canvas.height=1;
   }
+  function privateIp(ip){
+    if(typeof ip!=='string'||!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip))return false;
+    const parts=ip.split('.').map(Number);
+    if(parts.some(n=>n>255)||parts.join('.')!==ip)return false;
+    const [a,b]=parts;
+    return a===10||a===172&&b>=16&&b<=31||a===192&&b===168;
+  }
+  function newTarget(raw){
+    // Do not follow an arbitrary URL or transfer any current-session token.
+    const m=typeof raw==='string'&&/^https:\/\/([0-9.]+):8787\/#([A-Za-z0-9_-]{43})$/.exec(raw);
+    return m&&privateIp(m[1])&&m[1]!==location.hostname?{ip:m[1],ticket:m[2]}:null;
+  }
   function parse(raw){
     try{
       const u=new URL(raw);
@@ -27,7 +39,11 @@ const LinkHub=(()=>{
   async function accept(raw){
     if(reading||!open)return;
     const code=parse(raw);
-    if(!code){get('hint').textContent='Usa el QR de Conectar móvil de esta misma PC y dirección.';return;}
+    if(!code){
+      const target=newTarget(raw);
+      if(!target){get('hint').textContent='Usa el QR de Conectar móvil con una dirección local segura.';return;}
+      stop();open=true;Suite.confirmHost71(target.ip,target.ticket);return;
+    }
     reading=true;stop();await connectTicket(code);
   }
   async function decode(source,w,h,current){
@@ -96,5 +112,5 @@ const LinkHub=(()=>{
     if(installPrompt){const p=installPrompt;installPrompt=null;await p.prompt();await p.userChoice;return '';}
     return /iPhone|iPad|iPod/.test(navigator.userAgent)?'En Safari toca Compartir y Añadir a pantalla de inicio.':'En el menú del navegador elige Instalar aplicación o Añadir a pantalla de inicio.';
   }
-  return {stop,install,parse,active:()=>open,background(){if(stream||requesting)stop();}};
+  return {stop,install,parse,privateIp,newTarget,active:()=>open,background(){if(stream||requesting)stop();}};
 })();

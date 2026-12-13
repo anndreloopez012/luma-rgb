@@ -69,6 +69,22 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
   function leave(){return !writing&&(!dirty||confirm('¿Salir sin aplicar la vista previa?'));}
   window.pending52=()=>root.isConnected&&(dirty||writing);
   window.leave52=()=>!root.isConnected||leave();
+  // Keep editors mounted if a different permission changes mid-preview.
+  root.addEventListener("permission71",e=>{
+    const {next,changed,rgbChanged}=e.detail;
+    online=next;
+    const sound=(screen===2||screen===3), lights=screen===0||pane==="rgb";
+    const relevant=sound?!!(changed&4):lights?rgbChanged:!!(changed&64);
+    const input=screen===1||screen===5;
+    const allowed=sound?can(4):lights?online.rgb:can(64);
+    if(!relevant&&(!input||dirty||writing))return;
+    if(relevant&&!allowed){
+      // Revoke the protected subview immediately, including a stale pending selector.
+      dirty=false;document.querySelector("dialog.pickDialog52[open]")?.close();
+      area.replaceChildren();sceneStatus=null;
+    }
+    load(screen,true);
+  });
   function setTabs(i){
     [...tabs.children].forEach((n,j)=>n.setAttribute('aria-pressed',j===i));
   }

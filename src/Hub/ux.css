@@ -632,3 +632,87 @@ body .padKey .trend57 polygon{stroke:none;fill:var(--inkpad);opacity:.13}
 .feedback59{max-width:calc(100vw - 10px);box-sizing:border-box;text-align:center}
 
 #stamp60{display:block;color:#7de9d0;font-size:12px;font-variant-numeric:tabular-nums;margin-top:6px}.stale60 #stamp60{color:#ffc57d}.stale60 #liveTiles,.stale60 #loadChart{opacity:.58}.stale60 .padKey[data-metric] .trend57{opacity:.25}
+
+/* 8.0 · Companion. Keep the same theme on offline, monitor and library views. */
+body .controlRow71,.monitorHeading71,.healthRow71>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.monitorHeading71,.healthRow71>div{justify-content:space-between}
+.monitorHeading71 h2.heading42{margin:0}
+#suite .monitorHeading71 .controlRow71{flex:1 1 auto;justify-content:end}
+body .controlRow71 button,#suite .controlRow71 button{min-height:44px;padding:9px 14px;margin:0;color:var(--ink);background:var(--panel62);border:1px solid var(--edge62);font-size:14px;line-height:1.2}
+#suite .controlRow71 button.healthBtn71{background:var(--fill62);border-color:var(--light)}
+body .controlRow71 button.pending71,#suite .deckBar .pending71{background:var(--pop62);color:#0d1021}
+#suite .deckBar{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));align-items:stretch}
+#suite .deckBar button{min-width:0;white-space:normal}
+#liveTiles .meter[role=button]{cursor:pointer;touch-action:manipulation}
+#liveTiles .meter[role=button]:focus-visible{outline:2px solid var(--pop62);outline-offset:2px}
+body .status71,body .eventRow71,body .eventPopup71{display:flex;align-items:center;gap:14px}
+body .status71,.sheet .chart71{border:1px solid var(--edge62);background:radial-gradient(circle at 0% 0%,var(--fill62),transparent 90%),var(--panel62);border-radius:20px;padding:18px}
+.status71>div,.eventRow71>div,.eventPopup71>span,.hostRow71>button{min-width:0;text-align:left}
+body :is(.status71,.eventPopup71,.eventRow71,.hostRow71) :is(small,strong){display:block;overflow-wrap:anywhere}
+body :is(.status71,.eventPopup71,.eventRow71) small{font-size:12px;color:var(--pop62);line-height:1.3}
+body .status71 strong{font-size:17px;margin-block:4px;letter-spacing:-.25px}
+body :is(.status71,.eventPopup71,.eventRow71) .mark55{width:38px;height:38px;flex:none;color:var(--pop62)}
+body :is(.health71,.metric71,.feed71,.host71,.wake55)[open]{width:min(100%,510px);padding:18px 16px calc(16px + env(safe-area-inset-bottom));scroll-padding-block:16px}
+body :is(.health71,.metric71,.feed71,.host71,.wake55) :is(button,a,summary){white-space:normal;overflow-wrap:anywhere;line-height:1.32;min-height:44px}
+body :is(.health71,.metric71,.feed71,.host71,.wake55) .dialog55{align-items:center;flex-wrap:nowrap;gap:9px}
+body :is(.health71,.metric71,.feed71,.host71,.wake55) .dialog55 :is(button,svg){flex:none}
+body .sheet .ring71{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:50%;width:64px;height:64px;flex:none;display:grid;place-items:center;background:radial-gradient(closest-side,var(--panel62) 80%,transparent 82%),conic-gradient(var(--pop62) var(--arc,0%),#ffffff20 0)}
+.sheet :is(.checkList71,.hostList71,.hostForm71){display:grid;gap:8px;margin:14px 0}
+.sheet .healthRow71,.sheet .eventRow71,.sheet .hostRow71{background:#0c102158;border:1px solid #ffffff10;border-radius:16px;padding:13px 14px}
+.sheet .healthRow71 p{font-size:13px;color:#c8cce0;margin:6px 0 0;overflow-wrap:anywhere}
+.healthRow71 strong{font-size:15px;overflow-wrap:anywhere}
+.healthRow71 small{border-radius:15px;font-size:12px;padding:3px 9px;background:#ffffff0e;font-weight:600}
+.healthRow71[data-state=ok] small{color:#86edc7;background:#2c967426}
+.sheet .healthRow71[data-state=attention]{border-color:#e2b27052}
+.healthRow71[data-state=attention] small{color:#ffce90;background:#ae6a232e}
+.sheet .hostForm71 input{border-radius:14px;border:1px solid var(--edge62);width:100%;padding:12px 14px;font-size:16px;background:#0c10215e;color:var(--ink)}
+.sheet .hostRow71{display:flex;align-items:center;gap:5px;padding:4px}
+.sheet .hostRow71 button{background:transparent;margin:0;text-align:left}
+.sheet .hostRow71 button:first-child{flex:1}
+.sheet .hostRow71 button+button{color:#f7bdb9;font-size:13px;flex:none}
+.sheet .hostRow71 small{margin-top:3px;color:var(--light)}
+.sheet .help71{margin-top:14px}
+.sheet .help71 summary{font-size:14px;color:var(--light);font-weight:600;cursor:pointer;padding-block:10px}
+.sheet .nativeWake71{display:flex;justify-content:center;align-items:center;text-decoration:none;text-align:center;padding:10px 14px;background:var(--fill62);border-radius:14px;color:#fff;border:1px solid var(--light);margin:10px 0}
+.sheet .chart71 strong{display:block;font-size:30px;font-weight:650;line-height:1.2;letter-spacing:-.8px;overflow-wrap:anywhere}
+.sheet .chart71 small{color:var(--pop62);font-size:12px}
+.sheet .chart71 .trend57{display:block;width:100%;height:106px;background:repeating-linear-gradient(#fff1 0 1px,transparent 1px 26px);stroke-width:2;fill:none;stroke:var(--pop62);margin-top:14px;overflow:visible}
+.chart71 .trend57 polygon{stroke:none;fill:var(--b62);opacity:.12}
+body #controls .eventPopup71{position:fixed;z-index:15;top:calc(env(safe-area-inset-top) + 12px);inset-inline:0;margin:auto;max-width:min(450px,94vw);padding:12px 16px;background:var(--panel62);border:1px solid var(--light);box-shadow:0 14px 65px #0009;border-radius:18px}
+body .eventPopup71 strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px}
+#suite .libStats71{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:linear-gradient(105deg,var(--fill62),var(--panel62));border:1px solid var(--edge62);border-radius:18px;margin:14px 0 6px;padding:15px 3px}
+#suite .libStats71>div{min-width:0;text-align:center;padding-inline:4px;display:flex;flex-direction:column;gap:4px;justify-content:center}
+#suite .libStats71>div+div{border-left:1px solid #fff2}
+#suite .libStats71 strong{font-size:clamp(16px,4vw,20px);line-height:1.13;font-weight:650;color:var(--ink);letter-spacing:-.55px}
+#suite .libStats71 small{font-size:12px;color:#d5d6e8;line-height:1.2}
+#suite .games42 .library .pair .launch42{gap:11px;padding:8px 6px 8px 8px;min-width:0;text-align:left}
+#suite .games42 .library .pair .launch42 .art71{width:62px;aspect-ratio:2/3;height:auto;align-self:center;overflow:hidden;position:relative;border-radius:10px;background:var(--fill62)}
+.launch42 .art71 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#suite .games42 .launch42 small{line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+#suite .games42 .launch42 .gameData71{color:var(--pop62)}
+#suite .games42 .launch42 .last71{color:#c8cbe0}
+#suite .games42 .launch42 .install71{color:#ffcc95}
+#suite .games42 .launch42 .bar71{display:block;border-radius:9px;height:4px;max-width:150px;margin:8px 0;background:linear-gradient(90deg,var(--b62) var(--progress),#fff2 0)}
+#suite .games42 button.moreGames71{width:100%;margin-top:14px}
+@media(max-width:400px){
+ #suite .monitorHeading71 .controlRow71{flex-basis:100%}
+ #suite .controlRow71 button,.sheet .controlRow71 button{flex:1;padding-inline:8px}
+ #suite .games42 .library .pair .launch42 .art71{width:55px}
+ #suite .games42 .library .pair button[aria-pressed]{flex-basis:44px;min-width:44px;padding-inline:0}
+ #suite .games42 .library .pair .launch42 strong{font-size:14px}
+ #suite .monitorHeading71 .controlRow71{flex-wrap:nowrap}
+}
+@media(max-width:349px){.sheet.health71 .dialog55 .mark55{display:none}.sheet .status71{padding:12px;gap:10px}}
+@media(prefers-reduced-motion:no-preference){
+ .eventPopup71,.sheet .art71 img{animation:rise71 .23s ease-out both}
+ @keyframes rise71{from{opacity:.3;transform:translateY(-6px)}to{opacity:1;transform:none}}
+}
+
+#suite .games42 .filters42 button{flex:none;min-width:max-content;white-space:nowrap}
+#suite .games42 .filters42{padding-bottom:4px;scroll-snap-type:x proximity}
+#suite .games42 .filters42 button{scroll-snap-align:start}
+.sheet:is(.health71,.metric71,.feed71,.host71,.wake55) .dialog55{margin-bottom:14px}
+#suite .deckBar{display:flex;flex-wrap:wrap}
+#suite .deckBar button{flex:1 1 84px}
+body #gate .gateHosts71{display:block;margin:14px auto 0;color:var(--pop62);background:transparent}
+#gate:has(#scanner:not([hidden]),#alternatives:not([hidden])) .gateHosts71{display:none}

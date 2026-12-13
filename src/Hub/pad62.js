@@ -149,6 +149,8 @@ window.Pad62=(()=>{
     const physical={switch:'Switch',ps:'PlayStation',xbox:'Xbox',generic:'Genérico'};
     const states={
       ready:['Activa',''],
+      release:['Suelta botones y gatillos','La salida se reanudará cuando el mando vuelva a la posición de reposo.'],
+      fallback:['Físico por seguridad','Luma dejó el mando físico activo para evitar entradas dobles. Cambia de modo o reconecta el mando para volver a intentar la salida virtual.'],
       shared:['Dos entradas','El juego puede detectar el mando físico y el virtual a la vez. Pulsa Original para dejar solo el físico.'],
       'hide-required':['En pausa','No se pudo aislar el mando físico. Para evitar entradas dobles, selecciona Original.'],
       missing:['No disponible','Faltan componentes para la salida virtual. Revisa Mando en la PC o pulsa Original.'],
@@ -188,9 +190,9 @@ window.Pad62=(()=>{
         }
         const list=rows.sort((a,b)=>a.slot-b.slot).map(p=>{
           const status=Object.hasOwn(states,p.outputStatus)?p.outputStatus:'unavailable';
-          const ready=status==='ready'||status==='shared';
+          const ready=status==='ready'||status==='shared'||status==='fallback';
           const family=Object.hasOwn(physical,p.family)?physical[p.family]:'Mando';
-          const virtual=['ps','xbox'].includes(p.activeOutput)&&p.provider!=='none';
+          const virtual=status!=='fallback'&&['ps','xbox'].includes(p.activeOutput)&&p.provider!=='none';
           const device=virtual?(p.activeOutput==='ps'?'DualShock 4':xboxModel(p)):family+' físico';
           const muted=virtual&&p.outputNeutral===true&&ready;
           const safe=hidden(p);
@@ -222,7 +224,7 @@ window.Pad62=(()=>{
         updatePlayers(s);
         const xboxName=xboxModel(s);
       const names={xbox:xboxName,ps:'DualShock 4',switch:'Mando físico',auto:'Automática'};
-        const isPhysical=s.activeOutput==='switch'||(state==='ready'&&(s.activeOutput==='none'||s.provider==='none'));
+        const isPhysical=state==='fallback'||s.activeOutput==='switch'||(state==='ready'&&(s.activeOutput==='none'||s.provider==='none'));
       muted.hidden=!s.outputNeutral||!['xbox','ps'].includes(s.activeOutput)||!['ready','shared'].includes(state);
       label(muted,'Salida virtual en pausa mientras el menú tiene el foco.');
       const real=state==='disconnected'?'Sin mando':isPhysical?

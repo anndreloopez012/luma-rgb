@@ -36,6 +36,7 @@ async function run(browser,width,height){
       if(name==='layout'&&req.postData()){
         layout=JSON.parse(req.postData());layout.revision=++state.revision;
       }
+      if(name==="type")seconds=0;
       const data={layout,stats:{sampleUtc:++sample,gpu:22,title:''},wake:{ready:true,state:'Disponible',mac:'00:00:00:00:00:00'},
         library:{apps:[{id:'fixture',name:'Juego de prueba',source:'Demo'}],windows:[]},
         mouse:{seconds},lights52:{parts:[zone],extras,normal:state.color,scene:state.game,enabled:true},sound52:sounds};
@@ -78,6 +79,9 @@ async function run(browser,width,height){
     await page.locator('.device511').click();await see('.tower52');
     await page.locator('.colors52 button').first().click();
     const color=await page.locator('.colors52 input').inputValue();
+    state.access&=~4;await refresh();await page.waitForTimeout(130);
+    assert.equal(await page.locator(".colors52 input").inputValue(),color);
+    state.access|=4;await refresh();
     state.game=true;state.media=false;await refresh();
     await see('.controls52 button:disabled:has-text("Aplicar zona")');
     state.game=false;await refresh();
@@ -101,6 +105,9 @@ async function run(browser,width,height){
     await press('Mayús');await press('Espacio');
     await press('Navegar');
     await Promise.all([page.waitForRequest(r=>r.headers()['x-value']==='key-0-v36'),press('Inicio')]);
+    await press('Texto');await page.locator('.compose51 textarea').fill('Prueba');await press('Pegar en PC');
+    await see('.remote51:not(.armed)');assert.equal(count('type'),1);
+    await press('Teclado');seconds=60;await hidden(true);await hidden(false);await see('.remote51.armed');
     await hidden(true);seconds=0;await hidden(false);await see('.remote51:not(.armed)');
     await see('.inline51');
     assert.deepEqual(calls.filter(([r,v])=>r==='mouse'&&v.startsWith('key-')).map(x=>x[1]),['key-1-v9','key-0-v32','key-0-v36']);

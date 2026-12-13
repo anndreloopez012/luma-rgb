@@ -256,6 +256,12 @@ partial class Luz
 
     string HubAction(string id, string action, string encoded, byte[] data)
     {
+        if(action=="events"||action=="cover"){
+            var source=hub;
+            if(source==null||!source.Granted(id,2))return null;
+            var payload=action=="events"?Json4(new{events=ConsoleLibrary80.Read().events}):Art80(encoded);
+            return source==hub&&source.Granted(id,2)?payload:null;
+        }
         if (action == "inventory"){
             var source=hub;
             if(source==null||!source.Granted(id,1))return null;
@@ -288,6 +294,7 @@ partial class Luz
             inDialog = true;
             try
             {
+                if (action == "health")return Json4(new{version="8.0",checks=Health80()});
                 if (action == "pad62")return MobilePad62(value);
                 if (action == "theme62")return MobileLook62(value);
                 if (action == "input52")return InputStudio52(id,value);
