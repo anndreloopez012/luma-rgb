@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 8.0 para Windows x64. Tus juegos, tu mando y tus luces.">
+  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 10.0 para Windows x64. Tus juegos, tu mando y tus luces.">
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-8.0-playnite-1.13.0.zip">Descargar Luma para Windows</a></strong>
-  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-8.0-playnite-1.13.0/SHA256.txt">Verificar SHA-256</a>
+  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-10.0-playnite-1.14.0.zip">Descargar Luma para Windows</a></strong>
+  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.0-playnite-1.14.0/SHA256.txt">Verificar SHA-256</a>
   &nbsp; · &nbsp; <a href="installer/Playnite.md">Instalación</a>
   &nbsp; · &nbsp; <a href="docs/TERCEROS.md">Créditos y licencias</a>
 </p>
@@ -15,38 +15,45 @@ Enciende la PC, elige un juego desde el sofá y deja que Luma aplique su perfil 
 
 | En la PC | En el televisor | En el teléfono |
 | --- | --- | --- |
-| [Iluminación y periféricos](docs/PERIFERICOS.md) por dispositivo. Monitor de CPU y GPU y perfiles por juego. | [Luma Deck 1.13.0](integrations/playnite/Guia-Playnite.md) para Playnite 10.67. Portadas, colecciones, logros, música y amigos. | [Panel web instalable](docs/HUB.md) para iPhone y Android. Botones, widgets, teclado y ratón por la red local. |
+| [Iluminación y periféricos](docs/PERIFERICOS.md) por dispositivo. Monitor de CPU y GPU y perfiles por juego. | [Luma Deck 1.14.0](integrations/playnite/Guia-Playnite.md) para Playnite 10.67. Portadas, colecciones, logros, música y amigos. | [Panel web instalable](docs/HUB.md) para iPhone y Android. Botones, widgets, teclado y ratón por la red local. |
 
-### Luma 8.0 · Edición de prueba
+### Luma 10.0 · Edición de prueba
 
 <p align="center">
-  <img src="docs/visual/diagnostico80.png" width="70%" alt="Centro de diagnóstico de escritorio">
-  <img src="docs/visual/movil80.png" width="22%" alt="Biblioteca de Luma en el teléfono">
+  <img src="docs/visual/panel-100.png" width="30%" alt="Panel de juego con botones, luces y métricas">
+  <img src="docs/visual/mouse-100.png" width="30%" alt="Touchpad de Control con rueda y sensibilidad">
+  <img src="docs/visual/teclado-directo-100.png" width="30%" alt="Teclado en español con símbolos y accesos directos">
 </p>
+
+*Vistas de prueba del Hub a 390 × 844. El [Deck y Control](docs/HUB-100.md) se adaptan al espacio sin desplazar la página. Las funciones se agrupan por pestañas y páginas.*
+
+**Ratón y teclado** da acceso inmediato a la ventana activa desde un teléfono autorizado. Revisa los dispositivos vinculados en **Conectar móvil → Permisos**. Al retirar el permiso se detiene el control. La escritura directa mantiene intacto el portapapeles.
+
+[Resultados de la versión](docs/VALIDACION-100.md) · [Prueba de instalación limpia](https://github.com/anndreloopez012/luma-rgb/actions/runs/49178421820) · [Luma Wake para Android y simulador de iOS](https://github.com/anndreloopez012/luma-rgb/actions/runs/49176952412)
 
 | Si quieres… | Abre |
 | --- | --- |
 | Revisar las luces, mandos y servicios | **Más → Diagnóstico** en PC o **Monitor → Diagnóstico** en el [teléfono](docs/HUB-71.md). |
-| Cambiar de juego sin duplicar entradas | **Mando → Salida en Windows**. Consulta la [guía de aislamiento y perfiles](docs/MANDO-68.md). |
+| Cambiar de juego sin duplicar entradas | **Mando → Salida en Windows**. Consulta la [guía de aislamiento y perfiles](docs/MANDO-81.md). |
 | Consultar horas, descargas, logros o emuladores | **Playnite → Extensiones → Mi consola**. [Controles y tiendas](integrations/playnite/Guia-Playnite.md). |
 | Identificar qué admite tu equipo | **Más → Mantenimiento → Compatibilidad**. [Guías y fichas de la comunidad](docs/CATALOGO-80.md). |
-| Hacer una copia o preparar otra versión | **Más → Mantenimiento**. [Recuperación, actualizaciones y pruebas](docs/VALIDACION-80.md). |
+| Hacer una copia o preparar otra versión | **Más → Mantenimiento**. [Recuperación, actualizaciones y pruebas](docs/VALIDACION-100.md). |
 | Despertar una PC de la red | **Deck → Encender**. El [proyecto nativo Luma Wake](companions/wake/README.md) requiere instalación independiente. También puedes usar un cliente Wake-on-LAN compatible. |
 
-El asistente y el widget de esta edición **no tienen firma de editor**. La instalación del widget requiere que Windows permita el registro de desarrollo. Los módulos externos se obtienen desde sus proyectos originales. Las funciones sociales y de instalación dependen del proveedor. [Alcance comprobado](docs/VALIDACION-80.md) · [Firma opcional](docs/FIRMA-80.md).
+El asistente y el widget de esta edición **no tienen firma de editor**. La instalación del widget requiere que Windows permita el registro de desarrollo. Los módulos externos se obtienen desde sus proyectos originales. Las funciones sociales y de instalación dependen del proveedor. [Alcance comprobado](docs/VALIDACION-100.md) · [Firma opcional](docs/FIRMA-80.md).
 
 ## Empieza aquí
 
 **Windows 10 desde la compilación 17763 o Windows 11 · x64 · .NET Framework 4.8 · Windows PowerShell 5.1**
 
-1. **[Descarga el paquete completo](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-8.0-playnite-1.13.0.zip)** y extrae todo en una carpeta local. El botón verde *Code* de la rama principal descarga el código fuente.
-2. Comprueba las [huellas de los archivos](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-8.0-playnite-1.13.0/SHA256.txt). El instalador de Luma aún no tiene firma de editor.
-3. Abre **`Luma-Bundle-80.exe`** desde tu cuenta habitual. Deja los tres archivos `.bin` a su lado. El asistente los lee directamente.
+1. **[Descarga el paquete completo](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-10.0-playnite-1.14.0.zip)** y extrae todo en una carpeta local. El botón verde *Code* de la rama principal descarga el código fuente.
+2. Comprueba las [huellas de los archivos](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.0-playnite-1.14.0/SHA256.txt). El instalador de Luma aún no tiene firma de editor.
+3. Abre **`Luma-Bundle-100.exe`** desde tu cuenta habitual. Deja los tres archivos `.bin` a su lado. El asistente los lee directamente.
 4. Elige los módulos. Si instalas Playnite por primera vez, vincula tus tiendas, abre los modos escritorio y pantalla completa y ciérralos. Si el tema quedó pendiente, entra en **Inicio → Configurar Luma Deck**. Para reintentar una descarga abre otra vez el instalador.
 5. Abre Luma desde la bandeja. En **Mando** elige tu distribución. En **Conectar móvil** empareja el teléfono si quieres control a distancia.
 
 > [!TIP]
-> ¿Ya tienes Playnite y solo quieres cambiar su interfaz? [Descarga únicamente Luma Deck](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-8.0-playnite-1.13.0/Luma-Deck-1.13.0-Playnite.zip). Extrae el ZIP, abre el complemento `.pext` y el tema `.pthm` con Playnite y elige Luma Deck en los ajustes de pantalla completa. El paquete completo ya incluye ambos.
+> ¿Ya tienes Playnite y solo quieres cambiar su interfaz? [Descarga únicamente Luma Deck](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-10.0-playnite-1.14.0/Luma-Deck-1.14.0-Playnite.zip). Extrae el ZIP, abre el complemento `.pext` y el tema `.pthm` con Playnite y elige Luma Deck en los ajustes de pantalla completa. El paquete completo ya incluye ambos.
 
 <details>
 <summary><strong>Comprobar la descarga con PowerShell</strong></summary>
@@ -54,11 +61,11 @@ El asistente y el widget de esta edición **no tienen firma de editor**. La inst
 En la carpeta extraída, abre PowerShell y ejecuta lo siguiente antes de iniciar el asistente.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-80.exe, .\Luma-Bundle-80-*.bin, .\Luma-Deck-1.13.0-Playnite.zip |
+Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-100.exe, .\Luma-Bundle-100-*.bin, .\Luma-Deck-1.14.0-Playnite.zip |
     Format-List Path, Hash
 ```
 
-Compara cada valor con el [inventario publicado](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-8.0-playnite-1.13.0/SHA256.txt). Si alguno difiere, detente. Las huellas ayudan a detectar una descarga dañada. La identidad del editor requiere una firma independiente.
+Compara cada valor con el [inventario publicado](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.0-playnite-1.14.0/SHA256.txt). Si alguno difiere, detente. Las huellas ayudan a detectar una descarga dañada. La identidad del editor requiere una firma independiente.
 
 </details>
 
@@ -91,7 +98,7 @@ Pulsa **X** sobre la portada de un juego sin instalar. En Epic, cambia de disco 
 | **Epic Games** | En Playnite, con Legendary vinculado | Disco y carpeta para el juego base. Si falta una ubicación utilizable, la propuesta se identifica como sugerida. |
 | **Steam** | En el diálogo de Steam | Luma muestra las bibliotecas detectadas y el espacio. **Continuar en Steam** pide la instalación al cliente. |
 | **GOG** | En el cliente, cuando lo permita | Puedes consultar las carpetas detectadas y continuar desde la integración de Playnite. |
-| **Microsoft Store y Xbox** | En la configuración de Windows | Luma ofrece instalar paquetes confirmados. Algunos títulos de Game Pass requieren la aplicación Xbox. |
+| **Microsoft Store y Xbox** | En la configuración de Windows | Luma comprueba el identificador comercial o la familia del paquete. Solo ofrece la vía directa cuando encuentra una coincidencia y Windows autoriza la instalación. Algunos títulos requieren Xbox. |
 
 En un diálogo de instalación compatible, mantén **L3 + R3** un segundo, suelta y mueve el puntero con la palanca izquierda. **RT** hace clic y **LT** desactiva el puntero. Las compras, los permisos y algunos inicios de sesión requieren los controles originales. [Guía completa de instalación](integrations/playnite/Guia-Playnite.md#instalar-desde-el-mando)
 
@@ -108,19 +115,20 @@ Las primeras colecciones son **Instalados**, **Recientes** y **Favoritos**. Desp
 
 ## Un perfil por juego
 
-En **Mando → Salida en Windows** elige **Seguir modo**. Para un Manba conectado en Switch, Xbox crea una salida XInput, PlayStation solicita un DualShock 4 y Nintendo utiliza el dispositivo físico. Con otro modelo, el modo Nintendo conserva su identidad física. Al salir de la aplicación Xbox se recupera el perfil correspondiente.
+En **Mando → Salida en Windows** elige **Seguir modo**. Para un Manba conectado en Switch, Xbox crea una salida XInput, PlayStation solicita un DualShock 4 y Nintendo utiliza el dispositivo físico. Con otras familias puedes probar la salida experimental Switch 2 Pro si tienes VIIPER y el controlador USB/IP compatible. [Requisitos y límites](docs/MANDO-81.md). Al salir de la aplicación Xbox se recupera el perfil correspondiente.
 
 <p align="center">
-  <a href="docs/MANDO-65.md"><img width="78%" src="docs/visual/mando.png" alt="Ejemplo de dos jugadores con calibraciones independientes en Luma"></a>
+  <a href="docs/MANDO-81.md"><img width="78%" src="docs/visual/mando.png" alt="Ejemplo de dos jugadores con calibraciones independientes en Luma"></a>
 </p>
 
-**Entrada única** indica que el verificador de Luma confirmó el bloqueo de la entrada física al emular. **Entrada física** indica uso directo. Si aparece **Entrada compartida**, revisa el aviso antes de abrir el juego. La compatibilidad depende del mando, de las otras capas de entrada y del título. [Prueba por jugador y recuperación](docs/MANDO-65.md)
+**Entrada única** indica que el verificador de Luma confirmó el bloqueo de la entrada física al emular. **Entrada física** indica uso directo. Si aparece **Entrada compartida**, revisa el aviso antes de abrir el juego. La compatibilidad depende del mando, de las otras capas de entrada y del título. [Prueba por jugador y recuperación](docs/MANDO-81.md)
 
 ## Luces y control móvil
 
 - **Fijo** conserva tu combinación habitual. **Pantalla** sigue la imagen. **Solo en juegos** recupera la escena normal al salir del juego reconocido.
 - En **Periféricos** elige el gabinete, las luces compatibles, los mapas de teclado y ratón o el audio. [Lista de funciones y límites](docs/PERIFERICOS.md).
 - En **Conectar móvil** verifica la huella del certificado, escanea el QR y confirma los permisos en la PC. Usa tu red doméstica de confianza. [Vinculación en Android y iPhone](docs/HUB.md).
+- En **Control** usa el ratón, teclado y entrada directa de texto. [Guía del teléfono](docs/HUB-100.md).
 - En **Deck → Editar** arrastra los widgets y ajusta el tamaño desde una esquina. Puedes guardar un panel distinto en cada dispositivo. [Guía del Deck](docs/DECK-MOVIL-60.md).
 - Si el móvil conserva la interfaz anterior, abre `/actualizar` en el navegador vinculado. Conserva los datos del sitio y detente ante una advertencia de certificado.
 
@@ -147,9 +155,9 @@ Consulta [desarrollo en Windows](docs/DESARROLLO.md), [compilación de Playnite]
 .\scripts\review-widget.ps1
 ```
 
-Para probar la actualización de la aplicación web y las transiciones de Playnite, sigue [la guía de verificación](docs/VALIDACION-80.md#repetir-las-pruebas).
+Para probar la actualización de la aplicación web y las transiciones de Playnite, sigue [la guía de verificación](docs/VALIDACION-100.md#cómo-repetir-las-pruebas).
 
-[GitHub Actions](.github/workflows/windows.yml) ejecuta las pruebas automatizadas de Windows al actualizar dev y main. Para ejecutarlas localmente usa `.\scripts\validate80.ps1` con los requisitos de [la guía de verificación](docs/VALIDACION-80.md).
+[GitHub Actions](.github/workflows/windows.yml) ejecuta las pruebas automatizadas de Windows al actualizar dev y main. Para ejecutarlas localmente usa `.\scripts\validate80.ps1` con los requisitos de [la guía de verificación](docs/VALIDACION-100.md).
 
 Cada mejora parte de una rama `feature/`. Los cambios comprobados pasan por `dev` y llegan a `main`. Las ediciones descargables van en `dist/`. [Contribuciones](CONTRIBUTING.md) · [Pruebas manuales](docs/PRUEBAS.md) · [Arquitectura y privacidad](docs/ARQUITECTURA.md)
 
