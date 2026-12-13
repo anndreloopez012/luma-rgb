@@ -12,6 +12,18 @@ android {
         versionCode 1
         versionName '1.0'
     }
+    // Use only a pre-existing release keystore supplied outside the repository.
+    if (System.getenv('WAKE_KEYSTORE')) {
+        signingConfigs {
+            publish {
+                storeFile file(System.getenv('WAKE_KEYSTORE'))
+                storePassword System.getenv('WAKE_STORE_PASSWORD')
+                keyAlias System.getenv('WAKE_KEY_ALIAS')
+                keyPassword System.getenv('WAKE_KEY_PASSWORD')
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.publish
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8

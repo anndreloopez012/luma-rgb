@@ -2,7 +2,7 @@
 
 Aplicaciones nativas opcionales para Android y iOS. La PC puede estar suspendida o apagada si la placa, la tarjeta de red, el firmware y el estado de alimentación admiten Wake-on-LAN. Para la primera prueba usa suspensión y Ethernet. El teléfono debe estar en la misma red Wi-Fi privada /24 que la PC conectada por cable. El router debe permitir la comunicación entre clientes.
 
-**Estado de desarrollo.** El instalador de Windows no instala aplicaciones en el teléfono. Este directorio contiene el código de ambas aplicaciones. Se compiló un APK sin firma para inspección y se verificaron 139 comprobaciones con Java. En iOS se revisaron sintaxis Swift, archivos XML y referencias del proyecto. Falta compilar con Xcode, firmar, probar la autorización y verificar el encendido con dispositivos físicos. No se distribuyen claves ni binarios móviles.
+**Vista previa 10.0** · [Descargas de prueba y resultados](https://github.com/anndreloopez012/luma-rgb/actions/workflows/wake.yml). Abre una ejecución correcta y busca los artefactos al final. El APK usa la firma temporal del entorno de pruebas. Puede cambiar entre compilaciones. El AAB espera una firma de distribución. El ZIP de iOS sirve únicamente para el simulador en macOS. La instalación de Windows es independiente.
 
 ## Primer encendido
 
@@ -42,16 +42,23 @@ Las pruebas del protocolo no abren sockets. La aplicación usa INTERNET y ACCESS
 
 ## iPhone y iPad
 
-Requiere macOS con Xcode 15 o superior e iOS 16 o superior. Abre **ios/LumaWake.xcodeproj**, asigna un identificador propio y configura el equipo de firma. Para enviar difusión UDP desde un dispositivo físico, Apple exige habilitar [Multicast Networking](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy) para el identificador y su perfil de aprovisionamiento. El archivo de capacidades incluido no concede esa autorización. Autoriza también **Red local** en el dispositivo. Para distribuir por la tienda hacen falta los recursos de publicación y un icono de distribución.
+Requiere macOS con Xcode 15 o superior e iOS 16 o superior. Primero ejecuta `bash package.sh simulator` desde **ios/** para preparar los recursos. Abre **ios/LumaWake.xcodeproj**, asigna un identificador propio y configura el equipo de firma. Para enviar difusión UDP desde un dispositivo físico, Apple exige habilitar [Multicast Networking](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy) para el identificador y su perfil de aprovisionamiento. El archivo de capacidades incluido no concede esa autorización. Autoriza también **Red local** en el dispositivo. Para distribuir por la tienda hace falta un perfil de publicación autorizado.
 
 Desde **ios/**, prueba la biblioteca con Swift Package Manager y comprueba la compilación del proyecto sin firmar para simulador.
 
 ```sh
 swift test
-xcodebuild -project LumaWake.xcodeproj -scheme LumaWake -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+bash package.sh simulator
+bash package.sh device
 ```
 
 El simulador sirve para revisar la interfaz. Verifica la difusión con un teléfono real.
+
+## Generar paquetes con identidad de editor
+
+- Android · En un entorno local protegido define WAKE_KEYSTORE con la ruta absoluta del almacén externo junto con WAKE_STORE_PASSWORD, WAKE_KEY_ALIAS y WAKE_KEY_PASSWORD. Usa `gradle --no-daemon :app:bundleRelease` y valida el AAB con `jarsigner -verify -verbose -certs`. Guarda la clave fuera de Git y aumenta versionCode para cada entrega.
+- Apple · Asigna WAKE_TEAM, WAKE_APP_ID y WAKE_EXPORT_PLIST (opciones de exportación local de Xcode, sin subida automática). Usa `bash package.sh export` desde ios. Requiere firma configurada en tu Mac. Se verifica la capacidad de multicast en el archivo firmado antes de exportar. Aumenta CFBundleVersion en cada entrega.
+- La publicación en las tiendas y las pruebas en teléfonos físicos son pasos independientes. GitHub Actions no recibe credenciales de editor.
 
 ## Pruebas de aceptación
 
