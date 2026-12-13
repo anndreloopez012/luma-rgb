@@ -33,6 +33,7 @@ public sealed partial class LumaCollections
     private void StopArt()
     {
         if (!artActive) return;
+        EndLaunch();
         StopMusic();
         artActive = false;
         StopAchievements();
@@ -48,6 +49,7 @@ public sealed partial class LumaCollections
 
     private void SelectArt(Game game)
     {
+        artSelection=game==null?Guid.Empty:game.Id;
         SelectMusic(game);
         SelectAchievements(game);
         int generation = Interlocked.Increment(ref artGeneration);
@@ -96,6 +98,7 @@ public sealed partial class LumaCollections
                 resources.Remove("LumaLogo");
                 resources.Remove("LumaLogoShadow");
             }
+            if(launchGame!=Guid.Empty)CopyLaunchArt();
         };
         if (ui.CheckAccess()) publish();
         else ui.BeginInvoke(DispatcherPriority.DataBind, publish);

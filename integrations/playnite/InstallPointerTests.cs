@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using LaunchWatch=LumaCollections.LaunchWatch;
 using Pointer=LumaCollections.InstallPointer;
 
 // Pure routing tests. Never opens the pointer, queries a controller or sends input.
@@ -8,6 +9,18 @@ internal static class InstallPointerTests{
     static int count;
     static void Check(bool match,string label){if(!match)throw new Exception("Install pointer: "+label);count++;}
     public static void Main(){
+        if(!LaunchWatch.Eligible("Steam","Game","Steam","SDL_app",1024,768,true)||
+           !LaunchWatch.Eligible("Steam","Game","Iniciando Game...","SDL_app",420,225,false)||
+           LaunchWatch.Eligible("Steam","Game","Iniciando Other...","SDL_app",420,225,false)||
+           LaunchWatch.Eligible("Steam","Game","Steam","SDL_app",500,320,true)||
+           LaunchWatch.Eligible("Steam","Game","Steam","#32770",960,600,true)||
+           LaunchWatch.Eligible("Steam","Game","Steam Guard","SDL_app",960,600,true)||
+           LaunchWatch.Eligible("Steam","Game","Steam – conflicto en la nube","SDL_app",960,600,true)||
+           LaunchWatch.Eligible("Steam","Game","Steam","SDL_app",960,600,false)||
+           LaunchWatch.Eligible("Epic","Game","Steam","SDL_app",960,600,true)||
+           !LaunchWatch.Eligible("Epic","Game","Epic Games Launcher","UnrealWindow",960,600,true)||
+           !LaunchWatch.Eligible("GOG","Game","GOG GALAXY","QtWindow",960,600,true)||
+           !LaunchWatch.Eligible("Xbox","Game","Xbox","Xbox",960,600,true))throw new Exception("Launch policy");
         Check(IntPtr.Size==4,"x86 client");
         Check(Pointer.Client(Guid.Empty)=="","unknown");
         Check(Pointer.Client(new Guid("cb91dfc9-b977-43bf-8e70-55f46e410fab"))=="Steam","steam");

@@ -60,10 +60,10 @@ public sealed partial class LumaCollections
         var id=game.Id;
         MusicOnUI(m=>m.Playing(id,playing));
     }
-    public override void OnGameStarting(OnGameStartingEventArgs args){GameAudio(args.Game,true);}
-    public override void OnGameStarted(OnGameStartedEventArgs args){GameAudio(args.Game,true);}
-    public override void OnGameStartupCancelled(OnGameStartupCancelledEventArgs args){GameAudio(args.Game,false);}
-    public override void OnGameStopped(OnGameStoppedEventArgs args){GameAudio(args.Game,false);}
+    public override void OnGameStarting(OnGameStartingEventArgs args){LaunchEvent(args.Game,true,false);GameAudio(args.Game,true);}
+    public override void OnGameStarted(OnGameStartedEventArgs args){LaunchEvent(args.Game,false,true);GameAudio(args.Game,true);}
+    public override void OnGameStartupCancelled(OnGameStartupCancelledEventArgs args){LaunchEvent(args.Game,false,false);GameAudio(args.Game,false);}
+    public override void OnGameStopped(OnGameStoppedEventArgs args){LaunchEvent(args.Game,false,false);GameAudio(args.Game,false);}
 
     internal sealed class MusicPaths
     {

@@ -278,26 +278,7 @@ module.exports = function menus(read,write){
     .replace('Property="BorderBrush" Value="{DynamicResource SelectionLightBrush}"','Property="FontFamily" Value="Segoe UI Semibold"')
     .replace('Value="0,0,0,50"','Value="0,0,0,30"').replace('Value="26"','Value="32"'));
   // Only render the larger mark when no box art was supplied by the library.
-  const noArt='<Grid Grid.Column="1" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">'+
-    '<Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>'+
-    '<DataTrigger Binding="{Binding Source, ElementName=PART_ImageCover}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>'+
-    '</Style.Triggers></Style></Grid.Style>'+
-    '<Ellipse Width="336" Height="336" Stroke="#306CF4EF"/><Ellipse Width="312" Height="312" Stroke="#499AFEF6">'+
-    '<Ellipse.Fill><RadialGradientBrush><GradientStop Color="#103955" Offset="0"/><GradientStop Color="#D009172A" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>'+
-    '<StackPanel VerticalAlignment="Center">'+logo.replace('Width="54" Height="42"','Width="138" Height="100"')+
-    '<TextBlock Text="L U M A" FontFamily="Segoe UI Bold" FontSize="34" Foreground="#F0FCFF" Margin="0,8,0,0" HorizontalAlignment="Center"/></StackPanel></Grid>';
-  const horizon='<Grid Grid.ColumnSpan="3" Grid.RowSpan="5" IsHitTestVisible="False" ClipToBounds="True" Background="#07121F">'+
-    '<Viewbox Stretch="UniformToFill"><Canvas Height="236" Width="420">'+
-      sky.replace('<Viewbox ','<Viewbox Canvas.Top="66" Width="420" Height="107" ')+
-      '<Rectangle Width="420" Height="236"><Rectangle.Fill>'+gradient([['#07121F',0],['#07121F',.28],['#492A5689',.49],['#2606111F',.62],['#07121F',.73],['#07121F',1]],'0,1')+'</Rectangle.Fill></Rectangle>'+
-    '</Canvas></Viewbox>'+
-    '<Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="42">'+logo+'</Border></Grid>';
-  edit('Views/GameStatus',s=>s.replace('Value="100"','Value="190"')
-    .replace('Height="350"','Height="404" MaxWidth="635" Stretch="Uniform"')
-    .replace('Name="PART_TextStatus"','Name="PART_TextStatus" TextAlignment="Center" FontFamily="Segoe UI Semibold" FontSize="33" Foreground="#F0F8FF"')
-    .replace('Margin="0,20,0,20"','Margin="0,32,0,28"')
-    .replace('<Grid.ColumnDefinitions>',presentation('Grid')+'<Grid.ColumnDefinitions>')
-    .replace('<Image Name="PART_ImageCover"', horizon+noArt+'<Image Name="PART_ImageCover"'));
+  edit('Views/GameStatus',require('./launch.cjs'));
   edit('Views/FiltersView',s=>focusOutline(s)
     .replace('Value="6,5,6,5"','Value="12,9"')
     .replaceAll('Value="{DynamicResource ControlBackgroundDarkBrush}"','Value="#144852"')

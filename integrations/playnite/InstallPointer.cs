@@ -232,7 +232,7 @@ public sealed partial class LumaCollections
                 GetClientRect(w,out bounds)&&bounds.right>=640&&bounds.bottom>=360&&IsClient(active,"Steam");
         }
         bool IsClient(uint active){return IsClient(active,client);}
-        static bool IsClient(uint active,string client){
+        internal static bool IsClient(uint active,string client){
             var process=OpenProcess(0x1000,false,active);
             if(process==IntPtr.Zero)return false;
             try{

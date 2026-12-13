@@ -96,7 +96,7 @@ function Install-LumaProfile{
     $items=@(Get-LumaItems)
     $original=[IO.File]::ReadAllText($cfg)
     $c=ConvertFrom-Json -InputObject $original
-    $pairs=[ordered]@{Theme='"'+$tid+'"';Columns='8';HorizontalLayout='true';EnableGameControllerSupport='true';ShowGameTitles='false';EnableMainBackgroundImage='true';MainBackgroundImageDarkAmount='3';MainBackgroundImageBlurAmount='0';ShowClock='true';SmoothScrolling='true'}
+    $pairs=[ordered]@{Theme='"'+$tid+'"';Columns='8';HorizontalLayout='true';EnableGameControllerSupport='true';ShowGameTitles='false';EnableMainBackgroundImage='true';MainBackgroundImageDarkAmount='3';MainBackgroundImageBlurAmount='0';ShowClock='true';SmoothScrolling='true';MinimizeAfterGameStartup='false'}
     if($c.Theme -ne $tid){
         $pairs['BackgroundVolume']='0.12';$pairs['InterfaceVolume']='0.38';$pairs['MuteInBackground']='true'
     }
@@ -168,13 +168,13 @@ try{
         $trialDir=Join-Path ([IO.Path]::GetTempPath()) ("LumaProfile-"+[guid]::NewGuid().ToString('N'))
         $homeData="$trialDir\Playnite"
         [void][IO.Directory]::CreateDirectory($homeData)
-        [IO.File]::WriteAllText("$homeData\fullscreenConfig.json",'{"Theme":"Default","Columns":5,"EnableGameControllerSupport":false,"HorizontalLayout":false,"Other":"ok"}',$utf)
+        [IO.File]::WriteAllText("$homeData\fullscreenConfig.json",'{"Theme":"Default","Columns":5,"EnableGameControllerSupport":false,"HorizontalLayout":false,"MinimizeAfterGameStartup":true,"Other":"ok"}',$utf)
     }
     $code=Install-LumaProfile
     if($Trial){
         if($code -ne 0 -or (Install-LumaProfile) -ne 0){throw 'Trial failed'}
         $c=[IO.File]::ReadAllText("$homeData\fullscreenConfig.json")|ConvertFrom-Json
-        if($c.Theme -ne $tid -or $c.Other -ne 'ok' -or !(Test-Path "$homeData\Extensions\$pidLuma\LumaCollections.dll")){throw 'Trial mismatch'}
+        if($c.MinimizeAfterGameStartup -ne $false -or $c.Theme -ne $tid -or $c.Other -ne 'ok' -or !(Test-Path "$homeData\Extensions\$pidLuma\LumaCollections.dll")){throw 'Trial mismatch'}
         Write-Output 'PASS standalone Luma Deck install and second run'
     }
     if($Interactive){

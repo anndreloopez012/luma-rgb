@@ -71,6 +71,15 @@ public sealed partial class LumaCollections
         AssertArt(!app.Resources.Contains("LumaHero"), "stale image");
         plugin.PublishArt(2, sample);
         AssertArt(app.Resources["LumaHero"] == sample.Hero && app.Resources["LumaLogo"] == sample.Logo, "publish");
+        plugin.artSelection=Guid.NewGuid();
+        plugin.launchGame=Guid.NewGuid();
+        plugin.CopyLaunchArt();
+        AssertArt(!app.Resources.Contains("LumaLaunchHero"),"do not reuse a different game's background");
+        plugin.launchGame=plugin.artSelection;
+        plugin.CopyLaunchArt();
+        AssertArt(app.Resources["LumaLaunchHero"]==sample.Hero&&app.Resources["LumaLaunchLogo"]==sample.Logo,"launch scene");
+        plugin.EndLaunch();
+        AssertArt(!app.Resources.Contains("LumaLaunchHero")&&!app.Resources.Contains("LumaLaunchLogo"),"launch cleanup");
         plugin.SelectArt(new Game("fixture") { PluginId = Guid.Empty, GameId = simple.Name });
         AssertArt(!app.Resources.Contains("LumaHero") && !app.Resources.Contains("LumaLogo"), "clear on selection");
         plugin.PublishArt(2, sample);
