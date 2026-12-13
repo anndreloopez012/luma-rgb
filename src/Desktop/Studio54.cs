@@ -77,7 +77,7 @@ partial class Luz
     }
     void Lights51(Control body,Action refresh51,Action openMap)
     {
-        var groups=Groups54(found.Where(v=>!v.Zoned60)).ToArray();
+        var groups=Groups54(found.Where(v=>!v.Zoned60&&(v.Direct||v.Manual))).ToArray();
         var head=Tile54(body,0,98,C(0x957fff));
         Text54(head,"ZONAS DEL EQUIPO",18,10,190,11,true,C(0xbbb3ff));
         Text54(head,(counts.Sum()+ramLeds)+" LED",17,29,149,22,true,Color.White);
@@ -98,7 +98,7 @@ partial class Luz
             var tile=Tile54(body,y,h,tint54);
             Accessory52(tile,item,sync);
             Text54(tile,name,143,13,nameWidth,17,true,Color.White);
-            string kind=sync?"Sincronizado":item.Manual?"Mapa manual":item.Direct?"Disponible":"Solo detección";
+            string kind=sync?"Sincronizado":Motor.Label66(item);
             Text54(tile,kind+"   ·   "+item.Count+" LED",143,47+offset,306,13,true,tint54);
             if(item.Manual)Btn51(tile,"Editar mapa",466,22,132,38,()=>{Map51(item);tile.Invalidate(true);});
             if(item.Direct)Btn51(tile,sync?"Desvincular":"Vincular",466,22,132,38,()=>{
@@ -129,6 +129,6 @@ partial class Luz
             }
             y+=tile.Height+9;
         }
-        if(groups.Length==0)Text54(body,"Buscando accesorios RGB. Si acabas de conectarlos, pulsa Actualizar.",12,y,560,15,false,C(0xc3c8de));
+        if(groups.Length==0)Text54(body,"Sin accesorios RGB compatibles. Consulta Mi equipo para ver las conexiones.",12,y,560,15,false,C(0xc3c8de));
     }
 }

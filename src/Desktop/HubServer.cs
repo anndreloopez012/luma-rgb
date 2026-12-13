@@ -223,6 +223,15 @@ internal sealed partial class HubServer : IDisposable
     }
 
     public Func<string, string, string, byte[], string> Extra;
+    // Only counters cross the network, always under the component's own permission.
+    internal Func<int> InventoryRevision66, LightRevision66;
+    internal string RevisionFields66(int access,bool rgb)
+    {
+        string json="";
+        if((access&1)!=0&&InventoryRevision66!=null)json+=",\"inventory66\":"+InventoryRevision66();
+        if((rgb||(access&1)!=0)&&LightRevision66!=null)json+=",\"lighting66\":"+LightRevision66();
+        return json;
+    }
     public bool Granted(string id, int bit)
     {
         lock (gate)
@@ -382,7 +391,7 @@ internal sealed partial class HubServer : IDisposable
                 // Match only known navigation links and versioned public assets.
                 if (path == "/actualizar" || System.Text.RegularExpressions.Regex.IsMatch(path, @"^/\?tab=[0-8]$"))
                     path = "/";
-                if (path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal) || path.EndsWith("?v=540", StringComparison.Ordinal) || path.EndsWith("?v=550", StringComparison.Ordinal) || path.EndsWith("?v=560", StringComparison.Ordinal) || path.EndsWith("?v=570", StringComparison.Ordinal) || path.EndsWith("?v=580", StringComparison.Ordinal) || path.EndsWith("?v=590", StringComparison.Ordinal) || path.EndsWith("?v=591", StringComparison.Ordinal) || path.EndsWith("?v=650", StringComparison.Ordinal) || path.EndsWith("?v=640", StringComparison.Ordinal) || path.EndsWith("?v=630", StringComparison.Ordinal) || path.EndsWith("?v=620", StringComparison.Ordinal) || path.EndsWith("?v=600", StringComparison.Ordinal))
+                if (path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal) || path.EndsWith("?v=540", StringComparison.Ordinal) || path.EndsWith("?v=550", StringComparison.Ordinal) || path.EndsWith("?v=560", StringComparison.Ordinal) || path.EndsWith("?v=570", StringComparison.Ordinal) || path.EndsWith("?v=580", StringComparison.Ordinal) || path.EndsWith("?v=590", StringComparison.Ordinal) || path.EndsWith("?v=591", StringComparison.Ordinal) || path.EndsWith("?v=660", StringComparison.Ordinal) || path.EndsWith("?v=650", StringComparison.Ordinal) || path.EndsWith("?v=640", StringComparison.Ordinal) || path.EndsWith("?v=630", StringComparison.Ordinal) || path.EndsWith("?v=620", StringComparison.Ordinal) || path.EndsWith("?v=600", StringComparison.Ordinal))
                     path = path.Substring(0, path.Length - 6);
                 string type = null;
                 switch (path)
@@ -579,7 +588,7 @@ internal sealed partial class HubServer : IDisposable
                         issued = "";
                     }
                     else if (path == "/state")
-                        result = dispatch("state", "").TrimEnd('}') + ((phone.Access&4)!=0?",\"mic60\":"+Luz.Mic60+",\"sound60\":"+Luz.Sound60:"") + ",\"deckScope\":\"" + Scope60(hash) + "\",\"revision\":" + (phone.Grid == null ? 0 : phone.Grid.revision) + ",\"access\":" + phone.Access + ",\"rgb\":" + (phone.Rgb ? "true" : "false") + ",\"media\":" + (phone.Media ? "true" : "false") + "}";
+                        result = dispatch("state", "").TrimEnd('}') + RevisionFields66(phone.Access,phone.Rgb) + ((phone.Access&4)!=0?",\"mic60\":"+Luz.Mic60+",\"sound60\":"+Luz.Sound60:"") + ",\"deckScope\":\"" + Scope60(hash) + "\",\"revision\":" + (phone.Grid == null ? 0 : phone.Grid.revision) + ",\"access\":" + phone.Access + ",\"rgb\":" + (phone.Rgb ? "true" : "false") + ",\"media\":" + (phone.Media ? "true" : "false") + "}";
                     else if ((path == "/media" && phone.Media) || (phone.Rgb && new[]
                     {
                         "/power",

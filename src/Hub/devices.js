@@ -590,15 +590,40 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     if(/keyboard|teclado/i.test(d.name)||['W','A','S','D'].every(l=>d.labels.includes(l)))return 1;
     return /mouse(?!pad)|ratón/i.test(d.name)?5:0;
   };
-  let pane='';
+  let pane='',lit66=null;
+  const updates66=note(root,'');updates66.hidden=true;updates66.setAttribute('role','status');
+  root.insertBefore(updates66,area);
+  root.addEventListener('hardware66',e=>{
+    if(e.detail.lighting)lit66=null;
+    if(writing||dirty){
+      updates66.hidden=false;updates66.textContent='Cambió el equipo. Conservamos tu edición. Actualiza los dispositivos antes de aplicarla a otro modelo.';
+      return;
+    }
+    if((screen===0&&e.detail.lighting)||screen===1||screen===5||((screen===2||screen===3)&&e.detail.inventory))load(screen,true);
+  });
   async function load(i,force=false,target=''){
     if(!force&&!leave())return;
     if(i!==screen)unit=0;
+    if(force&&dirty&&!writing)return;
     dirty=false;
     const id=++revision;
     const input=i===1||i===5,chosen=target||(i===screen?pane:'');
+    updates66.hidden=true;
+    let live66=null;
+    if(online.rgb&&(input||i===0)){
+      try{
+        live66=await api('lights52');
+        if(id!==revision||!root.isConnected)return;
+        lit66=new Set(live66.extras.map(deviceGroup));
+      }catch(e){
+        if(id!==revision||!root.isConnected)return;
+        lit66=null;
+      }
+    }
+    if(dirty){updates66.hidden=false;updates66.textContent='Hay cambios sin aplicar.';return;}
+    const lights66=online.rgb&&(lit66===null||lit66.has(i));
     const options=i===0?[['cabinet','Componentes'],['rgb','Otras luces']]:
-      input?[...(can(64)?[['keys',i===1?'Teclas y macros':'Botones y macros']]:[]),...(online.rgb?[['rgb','Iluminación']]:[])]:[];
+      input?[...(can(64)?[['keys',i===1?'Teclas y macros':'Botones y macros']]:[]),...(lights66?[['rgb','Iluminación']]:[])]:[];
     pane=options.some(([key])=>key===chosen)?chosen:options[0]?.[0]||'';
     screen=i;setTabs(i);modes.replaceChildren();modes.hidden=options.length<2;
     for(const [key,name] of options){
@@ -606,12 +631,17 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       b.setAttribute('aria-pressed',key===pane);
     }
     area.className='area52';area.replaceChildren();
+    if(input&&online.rgb&&!lights66){
+      updates66.hidden=false;
+      updates66.textContent=can(64)?'Solo configuración · sin luces RGB disponibles.':'Sin iluminación RGB compatible. Autoriza Control remoto para configurar los controles.';
+      if(!options.length)return;
+    }
     if(input?!options.length:i===0?!online.rgb:i<4?!can(4):!can(64)){
       note(area,'Activa '+(input?'Control remoto o Iluminación':i===0?'Iluminación':i<4?'Audio avanzado':'Control remoto')+' en Luma para Windows → Conectar móvil → Permisos.');return;
     }
     note(area,'Consultando Windows…');
     try{
-      const data=await api(i===0||pane==='rgb'?'lights52':i===2||i===3?'sound52':'input52');
+      const data=i===0||pane==='rgb'?(live66||await api('lights52')):await api(i===2||i===3?'sound52':'input52');
       if(!root.isConnected||revision!==id)return;
       area.replaceChildren();
       if(pane==='rgb')accessories({...data,extras:data.extras.filter(d=>deviceGroup(d)===i)});

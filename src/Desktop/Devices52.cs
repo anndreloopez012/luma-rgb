@@ -31,7 +31,7 @@ partial class Luz
     }
     string Lights52(string value,string owner)
     {
-        var list=found.Where(x=>x.Direct||x.Manual).ToArray();
+        var list=found.Where(x=>!x.Zoned60&&(x.Direct||x.Manual)).ToArray();
         var p=value.Split(':');
         if(value==""){
             var parts=Enumerable.Range(0,12).Where(Present52).Select(i=>new {

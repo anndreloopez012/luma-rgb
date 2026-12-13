@@ -141,6 +141,15 @@ partial class Luz
         {
             candidate = new HubServer(address, HubIdentity.Folder, RemoteCommand, Resource);
             candidate.Extra = HubAction;
+            candidate.InventoryRevision66=()=>InventoryVersion66;
+            string previous=null;int revision66=0;
+            candidate.LightRevision66=()=>{
+                var current=RgbSignature66();
+                lock(candidate){
+                    if(current!=previous){previous=current;revision66++;}
+                    return revision66;
+                }
+            };
             candidate.Start();
             hub = candidate;
             hubMessage = "";
@@ -184,7 +193,7 @@ partial class Luz
 
         using (var f = new Form
         {
-            Text = "Luma Hub 6.5   ·   Acceso móvil",
+            Text = "Luma Hub 6.6   ·   Acceso móvil",
             BackColor = bg,
             ForeColor = white,
             Font = new Font("Segoe UI", 14,FontStyle.Regular,GraphicsUnit.Pixel),

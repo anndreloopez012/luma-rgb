@@ -22,13 +22,14 @@ function extras(kind,name,labels){return {id:kind,kind,name,manual:false,labels,
 const lights={parts:[],normal:0x55ffaa,extras:[extras(5,'Teclado RGB','Q W E R T Y U I O P A S D F G H J K L'.split(' ')),extras(6,'Mouse RGB',['Logo']),extras(12,'Auriculares',['A'])]};
 const files=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 for(const m of files.matchAll(/(?:href|src)="(.*?\?v=\d+)"/g)){
-  assert.ok(m[1].endsWith('?v=650'));
+  assert.ok(m[1].endsWith('?v=660'));
   assert.ok(fs.existsSync(path.join(dir,m[1].split('?')[0])));
 }
 async function run(browser,width,height,access=255){
   const ctx=await browser.newContext({viewport:{width,height},hasTouch:width<760,isMobile:width<760,serviceWorkers:'block',reducedMotion:'reduce'});
   try{
     const page=await ctx.newPage(),errors=[],calls=[];
+    let mock66=0;
     page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());page.setDefaultTimeout(3200);
     const pad={provider:'vigem',identity:'auto',output:'auto',activeOutput:'switch',outputStatus:'ready',family:'switch',canFollow:true,mode:'xbox',override:'auto',profile:'auto',profiles:[{id:'aa88',name:'Carreras'},{id:'ff22',name:'Aventura fantástica con un nombre realmente largo'}],active:'Carreras',connected:true,device:'Manba · Switch',gyro:true,rumble:true,virtualOn:false,triggerL:12,triggerR:15,lt:100,rt:100,left:102,right:112,gyroGain:95};
     let theme={...themes[0],icons:'auto',effective:'xbox'};
@@ -42,7 +43,7 @@ async function run(browser,width,height,access=255){
       }
       const value=decodeURIComponent(req.headers()['x-value']||'');
       calls.push([name,value]);let data={};
-      if(name==='state')data={access,theme,on:true,rgb:true,media:true,color:0xff88aa,brightness:80,leds:14,mode:1,revision:1,backend:'Local'};
+      if(name==='state')data={inventory66:mock66,lighting66:mock66,access,theme,on:true,rgb:true,media:true,color:0xff88aa,brightness:80,leds:14,mode:1,revision:1,backend:'Local'};
       if(name==='layout')data={revision:1,favorites:[],panels:[]};
       if(name==='pad62'){
         if(value.startsWith('mode:')){pad.override=value.slice(5);pad.mode=pad.override==='auto'?'xbox':pad.override;}
@@ -62,7 +63,8 @@ async function run(browser,width,height,access=255){
         data={...theme,palettes:themes};
       }
       if(name==='input52')data=input;
-      if(name==='lights52')data=lights;
+      if(name==='lights52')data=mock66?{...lights,extras:lights.extras.filter(x=>x.kind!==6)}:lights;
+      if(name==='inventory')data=[{group:'Entrada',name:'Mando de prueba '+mock66,detail:'Configuración en Windows'}];
       if(name==='stats')data={sampleUtc:++version};
       await r.fulfill({json:data});
     });
@@ -229,6 +231,16 @@ async function run(browser,width,height,access=255){
     await click('Iluminación');await see('.keyboard52');await check('teclado-rgb');
     await click('Mouse');await see('.mouse58');await check('mouse');
     await click('Iluminación');await see('.map52 svg');
+    if(width===390){
+      await click('Inventario');await see('dialog.inventory511 strong:has-text("Mando de prueba 0")');
+      await page.locator('dialog.inventory511 summary').click();mock66++;
+      await page.waitForFunction(()=>document.querySelector('dialog.inventory511 strong')?.textContent==='Mando de prueba 1',null,{timeout:7000});
+      assert.equal(await page.locator('dialog.inventory511 details[open]').count(),0);
+      await click('Cerrar');await see('.mouse58');
+      assert.equal(await page.locator('.sub62 button:has-text("Iluminación")').count(),0);
+      await see('.hub52 [role=status]:has-text("Solo configuración")');
+      await check('configuracion-sin-rgb');
+    }
     await click('Gabinete');await click('Otras luces');await see('.leds52');
     await click('Más');await see('.jumps62');
     await page.locator('.more42 input').fill('mando');await see('.jumps62 button:visible');

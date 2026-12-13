@@ -50,6 +50,7 @@ internal sealed class InventoryWork66<T>
     int version;
     internal InventoryWork66(Func<T[]> read){collect=read;}
     internal int Version{get{lock(gate)return version;}}
+    internal T[] Cached{get{lock(gate)return snapshot;}}
     void Schedule()
     {
         if(stopped||running!=null)return;

@@ -158,30 +158,43 @@ const Suite=(()=>{
     if(!can(1)){node(d,'p','Para ver el equipo, autoriza Estadísticas en Conectar móvil de Windows.');return;}
     const note=node(d,'p','Consultando dispositivos en Windows…');
     const list=node(d,'div');
+    let request=0,previous='';
     const draw=async()=>{
-      list.replaceChildren();note.textContent='Consultando Windows…';
+      const epoch=++request;
       try{
         const devices=await api('inventory');
+        if(epoch!==request||!d.open||!can(1))return;
         if(!Array.isArray(devices))throw Error('Actualiza Luma en la PC.');
+        const text=JSON.stringify(devices);
+        if(text===previous)return;
+        const expanded=new Map([...list.querySelectorAll('details')].map(el=>[el.dataset.group,el.open]));
+        const y=d.scrollTop,focus=document.activeElement?.closest('details')?.dataset.group;
         const groups=new Map();
-        for(const entry of devices){
-          if(!groups.has(entry.group))groups.set(entry.group,[]);
-          groups.get(entry.group).push(entry);
+        for(const item of devices){
+          if(!groups.has(item.group))groups.set(item.group,[]);
+          groups.get(item.group).push(item);
         }
-        note.textContent='Luma 6.0 · '+devices.length+' referencias · × indica entradas agrupadas';
-        if(!devices.length)node(list,'p','Sin datos todavía. Vuelve a consultar tras el arranque.');
+        const block=document.createDocumentFragment();
+        let selected=null;
         for(const [name,entries] of groups){
-          const part=node(list,'details');
-          part.open=name==='Iluminación'||name==='Componentes';
+          const part=node(block,'details');
+          part.dataset.group=name;
+          part.open=expanded.get(name)??['Iluminación','Componentes','Entrada'].includes(name);
           const head=node(part,'summary',name);node(head,'small',String(entries.length));
+          if(name===focus)selected=head;
           for(const item of entries){
             const row=node(part,'div');
             node(row,'strong',item.name);node(row,'small',item.detail);
           }
         }
-        node(list,'p','En Periféricos abre Accesorios para cambiar colores o Botones para asignar acciones.');
-      }catch(e){note.textContent=e.message;}
+        if(!devices.length)node(block,'p','Windows está preparando el inventario.');
+        previous=text;
+        list.replaceChildren(block);
+        if(selected)selected.focus({preventScroll:true});d.scrollTop=y;
+        note.textContent='Detección automática · '+devices.length+' referencias · × agrupa interfaces';
+      }catch(e){if(epoch===request){previous='';note.textContent=e.message;}}
     };
+    d.addEventListener('hardware66',draw);
     button(d,'Volver a consultar',draw,'primary');
     await draw();
   }
@@ -1896,7 +1909,7 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 6.5 · '+online.backend);
+    node(info,'small','Luma Hub 6.6 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,3,4].includes(page))poll();},2500);
@@ -1911,6 +1924,7 @@ const Suite=(()=>{
     for(const key of ['draft','apartado','saved','conflict'])keep60(key,null);
     memory60.clear();scope60='';clearHistory60();
     try{localStorage.removeItem(wakeId);}catch{}wakeBtn.hidden=true;
+    document.querySelector('dialog.inventory511')?.close();
     hardware511.hidden=true;Pad62.reset();
     wakeTime=0;wakeCache=null;remainingUntil=0;
     stop5();trail.length=0;flipped.clear();
@@ -1919,7 +1933,16 @@ const Suite=(()=>{
   },update(s){
     hardware511.hidden=false;Pad62.sync(s);
     setScope60(s.deckScope);
+    const previous66=online;
+    const permissions66=previous66.access!==s.access||previous66.rgb!==s.rgb;
+    const changes66={lighting:previous66.lighting66!==s.lighting66,inventory:previous66.inventory66!==s.inventory66};
     online=s;
+    if(permissions66)document.querySelector('dialog.inventory511')?.close();
+    else if(changes66.lighting||changes66.inventory){
+      document.querySelector('dialog.inventory511[open]')?.dispatchEvent(new Event('hardware66'));
+      view.querySelector('.hub52')?.dispatchEvent(new CustomEvent('hardware66',{detail:changes66}));
+    }
+    if(page===6&&permissions66&&access===(s.access||0))go(6,true);
     actions.console[0]=s.consoleName==='Playnite'?'Playnite':'Winhanced';
     if(page===2)updateTiles57();
     if(access!==(s.access||0)){

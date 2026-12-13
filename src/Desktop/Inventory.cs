@@ -13,6 +13,15 @@ partial class Luz
     internal class Item511
     {
         public string group, name, detail;
+        internal bool BoundMouse;
+    }
+    // A prior pairing identifies the intended profile. A generic LIGHTSPEED
+    // receiver alone never enables model-specific bindings or lighting.
+    internal bool BoundG60466{
+        get{
+            var cached=inventory66.Cached;
+            return receiver53!=0&&cached!=null&&cached.Any(d=>d.BoundMouse);
+        }
     }
     // Only display fields. Never send WMI objects, paths, IDs or serial numbers.
     static IEnumerable<Item511> Part511(string group,string table,string field,string detail,string filter)
@@ -49,6 +58,7 @@ partial class Luz
     {
         internal string Container,Kind,Label,Product;
         internal bool Usb,Controller;
+        internal uint LogitechMouse;
     }
     static bool Inspect66(Interface66 part,string id)
     {
@@ -79,9 +89,18 @@ partial class Luz
         }
         return true;
     }
-    internal static IEnumerable<Item511> GroupInterfaces66(IEnumerable<Interface66> parts)
+    internal static uint LogitechMouse66(string id,string kind)
     {
-        foreach(var group in parts.GroupBy(d=>d.Container,StringComparer.OrdinalIgnoreCase)){
+        if(kind!="Mouse")return 0;
+        var m=System.Text.RegularExpressions.Regex.Match(id,@"^HID\\VID_046D&PID_([0-9A-F]{4})(?:&|\\)",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success?Convert.ToUInt32(m.Groups[1].Value,16):0;
+    }
+    internal static IEnumerable<Item511> GroupInterfaces66(IEnumerable<Interface66> parts,uint receiver=0)
+    {
+        var groups=parts.GroupBy(d=>d.Container,StringComparer.OrdinalIgnoreCase).ToArray();
+        var matches=groups.Where(g=>receiver!=0&&g.Any(d=>d.LogitechMouse==receiver)).ToArray();
+        foreach(var group in groups){
             var roles=new List<string>();
             if(group.Any(d=>d.Controller))roles.Add("Mando");
             if(group.Any(d=>d.Kind=="Keyboard"))roles.Add("Teclado");
@@ -90,17 +109,31 @@ partial class Luz
             var first=group.OrderByDescending(d=>d.Usb).ToList();
             string name=first.Select(d=>d.Product).FirstOrDefault(n=>!string.IsNullOrWhiteSpace(n))
                 ??first.Select(d=>d.Label).FirstOrDefault(n=>!string.IsNullOrWhiteSpace(n))??"Modelo sin identificar";
+            bool paired=matches.Length==1&&matches[0]==group&&first.Any(d=>d.Usb&&
+                ((d.Product??"").IndexOf("LIGHTSPEED",StringComparison.OrdinalIgnoreCase)>=0||
+                (d.Product??"").IndexOf("G604",StringComparison.OrdinalIgnoreCase)>=0));
+            if(paired&&name.IndexOf("Logitech",StringComparison.OrdinalIgnoreCase)<0)name="Logitech "+name;
             yield return new Item511{
-                group=roles.Count==0?"Otros USB":"Entrada",name=name,
-                detail=roles.Count==0?"Detectado por Windows":string.Join(" · ",roles)+"   /   Configuración en Windows"
+                group=roles.Count==0?"Otros USB":"Entrada",name=name,BoundMouse=paired,
+                detail=roles.Count==0?"Detectado por Windows":string.Join(" · ",roles)+
+                    (paired?"   /   Perfil G604 vinculado":"   /   Configuración en Windows")
             };
         }
+    }
+    internal static bool GameHid66(string[] hardware,string[] compatible)
+    {
+        // Windows can put the HID usage tags in either property. Only the
+        // classification leaves this function, not the underlying identifiers.
+        return (hardware??new string[0]).Concat(compatible??new string[0]).Any(t=>
+            string.Equals(t,"HID_DEVICE_SYSTEM_GAME",StringComparison.OrdinalIgnoreCase)||
+            string.Equals(t,"HID_DEVICE_UP:0001_U:0004",StringComparison.OrdinalIgnoreCase)||
+            string.Equals(t,"HID_DEVICE_UP:0001_U:0005",StringComparison.OrdinalIgnoreCase));
     }
     static IEnumerable<Item511> Usb66()
     {
         var interfaces=new List<Interface66>();
         var options=new EnumerationOptions{Timeout=TimeSpan.FromSeconds(3),ReturnImmediately=true};
-        const string sql="SELECT Name,PNPClass,PNPDeviceID,CompatibleID FROM Win32_PnPEntity WHERE Present=True AND "+
+        const string sql="SELECT Name,PNPClass,PNPDeviceID,HardwareID,CompatibleID FROM Win32_PnPEntity WHERE Present=True AND "+
             "(PNPDeviceID LIKE 'USB%' OR PNPClass='Keyboard' OR PNPClass='Mouse' OR PNPClass='HIDClass')";
         using(var query=new ManagementObjectSearcher(new ManagementScope(@"root\cimv2"),new ObjectQuery(sql),options))
         using(var list=query.Get())
@@ -108,18 +141,21 @@ partial class Luz
         using(entry){
             string id=Convert.ToString(entry["PNPDeviceID"]);
             if(id.Length==0||id.StartsWith(@"USB\ROOT_HUB",StringComparison.OrdinalIgnoreCase))continue;
-            var tags=entry["CompatibleID"] as string[]??new string[0];
             var part=new Interface66{Container=id,Label=Convert.ToString(entry["Name"]).Trim(),
                 Usb=id.StartsWith(@"USB\",StringComparison.OrdinalIgnoreCase),
-                Kind=Convert.ToString(entry["PNPClass"]),Controller=tags.Any(t=>
-                    string.Equals(t,"HID_DEVICE_SYSTEM_GAME",StringComparison.OrdinalIgnoreCase)||
-                    string.Equals(t,"HID_DEVICE_UP:0001_U:0004",StringComparison.OrdinalIgnoreCase)||
-                    string.Equals(t,"HID_DEVICE_UP:0001_U:0005",StringComparison.OrdinalIgnoreCase))};
+                Kind=Convert.ToString(entry["PNPClass"]),
+                Controller=GameHid66(entry["HardwareID"] as string[],entry["CompatibleID"] as string[])};
             if(!part.Usb&&!part.Controller&&part.Kind=="HIDClass")continue;
+            part.LogitechMouse=LogitechMouse66(id,part.Kind);
             if(Inspect66(part,id))interfaces.Add(part);
             if(interfaces.Count>=512)break;
         }
-        return GroupInterfaces66(interfaces).OrderBy(d=>d.group).ThenBy(d=>d.name);
+        uint receiver=0;
+        try{
+            using(var settings=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(key))
+                if(settings!=null)receiver=(uint)(int)settings.GetValue("MouseReceiver53",0);
+        }catch{/* A missing preference never hides the Windows input devices. */}
+        return GroupInterfaces66(interfaces,receiver).OrderBy(d=>d.group).ThenBy(d=>d.name);
     }
     static Item511[] ScanInventory66()
     {

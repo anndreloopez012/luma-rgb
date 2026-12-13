@@ -110,7 +110,7 @@ partial class Luz
     internal static bool IsG60460(Motor.Accessory[] devices){
         return devices.Any(d=>d.Type60==Motor.Mouse60&&Regex.IsMatch(d.Name??"",@"\bG604\b",RegexOptions.IgnoreCase));
     }
-    bool G60460 {get{return IsG60460(found);}}
+    bool G60460 {get{return IsG60460(found)||BoundG60466;}}
     static string MouseLabel60(int id,bool g604){
         if(!g604&&id==11)return "X1";
         if(!g604&&id==12)return "X2";

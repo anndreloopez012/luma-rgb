@@ -87,7 +87,7 @@ partial class Luz
         Mark53(menu,0xe793,22);
         Label51(menu,"Luma",61,21,136,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
-        Label51(menu,"LUMA HUB   /   6.5",24,d.ClientSize.Height-49,170,26,11,false);
+        Label51(menu,"LUMA HUB   /   6.6",24,d.ClientSize.Height-49,170,26,11,false);
         var pages51=new[]{"Iluminación","Salidas de audio","Micrófonos","Ajustes","Botones y teclas","Mi equipo"};
         var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();
@@ -121,10 +121,13 @@ partial class Luz
         }
         Btn51(d,"Actualizar",751,24,108,36,()=>{RefreshInventory66();RefreshRgb66();showPage(page51);});
         string snapshot54="";
-        var poll54=new Timer{Interval=1800};
+        var poll54=new Timer{Interval=850};
+        int lastAudio66=-1;long checkAudio66=0;
         poll54.Tick+=delegate{
             if(!d.Visible||!d.Enabled)return;
             if(page51==1||page51==2){
+                if(lastAudio66==InventoryVersion66&&rhythm.ElapsedMilliseconds<checkAudio66)return;
+                lastAudio66=InventoryVersion66;checkAudio66=rhythm.ElapsedMilliseconds+1800;
                 try{
                     using(var audio54=new MMDeviceEnumerator()){
                         var flow54=page51==1?DataFlow.Render:DataFlow.Capture;
@@ -138,7 +141,10 @@ partial class Luz
             }
             if(page51!=0)return;
             var current=RgbSignature66();
-            if(snapshot54.Length>0&&snapshot54!=current)showPage(0);
+            if(snapshot54.Length>0&&snapshot54!=current){
+                var anchor=body.AutoScrollPosition;showPage(0);
+                body.AutoScrollPosition=new Point(-anchor.X,-anchor.Y);
+            }
             snapshot54=current;
         };
         poll54.Start();d.FormClosed+=delegate{poll54.Dispose();};

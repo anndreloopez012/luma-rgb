@@ -46,7 +46,7 @@ static class HubChecks
             "/?tab=4",
             "/?tab=5",
             "/?tab=6",
-            "/?tab=7", "/?tab=8", "/pad62.js?v=620", "/pad62.css?v=620", "/pad62.css?v=630", "/pad62.js?v=630", "/pad62.css?v=640","/pad62.js?v=640", "/pad62.js?v=650", "/pad62.css?v=650",
+            "/?tab=7", "/?tab=8", "/pad62.js?v=620", "/pad62.css?v=620", "/pad62.css?v=630", "/pad62.js?v=630", "/pad62.css?v=640","/pad62.js?v=640", "/pad62.js?v=650", "/pad62.css?v=650", "/devices.js?v=660", "/suite.js?v=660",
             "/devices.js?v=600",
             "/hub.css?v=511",
             "/deck.css?v=511",
@@ -97,6 +97,11 @@ static class HubChecks
                 check(!server.Approve("other", true, true) && !server.Approve(id, false, false), "Código y permisos");
                 check(server.Approve(id, true, false), "Autorizar RGB");
                 check(Query(ip, pin, "/state", cookie).Contains("\"media\":false"), "Permisos");
+                server.InventoryRevision66=()=>113;
+                server.LightRevision66=()=>6;
+                check(server.RevisionFields66(0,false)=="","Sin cambios de hardware para invitados");
+                check(server.RevisionFields66(1,false).Contains("\"inventory66\":113"),"Inventario para estadísticas");
+                check(server.RevisionFields66(0,true)==",\"lighting66\":6","Solo RGB sin exponer el inventario");
                 check(Query(ip, pin, "/mode", cookie, "2").StartsWith("HTTP/1.1 200"), "Modo de juego");
                 check(Query(ip, pin, "/brightness", cookie, "101").StartsWith("HTTP/1.1 400"), "Límite de brillo");
                 check(Query(ip, pin, "/media", cookie, "play").StartsWith("HTTP/1.1 403"), "Multimedia denegada");

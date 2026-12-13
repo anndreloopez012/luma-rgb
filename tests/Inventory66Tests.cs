@@ -62,6 +62,18 @@ internal static class InventoryCheck66
     }
     static void Receivers()
     {
+        Verify(Luz.GameHid66(new[]{"HID_DEVICE_UP:0001_U:0005"},null),"gamepad hardware ID");
+        Verify(Luz.GameHid66(null,new[]{"hid_device_system_game"}),"gamepad compatible ID");
+        Verify(!Luz.GameHid66(new[]{"HID_DEVICE_UP:0001_U:0006"},null),"keyboard is not a gamepad");
+        uint product=Luz.LogitechMouse66(@"HID\VID_046D&PID_AC03&MI_00\FAKE","Mouse");
+        Verify(product==0xac03&&Luz.LogitechMouse66(@"HID\VID_0001&PID_AC03\FAKE","Mouse")==0,"Logitech mouse vendor");
+        var dongle=new Luz.Interface66{Container="A",Kind="USB",Product="LIGHTSPEED Receiver",Usb=true};
+        var mouse=new Luz.Interface66{Container="A",Kind="Mouse",LogitechMouse=product};
+        Verify(!Luz.GroupInterfaces66(new[]{dongle,mouse}).Any(x=>x.BoundMouse),"generic receiver is not a G604");
+        Verify(Luz.GroupInterfaces66(new[]{dongle,mouse},product).Single().BoundMouse,"saved receiver");
+        Verify(!Luz.GroupInterfaces66(new[]{dongle,mouse},0x1234).Any(x=>x.BoundMouse),"different receiver");
+        Verify(!Luz.GroupInterfaces66(new[]{dongle},product).Any(x=>x.BoundMouse),"disconnected mouse");
+        Verify(!Luz.GroupInterfaces66(new[]{dongle,mouse,new Luz.Interface66{Container="B",Kind="Mouse",LogitechMouse=product}},product).Any(x=>x.BoundMouse),"ambiguous receiver");
         var list=Luz.GroupInterfaces66(new[]{
             new Luz.Interface66{Container="PRIVATE-1",Kind="USB",Product="Receiver",Usb=true},
             new Luz.Interface66{Container="PRIVATE-1",Kind="Keyboard",Label="HID"},
