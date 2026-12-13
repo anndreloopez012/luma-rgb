@@ -1,8 +1,14 @@
 # Validación y próximos pasos
 
+## Luma Hub
+
+Las pruebas levantan un servidor temporal en bucle local, comparan el certificado exacto y usan un controlador simulado. Cubren recursos web, acceso anónimo, QR de un uso, autorización pendiente, permisos, brillo y revocación persistente.
+
+En un teléfono real, sigue [la guía](HUB.md), cambia el brillo, comprueba pausa y volumen, revoca el acceso y verifica que la sesión deja de funcionar. Repite en Android y iPhone. Comprueba también el retorno tras desconectar la red y la persistencia al iniciar Windows.
+
 ## Comprobaciones automáticas
 
-Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las 24 comprobaciones de tests/Checks.cs se ejecutan sin controlar luces ni abrir juegos.
+Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las 43 comprobaciones de tests/Checks.cs y tests/HubChecks.cs se ejecutan sin controlar luces ni abrir juegos.
 
 | Área | Casos |
 | --- | --- |

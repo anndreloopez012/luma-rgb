@@ -1,0 +1,426 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+
+internal sealed class HubServer : IDisposable
+{
+    internal const int Port = 8787;
+    internal sealed class Phone
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public long End { get; set; }
+        public bool Rgb { get; set; }
+        public bool Media { get; set; }
+
+        public override string ToString()
+        {
+            return Name + "  ·  " + (Rgb ? "RGB " : "") + (Media ? "Audio" : "");
+        }
+    }
+
+    readonly string dir, db;
+    readonly IPAddress ip;
+    readonly byte[] subnet;
+    readonly object gate = new object ();
+    readonly List<Phone> devices = new List<Phone>();
+    readonly Func<string, string, string> dispatch;
+    readonly Func<string, byte[]> asset;
+    readonly X509Certificate2 cert;
+    readonly SemaphoreSlim slots = new SemaphoreSlim(10, 10);
+    TcpListener listener;
+    volatile bool closed;
+    Phone pending;
+    string ticket;
+    DateTime valid;
+    int attempts;
+    DateTime window;
+    const string Cookie = "__Host-Luma=";
+    public string Origin
+    {
+        get
+        {
+            return "https://" + ip + ":" + Port;
+        }
+    }
+
+    public readonly string Fingerprint;
+    public string CertificatePath
+    {
+        get
+        {
+            return HubIdentity.PublicPath(dir, ip);
+        }
+    }
+
+    public static bool Local(IPAddress address)
+    {
+        var b = address.GetAddressBytes();
+        return b.Length == 4 && (b[0] == 10 || b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] >= 16 && b[1] <= 31);
+    }
+
+    public HubServer(IPAddress address, string directory, Func<string, string, string> command, Func<string, byte[]> resource)
+    {
+        ip = address;
+        subnet = ip.GetAddressBytes();
+        dir = directory;
+        db = Path.Combine(dir, "phones-" + ip + ".json");
+        dispatch = command;
+        asset = resource;
+        cert = HubIdentity.Get(dir, ip);
+        Fingerprint = HubIdentity.Fingerprint(File.ReadAllBytes(CertificatePath));
+        if (File.Exists(db))
+        {
+            var existing = new JavaScriptSerializer().Deserialize<Phone[]>(File.ReadAllText(db));
+            devices.AddRange(existing.Where(p => p.End > DateTime.UtcNow.Ticks).Take(8));
+        }
+    }
+
+    public void Start()
+    {
+        listener = new TcpListener(ip, Port);
+        listener.ExclusiveAddressUse = true;
+        listener.Start(10);
+        new Thread(Accept)
+        {
+            IsBackground = true,
+            Name = "Luma HTTPS"
+        }.Start();
+    }
+
+    void Accept()
+    {
+        while (!closed)
+        {
+            try
+            {
+                var client = listener.AcceptTcpClient();
+                var remote = ((IPEndPoint)client.Client.RemoteEndPoint).Address.GetAddressBytes();
+                if (!remote.Take(3).SequenceEqual(subnet.Take(3)) || !slots.Wait(0))
+                {
+                    client.Close();
+                    continue;
+                }
+
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    try
+                    {
+                        using (client)
+                            Serve(client);
+                    }
+                    catch (Exception)
+                    {
+                    }
+                    finally
+                    {
+                        slots.Release();
+                    }
+                });
+            }
+            catch
+            {
+                if (!closed)
+                    Thread.Sleep(300);
+            }
+        }
+    }
+
+    public string Pair()
+    {
+        lock (gate)
+        {
+            pending = null;
+            ticket = HubIdentity.Token();
+            valid = DateTime.UtcNow.AddMinutes(3);
+            return Origin + "/#" + ticket;
+        }
+    }
+
+    public void Cancel()
+    {
+        lock (gate)
+        {
+            ticket = null;
+            pending = null;
+            valid = DateTime.MinValue;
+        }
+    }
+
+    public Phone Pending
+    {
+        get
+        {
+            lock (gate)
+            {
+                return pending != null && pending.End > DateTime.UtcNow.Ticks ? pending : null;
+            }
+        }
+    }
+
+    public Phone[] Devices
+    {
+        get
+        {
+            lock (gate)
+            {
+                return devices.Where(p => p.End > DateTime.UtcNow.Ticks).ToArray();
+            }
+        }
+    }
+
+    public int Seconds
+    {
+        get
+        {
+            lock (gate)
+            {
+                return Math.Max(0, (int)(valid - DateTime.UtcNow).TotalSeconds);
+            }
+        }
+    }
+
+    void Save()
+    {
+        string tmp = db + ".tmp";
+        File.WriteAllText(tmp, new JavaScriptSerializer().Serialize(devices));
+        if (File.Exists(db))
+            File.Replace(tmp, db, null);
+        else
+            File.Move(tmp, db);
+    }
+
+    public bool Approve(string id, bool rgb, bool media)
+    {
+        lock (gate)
+        {
+            if (Pending == null || pending.Id != id || !rgb && !media)
+                return false;
+            devices.RemoveAll(p => p.End <= DateTime.UtcNow.Ticks);
+            if (devices.Count >= 8)
+                return false;
+            pending.End = DateTime.UtcNow.AddDays(30).Ticks;
+            pending.Rgb = rgb;
+            pending.Media = media;
+            devices.Add(pending);
+            Cancel();
+            Save();
+            return true;
+        }
+    }
+
+    public void Revoke(string id)
+    {
+        lock (gate)
+        {
+            devices.RemoveAll(p => p.Id == id);
+            Save();
+        }
+    }
+
+    static string Get(Dictionary<string, string> h, string key)
+    {
+        string result;
+        return h.TryGetValue(key, out result) ? result : "";
+    }
+
+    static Dictionary<string, string> Headers(Stream stream, out string line)
+    {
+        var data = new byte[12288];
+        int n = 0;
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (n < data.Length && DateTime.UtcNow < deadline)
+        {
+            int got = stream.Read(data, n, data.Length - n);
+            if (got == 0)
+                break;
+            n += got;
+            string header = Encoding.ASCII.GetString(data, 0, n);
+            if (!header.EndsWith("\r\n\r\n", StringComparison.Ordinal))
+                continue;
+            var list = header.Split(new[] { "\r\n" }, StringSplitOptions.None);
+            line = list[0];
+            var h = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int j = 1; j < list.Length - 2; j++)
+            {
+                int colon = list[j].IndexOf(':');
+                if (colon < 1)
+                    throw new IOException();
+                h.Add(list[j].Substring(0, colon).Trim(), list[j].Substring(colon + 1).Trim());
+            }
+
+            return h;
+        }
+
+        throw new IOException();
+    }
+
+    static void Reply(Stream s, int status, byte[] body, string type, string cookie)
+    {
+        string headers = "HTTP/1.1 " + status + (status == 200 ? " OK" : " Error") + "\r\nConnection: close\r\nCache-Control: no-store\r\n" + "Content-Type: " + type + "\r\nContent-Length: " + body.Length + "\r\nReferrer-Policy: no-referrer\r\n" + "Content-Security-Policy: default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'\r\n" + "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\n" + (cookie == null ? "" : "Set-Cookie: " + Cookie + cookie + "; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000\r\n") + "\r\n";
+        var head = Encoding.ASCII.GetBytes(headers);
+        s.Write(head, 0, head.Length);
+        s.Write(body, 0, body.Length);
+        s.Flush();
+    }
+
+    static void Json(Stream s, int code, string body, string cookie = null)
+    {
+        Reply(s, code, Encoding.UTF8.GetBytes(body), "application/json; charset=utf-8", cookie);
+    }
+
+    void Serve(TcpClient client)
+    {
+        client.ReceiveTimeout = 5000;
+        client.SendTimeout = 5000;
+        using (var ssl = new SslStream(client.GetStream(), false))
+        {
+            ssl.AuthenticateAsServer(cert, false, SslProtocols.Tls12, false);
+            string line;
+            var h = Headers(ssl, out line);
+            var request = line.Split(' ');
+            if (closed || request.Length != 3 || request[2] != "HTTP/1.1" || Get(h, "Host") != ip + ":" + Port || h.ContainsKey("Transfer-Encoding") || h.ContainsKey("Content-Length") && Get(h, "Content-Length") != "0")
+            {
+                Json(ssl, 400, "{}");
+                return;
+            }
+
+            string path = request[1];
+            if (request[0] == "GET")
+            {
+                string type = null;
+                switch (path)
+                {
+                    case "/":
+                        path = "/index.html";
+                        type = "text/html; charset=utf-8";
+                        break;
+                    case "/hub.css":
+                        type = "text/css";
+                        break;
+                    case "/hub.js":
+                    case "/sw.js":
+                        type = "text/javascript";
+                        break;
+                    case "/app.webmanifest":
+                        type = "application/manifest+json";
+                        break;
+                    case "/icon192.png":
+                    case "/icon512.png":
+                        type = "image/png";
+                        break;
+                }
+
+                if (type == null)
+                {
+                    Json(ssl, 404, "{}");
+                    return;
+                }
+
+                Reply(ssl, 200, asset(path.Substring(1)), type, null);
+                return;
+            }
+
+            if (request[0] != "POST" || Get(h, "Origin") != Origin || Get(h, "X-Luma") != "3")
+            {
+                Json(ssl, 403, "{}");
+                return;
+            }
+
+            string value = Get(h, "X-Value");
+            string token = null;
+            foreach (var part in Get(h, "Cookie").Split(';'))
+                if (part.Trim().StartsWith(Cookie, StringComparison.Ordinal))
+                    token = part.Trim().Substring(Cookie.Length);
+            string hash = token == null ? "" : HubIdentity.Hash(token);
+            string issued = null, result = "{}";
+            int status = 200;
+            lock (gate)
+            {
+                if (closed)
+                    return;
+                if (DateTime.UtcNow >= window)
+                {
+                    window = DateTime.UtcNow.AddSeconds(5);
+                    attempts = 0;
+                }
+
+                if (++attempts > 100)
+                    status = 429;
+                else if (path == "/pair")
+                {
+                    if (ticket == null || ticket != value || valid <= DateTime.UtcNow)
+                        status = 403;
+                    else
+                    {
+                        ticket = null;
+                        issued = HubIdentity.Token();
+                        string key = HubIdentity.Hash(issued);
+                        string ua = Get(h, "User-Agent");
+                        string label = ua.Contains("Android") ? "Android" : ua.Contains("iPhone") ? "iPhone" : ua.Contains("iPad") ? "iPad" : "Navegador";
+                        pending = new Phone
+                        {
+                            Id = key,
+                            Name = label + " · " + key.Substring(0, 6),
+                            End = valid.Ticks
+                        };
+                        result = "{\"pending\":\"" + key.Substring(0, 6) + "\"}";
+                    }
+                }
+                else
+                {
+                    var phone = devices.Find(p => p.Id == hash && p.End > DateTime.UtcNow.Ticks);
+                    if (phone == null)
+                    {
+                        if (path == "/state" && Pending != null && Pending.Id == hash)
+                            result = "{\"pending\":\"" + hash.Substring(0, 6) + "\"}";
+                        else
+                            status = 401;
+                    }
+                    else if (path == "/logout")
+                    {
+                        devices.Remove(phone);
+                        Save();
+                        issued = "";
+                    }
+                    else if (path == "/state")
+                        result = dispatch("state", "").TrimEnd('}') + ",\"rgb\":" + (phone.Rgb ? "true" : "false") + ",\"media\":" + (phone.Media ? "true" : "false") + "}";
+                    else if ((path == "/media" && phone.Media) || (phone.Rgb && new[]
+                    {
+                        "/power",
+                        "/color",
+                        "/effect",
+                        "/brightness",
+                        "/mode"
+                    }.Contains(path)))
+                    {
+                        if (value.Length > 10 || dispatch(path.Substring(1), value) != "ok")
+                            status = 400;
+                    }
+                    else
+                        status = 403;
+                }
+            }
+
+            Json(ssl, status, result, issued);
+        }
+    }
+
+    public void Dispose()
+    {
+        closed = true;
+        if (listener != null)
+            listener.Stop();
+        Cancel();
+        cert.Dispose();
+    }
+}

@@ -861,6 +861,7 @@ partial class Luz : Form
         using (var k = Registry.CurrentUser.CreateSubKey(key))
         {
             LoadStudio(k);
+            hubAddress=k.GetValue("HubAddress","") as string ?? "";
             spatial = (int)k.GetValue("Spatial", 1) != 0;
             more = k.GetValue("Games") as string[] ?? new string[0];
             for (int i = 0; i < 12; i++)
@@ -1079,6 +1080,7 @@ partial class Luz : Form
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
+        ctx.Items.Add("Conectar móvil…",null,delegate{Reveal();ShowHub();});
         ctx.Items.Add("Personalizar zonas", null, delegate
         {
             Reveal();
@@ -1123,6 +1125,7 @@ partial class Luz : Form
         timer.Interval = 350;
         timer.Tick += delegate
         {
+            NetworkTick();
             Quick();
             if (identify >= 0 && DateTime.Now >= until)
             {
@@ -1504,8 +1507,8 @@ partial class Luz : Form
     void Dashboard()
     {
         Txt("Modo de iluminación", 406, 87, 18, white, true);
-        bool add = Hit(753, 71, 140, 33, AddGame);
-        Txt("+  Añadir juego", 763, 87, 14, add ? white : lav, true, 128);
+        bool add = Hit(735, 71, 158, 33, ShowHub);
+        Ico(0xe8ea,753,87,17,add?white:lav); Txt("Conectar móvil", 763, 87, 14, add ? white : lav, true, 128);
         for (int i = 0; i < 3; i++)
         {
             int k = i;
@@ -1617,7 +1620,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("2.0", 130, 32, 13, lav, true);
+        Txt("3.0", 130, 32, 13, lav, true);
         StudioBar();
         Txt(enabled ? "Luces encendidas" : "Luces apagadas", 589, 31, 14, muted, true, 152);
         Switch(748, 19, enabled, () =>
@@ -1808,6 +1811,7 @@ partial class Luz : Form
         }
 
         stop = true;
+        StopHub();
         wake.Set();
         thread.Join(3500);
         tray.Visible = false;

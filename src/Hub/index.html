@@ -1,0 +1,50 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/icon192.png">
+<link rel="stylesheet" href="/hub.css">
+<script defer src="/hub.js"></script>
+<title>Luma Hub</title>
+</head>
+<body>
+<main>
+<header><i class="logo"></i><h1>Luma <span>Hub</span></h1><small id="status" role="status">Conectando…</small></header>
+<section id="gate" class="card">
+<div class="halo"></div>
+<h2 id="title">Conectando con tu PC</h2>
+<p id="hint">Mantén Luma abierto en Windows.</p>
+<strong id="pin"></strong>
+<button id="retry" hidden>Volver a conectar</button>
+</section>
+<div id="controls" hidden>
+<section id="rgb" class="card" aria-label="Iluminación">
+<div class="row hero">
+<div class="orb" aria-hidden="true"></div>
+<div class="info"><small id="tag">ILUMINACIÓN</small><h2 id="scene">Mi equipo</h2></div>
+<button id="power" aria-label="Encender o apagar luces"><svg viewBox="0 0 24 24"><path d="M12 3v9M6 6a9 9 0 1 0 12 0"/></svg></button>
+</div>
+<div class="dimmer">
+<div class="row"><label for="brightness">Brillo</label><output for="brightness" id="level"></output></div>
+<input id="brightness" type="range" min="1" max="100">
+</div>
+<div id="modes" class="tabs" role="group" aria-label="Modo de iluminación"></div>
+</section>
+<section class="card" id="paint">
+<div class="row"><h3>Color fijo</h3><label id="custom"><span id="hex"></span><input type="color" id="color" aria-label="Elegir otro color"></label></div>
+<div id="palette" role="group" aria-label="Colores rápidos"></div>
+<div class="row split"><label for="effect">Efecto</label><select id="effect"></select></div>
+</section>
+<section class="card" id="media">
+<div class="row"><h3>Multimedia</h3><small>Windows</small></div>
+<div class="transport" id="transport"></div>
+<div class="transport vol split" id="volume"></div>
+</section>
+<p id="message" role="status"></p>
+<footer><small id="stats"></small><button id="logout">Desvincular</button></footer>
+</div>
+</main></body></html>

@@ -9,7 +9,7 @@ foreach ($item in (Get-Content scripts\desktop-packages.json -Raw | ConvertFrom-
         if ($LASTEXITCODE) { throw "Descarga fallida de $id" }
     }
     if ((Get-FileHash $package).Hash -ne $item.sha256) { throw "Paquete alterado o incompleto $id" }
-    $framework = if ($id -eq 'naudio') { 'net35' } else { 'net45' }
+    $framework = if ($id -eq 'naudio') { 'net35' } elseif ($id -eq 'qrcoder') { 'net40' } else { 'net45' }
     & tar.exe -xf $package -C build --strip-components 2 "lib/$framework/*.dll"
     if ($LASTEXITCODE) { throw "No se pudo extraer $id" }
 }

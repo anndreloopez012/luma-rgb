@@ -10,9 +10,11 @@ Se ha probado en Windows 11 x64 con Windows PowerShell 5.1 y el compilador de .N
 
 El resultado queda en `build\Luma.exe`. Las pruebas se ejecutan en un proceso separado y no arrancan el controlador. Si ya hay otra versión de Luma activa, sal de ella desde la bandeja antes de probar el nuevo ejecutable. Una segunda instancia solo solicita abrir el panel actual.
 
-## Dependencias del escritorio 2.0
+El compilador integra los archivos de src/Hub en Luma.exe. QRCoder genera los códigos en la PC. Las pruebas de HTTPS requieren el puerto 8787 libre en la interfaz de bucle local.
 
-El script desktop.ps1 recupera cuatro paquetes de NuGet y compara cada SHA-256 con scripts/desktop-packages.json antes de extraer las DLL. Conserva SharpDX.dll, SharpDX.DXGI.dll, SharpDX.Direct3D11.dll y NAudio.dll junto a Luma.exe. El script no descarga OpenRGB ni modifica las tareas de inicio.
+## Dependencias del escritorio 3.0
+
+El script desktop.ps1 recupera cinco paquetes de NuGet y compara cada SHA-256 con scripts/desktop-packages.json antes de extraer las DLL. Conserva SharpDX.dll, SharpDX.DXGI.dll, SharpDX.Direct3D11.dll, NAudio.dll y QRCoder.dll junto a Luma.exe. El script no descarga OpenRGB ni modifica las tareas de inicio.
 
 La conexión adicional es opcional. Se utiliza un servidor SDK existente en 127.0.0.1, puerto 6742. No lances dos motores que abran los mismos dispositivos. Los accesorios elegibles deben exponer modo Direct y entre 1 y 512 LED. No se crea un modelo 3D automáticamente a partir de la detección. La detección del servidor está limitada a los dispositivos que este ya reconoce.
 

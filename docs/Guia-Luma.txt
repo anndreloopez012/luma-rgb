@@ -1,4 +1,10 @@
-LUMA RGB 2.0  ·  Guía rápida
+LUMA RGB 3.0  ·  Guía rápida
+
+CONTROL DESDE EL TELÉFONO
+
+Abre Conectar móvil desde la bandeja. En la primera conexión transfiere el certificado público al teléfono, comprueba su huella e instálalo siguiendo la guía de https://github.com/anndreloopez012/luma-rgb/blob/main/docs/HUB.md
+
+Con ambos equipos en la misma red, genera un QR, escanéalo y confirma el código en la PC. Elige Iluminación o Multimedia o ambos. El QR vence en tres minutos y el acceso a los 30 días. Puedes revocarlo desde Conectar móvil.
 
 EFECTOS Y AUDIO
 

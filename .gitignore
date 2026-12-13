@@ -22,3 +22,8 @@ widget.txt
 OpenRGB.json
 diagnostico.txt
 Thumbs.db
+*.crt
+*.cer
+*.pem
+*.bin
+phones-*.json

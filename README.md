@@ -1,8 +1,14 @@
-# Luma RGB 2.0
+# Luma RGB 3.0
 
 Iluminación ambiental para Windows 11 con acceso rápido desde Xbox Game Bar. Luma toma colores de la pantalla, los distribuye entre las luces del equipo y recupera la configuración habitual al cambiar de aplicación.
 
 ![Panel de Luma RGB con la vista del equipo](docs/img/Luma-panel.png)
+
+## Luma Hub 3.0
+
+Controla las luces y la reproducción multimedia desde Android o iPhone. En **Conectar móvil**, escanea un QR de un solo uso y confirma los permisos desde Windows. El panel usa HTTPS en la red doméstica y se inicia con Luma si lo activas.
+
+Consulta la [guía de vinculación y certificados](docs/HUB.md) antes de conectarte por primera vez.
 
 ## Novedades de la versión 2.0
 
