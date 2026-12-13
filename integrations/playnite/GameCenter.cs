@@ -220,6 +220,7 @@ public sealed partial class LumaCollections {
             };
             host.Children.Add(layer);
             layer.Focus();Keyboard.Focus(layer);
+            layer.Loaded+=delegate{SavePointer();};
             timer.Interval=TimeSpan.FromSeconds(2);
             timer.Tick+=Tick;
             Load(initial);
@@ -244,7 +245,12 @@ public sealed partial class LumaCollections {
         }
         void Change(int by){Load((tab+by+TabCount)%TabCount);}
         void ExtraAction(){if(tab==1)try{ToggleSocial();}catch(Exception ex){Error(ex);}}
+        Point? lastPointer;
+        void SavePointer(){
+            if(layer.IsVisible)lastPointer=Mouse.GetPosition(layer);
+        }
         void ControllerNav(object sender,KeyEventArgs e){
+            SavePointer();
             string input=Pad(e);
             if(input=="")return;
             e.Handled=true;
@@ -260,6 +266,7 @@ public sealed partial class LumaCollections {
             }
         }
         void KeyboardNav(object sender,KeyEventArgs e){
+            SavePointer();
             if(e.Key==System.Windows.Input.Key.None||Keyboard.Modifiers!=ModifierKeys.None)return;
             e.Handled=true;
             switch(e.Key){
@@ -312,7 +319,14 @@ public sealed partial class LumaCollections {
             var box=Box(line,B("#B3101C2C"),20,24,9);
             box.Margin=new Thickness(0,0,8,10);box.BorderThickness=new Thickness(2.5);
             int at=actions.Count;
-            box.MouseMove+=delegate{if(at!=cursor&&!closed&&at<actions.Count&&actions[at].Item1==box)Select(at);};
+            // WPF also raises MouseMove while an animated row passes under a
+            // stationary pointer. Only physical movement should take over from a pad.
+            box.MouseMove+=(sender,args)=>{
+                var p=args.GetPosition(layer);
+                if(lastPointer.HasValue&&(p-lastPointer.Value).LengthSquared<9)return;
+                lastPointer=p;
+                if(at!=cursor&&!closed&&at<actions.Count&&actions[at].Item1==box)Select(at);
+            };
             Click(box,()=>Invoke(at));
             actions.Add(Tuple.Create(box,action));items.Children.Add(box);
         }
@@ -381,6 +395,7 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
+            SavePointer();
             if(next==6&&!CanOfferInstall(game))next=0;
             if(tab!=next)playingOnly=false;
             pageTitle.Text=next==1?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
