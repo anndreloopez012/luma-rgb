@@ -1,7 +1,7 @@
 ﻿'use strict';
 const LinkHub=(()=>{
   const get=id=>document.getElementById(id);
-  let stream,run=0,open=false,loading,installPrompt,reading=false;
+  let stream,run=0,open=false,loading,installPrompt,reading=false,requesting=false;
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   function decoder(){
     if(window.jsQR)return Promise.resolve();
@@ -12,7 +12,7 @@ const LinkHub=(()=>{
     return loading;
   }
   function stop(){
-    ++run;open=false;reading=false;
+    ++run;open=false;reading=false;requesting=false;
     if(stream)stream.getTracks().forEach(t=>t.stop());
     stream=null;get('camera').srcObject=null;get('scanner').hidden=get('alternatives').hidden=true;
     canvas.width=canvas.height=1;
@@ -47,8 +47,10 @@ const LinkHub=(()=>{
     get('hint').textContent='En la PC abre Luma → Conectar móvil. Centra el código en el recuadro.';
     get('alternatives').hidden=false;get('retry').hidden=get('scan').hidden=true;
     try{
+      requesting=true;
       const capture=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
       if(run!==current){capture.getTracks().forEach(t=>t.stop());return;}
+      requesting=false;
       stream=capture;const video=get('camera');video.srcObject=stream;get('scanner').hidden=false;
       await video.play();
       async function frame(){
@@ -59,13 +61,24 @@ const LinkHub=(()=>{
       }
       frame();
     }catch{
-      if(run===current)get('hint').textContent='Permite la cámara en los ajustes del navegador o elige una foto del QR.';
+      if(run===current){
+        requesting=false;
+        if(stream)stream.getTracks().forEach(t=>t.stop());
+        stream=null;get('camera').srcObject=null;get('scanner').hidden=true;
+        get('hint').textContent='Permite la cámara en los ajustes del navegador o elige una foto del QR.';
+      }
     }
   }
   get('scan').onclick=scan;
   get('closeScan').onclick=()=>{stop();refresh();};
+  // A phone can hide the browser while the OS image picker is foregrounded.
+  // Release the camera but retain the pending photo scan during that transition.
+  get('picture').onclick=()=>{
+    if(!open||(!stream&&!requesting))return;
+    stop();open=true;get('alternatives').hidden=false;
+  };
   get('picture').onchange=async e=>{
-    const file=e.target.files[0];if(!file)return;e.target.value='';
+    const file=e.target.files[0];e.target.value='';if(!file||!open)return;
     const image=new Image(),url=URL.createObjectURL(file),current=run;
     try{
       image.src=url;await image.decode();await decode(image,image.naturalWidth,image.naturalHeight,current);
@@ -83,5 +96,5 @@ const LinkHub=(()=>{
     if(installPrompt){const p=installPrompt;installPrompt=null;await p.prompt();await p.userChoice;return '';}
     return /iPhone|iPad|iPod/.test(navigator.userAgent)?'En Safari toca Compartir y Añadir a pantalla de inicio.':'En el menú del navegador elige Instalar aplicación o Añadir a pantalla de inicio.';
   }
-  return {stop,install,parse,active:()=>open};
+  return {stop,install,parse,active:()=>open,background(){if(stream||requesting)stop();}};
 })();

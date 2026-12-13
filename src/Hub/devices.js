@@ -63,7 +63,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
   const tabs=node(root,'div','','tabs52');
   const modes=node(root,'div','','sub62');
   const area=node(root,'div','','area52');
-  let revision=0,part=0,unit=0,dirty=false,writing=false,screen=0;
+  let revision=0,part=0,accessoryId=null,dirty=false,writing=false,screen=0,sceneStatus=null;
   const note=(p,s)=>node(p,'p',s,'hint52');
   const changed=()=>dirty=true;
   function leave(){return !writing&&(!dirty||confirm('¿Salir sin aplicar la vista previa?'));}
@@ -108,14 +108,14 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     return [node(area,'div','','display52'),node(area,'div','','settings52')];
   }
   async function apply(value,feedback){
-    if(writing)return;
-    writing=true;
+    if(writing||!root.isConnected)return;
+    writing=true;area.inert=true;
     feedback.textContent='Aplicando…';
     try{
       await api('lights52',value);dirty=false;
       toast('Cambios aplicados');await load(screen,true);
     }catch(e){feedback.textContent=e.message;}
-    finally{writing=false;}
+    finally{writing=false;area.inert=false;}
   }
   let view58=0;
   function cabinet(data){
@@ -182,15 +182,21 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     const bar=node(form,'div','','controls52');
     button(bar,'Color general',()=>{color=-1;paint(data.normal);if(region===7)source.value=String(region=6);changed();draw();});
     const save=button(bar,'Aplicar zona',()=>apply(['zone',part,color,level,region].join(':'),msg),'primary');
-    save.disabled=data.scene;
-    const msg=note(form,data.scene?'Hay un perfil de juego activo. Vuelve al escritorio para editar.':!data.enabled?'Las luces están apagadas. Los cambios se guardarán para el próximo encendido.':z.grouped?'Al aplicar, se separará esta zona del grupo.':'La vista previa representa el color base de la zona.');
+    const msg=note(form,'');
+    sceneStatus=next=>{
+      data.scene=next.scene;data.enabled=next.enabled;
+      save.disabled=!!data.scene;
+      msg.textContent=data.scene?'Hay un perfil de juego activo. Vuelve al escritorio para editar.':!data.enabled?'Las luces están apagadas. Los cambios se guardarán para el próximo encendido.':z.grouped?'Al aplicar, se separará esta zona del grupo.':'La vista previa representa el color base de la zona.';
+    };
+    sceneStatus(data);
     draw();
   }
   function accessories(data){
     const devices=data.extras;
     if(!devices.length){note(area,'No se detectó iluminación compatible en esta categoría. Consulta Inventario para ver los dispositivos conectados.');return;}
-    if(unit>=devices.length)unit=0;
+    const unit=Math.max(0,devices.findIndex(device=>device.id===accessoryId));
     const d=devices[unit],isMouse=deviceGroup(d)===5;
+    accessoryId=d.id;
     const [hero,form]=form52();
     const choose=node(hero,'div','','chooser52');
     const names=new Map();
@@ -200,8 +206,8 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       names.get(key).push(i);
     });
     const models=[...names.values()], at=models.findIndex(group=>group.includes(unit)),channels=models[at];
-    picker(choose,models.map(group=>devices[group[0]].name),at,'Modelo',n=>{unit=models[n][0];accessories(data);});
-    if(channels.length>1)picker(choose,channels.map((j,i)=>'Canal '+(i+1)+' de '+channels.length+' · '+devices[j].labels.length+' LED'),channels.indexOf(unit),'Canal del modelo',n=>{unit=channels[n];accessories(data);});
+    picker(choose,models.map(group=>devices[group[0]].name),at,'Modelo',n=>{accessoryId=devices[models[n][0]].id;accessories(data);});
+    if(channels.length>1)picker(choose,channels.map((j,i)=>'Canal '+(i+1)+' de '+channels.length+' · '+devices[j].labels.length+' LED'),channels.indexOf(unit),'Canal del modelo',n=>{accessoryId=devices[channels[n]].id;accessories(data);});
     const picture=node(hero,'div','','map52');
     const colors=d.colors.slice(),chosen=new Set(),keys=[];
     let level=d.level,color=d.color,base=!d.manual;
@@ -345,7 +351,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
   }
   function audio(items,mic){
     const devices=items.filter(d=>d.mic===mic).sort((a,b)=>Number(b.primary)-Number(a.primary)||Number(a.kind==='Virtual')-Number(b.kind==='Virtual'));
-    if(!devices.length){note(area,mic?'Sin entradas activas en Windows.':'Sin salidas activas en Windows.');return;}
+    if(!devices.length)note(area,mic?'Sin entradas activas en Windows.':'Sin salidas activas en Windows.');
     area.classList.add('audio52');
     const epoch=revision,updates=new Map();
     let sub=false,edits=0;
@@ -390,8 +396,8 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     async function poll54(){
       if(!root.isConnected||revision!==epoch)return;
       try{
-        if(!document.hidden){
-          const before=edits,next=(await api('sound52')).filter(x=>x.mic===mic);
+        if(!document.hidden&&!view.closest('[hidden]')){
+          const before=edits,next=(await api('sound52','',undefined,6500)).filter(x=>x.mic===mic);
           if(!root.isConnected||revision!==epoch||edits!==before||area.querySelector('input:disabled, input:active'))return;
           if(next.length!==devices.length||next.some(x=>!devices.some(y=>x.id===y.id&&x.primary===y.primary&&x.name===y.name))){
             area.replaceChildren();audio(next,mic);return;
@@ -399,20 +405,20 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
           next.forEach(x=>updates.get(x.id)?.(x));
         }
       }catch{}
-      finally{if(root.isConnected&&revision===epoch&&area.querySelector('.sound52')?.isSameNode(first))setTimeout(poll54,3500);}
+      finally{if(root.isConnected&&revision===epoch&&area.firstElementChild===first)setTimeout(poll54,3500);}
     }
-    const first=area.querySelector('.sound52');setTimeout(poll54,3500);
+    const first=area.firstElementChild;setTimeout(poll54,3500);
   }
   let trigger=11;
   function inputs(data,macro){
     const [hero,form]=form52();
     const msg=note(form,'Al aplicar, confirma el cambio en la PC. Se detendrá la sesión de control remoto.');
     async function commit(value){
-      if(writing)return;
-      writing=true;msg.textContent='Esperando confirmación en la PC…';
+      if(writing||!root.isConnected)return;
+      writing=true;area.inert=true;msg.textContent='Esperando confirmación en la PC…';
       try{await api('input52',value);dirty=false;await load(screen,true);toast('Ajustes guardados en Windows');}
       catch{msg.textContent='No se guardó. Revisa la confirmación y si el atajo está disponible.';}
-      finally{writing=false;}
+      finally{writing=false;area.inert=false;}
     }
     if(!macro){
       let choice=data.settings.find(x=>x.available);
@@ -593,17 +599,30 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
   let pane='',lit66=null;
   const updates66=note(root,'');updates66.hidden=true;updates66.setAttribute('role','status');
   root.insertBefore(updates66,area);
-  root.addEventListener('hardware66',e=>{
-    if(e.detail.lighting)lit66=null;
+  root.addEventListener('hardware66',async e=>{
+    const {lighting,inventory,scene,resumed}=e.detail;
+    if(lighting)lit66=null;
+    const cabinetZone=screen===0&&pane==='cabinet';
+    const changed=lighting&&[0,1,5].includes(screen)||inventory&&screen!==0;
+    if(!changed&&!resumed&&!(scene&&cabinetZone))return;
     if(writing||dirty){
+      if(!writing&&cabinetZone&&sceneStatus&&(resumed||scene)){
+        const epoch=revision;
+        try{
+          const live=await api('lights52','',undefined,6500);
+          if(root.isConnected&&revision===epoch&&dirty&&!writing)sceneStatus?.(live);
+        }catch{}
+      }
+      if(!changed||!dirty||writing)return;
       updates66.hidden=false;updates66.textContent='Cambió el equipo. Conservamos tu edición. Actualiza los dispositivos antes de aplicarla a otro modelo.';
       return;
     }
-    if((screen===0&&e.detail.lighting)||screen===1||screen===5||((screen===2||screen===3)&&e.detail.inventory))load(screen,true);
+    load(screen,true);
   });
   async function load(i,force=false,target=''){
+    if(!root.isConnected)return;
     if(!force&&!leave())return;
-    if(i!==screen)unit=0;
+    if(i!==screen)accessoryId=null;
     if(force&&dirty&&!writing)return;
     dirty=false;
     const id=++revision;
@@ -612,7 +631,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     let live66=null;
     if(online.rgb&&(input||i===0)){
       try{
-        live66=await api('lights52');
+        live66=await api('lights52','',undefined,6500);
         if(id!==revision||!root.isConnected)return;
         lit66=new Set(live66.extras.map(deviceGroup));
       }catch(e){
@@ -621,7 +640,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       }
     }
     if(dirty){updates66.hidden=false;updates66.textContent='Hay cambios sin aplicar.';return;}
-    const lights66=online.rgb&&(lit66===null||lit66.has(i));
+    const lights66=online.rgb&&lit66?.has(i);
     const options=i===0?[['cabinet','Componentes'],['rgb','Otras luces']]:
       input?[...(can(64)?[['keys',i===1?'Teclas y macros':'Botones y macros']]:[]),...(lights66?[['rgb','Iluminación']]:[])]:[];
     pane=options.some(([key])=>key===chosen)?chosen:options[0]?.[0]||'';
@@ -630,10 +649,10 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       const b=button(modes,name,()=>{if(pane!==key)return load(i,false,key);});
       b.setAttribute('aria-pressed',key===pane);
     }
-    area.className='area52';area.replaceChildren();
+    area.className='area52';area.replaceChildren();sceneStatus=null;
     if(input&&online.rgb&&!lights66){
       updates66.hidden=false;
-      updates66.textContent=can(64)?'Solo configuración · sin luces RGB disponibles.':'Sin iluminación RGB compatible. Autoriza Control remoto para configurar los controles.';
+      updates66.textContent=lit66===null?'No se pudo comprobar la iluminación. Pulsa Actualizar dispositivos.':can(64)?'Solo configuración · sin luces RGB disponibles.':'Sin iluminación RGB compatible. Autoriza Control remoto para configurar los controles.';
       if(!options.length)return;
     }
     if(input?!options.length:i===0?!online.rgb:i<4?!can(4):!can(64)){

@@ -1,35 +1,41 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const ticket = location.hash.slice(1);
+let ticket = location.hash.slice(1);
 if (ticket) history.replaceState(null, '', '/');
 const modes = ['Fijo','Pantalla','Solo en juegos'];
 const effects = ['Sin efecto','Arcoíris','Respiración','Onda','Fuego','Audio'];
 const colors = ['6755ff','237bff','00dcff','22efaa','aff34e','ffb243','ff593e','ff489e','cc79ff','ffffff'];
-let state, poll, editing = false, sends = Promise.resolve(), serial = 0;
+let state, poll, editing = false, sends = Promise.resolve(), serial = 0, commandSession=0;
 async function post(path, value='') {
   const ctrl = new AbortController();
   const timeout = setTimeout(()=>ctrl.abort(), 6500);
   try {
     const res=await fetch('/'+path, {method:'POST', credentials:'same-origin', cache:'no-store',
-      signal:ctrl.signal, headers:{'X-Luma':'3','X-Value':String(value)}});
+      redirect:'error', signal:ctrl.signal, headers:{'X-Luma':'3','X-Value':String(value)}});
     if(!res.ok) throw new Error(String(res.status));
     return await res.json();
   } finally { clearTimeout(timeout); }
 }
 function notice(title, hint, pin='') {
-  document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
+  commandSession++;editing=false;state=null;Suite.pause();
+  // Keep the offline Wake-on-LAN instructions open across retry attempts.
+  if(!$('controls').hidden||pairing||pin)document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
   document.querySelector('.device511').hidden=true;Pad62.close();
   $('controls').hidden=true; $('gate').hidden=false;
   $('status').className=''; $('status').textContent=pin?'Vinculando':'Sin conexión';
   $('title').textContent=title; $('hint').textContent=hint;
   $('pin').textContent=pin; $('scan').hidden=!!pin; $('retry').hidden=!!pin;
 }
+function unpaired(){
+  serial++;clearTimeout(poll);Suite.reset();
+  notice('Conecta tu PC','Abre Conectar móvil en Luma y escanea el QR para vincular este dispositivo.');
+}
 function show(s) {
   if(s.pending) {
     notice('Confirma en la PC','Comprueba que el código coincide en Luma y pulsa Autorizar.',s.pending);return;
   }
   state=s;
-
+  $('pin').textContent='';$('controls').inert=false;
   $('status').className='online'; $('status').textContent='En línea';
   $('gate').hidden=true; $('controls').hidden=false;Suite.update(s);
   $('rgb').hidden=$('paint').hidden=!s.rgb;
@@ -45,7 +51,7 @@ function show(s) {
   document.documentElement.style.setProperty('--scene',hex);
   [...$('palette').children].forEach((el,i)=>el.setAttribute('aria-pressed',parseInt(colors[i],16)===s.color));
   if(!editing){$('brightness').value=s.brightness;$('level').textContent=s.brightness+' %';}
-  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 6.6  ·  '+s.backend;
+  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 6.7  ·  '+s.backend;
 }
 async function refresh() {
   if(LinkHub.active()||pairing||document.hidden)return;
@@ -56,15 +62,26 @@ async function refresh() {
     show(next);poll=setTimeout(refresh,next.pending?1100:2800);
   } catch(e) {
     if(version!==serial)return;
-    if(e.message==='401'){Suite.reset();notice('Conecta tu PC','Abre Conectar móvil en Luma y escanea el QR para vincular este dispositivo.');}
+    if(e.message==='401')unpaired();
     else {notice('PC sin conexión','Buscando tu PC en la red local. Si cambiaste de sesión, conecta con un nuevo QR.');poll=setTimeout(refresh,5000);}
   }
 }
 function send(path,value) {
+  if(document.hidden||!state||$('controls').inert)return;
+  const session=commandSession,scope=state?.deckScope;
   serial++;clearTimeout(poll);
   sends=sends.then(async()=>{
-    try {await post(path,value);$('message').textContent='';}
-    catch(e){$('message').textContent=e.message==='403'?'Este teléfono no tiene ese permiso.':'No se confirmó el cambio.';}
+    if(session!==commandSession||!state||scope!==state.deckScope)return;
+    try {
+      await post(path,value);
+      if(session!==commandSession||scope!==state?.deckScope)return;
+      if(path==='logout')return unpaired();
+      $('message').textContent='';
+    }catch(e){
+      if(session!==commandSession||scope!==state?.deckScope)return;
+      if(e.message==='401')return unpaired();
+      $('message').textContent=e.message==='403'?'Este teléfono no tiene ese permiso.':'No se confirmó el cambio.';
+    }
     setTimeout(refresh,180);
   });
 }
@@ -100,7 +117,7 @@ $('logout').onclick=()=>{if(confirm('¿Desvincular este teléfono?'))send('logou
 $('retry').onclick=refresh;
 let pairing=false;
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){clearTimeout(poll);serial++;if(LinkHub.active()&&!$('scanner').hidden)LinkHub.stop();}
+  if(document.hidden){clearTimeout(poll);serial++;commandSession++;$('controls').inert=true;Suite.pause();LinkHub.background();}
   else refresh();
 });
 async function connectTicket(code){
@@ -110,6 +127,7 @@ async function connectTicket(code){
     let current;
     try{current=await post('state');}catch(e){if(e.message!=='401')throw e;}
     if(!current||current.pending){Suite.reset();current=await post('pair',code);}
+    if(document.hidden)return;
     show(current);
     poll=setTimeout(refresh,current.pending?1100:2800);
   }catch(e){
@@ -121,7 +139,7 @@ if('serviceWorker' in navigator){
   const hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(!hadController||location.pathname==='/actualizar')return;
-    if(LinkHub.active()||pairing||ticket||Suite.busy()||document.querySelector('dialog[open]')||
+    if(LinkHub.active()||pairing||$('pin').textContent||Suite.busy()||document.querySelector('dialog[open]')||
        document.querySelector('textarea:not(:placeholder-shown)')||document.activeElement?.matches('input,textarea,select')){
       $('message').textContent='Actualización lista. Abre Luma de nuevo cuando termines.';
       return;
@@ -129,6 +147,7 @@ if('serviceWorker' in navigator){
     location.reload();
   });
   navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
+    if(!reg?.update)return;
     const check=()=>reg.update().catch(()=>{});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
     window.addEventListener('online',check);
@@ -136,3 +155,4 @@ if('serviceWorker' in navigator){
   }).catch(()=>{});
 }
 if(ticket&&/^[A-Za-z0-9_-]{43}$/.test(ticket))connectTicket(ticket);else refresh();
+ticket='';

@@ -394,9 +394,9 @@ window.Pad62=(()=>{
     const retry=tag(card,'button','Reintentar');retry.hidden=true;
     const body=tag(card,'div');body.hidden=true;
     const paint=(pad?makePad:makeTheme)(body,go,write);
-    let version=0,timer=0,writing=false,mounted=true;
+    let version=0,timer=0,writing=false,mounted=true,paused=false;
     const current=q=>mounted&&card.isConnected&&q===version;
-    const visible=()=>mounted&&card.isConnected&&!document.hidden&&!document.getElementById('controls').hidden;
+    const visible=()=>!paused&&mounted&&card.isConnected&&!document.hidden&&!document.getElementById('controls').hidden;
     async function read(value=''){
       if(!visible()||writing)return false;
       clearTimeout(timer);
@@ -424,20 +424,23 @@ window.Pad62=(()=>{
     }
     function write(value){return read(value);}
     function resume(){if(visible()&&!writing)read();}
-    const open=()=>{clearTimeout(timer);if(!document.hidden)resume();};
-    document.addEventListener('visibilitychange',open);
     retry.onclick=resume;
-    session={busy:()=>writing,stop(){mounted=false;clearTimeout(timer);document.removeEventListener('visibilitychange',open);},resume};
+    session={
+      busy:()=>writing,stop(){mounted=false;clearTimeout(timer);},
+      pause(){paused=true;clearTimeout(timer);if(!writing)version++;},
+      // Only /state can restore a suspended screen, after checking its permission.
+      sync(){if(paused){paused=false;resume();}}
+    };
     resume();
   }
   return {header,shortcuts,route,busy:()=>!!session?.busy(),
+    pause(){session?.pause();},
     close(){toggle.hidden=true;document.querySelectorAll('.pickDialog52').forEach(d=>d.close());},
     reset(){this.close();stop();document.documentElement.classList.remove('tone62');document.querySelector('meta[name="theme-color"]').content='#101117';},
     sync(s){
-      const reconnect=toggle.hidden;
       toggle.hidden=false;
       if(s.theme&&!session?.busy())applyTheme(s.theme);
-      if(reconnect)session?.resume();
+      session?.sync();
     }
   };
 })();

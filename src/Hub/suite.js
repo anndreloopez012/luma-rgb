@@ -8,7 +8,8 @@ const Suite=(()=>{
   const signals={off:'Normal',heat:'Temperatura GPU',mic:'Micrófono',download:'Descarga',battery:'Batería',events:'Eventos del juego',music:'Graves · medios · agudos'};
   let page=Number(new URLSearchParams(location.search).get("tab")??2),access=-1,online={},tick=0,version=0,profile='',stats={},reading=false,edit=false;
   if(!Number.isInteger(page)||page<0||page>8)page=2;
-  const can=bit=>(access&bit)===bit;
+  let paused=true,pauseId=0;
+  const can=bit=>access>=0&&(access&bit)===bit;
   const node=(parent,tag,text='',cls='')=>{
     const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n;
   };
@@ -32,12 +33,21 @@ const Suite=(()=>{
     clearTimeout(tick);tick=setTimeout(()=>target.textContent='',4200);
   }
   async function api(route,value='',body,deadline=90000){
+    if(paused)throw Error('Espera a que Luma vuelva a conectarse.');
+    const session=generation60;
     const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),deadline);
     try{
-      const r=await fetch('/'+route,{method:'POST',signal:ctrl.signal,body,
+      const r=await fetch('/'+route,{method:'POST',signal:ctrl.signal,body,redirect:'error',
         headers:{'X-Luma':'3','X-Value':encodeURIComponent(value)},credentials:'same-origin',cache:'no-store'});
+      if(session!==generation60)throw Error('Cambió la sesión.');
+      if(r.status===401){
+        if(!paused)unpaired();
+        throw Error('Vuelve a vincular este teléfono.');
+      }
       if(!r.ok)throw Error(r.status===409?'conflict':r.status===413?'El Deck excede el tamaño permitido. Exporta un panel y libera espacio.':r.status===403?'Revisa los permisos en la PC.':r.status===429?'Espera un momento.':'Acción cancelada o función no disponible en esta PC.');
-      return await r.json();
+      const result=await r.json();
+      if(session!==generation60)throw Error('Cambió la sesión.');
+      return result;
     }catch(e){if(e instanceof TypeError||e.name==='AbortError')throw Error('Sin respuesta de la PC.');throw e;}
     finally{clearTimeout(timeout);}
   }
@@ -318,11 +328,12 @@ const Suite=(()=>{
   }
   setInterval(()=>{if(document.hidden)return;if(page===1||page===2){freshness60();if(page===2&&stale60())updateTiles57();}},1500);
   async function poll(){
-    if(reading||document.hidden||el('controls').hidden||!can(1))return;
+    if(paused||reading||document.hidden||el('controls').hidden||!can(1))return;
+    const generation=generation60;
     reading=true;
     try{
-      const generation=generation60,start=performance.now(),s=await api('stats');
-      if(!can(1)||generation!==generation60)return;
+      const start=performance.now(),s=await api('stats','',undefined,6500);
+      if(paused||!can(1)||generation!==generation60)return;
       const at=Number(s.sampleUtc)||0,fresh=at>0&&sample60!==at;
       if(fresh){
         if(sample60&&(at<sample60||at-sample60>=7500))clearSamples60();
@@ -338,7 +349,7 @@ const Suite=(()=>{
       freshness60();if(page===2)updateTiles57();
       if(page===2&&different&&!edit){override='';padPage=0;renderDeck();}
       if(el('padState'))el('padState').textContent=s.pad||'Buscando mando…';
-    }catch{}finally{reading=false;}
+    }catch{}finally{if(generation===generation60)reading=false;}
   }
   const actions={
     keyboard:['Teclado','keyboard','',64],
@@ -401,10 +412,10 @@ const Suite=(()=>{
     return out;
   }
   async function loadLayout(){
-    if(loading||saving||edit)return;
+    if(paused||loading||saving||edit)return;
     loading=true;const session=generation60;
     try{
-      let data=await api('layout');
+      let data=await api('layout','',undefined,6500);
       if(session!==generation60)return;
       if(!data.revision){
         try{
@@ -416,8 +427,8 @@ const Suite=(()=>{
       if(session!==generation60||saving||edit)return;
       layout=data;
       if(!edit&&(page===2||page===3))go(page,true);
-    }catch(e){toast(e.message);}
-    finally{loading=false;}
+    }catch(e){if(session===generation60)toast(e.message);}
+    finally{if(session===generation60)loading=false;}
   }
   // Only the Deck is stored. The opaque scope separates users of the same browser.
   let scope60='',generation60=0,durable60=true;
@@ -426,7 +437,7 @@ const Suite=(()=>{
   function setScope60(s){
     const scope=typeof s==='string'&&/^[\w.-]{8,128}$/.test(s)?s:'';
     if(scope===scope60)return;
-    generation60++;clearSamples60();stats={};scope60=scope;memory60.clear();clearHistory60();
+    generation60++;reading=loading=saving=false;clearSamples60();stats={};scope60=scope;memory60.clear();clearHistory60();
     cancel59?.();stop5();flipped.clear();trail.length=0;
     layout=draft=null;override='';edit=false;moving=-1;padPage=0;
     document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
@@ -584,7 +595,7 @@ const Suite=(()=>{
         throw Error('Los favoritos cambiaron en la PC. Revisa la lista e inténtalo de nuevo.');
       }
       throw e;
-    }finally{saving=false;if(surface)surface.inert=false;}
+    }finally{if(session===generation60)saving=false;if(surface)surface.inert=false;}
     return true;
   }
   function sheet(title){
@@ -610,6 +621,7 @@ const Suite=(()=>{
   let running5=null;
   function stop5(){if(running5)running5.cancel=true;}
   async function fire5(k,hold,slot,body,tile){
+    if(paused||document.hidden||!tile.isConnected)return;
     if(running5){stop5();return toast('Secuencia detenida');}
     if(hold&&!k.hold&&k.metric){
       const d=sheet(indicators57[k.metric]);
@@ -637,7 +649,7 @@ const Suite=(()=>{
     tile.classList.add('firing');
     try{
       for(const [index,id] of list.entries()){
-        if(job.cancel||document.hidden||!body.isConnected)return;
+        if(job.cancel||paused||document.hidden||!tile.isConnected)return;
         if(cancel)cancel.textContent='Detener · '+(index+1)+' de '+list.length;
         if(id.startsWith('wait')){await new Promise(done=>setTimeout(done,Number(id.slice(4))));continue;}
         const [,route,value]=actions[id]||['Juego','open',id.slice(3)];
@@ -656,13 +668,15 @@ const Suite=(()=>{
       }
     }finally{cancel?.remove();tile.classList.remove('firing');running5=null;}
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop5();});
   function gestures5(tile,k){
     let timer,x,y,suppress=false;
     tile.oncontextmenu=e=>e.preventDefault();
     tile.onpointerdown=e=>{
       clearTimeout(timer);suppress=false;x=e.clientX;y=e.clientY;
-      timer=setTimeout(()=>{suppress=true;tile.long5=true;tile.click();tile.long5=false;},580);
+      timer=setTimeout(()=>{
+        if(paused||document.hidden||!tile.isConnected)return;
+        suppress=true;tile.long5=true;tile.click();tile.long5=false;
+      },580);
     };
     tile.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>12){clearTimeout(timer);suppress=true;}};
     tile.onpointerup=tile.onpointercancel=tile.onpointerleave=()=>clearTimeout(timer);
@@ -766,7 +780,7 @@ const Suite=(()=>{
     tile.setAttribute("aria-label",k.title+" · "+label);
   }
   function updateTiles57(){
-    if(document.hidden||page!==2)return;
+    if(paused||document.hidden||page!==2)return;
     document.querySelectorAll('.padKey[data-metric]').forEach(tile=>{read57(tile,tile.querySelector('.value57'),tile.querySelector('.track57'));tile.label60?.();});
   }
   function catalog57(pick){
@@ -1722,7 +1736,9 @@ const Suite=(()=>{
     const root=node(view,'section','','remote51 wide');
     const heading=node(root,'div','','remoteTitle'),left=node(heading,'div');
     node(left,'small','CONTROL REMOTO');node(left,'h2','Mouse y teclado');
+    let authority=0;
     const arm=button(heading,'Activar',async()=>{
+      authority++;
       const active=remainingUntil>Date.now();
       status.textContent=active?'Deteniendo…':'Confirma en Windows…';
       try{await api('arm',active?'off':'on');remainingUntil=active?0:Date.now()+300000;}
@@ -1736,7 +1752,19 @@ const Suite=(()=>{
       status.textContent=ok?'Control activo  ·  '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' restantes':'Activa el control y confirma en la PC · 5 min';
     }
     paint();
-    api('mouse','status').then(s=>{if(root.isConnected&&!arm.disabled&&Number.isFinite(s.seconds)){remainingUntil=Date.now()+s.seconds*1000;paint();}}).catch(()=>{});
+    async function checkControl(){
+      if(arm.disabled)return;
+      const epoch=++authority;
+      remainingUntil=0;paint();
+      try{
+        const s=await api('mouse','status',undefined,6500);
+        if(root.isConnected&&!paused&&epoch===authority&&Number.isFinite(s.seconds)){
+          remainingUntil=Date.now()+s.seconds*1000;paint();
+        }
+      }catch{}
+    }
+    root.addEventListener('resume',checkControl);
+    checkControl();
     const clock=setInterval(()=>{if(!root.isConnected)clearInterval(clock);else if(!document.hidden&&!arm.disabled)paint();},1000);
     const tabs=node(root,'div','','switch51'),stage=node(root,'div','','stage51');
     const selectTab=i=>{
@@ -1772,14 +1800,15 @@ const Suite=(()=>{
       const num=node(speed,'b');range.oninput=()=>num.textContent=(range.value/10).toFixed(1)+'×';range.oninput();
       range.onchange=()=>save('luma.speed',Number(range.value));
       const send=async value=>{
-        if(!pad.isConnected||document.hidden)return;
+        if(paused||!pad.isConnected||document.hidden)return;
         if(remainingUntil<=Date.now())return toast('Primero activa el control en la PC.');
         try{await api('mouse',value);}catch{toast('Selecciona otra ventana en Windows o vuelve a activar el control.');}
       };
       for(const [id,name] of [['left','Izquierdo'],['middle','Central'],['right','Derecho']])button(buttons,name,()=>send(id));
       let pointer=null,x,y,dx=0,dy=0,scroll=0,rail=false,moved=false,busy=false;
       async function flush(){
-        if(busy||!pad.isConnected)return;
+        if(paused||document.hidden||!pad.isConnected){dx=dy=scroll=0;return;}
+        if(busy)return;
         const clip=n=>Math.min(400,Math.max(-400,Math.round(n)));
         const a=clip(dx),b=clip(dy);
         if(Math.abs(scroll)<20&&!a&&!b)return;
@@ -1840,18 +1869,21 @@ const Suite=(()=>{
       for(const group of rows[mode]){
         const line=node(board,'div','','kbrow');
         for(let key of group){
-          if(!!(flags&1)!==caps)key=key.toUpperCase();
+          // Shift and Caps change letters, never the lookup name of a virtual key.
+          if(key.length===1&&!!(flags&1)!==caps)key=key.toUpperCase();
           const b=node(line,'button',key);
           if(key==='Espacio')b.style.flexGrow=4;
           if(key==='⇧')b.setAttribute('aria-pressed',!!(flags&1));
           b.onclick=()=>{
             if(key==='⇧'){flags^=1;draw();return;}
-            if(pending>=10||!d.isConnected)return;
+            if(paused||pending>=10||!d.isConnected)return;
             const num=mode===4?'0123456789*+,-./'.indexOf(key):-1;
             const vk=num>=0?96+num:keys[key];
             const cmd='key-'+flags+'-'+(vk?'v'+vk:'u'+key.charCodeAt(0));
             if(flags){flags=0;draw();}
-            pending++;chain=chain.then(()=>d.isConnected&&!document.hidden&&send(cmd)).catch(()=>{}).finally(()=>pending--);
+            const epoch=pauseId;
+            pending++;chain=chain.then(()=>epoch===pauseId&&d.isConnected&&!document.hidden&&send(cmd))
+              .catch(e=>{if(host&&epoch===pauseId&&d.isConnected)toast(e.message);}).finally(()=>pending--);
           };
         }
       }
@@ -1909,7 +1941,7 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 6.6 · '+online.backend);
+    node(info,'small','Luma Hub 6.7 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,3,4].includes(page))poll();},2500);
@@ -1919,39 +1951,67 @@ const Suite=(()=>{
     if(tick58++%2===0||document.querySelector('.padKey[data-metric]'))poll();
   },1000);
   let tick58=0;
-  return {busy:()=>edit||saving||!!window.pending52?.()||Pad62.busy(),reset(){
-    generation60++;
+  function forgetWake(){
+    try{localStorage.removeItem(wakeId);}catch{}
+    wakeBtn.hidden=true;wakeTime=0;wakeCache=null;
+    document.querySelector('dialog.wake55[open]')?.close();
+  }
+  return {busy:()=>edit||saving||!!window.pending52?.()||Pad62.busy(),
+  pause(){
+    paused=true;pauseId++;stop5();cancel59?.();Pad62.pause();
+  },reset(){
+    generation60++;reading=loading=saving=false;
     for(const key of ['draft','apartado','saved','conflict'])keep60(key,null);
     memory60.clear();scope60='';clearHistory60();
-    try{localStorage.removeItem(wakeId);}catch{}wakeBtn.hidden=true;
-    document.querySelector('dialog.inventory511')?.close();
+    forgetWake();
+    document.querySelectorAll('dialog.sheet[open]').forEach(d=>d.close());
     hardware511.hidden=true;Pad62.reset();
-    wakeTime=0;wakeCache=null;remainingUntil=0;
+    remainingUntil=0;
     stop5();trail.length=0;flipped.clear();
     cancel59?.();clearSamples60();layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
     view.replaceChildren();
   },update(s){
-    hardware511.hidden=false;Pad62.sync(s);
+    // Another tab can replace the pairing cookie while this one is suspended.
+    if(scope60&&scope60!==s.deckScope)this.reset();
+    const resumed=paused;paused=false;
+    hardware511.hidden=false;
     setScope60(s.deckScope);
     const previous66=online;
-    const permissions66=previous66.access!==s.access||previous66.rgb!==s.rgb;
-    const changes66={lighting:previous66.lighting66!==s.lighting66,inventory:previous66.inventory66!==s.inventory66};
-    online=s;
-    if(permissions66)document.querySelector('dialog.inventory511')?.close();
-    else if(changes66.lighting||changes66.inventory){
-      document.querySelector('dialog.inventory511[open]')?.dispatchEvent(new Event('hardware66'));
-      view.querySelector('.hub52')?.dispatchEvent(new CustomEvent('hardware66',{detail:changes66}));
-    }
-    if(page===6&&permissions66&&access===(s.access||0))go(6,true);
+    const next=s.access||0,first=access===-1,changed=access^next;
+    const rgbChanged=previous66.rgb!==s.rgb;
+    const permissions66=first||!!changed||rgbChanged||previous66.media!==s.media;
+    const changes66={
+      lighting:previous66.lighting66!==s.lighting66,inventory:previous66.inventory66!==s.inventory66,
+      scene:['game','mode','on','color'].some(k=>previous66[k]!==s[k]),resumed
+    };
+    online=s;access=next;
     actions.console[0]=s.consoleName==='Playnite'?'Playnite':'Winhanced';
-    if(page===2)updateTiles57();
-    if(access!==(s.access||0)){
-      if(!(s.access&1)){stats={};clearSamples60();}
-      access=s.access||0;
-      if(edit&&page===2){
-        if(!saving)renderDeck();
-      }else go(page,true);
+    if(permissions66){
+      stop5();
+      if(!can(1)){profile='';stats={};clearSamples60();}
+      if(!can(32))forgetWake();
+      if(!can(64))remainingUntil=0;
+      if(!first&&(changed&1))document.querySelector('dialog.inventory511[open]')?.close();
     }
+    // Refresh only the screens affected by the permission change. In particular,
+    // revoking media access must not discard an unfinished keyboard preview.
+    const affected=[4|128,1,255,1|2,255,64,4|64,64,128][page];
+    const rebuild=first||!!(changed&affected)||page===6&&rgbChanged||[2,4].includes(page)&&permissions66;
+    if(rebuild){
+      if(edit&&page===2){if(!saving)renderDeck();}
+      else go(page,true);
+    }else{
+      if(changes66.lighting||changes66.inventory||resumed)
+        document.querySelector('dialog.inventory511[open]')?.dispatchEvent(new Event('hardware66'));
+      if(Object.values(changes66).some(Boolean))
+        view.querySelector('.hub52')?.dispatchEvent(new CustomEvent('hardware66',{detail:changes66}));
+      if(resumed){
+        view.querySelector('.remote51')?.dispatchEvent(new Event('resume'));
+        poll();
+      }
+    }
+    Pad62.sync(s);
+    if(page===2)updateTiles57();
     el('lightActions').hidden=page!==0||!el('lightActions').childElementCount;
     if(!layout||layout.revision!==s.revision)loadLayout();
   }};
