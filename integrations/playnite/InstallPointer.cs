@@ -22,6 +22,7 @@ public sealed partial class LumaCollections
     }
     private void StopInstallPointer()
     {
+        ++storeRequest;
         var old=installPointer;
         installPointer=null;
         if(old!=null)old.Close();
@@ -225,7 +226,13 @@ public sealed partial class LumaCollections
             timer.Tick+=Tick;timer.Start();
         }
         internal void Close(){timer.Stop();timer.Tick-=Tick;}
-        bool IsClient(uint active){
+        internal static bool SteamFront(){
+            var w=GetForegroundWindow();uint active;Bounds bounds;
+            return w!=IntPtr.Zero&&IsWindowVisible(w)&&IsWindowEnabled(w)&&GetWindowThreadProcessId(w,out active)!=0&&
+                GetClientRect(w,out bounds)&&bounds.right>=640&&bounds.bottom>=360&&IsClient(active,"Steam");
+        }
+        bool IsClient(uint active){return IsClient(active,client);}
+        static bool IsClient(uint active,string client){
             var process=OpenProcess(0x1000,false,active);
             if(process==IntPtr.Zero)return false;
             try{

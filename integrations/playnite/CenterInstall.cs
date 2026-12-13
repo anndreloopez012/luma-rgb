@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -16,6 +17,34 @@ public sealed partial class LumaCollections {
     internal static string BigPictureRoute(Game g){
         return CanOfferInstall(g)&&IsSteamApp(g.PluginId,g.GameId)
             ?"steam://open/bigpicture/librarydetails/"+g.GameId:null;
+    }
+    int storeRequest;
+    // Steam can drop the initial library route during the switch from desktop.
+    // Open the shell first, then send one navigation request while Steam has focus.
+    async void NavigateBigPicture(Game game,string route,int request){
+        try{
+            var elapsed=Stopwatch.StartNew();
+            long front=-1,seen=-1;
+            while(elapsed.ElapsedMilliseconds<20000){
+                await Task.Delay(220);
+                if(request!=storeRequest||!running||!artActive||dispatcher.HasShutdownStarted)return;
+                long now=elapsed.ElapsedMilliseconds;
+                if(!InstallPointer.SteamFront()){
+                    if(seen>=0&&now-seen>1800){logger.Info("Luma · cambio de ventana, navegación cancelada");return;}
+                    front=-1;
+                    continue;
+                }
+                seen=now;
+                if(front<0)front=now;
+                // Big Picture plays an intro before it accepts library routes.
+                if(now<10200||now-front<1700)continue;
+                if(BigPictureRoute(api.Database.Games.Get(game.Id))!=route||!InstallPointer.SteamFront())return;
+                Process.Start(new ProcessStartInfo(route){UseShellExecute=true});
+                logger.Info("Luma · ficha solicitada a Big Picture");
+                return;
+            }
+            logger.Info("Luma · espera de Big Picture agotada");
+        }catch(Exception ex){logger.Warn("Luma · ficha en Steam "+ex.GetType().Name);}
     }
     // Keep Playnite's own action (play, stop, cancel, emulator, another provider)
     // for every state except an explicit install from an eligible library.
@@ -86,7 +115,7 @@ public sealed partial class LumaCollections {
             var client=InstallPointer.Client(game.PluginId);
             hint.Text="La descarga se gestiona en "+client+".";
             if(cursor==0&&BigPictureRoute(game)!=null){
-                Info("STEAM   /   MANDO","Big Picture","Abre este juego en la biblioteca de Steam y elige Instalar con el mando.");
+                Info("STEAM   /   MANDO","Big Picture","Espera unos 10 segundos mientras se abre la ficha en Steam. Elige Instalar con el mando.");
                 Note("Revisa el espacio disponible y elige dónde guardar el juego.");
                 Note("Para volver, sal de Big Picture o cambia de aplicación.");
                 return;
@@ -130,8 +159,9 @@ public sealed partial class LumaCollections {
                 if(big&&route==null){hint.Text="Elige el instalador original.";return;}
                 owner.StopInstallPointer();
                 if(big){
-                    Process.Start(new ProcessStartInfo(route){UseShellExecute=true});
+                    Process.Start(new ProcessStartInfo("steam://open/bigpicture"){UseShellExecute=true});
                     Close();
+                    owner.NavigateBigPicture(current,route,owner.storeRequest);
                 }else{
                     Close();
                     owner.ArmInstallPointer(current.PluginId);
