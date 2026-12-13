@@ -593,7 +593,7 @@ static string prev="";
  timer.Tick+=delegate{Loop();timer.Interval=pads.Count>0?15:500;};timer.Start();
  Application.Run();
  }catch(Exception e){File.WriteAllText(status,e.GetType().Name+" "+e.Message);}
- finally{CloseVirtual();EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values)SDL_CloseGamepad(p.dev);SDL_Quit();}
+ finally{try{CloseFilter65();}finally{CloseVirtual();EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values)SDL_CloseGamepad(p.dev);SDL_Quit();}}
  }}
 static void Properties(bool on){string path=Path.Combine(folder,"pausa.txt");if(on)File.Delete(path);else File.WriteAllText(path,"Giro en pausa");}
 }

@@ -23,6 +23,8 @@ public partial class Pad
     [DllImport("cfgmgr32.dll", CharSet=CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint dev, string instance, uint flags);
     [DllImport("cfgmgr32.dll")] static extern int CM_Get_Parent(out uint parent, uint dev, uint flags);
     [DllImport("cfgmgr32.dll", CharSet=CharSet.Unicode)] static extern int CM_Get_Device_IDW(uint dev,StringBuilder value,uint length,uint flags);
+    [DllImport("cfgmgr32.dll", CharSet=CharSet.Unicode)] static extern uint CM_Get_DevNode_Registry_PropertyW(
+        uint dev,uint property,out uint kind,[Out]byte[] bytes,ref uint length,uint flags);
 
     static string Utf8(IntPtr p)
     {
@@ -85,6 +87,59 @@ public partial class Pad
         return false;
     }
 
+    // Resolve the exact HID top-level collection opened by SDL. Never infer
+    // a device from a model, serial number, container or player number. Mixed
+    // receivers may also expose an unrelated keyboard or mouse collection.
+    static string Collection65(string source)
+    {
+        if(String.IsNullOrEmpty(source)||source.Length>=512||
+           !source.StartsWith(@"\\?\HID#",StringComparison.OrdinalIgnoreCase))return "";
+        var parts=source.Substring(4).ToUpperInvariant().Split('#');
+        if(parts.Length!=4||parts[3]!="{4D1E55B2-F16F-11CF-88CB-001111000030}")return "";
+        for(int i=1;i<=2;i++){
+            if(parts[i].Length==0||parts[i].Any(c=>!(c>='A'&&c<='Z')&&!(c>='0'&&c<='9')&&
+                "_&+-{}.".IndexOf(c)<0))return "";
+        }
+        return String.Join(@"\",parts,0,3);
+    }
+
+    static string[] IdList65(uint dev,uint property)
+    {
+        var bytes=new byte[4096];
+        uint kind,length=(uint)bytes.Length;
+        if(CM_Get_DevNode_Registry_PropertyW(dev,property,out kind,bytes,ref length,0)!=0||
+           kind!=7||length<4||length>bytes.Length||(length&1)!=0)return new string[0];
+        return Encoding.Unicode.GetString(bytes,0,(int)length).TrimEnd('\0').Split('\0');
+    }
+
+    static bool GameCollection65(IEnumerable<string> ids)
+    {
+        bool game=false;
+        foreach(var value in ids){
+            string id=value.ToUpperInvariant();
+            if(id=="HID_DEVICE_SYSTEM_GAME"||id=="HID_DEVICE_UP:0001_U:0004"||
+               id=="HID_DEVICE_UP:0001_U:0005")game=true;
+            else if(id.StartsWith("HID_DEVICE_SYSTEM_",StringComparison.Ordinal)||
+                    id.StartsWith("HID_DEVICE_UP:",StringComparison.Ordinal))return false;
+        }
+        return game;
+    }
+
+    static string PhysicalCollection65(string path)
+    {
+        string id=Collection65(path);
+        if(id=="")return "";
+        try{
+            uint node;
+            if(CM_Locate_DevNodeW(out node,id,0)!=0||FromVirtualBus(path)||!HasPhysicalParent(path))return "";
+            var canonical=new StringBuilder(512);
+            if(CM_Get_Device_IDW(node,canonical,(uint)canonical.Capacity,0)!=0||
+               !String.Equals(canonical.ToString(),id,StringComparison.OrdinalIgnoreCase))return "";
+            // CM_DRP_HARDWAREID and CM_DRP_COMPATIBLEIDS are REG_MULTI_SZ.
+            return GameCollection65(IdList65(node,2).Concat(IdList65(node,3)))?id:"";
+        }catch(DllNotFoundException){return "";}catch(EntryPointNotFoundException){return "";}
+    }
+
     static string HashKey(string text)
     {
         using(var sha=SHA256.Create())
@@ -127,6 +182,7 @@ public partial class Pad
         if(dev==IntPtr.Zero)return null;
         try{
             var pad=new Pad{dev=dev,id=index,manba=vid==0x057e&&pid==0x2009,path=path};
+            pad.collection65=PhysicalCollection65(path);
             pad.guid=BitConverter.ToString(SDL_GetGamepadGUIDForID(index).ToByteArray()).Replace("-","").ToLowerInvariant();
             string model=vid.ToString("x4")+pid.ToString("x4");
             pad.hardware=vid.ToString("x4")+":"+pid.ToString("x4");
@@ -209,6 +265,8 @@ public partial class Pad
     static Pad selected;
     bool manba,hasSerial,hasSensor,rumble,left,right,hasLt,hasRt,hasFace;
     string key,path,display,guid,family,hardware;
+    string collection65="";
+    bool hidden65;
     int bits;
     int ax,ay,cx,cy,ltRaw,rtRaw;
     int axOut,ayOut,cxOut,cyOut,ltOut,rtOut;
@@ -430,6 +488,7 @@ public partial class Pad
     object Snapshot()
     {
         return new{
+            hidden=hidden65,compatibleHide=collection65!="",
             output=TuningFor().output,activeOutput=currentOutput,outputStatus=currentStatus,outputNeutral=isNeutral,
             provider=Provider,motionSupported=Live&&worker.MotionSupported,
             id=key,name=display,family=family,serial=hasSerial,guid=guid,sdl=true,
@@ -453,6 +512,7 @@ public partial class Pad
         var list=pads.Values.OrderByDescending(p=>p==selected).ThenBy(p=>p.id).Take(16)
             .Select(p=>p.Snapshot()).ToArray();
         return serializer.Serialize(new{id=selected==null?"":selected.key,pads=list,virtualAvailable=busPresent||vigemAvailable,
+            hideStatus=filterStatus65(),hidden=selected!=null&&selected.hidden65,compatibleHide=selected!=null&&selected.collection65!="",
             output=settings.output,activeOutput=activeOutput,outputStatus=outputStatus,
             outputNeutral=outputNeutral,vigemAvailable=vigemAvailable,ds4Available=vigemAvailable||busPresent,xboxForced=xboxForced,
             provider=selected==null?"none":selected.Provider,

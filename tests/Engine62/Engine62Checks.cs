@@ -64,6 +64,17 @@ public partial class Pad
 
     static void Algorithms()
     {
+        string path=@"\\?\hid#vid_057e&pid_2009#7&abc&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}";
+        Assert(Collection65(path)==@"HID\VID_057E&PID_2009\7&ABC&0&0000","exact collection identity");
+        Assert(Collection65(path.Replace("hid#","usb#"))==""&&Collection65("XInput#1")==""&&
+            Collection65(path+"extra")==""&&Collection65(path.Replace("abc","a\"foo"))=="","reject non-HID or malformed path");
+        Assert(GameCollection65(new[]{"HID_DEVICE_UP:0001_U:0004"})&&
+            GameCollection65(new[]{"HID_DEVICE_SYSTEM_GAME","HID_DEVICE_UP:0001_U:0005"}),"game usage only");
+        foreach(var item in new[]{"HID_DEVICE_SYSTEM_MOUSE","HID_DEVICE_SYSTEM_KEYBOARD","HID_DEVICE_SYSTEM_CONSUMER",
+            "HID_DEVICE_UP:0001_U:0006","HID_DEVICE_UP:0001_U:0002","HID_DEVICE_UP:000C_U:0001"}){
+            Assert(!GameCollection65(new[]{item,"HID_DEVICE_SYSTEM_GAME"}),"exclude mixed input "+item);
+        }
+        Assert(!GameCollection65(new[]{"HID_DEVICE",@"HID\VID_057E&PID_2009"}),"no model-only match");
         Assert(Family(1)=="generic"&&Family(2)=="xbox"&&Family(3)=="xbox"&&
             Family(5)=="ps"&&Family(6)=="ps"&&Family(7)=="switch"&&Family(10)=="switch","families");
         Assert(FromVirtualBus(@"ROOT\VIBESHINEVIRTUALGAMEPAD\001"),"feedback exclusion");
@@ -191,9 +202,20 @@ public partial class Pad
         var busFactory=makeBus;
         var outputs=new System.Collections.Generic.List<TestSink>();
         makeBus=delegate{var sink=new TestSink();outputs.Add(sink);return sink;};
+        string[] requested=new string[0],confirmed=new string[0];
+        bool canRead=true,closed=false,appActive=true;
+        lumaActive65=()=>appActive;
+        submitFilter65=ids=>requested=ids;
+        filterHidden65=id=>confirmed.Contains(id);
+        filterPlaynite65=()=>canRead;
+        closeFilter65=()=>closed=true;
         try{
             settings=parsed;
             xboxDevice.family="xbox";sonyDevice.family="ps";
+            first.collection65="private-A";
+            second.collection65="private-B";
+            xboxDevice.collection65="private-C";
+            sonyDevice.collection65="private-D";
             SelectDevice(first);
             busPresent=true;
             var a=SDL_GetGamepadJoystick(first.dev);
@@ -203,6 +225,20 @@ public partial class Pad
             SDL_SetJoystickVirtualAxis(a,0,8192);
             SDL_SetJoystickVirtualAxis(b,0,8192);
             Until(()=>pads.Values.Count(p=>p.Live)==4&&TestSink.active==4,"one DS4 per non-PS device");
+            Until(()=>requested.SequenceEqual(new[]{"private-A","private-B","private-C"}),"submit physical devices with ready outputs only");
+            Assert(first.currentStatus=="shared"&&!first.hidden65,"do not infer hidden from request");
+            confirmed=requested;
+            Until(()=>first.currentStatus=="ready"&&second.hidden65&&xboxDevice.hidden65,"acknowledge complete group");
+            Assert(!StateJson().Contains("private-")&&StateJson().Contains("\"compatibleHide\":true")&&
+                StateJson().Contains("\"hidden\":true"),"hide status without paths");
+            playnite=true;
+            Until(()=>first.isNeutral&&second.isNeutral&&xboxDevice.isNeutral,"authorized Playnite keeps physical input");
+            canRead=false;
+            Until(()=>!first.isNeutral&&!second.isNeutral&&!xboxDevice.isNeutral,"unprivileged Playnite gets virtual input");
+            playnite=false;overlay=true;
+            Until(()=>!first.isNeutral&&!second.isNeutral,"overlay uses hidden players' virtual inputs");
+            overlay=false;confirmed=new string[0];
+            Until(()=>first.currentStatus=="shared"&&!second.hidden65,"do not report missing protection");
             Assert(!sonyDevice.Live&&first.Live&&second.Live&&xboxDevice.Live,"no cloned physical PS");
             Assert(first.buttonMap=="ABXY"&&second.buttonMap=="BAYX","calibration per player");
             SDL_SetJoystickVirtualButton(a,0,1);
@@ -221,6 +257,7 @@ public partial class Pad
             overlay=false;xboxForced=true;
             Until(()=>pads.Values.Count(p=>p.Live&&p.worker.kind=="xbox")==4&&TestSink.active==4,
                 "Xbox prioritizes every player");
+            Until(()=>requested.SequenceEqual(new[]{"private-A","private-B","private-D"}),"exclude physical Xbox on forced Xbox");
             Assert(!xboxDevice.Live&&sonyDevice.Live&&settings.devices.All(t=>t.output=="ps"),"Xbox original and saved modes");
             xboxForced=false;
             Until(()=>pads.Values.Count(p=>p.Live&&p.worker.kind=="ps")==4&&TestSink.active==4,"restore all modes");
@@ -230,21 +267,36 @@ public partial class Pad
             try{
                 SelectDevice(Choose(settings.id)??Choose(""));
                 Until(()=>TestSink.active==3&&retiring.Count==0,"detach only the sleeping player");
+                Assert(requested.SequenceEqual(new[]{"private-B","private-C"}),"drop one sleeping player's filter");
                 Assert(second.worker==old&&second.Live,"remaining players keep their worker");
             }finally{pads.Add(first.id,first);}
             Until(()=>TestSink.active==4&&first.Live,"reattach one player");
+            Until(()=>requested.Length==3,"rejoin filter");
+            confirmed=requested;
             foreach(var p in settings.devices)p.output="switch";
             Until(()=>TestSink.active==0&&pads.Values.All(p=>p.currentOutput=="switch"),"native devices only");
+            Assert(requested.Length==0&&first.currentStatus=="waiting","wait for native access before reporting ready");
+            confirmed=requested;
+            Until(()=>first.currentStatus=="ready"&&!first.hidden65,"native input restored");
+            xboxForced=true;
+            Until(()=>TestSink.active==4&&requested.Length==3,"forced Xbox before app closes");
+            appActive=false;
+            Until(()=>TestSink.active==0&&requested.Length==0&&!AnyVirtual(),"stop emulation when Luma exits");
+            Assert(first.currentOutput=="switch"&&settings.devices.All(p=>p.output=="switch"),"native mode while Luma sleeps");
+            appActive=true;
+            Until(()=>TestSink.active==4&&requested.Length==3,"resume emulation when Luma returns");
             for(int n=0;n<6;n++){
                 xboxForced=n%2==0;
                 OutputTick(clock.ElapsedMilliseconds);
             }
             Until(()=>TestSink.active==0&&!AnyVirtual(),"rapid focus updates leave no duplicate targets");
         }finally{
+            CloseFilter65();
             CloseVirtual();
             makeBus=busFactory;busPresent=overlay=xboxForced=false;
             SelectDevice(null);settings=defaults;
         }
+        Assert(closed&&requested.Length==0,"restore on exit");
     }
 
     static void VirtualSDL()
@@ -343,10 +395,17 @@ public partial class Pad
     public static int TestEngine()
     {
         try{
+            // Never instantiate the production filter or call its CLI in tests.
+            filterStatus65=()=>"off";
+            filterHidden65=id=>false;
+            filterPlaynite65=()=>false;
+            lumaActive65=()=>true;
+            submitFilter65=ids=>{};
+            closeFilter65=()=>{};
             Algorithms();
             OutputRoutes();
             VirtualSDL();
-            Console.WriteLine("PASS Engine 6.4 | {0} checks, 32768 trigger values, 5 process-local SDL devices, XUSB + DS4",count);
+            Console.WriteLine("PASS Engine 6.5 | {0} checks, 32768 trigger values, 5 process-local SDL devices, XUSB + DS4 + isolation",count);
             return 0;
         }catch(Exception error){Console.WriteLine("FAIL #{0}: {1}",count,error);return 1;}
     }

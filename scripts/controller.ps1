@@ -47,3 +47,7 @@ if((Get-FileHash -LiteralPath $notice).Hash -ne '445B3BCCD103D39CAB7E9B276DD966D
 Copy-Item -LiteralPath $notice -Destination "$dir\ViGEmClient-LICENSE.txt" -Force
 & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /target:winexe /codepage:65001 /optimize+ /r:System.Web.Extensions.dll "/out:$dir\ManbaConsola.exe" "$root\src\Controller\*.cs"
 if($LASTEXITCODE){throw 'Controller build'}
+
+# The verifier must be a distinct process outside the HidHide allowlist.
+& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /target:exe /codepage:65001 /optimize+ "/out:$dir\LumaFilter.exe" "$root\src\Filter\*.cs"
+if($LASTEXITCODE){throw 'Filter helper build'}

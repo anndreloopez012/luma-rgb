@@ -388,21 +388,70 @@ public partial class Pad
         if(profile&&t.output=="auto")return "xbox";
         return t.output;
     }
+
+    // The service owns the filter and its recovery journal. Submit a single
+    // group snapshot, never one replacement list per player. Its worker can
+    // confirm a request later, so the request itself is not proof of isolation.
+    static Action<string[]> submitFilter65=ids=>Hide65.Submit(ids);
+    static Func<string,bool> filterHidden65=id=>Hide65.Hidden(id);
+    static Func<string> filterStatus65=()=>Hide65.Status;
+    static Func<bool> filterPlaynite65=()=>Hide65.PlayniteAllowed;
+    static Func<bool> lumaActive65=()=>Hide65.LumaActive;
+    static Action closeFilter65=()=>Hide65.Close();
+    static readonly System.Collections.Generic.List<string> requested65=
+        new System.Collections.Generic.List<string>(16);
+    static string[] submitted65;
+    static long renew65;
+    static void UpdateFilter65(long now)
+    {
+        requested65.Clear();
+        foreach(var p in pads.Values){
+            // A worker is ready only after Connect and the first neutral
+            // report both succeed. A retiring or failed target never qualifies.
+            if(p.collection65==""||!p.Live||p.currentOutput!=p.worker.kind)continue;
+            if(!requested65.Contains(p.collection65))requested65.Add(p.collection65);
+        }
+        requested65.Sort(StringComparer.Ordinal);
+        bool change=submitted65==null||submitted65.Length!=requested65.Count;
+        if(!change)for(int i=0;i<submitted65.Length;i++){
+            if(submitted65[i]!=requested65[i]){change=true;break;}
+        }
+        if(!change&&now<renew65)return;
+        if(change)submitted65=requested65.ToArray();
+        submitFilter65(submitted65);
+        renew65=now+500;
+    }
+    static void CloseFilter65()
+    {
+        try{submitFilter65(new string[0]);}
+        finally{closeFilter65();submitted65=null;renew65=0;}
+    }
+    static bool Neutral65(bool hidden,bool canReadPlaynite)
+    {
+        if(overlay)return !hidden;
+        return playnite&&(!hidden||canReadPlaynite);
+    }
+
     // All paths, including pre-6.4 automatic profiles, share this single
     // lifecycle. A change of the editing selection cannot reconnect a pad.
     static void OutputTick(long now)
     {
         CollectTargets(now);
         bool profile=xboxWindow&&autoXbox!=null&&autoXbox.Checked;
-        if(selected!=null)selected.Route(now,profile);
-        foreach(var p in pads.Values)if(p!=selected)p.Route(now,profile);
+        bool active=lumaActive65();
+        if(selected!=null)selected.Route(now,profile,active);
+        foreach(var p in pads.Values)if(p!=selected)p.Route(now,profile,active);
+        UpdateFilter65(now);
         xboxState=activeOutput=="xbox"?"Activo":outputStatus=="unavailable"?"Reconectando":"En espera";
     }
-    void Route(long now,bool profile)
+    void Route(long now,bool profile,bool active)
     {
         var t=TuningFor();
+        hidden65=collection65!=""&&filterHidden65(collection65);
         bool gameProfile=profile&&t!=defaults&&t.output=="auto";
-        string desired=DesiredOutput(t,xboxForced,family=="xbox",gameProfile);
+        // Closing Luma leaves its last saved profile on disk. Once isolation
+        // is enabled that stale file must not keep a second input alive.
+        string desired=active?DesiredOutput(t,xboxForced,family=="xbox",gameProfile):"switch";
         // A physical member of the requested family already satisfies the
         // route. Never clone it when promoting an automatic Xbox profile.
         bool native=desired==family&&(family=="xbox"||family=="ps");
@@ -425,8 +474,8 @@ public partial class Pad
             currentStatus="waiting";return;
         }
         if(!emulate){
-            currentOutput=native?desired:desired=="switch"?(xboxForced?"xbox":"switch"):"none";
-            currentStatus="ready";isNeutral=false;return;
+            currentOutput=native?desired:desired=="switch"?(active&&xboxForced?"xbox":"switch"):"none";
+            currentStatus=hidden65?"waiting":"ready";isNeutral=false;return;
         }
         if(!permitted){currentStatus="hide-required";return;}
         if(!vigemAvailable&&!busPresent){currentStatus="driver";return;}
@@ -435,11 +484,11 @@ public partial class Pad
             foreach(var old in retiring)if(old.key==key){currentStatus="waiting";return;}
             worker=new VirtualWorker(desired,key);
         }
-        isNeutral=overlay||(playnite&&!settings.exclusive);
+        isNeutral=Neutral65(hidden65,playnite&&hidden65&&filterPlaynite65());
         worker.Submit(isNeutral?new InputFrame():VirtualFrame(desired=="ps",now),now);
         if(!Live){currentStatus="waiting";return;}
         currentOutput=desired;
-        currentStatus=settings.exclusive?"ready":"shared";
+        currentStatus=hidden65?"ready":"shared";
         int feedback=worker.Feedback();
         if(feedback>=0&&rumble&&!isNeutral&&now>=pulseUntil){
             ushort low=(ushort)((feedback&255)*257*t.rumble/100);
