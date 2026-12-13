@@ -10,13 +10,20 @@ module.exports = function menus(read,write){
     write(key,next);
   }
   const chevrons=s=>s.replaceAll(/Text="&#xeab([258]);" FontFamily="\{(?:Static|Dynamic)Resource FontIcoFont\}"/g,(_,d)=>'Text="&#x'+({'2':'E70D','5':'E76B','8':'E76C'}[d])+';" FontFamily="Segoe MDL2 Assets"');
-  const overlay='<LinearGradientBrush StartPoint="0,0" EndPoint=".45,1"><GradientStop Color="#FE223B51" Offset="0"/><GradientStop Color="#FE172938" Offset=".29"/><GradientStop Color="#FE101923" Offset="1"/></LinearGradientBrush>';
-  const focus='<LinearGradientBrush StartPoint="0,0" EndPoint="1,.22"><GradientStop Color="#176799" Offset="0"/><GradientStop Color="#124A73" Offset="1"/></LinearGradientBrush>';
+  function gradient(colors,end='1,.34'){
+    return '<LinearGradientBrush StartPoint="0,0" EndPoint="'+end+'">'+colors.map(([c,t])=>'<GradientStop Color="'+c+'" Offset="'+t+'"/>').join('')+'</LinearGradientBrush>';
+  }
+  const overlay=gradient([['#FD143341',0],['#FC10213A',.22],['#FD08111B',.51],['#FE0A121F',.85],['#FD0F2033',1]],'.68,.9');
+  const focus=gradient([['#74FFDD',0],['#59F8DC',.38],['#79EAFF',1]]);
+  const shade=gradient([['#16515A',0],['#172F50',1]]);
+  const rim=gradient([['#9BFFF2',0],['#4DBED2',.65],['#5089FF',1]]);
+  const glass=gradient([['#462D5465',0],['#2D314764',.4],['#18212F4B',1]]);
+  const brush=(key,value)=>'<Setter Property="'+key+'"><Setter.Value>'+value+'</Setter.Value></Setter>';
   const prop=(key,value)=>'<Setter Property="'+key+'" Value="'+value+'"/>';
   const props=obj=>Object.entries(obj).map(pair=>prop(...pair)).join('\n');
   const ui='Segoe UI';
   const soft='Segoe UI Semibold';
-  const cyan='#7DD8FF',line='#42596B',white='#F0F8FF';
+  const cyan='#73EDDD',line='#32495B',white='#F0F8FF';
   const replaceStyle=(s,key,fn)=>s.replace(new RegExp('<Style x:Key="'+key+'"[^>]*>[\\s\\S]*?</Style>'),fn);
   const transition=(axis,offset)=>'<Setter Property="RenderTransform"><Setter.Value><TranslateTransform/></Setter.Value></Setter>'+
     '<Style.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard FillBehavior="Stop">'+
@@ -30,78 +37,102 @@ module.exports = function menus(read,write){
       const intro=left||right?transition('X',left?-35:35):transition('Y',15);
       const extra=content.replace(/<Setter Property="(?:CornerRadius|Background)"[^>]*\/>/g,'').replace('Property="Width" Value="400"','Property="Width" Value="535"');
       return '<Style x:Key="'+key+'" TargetType="Border">'+extra+
-        '<Setter Property="Background"><Setter.Value>'+overlay+'</Setter.Value></Setter>'+
-        props({CornerRadius:left||right?'0':'10',BorderThickness:left?'0,0,1,0':right?'1,0,0,0':'1',BorderBrush:'#405466',SnapsToDevicePixels:'True'})+
+        brush('Background',overlay)+
+        props({CornerRadius:left||right?'0':'16',BorderThickness:left?'0,0,1,0':right?'1,0,0,0':'1',BorderBrush:'#344E64',SnapsToDevicePixels:'True'})+
         (key==='ItemSelectionFooterBorder'?'':intro)+'</Style>';
     });
   }
   // The focus and press surfaces live inside the content's bounds. Avoid layout
   // transforms so fast D-pad navigation cannot influence scrolling or hit targets.
-  const highlight='<Border x:Name="Active" CornerRadius="5" Opacity="0" IsHitTestVisible="False"><Border.Background>'+focus+'</Border.Background></Border>'+
-    '<Border x:Name="Ring" IsHitTestVisible="False" CornerRadius="5" BorderBrush="#E4F5FF" BorderThickness="2" Opacity="0"/>';
-  const active='<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Active" Property="Opacity" Value=".52"/></Trigger>'+
+  const highlight=bright=>'<Border x:Name="Active" CornerRadius="10" Opacity="0" IsHitTestVisible="False"><Border.Background>'+(bright?focus:shade)+'</Border.Background></Border>'+
+    '<Border x:Name="Ring" IsHitTestVisible="False" CornerRadius="10" BorderThickness="2" Opacity="0"><Border.BorderBrush>'+(bright?gradient([['#BFFFEA',0],['#90F5FA',1]]):rim)+'</Border.BorderBrush></Border>';
+  const active=bright=>'<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Active" Property="Opacity" Value="'+(bright?'.14':'.58')+'"/></Trigger>'+
     '<Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Active" Property="Opacity" Value="1"/><Setter TargetName="Ring" Property="Opacity" Value="1"/>'+
-    '<Trigger.EnterActions><BeginStoryboard><Storyboard FillBehavior="Stop"><DoubleAnimation Storyboard.TargetName="Active" Storyboard.TargetProperty="Opacity" From=".32" To="1" Duration="0:0:0.1"/></Storyboard></BeginStoryboard></Trigger.EnterActions></Trigger>'+
-    '<Trigger Property="IsPressed" Value="True"><Setter TargetName="Active" Property="Opacity" Value=".6"/><Setter TargetName="Ring" Property="Opacity" Value=".8"/></Trigger>'+
+    (bright?'<Setter Property="Foreground" Value="#061B27"/><Setter TargetName="Label" Property="TextElement.Foreground" Value="#061B27"/>':'')+
+    '<Trigger.EnterActions><BeginStoryboard><Storyboard FillBehavior="Stop"><DoubleAnimation Storyboard.TargetName="Active" Storyboard.TargetProperty="Opacity" From="'+(bright?'.83':'.32')+'" To="1" Duration="0:0:0.115"/>'+
+    (bright?'<DoubleAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="-5" To="0" Duration="0:0:0.19" DecelerationRatio=".9"/>':'')+
+    '</Storyboard></BeginStoryboard></Trigger.EnterActions></Trigger>'+
+    '<Trigger Property="IsPressed" Value="True"><Setter TargetName="Active" Property="Opacity" Value=".84"/><Setter TargetName="Ring" Property="Opacity" Value=".8"/></Trigger>'+
     '<Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".52"/></Trigger>';
-  const button=(type,toggle)=>'<ControlTemplate TargetType="'+type+'">'+
+  const button=(type,toggle,bright=false)=>'<ControlTemplate TargetType="'+type+'">'+
     '<Grid Background="Transparent" SnapsToDevicePixels="True">'+
-    '<Border CornerRadius="5" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" IsHitTestVisible="False"/>'+
-    highlight+'<ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontFamily="{TemplateBinding FontFamily}" TextElement.FontSize="{TemplateBinding FontSize}"'+
-    ' HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Margin="{TemplateBinding Padding}" RecognizesAccessKey="False"/>'+
+    '<Border CornerRadius="10" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" IsHitTestVisible="False"/>'+
+    highlight(bright)+'<ContentPresenter x:Name="Label" TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontFamily="{TemplateBinding FontFamily}" TextElement.FontSize="{TemplateBinding FontSize}"'+
+    ' HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Margin="{TemplateBinding Padding}" RecognizesAccessKey="False"><ContentPresenter.RenderTransform><TranslateTransform/></ContentPresenter.RenderTransform></ContentPresenter>'+
     '</Grid><ControlTemplate.Triggers>'+
-    (toggle?'<Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="#155F85"/><Setter TargetName="Ring" Property="Opacity" Value=".65"/></Trigger>':'')+
-    active+'</ControlTemplate.Triggers></ControlTemplate>';
+    (toggle?'<Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="#174E58"/><Setter TargetName="Ring" Property="Opacity" Value=".65"/></Trigger>':'')+
+    active(bright)+'</ControlTemplate.Triggers></ControlTemplate>';
+  // Dark focus stays available for plug-ins and templates with arbitrary artwork.
+  const primary=brush('Template',button('Button',false,true));
   for(const t of ['Button','ToggleButton']){
     edit('DefaultControls/'+t,s=>s.replace(/<ControlTemplate TargetType="[a-zA-Z]+">[\s\S]*?<\/ControlTemplate>/,button(t,t==='ToggleButton'))
       .replace('Value="12,5,12,5"','Value="15,8"').replace('Value="{DynamicResource SelectionLightBrush}"','Value="#38546D"')
       .replace('<Setter Property="Template">',props({FontFamily:ui,FontSize:'{DynamicResource FontSize}',Cursor:'Hand'})+'<Setter Property="Template">'));
   }
   const tick=flip=>'<ControlTemplate TargetType="CheckBox"><Grid Background="Transparent">'+
-    '<Border CornerRadius="5" IsHitTestVisible="False" Background="{TemplateBinding Background}"/>'+highlight+
+    '<Border CornerRadius="10" IsHitTestVisible="False" Background="{TemplateBinding Background}"/>'+highlight(false)+
     '<DockPanel Margin="{TemplateBinding Padding}">'+
     '<Border x:Name="Switch" Width="55" Height="29" CornerRadius="15" Background="#4A5B6A" Margin="'+(flip?'14,0,0,0':'0,0,14,0')+'" VerticalAlignment="Center" DockPanel.Dock="'+(flip?'Right':'Left')+'">'+
     '<Ellipse x:Name="Dot" Width="21" Height="21" Fill="White" Margin="4" HorizontalAlignment="Left"><Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform></Ellipse></Border>'+
     '<ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontFamily="Segoe UI" TextElement.FontSize="{DynamicResource FontSize}"/>'+
     '</DockPanel></Grid><ControlTemplate.Triggers>'+
-    '<Trigger Property="IsChecked" Value="True"><Setter TargetName="Switch" Property="Background" Value="#209BD2"/><Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/>'+
+    '<Trigger Property="IsChecked" Value="True"><Setter TargetName="Switch" Property="Background" Value="#59F8DC"/><Setter TargetName="Dot" Property="Fill" Value="#052336"/><Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/>'+
       '<Trigger.EnterActions><BeginStoryboard><Storyboard FillBehavior="Stop"><DoubleAnimation Storyboard.TargetName="Dot" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="-24" To="0" Duration="0:0:0.14" DecelerationRatio=".93"/></Storyboard></BeginStoryboard></Trigger.EnterActions>'+
       '<Trigger.ExitActions><BeginStoryboard><Storyboard FillBehavior="Stop"><DoubleAnimation Storyboard.TargetName="Dot" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="24" To="0" Duration="0:0:0.14" DecelerationRatio=".93"/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger>'+
     '<Trigger Property="IsChecked" Value="{x:Null}"><Setter TargetName="Dot" Property="HorizontalAlignment" Value="Center"/></Trigger>'+
-    active+'</ControlTemplate.Triggers></ControlTemplate>';
+    active(false)+'</ControlTemplate.Triggers></ControlTemplate>';
   edit('DefaultControls/CheckBox',s=>s.replace(/<ControlTemplate TargetType="CheckBox">[\s\S]*?<\/ControlTemplate>/,tick(false))
     .replace('Value="5,5,12,5"','Value="11,8"').replace('<Setter Property="Template">',props({Cursor:'Hand'})+'<Setter Property="Template">'));
-  edit('DefaultControls/ProgressBar',s=>s.replace('{DynamicResource ControlBackgroundDarkBrush}','#28445B').replace('{DynamicResource GlyphBrush}','#39B7F4')
+  edit('DefaultControls/ProgressBar',s=>s.replace('{DynamicResource ControlBackgroundDarkBrush}','#1A3144').replace('{DynamicResource GlyphBrush}','#59F8DC')
     .replace('Property="Height" Value="40"','Property="Height" Value="13"').replace('Property="BorderThickness" Value="1"','Property="BorderThickness" Value="0"'));
-  edit('DefaultControls/ToolTip',s=>s.replace('{DynamicResource ControlBackgroundDarkBrush}','#182C3D').replace('{DynamicResource SelectionLightBrush}',line)
+  edit('DefaultControls/ToolTip',s=>s.replace('{DynamicResource ControlBackgroundDarkBrush}','#0B1827').replace('{DynamicResource SelectionLightBrush}',line)
     .replace('{DynamicResource FontSize}','19').replace('{DynamicResource FontFamily}',ui).replace('</Style>',props({Padding:'13,7',MaxWidth:'640'})+'</Style>'));
-  const focusOutline=s=>s.replaceAll('{DynamicResource SelectionBrush}','#E9FBFF')
+  const focusOutline=s=>s.replaceAll('{DynamicResource SelectionBrush}','#60FFDF')
     .replaceAll('{DynamicResource SelectionLightBrush}',line)
-    .replaceAll('<Border x:Name="BorderStandard"','<Border CornerRadius="5" IsHitTestVisible="False" x:Name="BorderStandard"')
+    .replaceAll('<Border x:Name="BorderStandard"','<Border CornerRadius="10" IsHitTestVisible="False" x:Name="BorderStandard"')
     .replaceAll('<Border x:Name="BorderFocus"','<Border CornerRadius="6" IsHitTestVisible="False" x:Name="BorderFocus"')
     .replaceAll('BorderThickness="3" Visibility="Hidden"','BorderThickness="2" Visibility="Hidden"');
-  edit('DefaultControls/TextBox',s=>focusOutline(s).replace('{DynamicResource FontTitilliumWeb}',ui).replace('{DynamicResource ControlBackgroundBrush}','#121F2B')
-    .replaceAll('Value="{DynamicResource ControlBackgroundDarkBrush}"','Value="#1A344C"').replace('<Setter Property="Template">',props({CaretBrush:cyan,SelectionBrush:'#3FAAF5',SelectionOpacity:'.62'})+'<Setter Property="Template">'));
+  edit('DefaultControls/TextBox',s=>focusOutline(s).replace('{DynamicResource FontTitilliumWeb}',ui).replace('{DynamicResource ControlBackgroundBrush}','#0C1825')
+    .replaceAll('Value="{DynamicResource ControlBackgroundDarkBrush}"','Value="#17394D"').replace('<Setter Property="Template">',props({CaretBrush:cyan,SelectionBrush:'#3FAAF5',SelectionOpacity:'.62'})+'<Setter Property="Template">'));
   edit('DefaultControls/ComboBox',s=>focusOutline(s).replaceAll('Value="Black"','Value="#FFFFFF"')
-    .replace('Property="Background" Value="Transparent"','Property="Background" Value="#25394C"')
+    .replace('Property="Background" Value="Transparent"','Property="Background" Value="#152839"')
     .replace('Value="12,5,12,5"','Value="13,8,39,8"').replace('Value="12,5,12,5"','Value="15,9"')
     .replace('Placement="Bottom"','PopupAnimation="Fade" Placement="Bottom"')
-    .replace('Background="{DynamicResource ControlBackgroundDarkBrush}"','Padding="6" CornerRadius="6" Background="#152637"')
-    .replaceAll('Value="{DynamicResource ControlBackgroundDarkBrush}"','Value="#1B557D"')
-    .replaceAll('Value="{DynamicResource ControlBackgroundBrush}"','Value="#186BA3"')
+    .replace('Background="{DynamicResource ControlBackgroundDarkBrush}"','Padding="6" CornerRadius="6" Background="#0B1723"')
+    .replaceAll('Value="{DynamicResource ControlBackgroundDarkBrush}"','Value="#17525A"')
+    .replaceAll('Value="{DynamicResource ControlBackgroundBrush}"','Value="#11585A"')
     .replaceAll('x:Name="TextContent"','TextWrapping="Wrap" x:Name="TextContent"')
     .replace('<Setter Property="Template">',props({Cursor:'Hand'})+'<Setter Property="Template">'));
   edit('DefaultControls/Slider',s=>focusOutline(s).replace(/<Rectangle  Width="[\s\S]+?\/>/,'<Ellipse Width="24" Height="24" Fill="{TemplateBinding Foreground}" Stroke="#66051A27" StrokeThickness="1.5"/>')
     .replace('Thumb Width="8"','Thumb Width="24"').replaceAll('<Border Height="6"','<Border Height="8" CornerRadius="4"')
-    .replace('{DynamicResource ControlBackgroundBrush}','#455D73').replace('{DynamicResource GlyphBrush}','#61CCFF').replaceAll('{DynamicResource GlyphBrush}','#E4F8FF'));
+    .replace('{DynamicResource ControlBackgroundBrush}','#233F55').replace('{DynamicResource GlyphBrush}','#59F8DC').replaceAll('{DynamicResource GlyphBrush}','#E4F8FF'));
   edit('DerivedStyles/ButtonTopMenu',s=>s.replace('x:Name="MainBorder"','x:Name="MainBorder" CornerRadius="6"')
     .replace('<ControlTemplate.Triggers>','<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="MainBorder" Property="Background" Value="#284A63"/></Trigger>')
     .replace('Value="{DynamicResource GlyphBrush}"','Value="#E8FAFF"'));
-  const icon=(glyph,color=cyan)=>'<TextBlock Text="&#x'+glyph+';" FontFamily="Segoe MDL2 Assets" Foreground="'+color+'" FontSize="23" VerticalAlignment="Center" TextAlignment="Center" Width="34" Margin="0,0,16,0"/>';
-  const header=(text,mark)=>'<Border Padding="22,23,20,22" Margin="0,0,0,11" BorderBrush="#31556E" BorderThickness="0,0,0,1">'+
-    '<Border.Background><LinearGradientBrush StartPoint="0,.5" EndPoint="1,1"><GradientStop Color="#24516E" Offset="0"/><GradientStop Color="#132F45" Offset="1"/></LinearGradientBrush></Border.Background>'+
-    '<DockPanel><Border Width="49" Height="49" Margin="0,0,15,0" CornerRadius="25" Background="#16405B" BorderThickness="2" BorderBrush="#6CCBFB">'+icon(mark,white).replace('Margin="0,0,16,0"','Margin="0"')+'</Border>'+
-    '<TextBlock VerticalAlignment="Center" Foreground="#F2FAFF" FontFamily="Segoe UI Semibold" FontSize="31" TextWrapping="Wrap" Text="'+text+'"/></DockPanel></Border>';
+  // Draw the skyline at design scale. The bitmap-free vector art never intercepts
+  // input, fetches external artwork or starts an idle animation.
+  const sky='<Viewbox Stretch="Fill" ClipToBounds="True" IsHitTestVisible="False">'+
+    '<Canvas Width="420" Height="107"><Canvas.Background><RadialGradientBrush Center=".835,.69" GradientOrigin=".835,.69" RadiusX=".56" RadiusY="1.1">'+
+      '<GradientStop Color="#6AF7DD" Offset="0"/><GradientStop Color="#2392C5" Offset=".19"/><GradientStop Color="#264D9C" Offset=".41"/><GradientStop Color="#142C52" Offset=".62"/><GradientStop Color="#07121F" Offset="1"/>'+
+    '</RadialGradientBrush></Canvas.Background>'+
+    '<Path Data="M172,104 Q311,66 365,-14 L422,-10 Q299,60 172,104Z"><Path.Fill>'+gradient([['#0018DBFF',0],['#3C59F8DC',.72],['#0865FDEB',1]],'.5,.94')+'</Path.Fill></Path>'+
+    Array.from({length:5},(_,i)=>'<Path Data="M205,'+(88+i*3)+' C275,'+(56+i*2)+' 340,'+(47-i*8)+' '+(395+i*14)+',-4" Stroke="#3165FDEB" StrokeThickness=".8"/>').join('')+
+    '<Ellipse Canvas.Left="312" Canvas.Top="32" Width="65" Height="65"><Ellipse.Fill>'+gradient([['#E8FFEE',0],['#70F3E6',.43],['#509DFF',1]],'.52,1')+'</Ellipse.Fill></Ellipse>'+
+    '<Ellipse Canvas.Left="304" Canvas.Top="24" Height="81" Width="81" Stroke="#817DFFFF" StrokeThickness=".75"/>'+
+    '<Path Data="M232 32h2v2h-2z M274 14h1v1h-1z M243 75h2v2h-2z M310 28h1v1h-1z M382 27h2v2h-2z M401 10h1v1h-1z M293 49h1v1h-1z M260 43l1 4 4 1-4 1-1 4-1-4-4-1 4-1z M347 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" Fill="#A0FFFFFF"/>'+
+    '<Path Data="M201,107 L236,77 255,81 291,58 315,80 340,69 352,75 396,46 420,60 V107Z" Fill="#224C77"/>'+
+    '<Path Data="M213,107 L270,86 280,71 301,76 322,61 340,83 354,84 397,57 420,70 V107Z" Fill="#153157"/>'+
+    '<Path Data="M175,107 L249,76 262,82 276,85 293,79 344,97 396,69 420,52 V107Z" Fill="#0B1B31"/>'+
+    '<Path Data="M185,107 L246,95 267,84 288,92 334,103 388,86 415,69 420,69 V107Z" Fill="#07121F"/>'+
+    '</Canvas></Viewbox>';
+  const logo='<Viewbox Width="54" Height="42" VerticalAlignment="Center"><Path Data="M0 36L17 0H27L10 36Z M15 36L32 0H42L25 36Z M30 36L47 0H57L40 36Z"><Path.Fill>'+gradient([['#59F8DC',0],['#79EAFF',.64],['#5089FF',1]],'1,.7')+'</Path.Fill></Path></Viewbox>';
+  const header=(text,mark)=>'<Grid Margin="0,0,0,13" ClipToBounds="True" MinHeight="107">'+sky+
+    (text==='Playnite'?'<StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="27,15">'+logo+
+    '<StackPanel VerticalAlignment="Center" Margin="15,0,0,0"><TextBlock FontFamily="Segoe UI Bold" FontSize="28" Foreground="#FAFFFF" Text="L U M A"/>'+
+    '<TextBlock FontFamily="Segoe UI Semibold" FontSize="12" Foreground="#9CBBCE" Text="P L A Y N I T E" Margin="2,0,0,0"/></StackPanel></StackPanel>':
+    '<Border><Border.Background>'+gradient([['#F607121F',0],['#B907121F',.63],['#3007121F',1]])+'</Border.Background></Border><DockPanel Margin="25,25" VerticalAlignment="Center"><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" FontSize="29" Foreground="#79FCEB" Text="&#x'+mark+';" Margin="0,0,16,0"/>'+
+    '<TextBlock Foreground="White" FontFamily="Segoe UI Semibold" FontSize="29" TextWrapping="Wrap" Text="'+text+'"/></DockPanel>')+
+    '<Border VerticalAlignment="Bottom" Height="1" Opacity=".47"><Border.Background>'+rim+'</Border.Background></Border></Grid>';
   const icons={
     Settings:'E713', LibUpdate:'E72C', CancelLibUpdate:'E711', ExitPlaynite:'E8BB', SwithDesktop:'E7F4', RandomGame:'E8B1',
     Shutdow:'E7E8',Suspend:'E708',Hibernate:'E823',Restart:'E777',Help:'E897',Patreon:'EB52',Kofi:'EB52',
@@ -117,65 +148,104 @@ module.exports = function menus(read,write){
     const key=type.replace(/Button$/,'');
     const value=body.match(/Text="(\{(?:Binding|DynamicResource)[^"]*})"/)?.[1];
     if(!value)return all;
-    const accent=['Remove','Uninstall','Shutdow','ExitPlaynite'].includes(key)?'#FFAD9B':key==='Play'?'#A9F3A0':key==='Favories'?'#FFD475':cyan;
-    return '<DataTemplate x:Key="'+group+type+'Template"><DockPanel>'+icon(icons[key]||'E8F1',accent)+
-      '<TextBlock Foreground="#F0F7FF" Text="'+value+'" FontFamily="Segoe UI" FontSize="23" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel></DataTemplate>';
+    const accent=['Remove','Uninstall','Shutdow','ExitPlaynite'].includes(key)?'#FFAC9D':
+      ['Play','General','Settings','Clients'].includes(key)?'#6AF8D8':
+      ['Favories','LibUpdate','Install','Visuals','CustomAction'].includes(key)?'#FFD084':
+      ['Extensions','Input','Audio','RandomGame','SetFields'].includes(key)?'#C8B2FF':'#9BD2FF';
+    return '<DataTemplate x:Key="'+group+type+'Template"><DockPanel>'+
+      '<Border x:Name="Tile" Width="37" Height="37" CornerRadius="11" Background="#16'+accent.slice(1)+'" Margin="0,0,15,0" VerticalAlignment="Center">'+
+      '<TextBlock x:Name="Glyph" Text="&#x'+(icons[key]||'E8F1')+';" FontFamily="Segoe MDL2 Assets" Foreground="'+accent+'" FontSize="21" VerticalAlignment="Center" TextAlignment="Center"/></Border>'+
+      '<TextBlock DockPanel.Dock="Right" x:Name="Arrow" Text="&#xE76C;" Foreground="#073446" Opacity="0" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="5,0,4,0" VerticalAlignment="Center"/>'+
+      '<TextBlock x:Name="Title" Foreground="#EDF6FF" Text="'+value+'" FontFamily="Segoe UI Semibold" FontSize="22" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>'+
+      '<DataTemplate.Triggers><DataTrigger Binding="{Binding IsKeyboardFocusWithin,RelativeSource={RelativeSource AncestorType={x:Type Button}}}" Value="True">'+
+      '<Setter TargetName="Tile" Property="Background" Value="#20001F2C"/><Setter TargetName="Glyph" Property="Foreground" Value="#05202D"/>'+
+      '<Setter TargetName="Title" Property="Foreground" Value="#061B27"/><Setter TargetName="Arrow" Property="Opacity" Value="1"/>'+
+      '</DataTrigger></DataTemplate.Triggers></DataTemplate>';
   });
   const side=(s,title,mark)=>surfaces(templates(s)).replace(/(<DataTemplate x:Key="\w+HeaderTemplate">)[\s\S]*?<\/DataTemplate>/,
     '$1'+header(title,mark)+'</DataTemplate>')
-    .replace('Property="Padding" Value="20,3,20,3"','Property="Padding" Value="14,9"')
-    .replace('Property="Margin" Value="0,5,0,5"','Property="Margin" Value="10,1"')
-    .replace('<Setter Property="HorizontalContentAlignment" Value="Left" />',props({HorizontalContentAlignment:'Stretch',MinHeight:'51'}));
-  edit('Views/MainMenu',s=>side(s,'Playnite','E7FC'));
+    .replace('Property="Padding" Value="20,3,20,3"','Property="Padding" Value="10,6"')
+    .replace('Property="Margin" Value="0,5,0,5"','Property="Margin" Value="13,2"')
+    .replace('<Setter Property="HorizontalContentAlignment" Value="Left" />',props({HorizontalContentAlignment:'Stretch',MinHeight:'51'})+brush('Background',glass)+primary);
+  edit('Views/MainMenu',s=>side(s,'Playnite','E7FC')
+    .replace('Property="Padding" Value="10,6"', 'Property="Padding" Value="10,3"')
+    .replace('Property="MinHeight" Value="51"', 'Property="MinHeight" Value="45"')
+    .replace('Property="Margin" Value="13,2"', 'Property="Margin" Value="13,1.5"'));
   edit('Views/HelpMenu',s=>side(s,'{DynamicResource LOCMenuHelpTitle}','E897'));
   edit('Views/SettingsMenus',s=>side(s,'{DynamicResource LOCSettingsLabel}','E713')
     .replace(/<ControlTemplate TargetType="CheckBox">[\s\S]*?<\/ControlTemplate>/,tick(true))
     .replace('<Style x:Key="SettingsSectionCheckbox" TargetType="CheckBoxEx">','$&'+props({Padding:'10,7',Cursor:'Hand'}))
     .replace('0,10,10,10</Thickness>','0,8,10,8</Thickness>')
     .replace('<Style x:Key="SettingsSectionText" TargetType="TextBlock" BasedOn="{StaticResource TextBlockBaseStyle}">','$&'+props({TextWrapping:'Wrap',Foreground:'#DFEDFA',FontSize:'23'})));
-  const menuRows=s=>surfaces(s).replaceAll('<Setter Property="Margin" Value="5" />',props({Margin:'9,3',Padding:'15,11',HorizontalContentAlignment:'Stretch'}));
-  const caption=s=>s.replaceAll('Property="Background" Value="#AA000000"','Property="Background" Value="#F01D3C56"')
+  const menuRows=s=>surfaces(s).replaceAll('<Setter Property="Margin" Value="5" />',props({Margin:'9,3',Padding:'13,8',HorizontalContentAlignment:'Stretch'}));
+  const caption=s=>s.replaceAll('<Setter Property="Background" Value="#AA000000" />',brush('Background',gradient([['#EA123F50',0],['#F3152A48',.44],['#DF0B1825',1]])))
     .replaceAll('<Setter Property="Padding" Value="15,15,15,15" />',props({FontFamily:soft,Foreground:white,FontSize:'29',Padding:'25,21'}));
-  edit('Views/GameMenu',s=>caption(menuRows(templates(s))));
-  edit('Views/CustomMenus',s=>menuRows(s)
+  edit('Views/GameMenu',s=>replaceStyle(caption(menuRows(templates(s))),'GameMenuButton',row=>row.replace('</Style>',primary+brush('Background',glass)+'</Style>')));
+  const voiceSigns=[['Discord','E8F2'],['Controller Manager','E7FC'],['Abrir Discord','E8A7'],
+    ['Silenciar o activar mi micrófono','E720'],['Desactivar o activar el audio de voz','E7F6']];
+  const customSigns=voiceSigns.map(([label,code])=>'<DataTrigger Binding="{Binding Header}" Value="'+label+'">'+
+    '<Setter Property="Text" Value="&amp;#x'+code+';"/></DataTrigger>').join('').replaceAll('&amp;#x','&#x');
+  const sign='<TextBlock FontFamily="Segoe MDL2 Assets" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center">'+
+    '<TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>'+customSigns+'</Style.Triggers></Style></TextBlock.Style></TextBlock>';
+  const extensionRow=row=>row.replace('</Style>',primary+brush('Background',glass)+'</Style>')
+    .replace(/<ContentControl Content="\{Binding Icon\}"[^>]*\/>/,original=>
+       '<Grid DockPanel.Dock="Left" Width="34" Margin="0,0,15,0">'+original.replace('Margin="0,0,16,0"','Margin="0"')+
+       '<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/>'+
+       '<Style.Triggers><DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Grid.Style>'+sign+'</Grid></Grid>');
+  edit('Views/CustomMenus',s=>replaceStyle(menuRows(s),'ExtensionMenuButton',extensionRow)
     .replaceAll('<StackPanel Orientation="Horizontal">','<DockPanel>').replaceAll('</StackPanel>','</DockPanel>')
     .replaceAll('Width="24"','Width="32"').replaceAll('Margin="0,0,10,0"','Margin="0,0,16,0"')
     .replaceAll('Text="{Binding Name}"','TextWrapping="Wrap" Text="{Binding Name}"')
     .replaceAll('Text="{Binding Header}"','TextWrapping="Wrap" Text="{Binding Header}"')
-    .replace('Text=">"','Text="›" FontSize="25" Foreground="#86DAFF"'));
+    .replace('Text=">"','Text="›" FontSize="25"'));
   edit('Views/ItemSelection',s=>caption(menuRows(s)).replaceAll('TextTrimming="CharacterEllipsis"','TextWrapping="Wrap"'));
   edit('Views/NotificationsMenu',s=>surfaces(s).replace('{DynamicResource FontTitilliumWebBold}',soft)
     .replace('Property="HorizontalAlignment" Value="Right"','Property="HorizontalAlignment" Value="Left"')
     .replace('Property="FontSize" Value="36"','Property="FontSize" Value="30"')
-    .replace('Value="0,0,20,0"','Value="22,20,22,14"').replace('Value="10,5,10,5"','Value="12,4"')
-    .replace('Property="BorderThickness" Value="2"','Property="Background" Value="#20384E"'));
+    .replace('<Setter Property="Margin" Value="0,0,20,0" />',props({Margin:'22,20,22,14',TextWrapping:'Wrap'})+brush('Foreground',focus)).replace('Value="10,5,10,5"','Value="12,4"')
+    .replace('Property="BorderThickness" Value="2"','Property="Background" Value="#182B43"'));
   edit('Views/MessageBox',s=>replaceStyle(surfaces(s),'MessageBoxMessageText',entry=>entry.replace('</Style>',props({TextWrapping:'Wrap',Foreground:'#D5E5F1',FontSize:'23'})+'</Style>'))
-    .replace('{DynamicResource FontTitilliumWebBold}',soft).replace('Value="26"','Value="31"')
-    .replace('Property="BorderBrush" Value="{DynamicResource SelectionLightBrush}"','Property="Background" Value="#253F54"')
-    .replace('Property="BorderThickness" Value="2"','Property="MinHeight" Value="54"'));
-  edit('Views/TextInput',s=>surfaces(s)
+    .replace('{DynamicResource FontTitilliumWebBold}',soft).replace('<Setter Property="FontSize" Value="26" />',props({FontSize:'31',TextWrapping:'Wrap'})+brush('Foreground',focus))
+    .replace('Property="BorderBrush" Value="{DynamicResource SelectionLightBrush}"','Property="Background" Value="#152839"')
+    .replace('<Setter Property="BorderThickness" Value="2" />',props({MinHeight:'54',FontFamily:soft})+primary));
+  edit('Views/TextInput',s=>replaceStyle(surfaces(s),'TextInputButton',row=>row.replace('</Style>',primary+'</Style>'))
     .replace('Value="25,15,25,15"','Value="18,11"').replace('Property="Margin" Value="2"','Property="Margin" Value="3"')
-    .replace('Property="BorderThickness" Value="1"','Property="Background" Value="#2B455B"')
+    .replace('Property="BorderThickness" Value="1"','Property="Background" Value="#182A42"')
     .replace('Property="BorderBrush" Value="{DynamicResource SelectionLightBrush}"','Property="FontFamily" Value="Segoe UI Semibold"')
     .replace('Value="0,0,0,50"','Value="0,0,0,30"').replace('Value="26"','Value="32"'));
+  // Only render the larger mark when no box art was supplied by the library.
+  const noArt='<Grid Grid.Column="1" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">'+
+    '<Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>'+
+    '<DataTrigger Binding="{Binding Source, ElementName=PART_ImageCover}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>'+
+    '</Style.Triggers></Style></Grid.Style>'+
+    '<Ellipse Width="336" Height="336" Stroke="#306CF4EF"/><Ellipse Width="312" Height="312" Stroke="#499AFEF6">'+
+    '<Ellipse.Fill><RadialGradientBrush><GradientStop Color="#103955" Offset="0"/><GradientStop Color="#D009172A" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>'+
+    '<StackPanel VerticalAlignment="Center">'+logo.replace('Width="54" Height="42"','Width="138" Height="100"')+
+    '<TextBlock Text="L U M A" FontFamily="Segoe UI Bold" FontSize="34" Foreground="#F0FCFF" Margin="0,8,0,0" HorizontalAlignment="Center"/></StackPanel></Grid>';
+  const horizon='<Grid Grid.ColumnSpan="3" Grid.RowSpan="5" IsHitTestVisible="False" ClipToBounds="True" Background="#07121F">'+
+    '<Viewbox Stretch="UniformToFill"><Canvas Height="236" Width="420">'+
+      sky.replace('<Viewbox ','<Viewbox Canvas.Top="66" Width="420" Height="107" ')+
+      '<Rectangle Width="420" Height="236"><Rectangle.Fill>'+gradient([['#07121F',0],['#07121F',.28],['#492A5689',.49],['#2606111F',.62],['#07121F',.73],['#07121F',1]],'0,1')+'</Rectangle.Fill></Rectangle>'+
+    '</Canvas></Viewbox>'+
+    '<Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="42">'+logo+'</Border></Grid>';
   edit('Views/GameStatus',s=>s.replace('Value="100"','Value="190"')
     .replace('Height="350"','Height="404" MaxWidth="635" Stretch="Uniform"')
     .replace('Name="PART_TextStatus"','Name="PART_TextStatus" TextAlignment="Center" FontFamily="Segoe UI Semibold" FontSize="33" Foreground="#F0F8FF"')
     .replace('Margin="0,20,0,20"','Margin="0,32,0,28"')
     .replace('<Grid.ColumnDefinitions>',presentation('Grid')+'<Grid.ColumnDefinitions>')
-    .replace('<Image Name="PART_ImageCover"', '<Border Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" CornerRadius="15" Background="#37172F44" Margin="-50,-54,-50,-42" BorderBrush="#445C8495" BorderThickness="1" IsHitTestVisible="False"/><Image Name="PART_ImageCover"'));
+    .replace('<Image Name="PART_ImageCover"', horizon+noArt+'<Image Name="PART_ImageCover"'));
   edit('Views/FiltersView',s=>focusOutline(s)
     .replace('Value="6,5,6,5"','Value="12,9"')
-    .replaceAll('Value="{DynamicResource ControlBackgroundDarkBrush}"','Value="#15547D"')
+    .replaceAll('Value="{DynamicResource ControlBackgroundDarkBrush}"','Value="#144852"')
     .replaceAll('Value="15,5,15,5"','Value="14,4"')
     .replace('Value="15,20,15,5"','Value="17,14,15,4"')
     .replace('<Setter Property="Margin" Value="17,14,15,4" />','$&'+props({Foreground:cyan,FontFamily:soft,FontSize:'21',TextWrapping:'Wrap'}))
-    .replace('<Border Background="{DynamicResource OverlayMenuBackgroundBrush}"','<Border BorderBrush="#49647A" BorderThickness="1,0,0,0" Background="{DynamicResource OverlayMenuBackgroundBrush}"')
-    .replace('<ItemsControlEx x:Name="PART_ItemsHost"',presentation('Border')+'<ItemsControlEx x:Name="PART_ItemsHost"'));
+    .replace('<Border Background="{DynamicResource OverlayMenuBackgroundBrush}"','<Border BorderBrush="#345064" BorderThickness="1,0,0,0"')
+    .replace('<ItemsControlEx x:Name="PART_ItemsHost"','<Border.Background>'+overlay+'</Border.Background>'+presentation('Border')+'<ItemsControlEx x:Name="PART_ItemsHost"'));
   for(const f of ['Views/FiltersAdditional','CustomControls/FilterDbItemtSelection','CustomControls/FilterStringListSelection','CustomControls/FilterEnumListSelection']){
     edit(f,s=>s.replaceAll('Margin="15,5,15,5"','Margin="14,6"')
       .replace('x:Name="PART_MenuHost">','$&'+presentation('DockPanel'))
-      .replace('x:Name="PART_ButtonBack"','x:Name="PART_ButtonBack" HorizontalContentAlignment="Stretch" Background="#244763"')
+      .replace('x:Name="PART_ButtonBack"','x:Name="PART_ButtonBack" HorizontalContentAlignment="Stretch" Background="#114548"')
       .replace('<StackPanel Orientation="Horizontal">','<DockPanel>').replace('</StackPanel>','</DockPanel>')
       .replace('FontFamily="{StaticResource FontIcoFont}"','FontFamily="{DynamicResource FontIcoFont}"')
       .replace('Text="{Binding Title}"','Text="{Binding Title}" TextWrapping="Wrap" FontFamily="Segoe UI Semibold"')
