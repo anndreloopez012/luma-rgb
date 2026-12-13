@@ -261,6 +261,8 @@ partial class Luz
         string value = Uri.UnescapeDataString(encoded);
         if (value.Length > 2048 || value.Contains("\0"))
             return null;
+        if (action == "wake" && hub != null)
+            return Json4(Wake.Detect(hub.WakeAddress));
         if (action == "volume")
             return Mixer(value);
         if (action == "find")

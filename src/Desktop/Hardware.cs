@@ -135,6 +135,10 @@ partial class Luz
             rescan = true;
             Save();
         });
+        menu.Items.Add("Encendido remoto · Ethernet", null, delegate
+        {
+            MessageBox.Show(Wake.Detect(null).Describe(), "Wake-on-LAN");
+        });
         menu.Items.Add("Actualizar inventario", null, delegate
         {
             rescan = true;

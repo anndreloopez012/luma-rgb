@@ -32,6 +32,7 @@ internal sealed partial class HubServer : IDisposable
 
     readonly string dir, db;
     readonly IPAddress ip;
+    internal string WakeAddress { get { return ip.ToString(); } }
     readonly byte[] subnet;
     readonly object gate = new object ();
     readonly List<Phone> devices = new List<Phone>();
@@ -270,6 +271,7 @@ internal sealed partial class HubServer : IDisposable
             case "display":
             case "backup":
                 return 16;
+            case "wake":
             case "energy":
                 return 32;
             case "arm":

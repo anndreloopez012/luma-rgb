@@ -581,6 +581,31 @@ const Suite=(()=>{
     const a=node(card,'a','Guardar '+r.name);a.href=url;a.download=r.name;
     setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},180000);toast('Archivo disponible durante tres minutos');
   }
+  const wakeId='luma.wake.5';
+  const wakeBtn=button(el('gate'),'Encender mi PC',()=>wakeSheet(stored(wakeId,null)));
+  wakeBtn.hidden=!stored(wakeId,null);
+  function wakeSheet(w){
+    if(!w)return;
+    const d=sheet('Encendido remoto');
+    node(d,'p',w.state);
+    if(!w.mac)return;
+    node(d,'p','En la misma Wi-Fi, crea un equipo llamado Luma en RemoteBoot WOL (iPhone) o Wolow (Android). Toca un dato para copiarlo.');
+    for(const [label,v] of Object.entries({IP:w.address,MAC:w.mac,Difusión:w.broadcast,UDP:'9'})){
+      const row=node(d,'div','','row');
+      node(row,'small',label);
+      button(row,v,async()=>{try{await navigator.clipboard.writeText(v);feedback.textContent='Copiado';}catch{feedback.textContent='Copia manualmente '+v;}});
+    }
+    const feedback=node(d,'p','El teléfono envía la señal con la app WOL. Desde apagado depende de la BIOS.');
+    const persist=button(d,'Guardar para usar sin conexión',()=>{
+      save(wakeId,w);wakeBtn.hidden=false;feedback.textContent='Disponible en la pantalla de reconexión.';persist.hidden=true;forget.hidden=false;
+    },'primary');
+    const forget=button(d,'Olvidar estos datos',()=>{localStorage.removeItem(wakeId);wakeBtn.hidden=true;d.close();});
+    persist.hidden=JSON.stringify(stored(wakeId,null))===JSON.stringify(w);
+    forget.hidden=wakeBtn.hidden;
+    if(/iPhone|iPad|Macintosh/.test(navigator.userAgent)){
+      button(d,'Abrir Luma en RemoteBoot',()=>{location.href='rboot://Luma/';});
+    }else node(d,'p','En Wolow abre Luma y toca el botón de encendido.');
+  }
   function keyboard(){
     const d=sheet('Teclado');
     d.classList.add('kbd');
@@ -683,6 +708,7 @@ const Suite=(()=>{
     }
     if(can(32)){
       const power=section('Energía','Las acciones necesitan confirmación en Windows.');
+      button(power,'Preparar encendido remoto',async()=>wakeSheet(await api('wake')));
       const box=grid(power);
       for(const [key,label] of Object.entries({sleep:'Suspender',restart:'Reiniciar',off:'Apagar'}))
         button(box,label,()=>{if(confirm(label+' la PC ahora?'))return run('energy',key);});
@@ -700,6 +726,7 @@ const Suite=(()=>{
   }
   setInterval(()=>{if([1,2,3,4].includes(page))poll();},2500);
   return {busy:()=>edit||saving,reset(){
+    try{localStorage.removeItem(wakeId);}catch{}wakeBtn.hidden=true;
     chartSamples.length=0;layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
     view.replaceChildren();
   },update(s){
