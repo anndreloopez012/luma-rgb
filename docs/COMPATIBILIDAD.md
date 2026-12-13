@@ -1,4 +1,6 @@
-# Compatibilidad y distribución de Luma 6.6
+# Compatibilidad y distribución de Luma 6.7
+
+Consulta [las comprobaciones de la versión 6.7](VALIDACION-67.md) para distinguir las pruebas locales de las que requieren tu propio equipo.
 
 Luma se instala por usuario en Windows 10 (compilación 17763 o posterior) y Windows 11 x64 con .NET Framework 4.8. El instalador puede obtener OpenRGB con conexión a Internet. Las funciones dependen del dispositivo, firmware, controladores, permisos y protocolos.
 

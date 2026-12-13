@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=6.6
+AppVersion=6.7
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,9 +23,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-66
+OutputBaseFilename=Luma-Bundle-67
 #else
-OutputBaseFilename=Luma-Setup-66
+OutputBaseFilename=Luma-Setup-67
 #endif
 Compression=lzma2
 SolidCompression=yes
