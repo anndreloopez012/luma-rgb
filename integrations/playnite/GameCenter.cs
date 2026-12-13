@@ -87,9 +87,9 @@ public sealed partial class LumaCollections {
 
     internal sealed partial class GameCenter {
         const string White="#F4FAFF",Ink="#06101B",Mint="#65FFE0",Blue="#83D1FF",Gold="#FFD488",Soft="#B3C9DD",Muted="#819FB5";
-        static readonly string[] Titles={"Logros","Amigos","Tienda","Gratis"};
-        static readonly string[] Symbols={"\uE735","\uE716","\uE719","\uE7BF"};
-        static readonly string[] Accents={Gold,Mint,Blue,"#CFACFF"};
+        static readonly string[] Titles={"Logros","Amigos","Tienda","Gratis","Ofertas"};
+        static readonly string[] Symbols={"\uE735","\uE716","\uE719","\uE7BF","\uE8EC"};
+        static readonly string[] Accents={Gold,Mint,Blue,"#CFACFF","#FFB98C"};
         readonly LumaCollections owner;
         readonly Game game;
         readonly StoreInfo store;
@@ -98,7 +98,7 @@ public sealed partial class LumaCollections {
         Grid host, stage;
         StackPanel feature, items, tabs;
         ScrollViewer scroller;
-        TextBlock headline, hint, count;
+        TextBlock headline, hint, count, pageTitle;
         IInputElement previousFocus;
         readonly List<Tuple<Border,Action>> actions = new List<Tuple<Border,Action>>();
         int tab, cursor, version;
@@ -159,8 +159,8 @@ public sealed partial class LumaCollections {
             var back=Box(T("  B    Volver",25,White,true),B("#A9203040"),32,26,10);
             back.HorizontalAlignment=HorizontalAlignment.Right;back.VerticalAlignment=VerticalAlignment.Center;Click(back,Close);Put(top,back,2);
             Put(layout,top,0);
-            var title=T(game==null?"Tu comunidad":game.Name,61,White,true);
-            Put(layout,title,0,1);
+            pageTitle=T(game==null?"Tu comunidad":game.Name,61,White,true);
+            Put(layout,pageTitle,0,1);
             var nav=Columns(78,0,76);
             nav.Margin=new Thickness(0,0,0,24);
             tabs=Row(); Put(nav,tabs,1);
@@ -251,6 +251,7 @@ public sealed partial class LumaCollections {
                 b.BorderBrush=B(i==cursor?accent:"#28476681");
                 b.Background=i==cursor?Blend("#254555","#18273D"):B("#B3101C2C");
             }
+            if(tab==4)DescribeDeal();
             actions[cursor].Item1.BringIntoView();
         }
         void Move(int delta){Select(cursor+delta);}
@@ -339,6 +340,7 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
+            pageTitle.Text=next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
             tab=next; int request=++version; timer.Stop();
             if(pending!=null){pending.Cancel();pending.Dispose();}
             pending=new CancellationTokenSource();var ct=pending.Token;
@@ -362,7 +364,8 @@ public sealed partial class LumaCollections {
                 if(tab==0)await AchievementsPage(request);
                 else if(tab==1)FriendsPage();
                 else if(tab==2)await PricesPage(request,ct);
-                else await FreePage(request,ct);
+                else if(tab==3)await FreePage(request,ct);
+                else await DealsPage(request,ct);
                 if(!closed&&request==version)Select(0);
             }catch(OperationCanceledException){}catch(Exception ex){if(!closed&&request==version)Error(ex);}
         }

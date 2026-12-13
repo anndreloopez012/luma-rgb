@@ -19,7 +19,7 @@ if($LASTEXITCODE){throw 'Rail'}
 & "$PSScriptRoot\collections-update.ps1" -Trial
 
 . "$PSScriptRoot\compile.ps1"
-foreach($name in "SteamArtTests","AchievementsTests","StoreDataTests","DetailsTests","CenterTests"){
+foreach($name in "SteamArtTests","AchievementsTests","StoreDataTests","DealsTests","DetailsTests","CenterTests"){
     Build-LumaModule -Output "$PSScriptRoot\test\$name.exe" -Fixture "$name.cs"
     & "$PSScriptRoot\test\$name.exe"
     if($LASTEXITCODE){throw "Prueba fallida $name"}

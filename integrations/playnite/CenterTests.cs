@@ -61,9 +61,16 @@ public sealed partial class LumaCollections {
             PromoCache.Items=new List<StoreInfo>{new StoreInfo{Title="Viaje al norte",Expires=data.Expires,Ends=data.Ends,Checked=data.Checked}};
             PromoCache.Market="GT";PromoCache.Refresh=data.Expires;
             ui.Load(3);ui.Render(folder,"free");
+            var second=data.Copy();second.Store="GOG";second.Title="Bajo la luna";
+            DealsCache.Items=new List<StoreInfo>{data,second};
+            DealsCache.Market="GT";DealsCache.Refresh=data.Expires;
+            ui.Load(4);ui.Render(folder,"deals");
+            AssertUi(ui.shownDeals.Count==2,"all offers");
+            ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="Steam","steam offers");
+            ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="GOG","gog offers");
             ui.Load(0);ui.Close();WaitLayout();
             AssertUi(parent.Children.Count==0&&!ui.timer.IsEnabled,"release");
-            Console.WriteLine("PASS center · 4 screens, links, achievements, cancellation, navigation");
+            Console.WriteLine("PASS center · 5 screens, links, achievements, cancellation, navigation");
         }
     }
 }

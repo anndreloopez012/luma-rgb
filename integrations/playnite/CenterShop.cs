@@ -64,6 +64,7 @@ public sealed partial class LumaCollections {
                 if(!priced&&data.Checked==""&&data.Key!=""&&data.Store!="Epic")
                     Item("\uE72C","Volver a consultar","La tienda no devolvió datos del juego.","Reintentar",()=>Load(2),Gold);
             }
+            Item("\uE8EC","Ofertas para PC","Explora descuentos de Steam y GOG.","Ver ofertas",()=>Load(4),Accents[4]);
             Item("\uE7BF","Regalos de Epic","Descubre los juegos que puedes reclamar ahora.","Ver gratis",()=>Load(3),Accents[3]);
             Item("\uE72B","Volver a Playnite","Cerrar el centro del juego.","B",Close,Soft);
             hint.Text=sale?"Oferta en hora local. Confirma el precio en la tienda.":

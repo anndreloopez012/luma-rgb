@@ -52,11 +52,13 @@ En **F9 → Opciones de la extensión → Genérica → Steam Friends Fullscreen
 
 Para Epic y GOG, abre el cliente correspondiente y entra en su lista de amigos. Xbox abre Game Bar, donde puedes elegir **Widgets → Xbox Social**. Discord abre su propia ventana. Para estas plataformas los estados, grupos y conversaciones se consultan en cada cliente.
 
-### Tienda y Gratis
+### Tienda, Gratis y Ofertas
 
 **Tienda** consulta el juego seleccionado. Compara las notas de la biblioteca sobre 100 con los votos de la tienda, que pueden usar otro sistema. El número de jugadores de Steam es mundial. Las cifras dependen del producto y la región. En Guatemala, el identificador es **GT** y el catálogo puede devolver precios en USD o en GTQ. Luma conserva la moneda que recibe.
 
 **Gratis** reúne regalos activos de Epic con fecha y hora local de vencimiento. Elige el juego para revisar la edición y el importe en Epic. Las compras y canjes quedan en tus manos en la tienda oficial.
+
+En **Ofertas** puedes descubrir descuentos para Windows sin buscar un juego concreto. Con **X** alternas la selección combinada, Steam y GOG. La tarjeta izquierda sigue al juego seleccionado y recoge su precio anterior y la vigencia cuando está disponible. Las últimas filas enlazan las promociones de Epic.
 
 ## Discord
 
