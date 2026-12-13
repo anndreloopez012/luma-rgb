@@ -56,22 +56,7 @@ const translations=Object.entries({"All":"Todos","Favorites":"Favoritos","Recent
 const rail=fs.readFileSync('rail.xml','utf8').replace('@intl',translations);
 strip=strip.slice(0,strip.indexOf('<Border'))+rail+strip.slice(strip.indexOf('</ControlTemplate>'));
 write(selector,strip);
-const item='DerivedStyles/ListGameItemStyle';
-write(item,read(item).replaceAll('1.06','1.095').replaceAll('From="1" To="1.095"','DecelerationRatio="0.94" To="1.095"').replaceAll('From="1.095" To="1"','DecelerationRatio="0.94" To="1"').replaceAll('0:0:0.1"','0:0:0.185"')
-  .replace('{Settings FullscreenItemSpacingMargin}', '15,20')
-  .replace('CornerRadius="3" BorderThickness="3" BorderBrush="{DynamicResource ControlBackgroundBrush}"','CornerRadius="7" BorderThickness="1" BorderBrush="#553B4A58"')
-  .replace('Margin="-3"','Margin="-1"').replace('Margin="-5"','Margin="-8"')
-  .replace('Opacity="1"','Opacity="0.64"').replace('BlurRadius="20"','BlurRadius="22"').replace('Color="{DynamicResource GlyphColor}"','Color="#5BFAD8"')
-  .replace('CornerRadius="3" BorderThickness="5"','CornerRadius="12" BorderThickness="5"').replace('Visibility="Collapsed" CornerRadius="3"','Visibility="Collapsed" CornerRadius="12"')
-  .replace('<ContentPresenter />','<ContentPresenter x:Name="art" Opacity="0.83"/><Border x:Name="glint" Opacity="0" IsHitTestVisible="False"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".6,1"><GradientStop Offset="0" Color="#8FF6FFFE"/><GradientStop Offset=".43" Color="#00F0FAFF"/></LinearGradientBrush></Border.Background></Border>')
-  .replace('<Storyboard x:Key="FocusedOn">','<Storyboard x:Key="FocusedOn"><DoubleAnimation Storyboard.TargetName="glint" Storyboard.TargetProperty="Opacity" From=".62" To="0" Duration="0:0:0.43"/>')
-  .replace('<Setter Property="Canvas.ZIndex"','<Setter Property="Opacity" Value="1" TargetName="art"/><Setter Property="Canvas.ZIndex"')
-  .replace('BorderBrush="{DynamicResource SelectionBrush}"','BorderBrush="#73FFE1"')
-  .replace('Property="IsFocused" Value="True"','Property="IsSelected" Value="True"'));
-const cover='DerivedStyles/ListGameItemTemplate';
-write(cover,read(cover).replace('#AA000000','#4705111E')
-  .replace(/<TextBlock Text="\{Binding DisplayName\}"[\s\S]+?\/>/,fs.readFileSync('badge.xml','utf8'))
-  .replace('<MultiDataTrigger>','<DataTrigger Binding="{Binding IsInstalled}" Value="False"><Setter TargetName="download" Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding Favorite}" Value="True"><Setter TargetName="heart" Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding CoverImage}" Value="{x:Null}"><Setter TargetName="emptyCover" Property="Visibility" Value="Visible"/><Setter TargetName="missing" Property="Visibility" Value="Visible"/></DataTrigger><MultiDataTrigger>'));
+require('./cinema.cjs').cards(read,write);
 require('./detail.cjs')(read,write);
 const bottom='DerivedStyles/ButtonBottomMenu';
 write(bottom,read(bottom).replace('Margin="20,0,20,0"','Margin="16,0,16,0"').replace('FontFamily="{DynamicResource FontTitilliumWeb}"','FontFamily="Segoe UI" FontSize="23"'));

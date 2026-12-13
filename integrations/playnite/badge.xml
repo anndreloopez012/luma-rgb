@@ -12,15 +12,41 @@
   </Canvas>
  </Viewbox>
  </Grid>
-</Border><Border x:Name="download" Background="#E4101B26" Padding="10" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="3" Margin="10">
- <TextBlock Text="&#xE896;" FontSize="19" FontFamily="Segoe MDL2 Assets" Foreground="#D8F5FF"/>
 </Border>
-<Border x:Name="heart" Background="#C80B151F" Padding="10" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="3" Margin="10">
- <TextBlock Text="&#xEB52;" FontSize="20" FontFamily="Segoe MDL2 Assets" Foreground="#FFC571"/>
-</Border>
-<Border x:Name="missing" Visibility="{Settings Fullscreen.ShowGameTitles}" VerticalAlignment="Bottom" Padding="12,27,12,16">
- <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-   <GradientStop Offset="0" Color="#00132330"/><GradientStop Offset=".65" Color="#EA102130"/><GradientStop Offset="1" Color="#FD0B1720"/>
+<Border IsHitTestVisible="False">
+ <Border.Background><LinearGradientBrush StartPoint=".5,.6" EndPoint=".5,1">
+  <GradientStop Offset="0" Color="#0006101D"/><GradientStop Offset="1" Color="#6604101E"/>
  </LinearGradientBrush></Border.Background>
- <TextBlock Foreground="#F2F9FF" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="125" TextTrimming="CharacterEllipsis" Text="{Binding DisplayName}"/>
+</Border>
+<Border x:Name="download" Background="#E4091524" Padding="9" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="19" Margin="9">
+ <TextBlock Text="&#xE896;" FontSize="20" FontFamily="Segoe MDL2 Assets" Foreground="#D8F5FF"/>
+</Border>
+<Border x:Name="heart" Background="#E4091524" Padding="9" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="19" Margin="9">
+ <TextBlock Text="&#xEB52;" FontSize="20" FontFamily="Segoe MDL2 Assets" Foreground="#FFCB70"/>
+</Border>
+<Border x:Name="origin" Visibility="Collapsed" CornerRadius="8" Padding="11,5" Margin="10,0,10,10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="#E50B1926" BorderBrush="#35DBF7FF" BorderThickness="1">
+ <Viewbox StretchDirection="DownOnly">
+  <StackPanel Orientation="Horizontal">
+   <Ellipse Width="9" Height="9" Margin="0,2,9,0">
+    <Ellipse.Style><Style TargetType="Ellipse">
+     <Setter Property="Fill" Value="#6CFFE0"/>
+     <Style.Triggers>
+      <DataTrigger Binding="{Binding Library}" Value="Steam"><Setter Property="Fill" Value="#76CDFD"/></DataTrigger>
+      <DataTrigger Binding="{Binding Library}" Value="Xbox"><Setter Property="Fill" Value="#9BEC86"/></DataTrigger>
+      <DataTrigger Binding="{Binding Library}" Value="GOG"><Setter Property="Fill" Value="#CFABFF"/></DataTrigger>
+      <DataTrigger Binding="{Binding Library}" Value="Epic"><Setter Property="Fill" Value="#FFB588"/></DataTrigger>
+     </Style.Triggers>
+    </Style></Ellipse.Style>
+   </Ellipse>
+   <TextBlock FontSize="19" FontWeight="SemiBold" Foreground="#F0FEFF" Text="{Binding Library, FallbackValue=PC, TargetNullValue=PC}"/>
+  </StackPanel>
+ </Viewbox>
+</Border>
+<Border x:Name="missing" Visibility="{Settings Fullscreen.ShowGameTitles}" VerticalAlignment="Bottom" Padding="14,32,14,17">
+ <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+   <GradientStop Offset="0" Color="#00132330"/><GradientStop Offset=".43" Color="#D3102130"/><GradientStop Offset="1" Color="#FB0B1720"/>
+ </LinearGradientBrush></Border.Background>
+ <Viewbox MaxHeight="147" StretchDirection="DownOnly" HorizontalAlignment="Left">
+  <TextBlock Foreground="#F2F9FF" FontSize="29" FontWeight="Bold" TextWrapping="Wrap" MaxWidth="180" Text="{Binding DisplayName}"/>
+ </Viewbox>
 </Border>

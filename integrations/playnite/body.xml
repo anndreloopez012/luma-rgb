@@ -18,13 +18,13 @@
  <Border.Background><LinearGradientBrush StartPoint=".5,0" EndPoint=".5,1">
   <GradientStop Offset="0" Color="#DE040810"/><GradientStop Offset=".145" Color="#00040911"/>
   <GradientStop Offset=".31" Color="#0006090F"/><GradientStop Offset=".43" Color="#51060B12"/>
-  <GradientStop Offset=".54" Color="#DE060B12"/><GradientStop Offset=".595" Color="#FF060B12"/>
+  <GradientStop Offset=".50" Color="#DE060B12"/><GradientStop Offset=".565" Color="#FF060B12"/>
   <GradientStop Offset=".82" Color="#FF090F19"/><GradientStop Offset="1" Color="#FF060911"/>
  </LinearGradientBrush></Border.Background>
 </Border>
 <Border Grid.RowSpan="3" IsHitTestVisible="False">
  <Border.Background><RadialGradientBrush Center="0.08,.675" GradientOrigin="0.08,.675" RadiusX=".48" RadiusY=".30">
-   <GradientStop Color="#3122DACC" Offset="0"/><GradientStop Color="#000A223A" Offset="1"/>
+   <GradientStop Color="#3722DACC" Offset="0"/><GradientStop Color="#000A223A" Offset="1"/>
  </RadialGradientBrush></Border.Background>
 </Border>
 <Grid Margin="74,8,57,0">
@@ -46,14 +46,49 @@
  </StackPanel>
  <Grid Grid.Column="1" Margin="25,0,25,0">
   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-  <Grid>@progress</Grid>
-  <Grid Grid.Column="1" VerticalAlignment="Center">@search</Grid>
+  <Grid>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <Grid Margin="10,0,24,0" HorizontalAlignment="Right" VerticalAlignment="Center">
+    <Grid.Style><Style TargetType="Grid"><Style.Triggers>
+     <DataTrigger Binding="{Binding Visibility,ElementName=PART_ElemProgressIndicator}" Value="Visible"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+     <DataTrigger Binding="{Binding Text,ElementName=LumaNowPlaying}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+     <DataTrigger Binding="{Binding Text,ElementName=LumaNowPlaying}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+    </Style.Triggers></Style></Grid.Style>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Path Stroke="#75FFE2" StrokeThickness="3.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+          Data="M2,10V20 M9,4V26 M16,0V30 M23,6V24 M30,11V19" VerticalAlignment="Center"/>
+    <Viewbox Grid.Column="1" StretchDirection="DownOnly" HorizontalAlignment="Left" MaxHeight="61">
+     <TextBlock x:Name="LumaNowPlaying" Text="{DynamicResource LumaMusicLabel}" TextWrapping="Wrap"
+                MaxWidth="322" FontSize="22" FontWeight="SemiBold" Foreground="#C0FCF5" VerticalAlignment="Center"/>
+    </Viewbox>
+   </Grid>
+   @progress
+  </Grid>
+  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+   <Button x:Name="LumaFriends" Focusable="False" Cursor="Hand" Margin="0,0,14,0" Height="60" Content="{DynamicResource LumaFriendsLabel}">
+    <Button.Template><ControlTemplate TargetType="Button">
+     <Border x:Name="friendsTile" CornerRadius="30" Padding="21,0" Background="#DA132635" BorderBrush="#5868DBC6" BorderThickness="1.5">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="28" Text="&#xE716;" Foreground="#75FFE2" VerticalAlignment="Center"/>
+       <TextBlock x:Name="friendsTitle" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Margin="13,0,0,0"
+                  FontSize="23" FontWeight="SemiBold" Foreground="#EDFFFC" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="friendsTitle" Property="Text" Value="Amigos"/></Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="friendsTile" Property="Background" Value="#305568"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="friendsTile" Property="Opacity" Value=".75"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Button.Template>
+   </Button>
+   @search
+  </StackPanel>
  </Grid>
  @status
 <DockPanel Grid.Row="1">
  @filter
  <Grid>
-  <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="82"/><RowDefinition Height="340"/></Grid.RowDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="82"/><RowDefinition Height="375"/></Grid.RowDefinitions>
   <Grid Margin="76,8,72,8" x:Name="scene">
    <Grid.Style><Style TargetType="Grid"><Style.Triggers>
     <DataTrigger Binding="{Binding SelectedGame}" Value="{x:Null}"><Setter Property="Visibility" Value="Hidden"/></DataTrigger>
@@ -61,15 +96,16 @@
    <Grid.ColumnDefinitions><ColumnDefinition Width="66*"/><ColumnDefinition Width="34*"/></Grid.ColumnDefinitions>
    <Grid Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,14,0,0">@activity</Grid>
    <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
-    <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="195"/><RowDefinition Height="48"/><RowDefinition Height="108"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="190"/><RowDefinition Height="48"/><RowDefinition Height="105"/></Grid.RowDefinitions>
+    <Viewbox HorizontalAlignment="Left" VerticalAlignment="Center" StretchDirection="DownOnly">
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Border CornerRadius="6" BorderBrush="#585FFDD6" BorderThickness="1.5" Background="#36051D26" Padding="15,4,15,5" VerticalAlignment="Center">
+     <Border CornerRadius="12" BorderBrush="#585FFDD6" BorderThickness="1.5" Background="#36051D26" Padding="15,4,15,5" VerticalAlignment="Center">
       <StackPanel Orientation="Horizontal">
        <Ellipse Fill="#64FADE" Width="9" Height="9" Margin="0,1,12,0"/>
-       <TextBlock Foreground="#A0FFEE" FontWeight="Bold" FontSize="22" Text="{Binding SelectedGame.Library}" MaxWidth="465" TextTrimming="CharacterEllipsis"/>
+       <TextBlock Foreground="#A0FFEE" FontWeight="Bold" FontSize="22" Text="{Binding SelectedGame.Library}" />
       </StackPanel>
      </Border>
-     <TextBlock Foreground="#F2F6FE" FontWeight="SemiBold" FontSize="23" Text="{Binding SelectedGame.Game.Genres[0].Name,FallbackValue={x:Null}}" VerticalAlignment="Center" Margin="22,0,0,0" MaxWidth="350" TextTrimming="CharacterEllipsis"/>
+     <TextBlock Foreground="#F2F6FE" FontWeight="SemiBold" FontSize="23" Text="{Binding SelectedGame.Game.Genres[0].Name,FallbackValue={x:Null}}" VerticalAlignment="Center" Margin="22,0,0,0" />
      <TextBlock Foreground="#CEDEEC" FontSize="23" Text="{Binding SelectedGame.Game.ReleaseDate.Year,FallbackValue={x:Null}}" VerticalAlignment="Center" Margin="20,0,0,0"/>
      <TextBlock Text="&#xEB52;" FontFamily="Segoe MDL2 Assets" Foreground="#FFCB72" FontSize="23" VerticalAlignment="Center" Margin="20,0,0,0">
       <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
@@ -77,6 +113,7 @@
       </Style></TextBlock.Style>
      </TextBlock>
     </StackPanel>
+    </Viewbox>
     <Grid Grid.Row="1" x:Name="headline" Margin="-3,0,0,0" HorizontalAlignment="Left">
      <Grid.RenderTransform><TranslateTransform x:Name="liftTitle"/></Grid.RenderTransform>
      <Image Source="{DynamicResource LumaLogo}" x:Name="wordmark" MaxWidth="588" Height="174" HorizontalAlignment="Left" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -89,9 +126,9 @@
       </TextBlock>
      </Viewbox>
     </Grid>
-    <StackPanel Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Center">
-     @metrics
-    </StackPanel>
+    <Viewbox Grid.Row="2" HorizontalAlignment="Left" VerticalAlignment="Center" StretchDirection="DownOnly">
+     <StackPanel Orientation="Horizontal">@metrics</StackPanel>
+    </Viewbox>
     <StackPanel Grid.Row="3" VerticalAlignment="Bottom" Orientation="Horizontal" Height="84">
      <Grid>@play @install</Grid>
      @details
