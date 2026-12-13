@@ -257,6 +257,9 @@ public partial class Pad
         readonly Thread thread;
         readonly IBus bus=makeBus();
         public readonly string kind,key;
+        public readonly long session81=Interlocked.Increment(ref sessions81);
+        public volatile int sentEdges81;
+        bool sentDown81;
         public volatile bool ready,done,failed;
         volatile bool stop;
         public bool stopping{get{return stop;}}
@@ -290,6 +293,11 @@ public partial class Pad
                         InputFrame next;
                         lock(gate){next=clock.ElapsedMilliseconds-last>300?new InputFrame():frame;}
                         if(!bus.Send(next)){failed=true;break;}
+                        // Count reports accepted by the bus, never just queued
+                        // submissions. Held buttons can generate many reports.
+                        bool down=(next.buttons.keys&2)!=0;
+                        if(down&&!sentDown81)sentEdges81++;
+                        sentDown81=down;
                     }
                 }
             }catch(Exception){failed=true;}
@@ -481,7 +489,7 @@ public partial class Pad
         bool motion=emulate&&!fallback68&&permitted&&desired=="ps";
         SetAccelerometer(motion);
         if(this!=selected){
-            SetGyro(motion);
+            SetGyro(motion||this==probing81);
             if(sensor)ReadMotion(now);
         }
         isNeutral=true;currentOutput="none";

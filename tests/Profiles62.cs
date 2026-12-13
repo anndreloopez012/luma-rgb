@@ -9,6 +9,7 @@ using System.Runtime.Serialization;
 partial class Luz {
     internal static void Check62(Action<bool,string> check,string folder){
         CheckPad68(check);
+        CheckPad81(check);
         var a=new LivePad62{id="0000aaaa0000bbbb0000cccc",name="Manba  ·  Switch",family="switch",leftStick=true,rightStick=true,
             lt=true,rt=true,gyro=true,face=true,rumble=true,lx=41,ly=-28,rx=17,ry=33,l=66,r=20,gx=28,gy=-36};
         var b=new LivePad62{id="ffffaaaa0000bbbb0000dddd",name="Wireless",family="ps"};
@@ -84,6 +85,10 @@ partial class Luz {
         using(var f=new OutputPage63(host,"Carreras")){render(f,"Salida");f.Close();}
         frame.hideStatus="ready";a.hidden=true;a.outputStatus=frame.outputStatus="ready";
         using(var f=new OutputPage63(host,"Carreras")){render(f,"Filtro");f.Close();}
+        host.padWriting61=true;
+        a.session81=3;a.route81=4;a.hasDown81=true;
+        using(var f=new PadCheck81(host)){render(f,"Prueba81");f.Close();}
+        host.padWriting61=false;
         var orig=frame.pads;
         frame.pads=new[]{a,b,new LivePad62{outputStatus="shared"},new LivePad62{outputStatus="waiting"}};
         using(var f=new OutputPage63(host,"Carreras")){render(f,"Equipo");f.Close();}

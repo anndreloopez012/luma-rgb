@@ -393,8 +393,8 @@ partial class Luz
                 Copy(g,"Activa solo si el juego necesita XInput. Combinar con Steam Input puede duplicar pulsaciones.",538,382,324,56,13,sub);
             }
             Rule(g,1,462,882,462,0x303448);
-            Copy(g,notice,2,476,400,25,15,failed?C(0xffaba7):sea);
-            Copy(g,"Elige el modo antes de abrir el juego.",2,500,399,31,13,sub);
+            Copy(g,notice,2,476,238,25,15,failed?C(0xffaba7):sea);
+            Copy(g,"Elige el modo antes de jugar.",2,500,239,31,13,sub);
         }
 
         static void Copy(Graphics g,string value,int x,int y,int w,int h,int size,Color color,bool center=false,bool right=false){

@@ -200,6 +200,7 @@ public partial class Pad
             pad.hasLt=SDL_GamepadHasAxis(dev,4)!=0;
             pad.hasRt=SDL_GamepadHasAxis(dev,5)!=0;
             pad.hasFace=Enumerable.Range(0,4).All(i=>SDL_GamepadHasButton(dev,i)!=0);
+            pad.hasDown81=SDL_GamepadHasButton(dev,12)!=0;
             return pad;
         }catch{SDL_CloseGamepad(dev);throw;}
     }
@@ -213,6 +214,7 @@ public partial class Pad
         public bool invertX=false,invertY=false;
         public bool? useGyro=null;
         public long test=0,center=0;
+        // One short-lived local diagnostic lease. It cannot change the profile.
 
         internal static Tuning Parse(string content)
         {
@@ -267,6 +269,14 @@ public partial class Pad
     string key,path,display,guid,family,hardware;
     string collection65="";
     bool hidden65;
+    static long sessions81=DateTime.UtcNow.Ticks;
+    readonly long session81=System.Threading.Interlocked.Increment(ref sessions81);
+    bool hasDown81,down81;
+    int downEdges81,motion81,gz81;
+    long edgeAt81=-1;
+    static long pulseAck81;
+    static bool pulseAccepted81;
+    static Pad probing81;
     int bits;
     int ax,ay,cx,cy,ltRaw,rtRaw;
     int axOut,ayOut,cxOut,cyOut,ltOut,rtOut;
@@ -321,6 +331,11 @@ public partial class Pad
 
     void Sample(Tuning p)
     {
+        // Capture down edges on the SDL thread, including a quick tap that
+        // starts and ends between two desktop telemetry frames.
+        bool downNow=hasDown81&&SDL_GetGamepadButton(dev,12)!=0;
+        if(downNow&&!down81){downEdges81++;edgeAt81=clock.ElapsedMilliseconds;}
+        down81=downNow;
         bits=0;
         for(int i=0;i<4;i++)if(SDL_GetGamepadButton(dev,i)!=0)bits|=1<<i;
         ax=SDL_GetGamepadAxis(dev,0);ay=SDL_GetGamepadAxis(dev,1);
@@ -423,6 +438,7 @@ public partial class Pad
 
     static void Requests(long now)
     {
+        VerifyDevice81(now);
         if(settings.test<=tested&&settings.center<=centered)return;
         if(selected!=null&&settings.id!=""&&settings.id!=selected.key){
             if(settings.test>tested){tested=settings.test;rumbleResult=false;}
@@ -457,11 +473,37 @@ public partial class Pad
         }
     }
 
+    static void VerifyDevice81(long now)
+    {
+        probing81=null;
+        if(probeView81==null)return;
+        long stamp=probeView81.ReadInt64(0);
+        if(stamp==0)return;
+        long utc=DateTime.UtcNow.Ticks;
+        if(!Fresh(stamp,0,utc))return;
+        long session=probeView81.ReadInt64(8),pulse=probeView81.ReadInt64(16);
+        if(probeView81.ReadInt64(0)!=stamp)return;
+        Pad target=null;
+        foreach(var item in pads.Values)if(item.session81==session){target=item;break;}
+        if(target==null)return;
+        probing81=target;
+        if(pulse<=pulseAck81||pulse!=stamp)return;
+        // A stale test command must never fire after a reconnect or restart.
+        bool current=Fresh(pulse,pulseAck81,utc)&&utc-pulse<TimeSpan.TicksPerSecond*2;
+        pulseAck81=pulse;
+        pulseAccepted81=current&&target.rumble&&now>=target.pulseUntil&&
+            SDL_RumbleGamepad(target.dev,15000,7500,240)!=0;
+        if(pulseAccepted81)target.pulseUntil=now+260;
+        nextTelemetry=0;
+    }
+
     internal void Measure(double x,double y,double z)
     {
         double magnitude=Math.Abs(x)+Math.Abs(y)+Math.Abs(z);
         rawGx=Clamp((int)Math.Round((x-bx)*180/Math.PI),-100,100);
         rawGy=Clamp((int)Math.Round((y-by)*180/Math.PI),-100,100);
+        gz81=Clamp((int)Math.Round((z-bz)*180/Math.PI),-100,100);
+        motion81++;
         if(pendingCenter!=0){
             if(magnitude>=0.32){samples=0;sumX=sumY=sumZ=0;return;}
             sumX+=x;sumY+=y;sumZ+=z;
@@ -488,6 +530,9 @@ public partial class Pad
     object Snapshot()
     {
         return new{
+            session81,hasDown81,down81,downEdges81,edgeAt81,motion81,gz81,
+            route81=Live?worker.session81:0,
+            sentEdges81=Live?worker.sentEdges81:0,
             hidden=hidden65,compatibleHide=collection65!="",
             output=TuningFor().output,activeOutput=currentOutput,outputStatus=currentStatus,outputNeutral=isNeutral,
             provider=Provider,motionSupported=Live&&worker.MotionSupported,
@@ -503,6 +548,8 @@ public partial class Pad
 
     static MemoryMappedFile stateMap;
     static MemoryMappedViewAccessor stateView;
+    static MemoryMappedFile probeMap81;
+    static MemoryMappedViewAccessor probeView81;
     static long nextTelemetry;
     static byte[] previousState;
     static long unchangedAt;
@@ -512,6 +559,7 @@ public partial class Pad
         var list=pads.Values.OrderByDescending(p=>p==selected).ThenBy(p=>p.id).Take(16)
             .Select(p=>p.Snapshot()).ToArray();
         return serializer.Serialize(new{id=selected==null?"":selected.key,pads=list,virtualAvailable=busPresent||vigemAvailable,
+            pulseAck81,pulseAccepted81,
             hideStatus=filterStatus65(),hidden=selected!=null&&selected.hidden65,compatibleHide=selected!=null&&selected.collection65!="",
             output=settings.output,activeOutput=activeOutput,outputStatus=outputStatus,
             outputNeutral=outputNeutral,vigemAvailable=vigemAvailable,ds4Available=vigemAvailable||busPresent,xboxForced=xboxForced,
@@ -534,6 +582,8 @@ public partial class Pad
             if(stateView==null){
                 stateMap=MemoryMappedFile.CreateOrOpen(@"Local\Luma.Pads62",32768);
                 stateView=stateMap.CreateViewAccessor(0,32768);
+                probeMap81=MemoryMappedFile.CreateOrOpen(@"Local\Luma.Probe81",24);
+                probeView81=probeMap81.CreateViewAccessor(0,24);
             }
             byte[] data=Encoding.UTF8.GetBytes(StateJson());
             if(data.Length>32756)return;
@@ -552,5 +602,7 @@ public partial class Pad
     {
         if(stateView!=null){stateView.Write(0,0L);stateView.Dispose();}
         if(stateMap!=null)stateMap.Dispose();
+        if(probeView81!=null)probeView81.Dispose();
+        if(probeMap81!=null)probeMap81.Dispose();
     }
 }

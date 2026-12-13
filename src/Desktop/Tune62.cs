@@ -18,6 +18,13 @@ partial class Luz {
             purple=C(Accent62);sea=C(Second62);dark=C(Background62);
         }
         internal void Connect62(Luz host){
+            var verify=ActionKey("verify81","Probar mandos",0xe9d9,247,161,async ()=>{
+                using(var page=new PadCheck81(host)){
+                    await Detail57(page,this);
+                    if(!IsDisposed)ReadStatus();
+                }
+            });
+            tips.SetToolTip(verify,"Comprueba la cruceta, el giro, la vibración y la reconexión de cada jugador.");
             var k=Key61("tuning","Ajustes del mando",344,12,159,44,async ()=>{
                 using(var view=new Tune62(host,game)){
                     await Detail57(view,this);

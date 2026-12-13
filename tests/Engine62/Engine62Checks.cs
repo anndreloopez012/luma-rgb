@@ -236,6 +236,17 @@ public partial class Pad
             Assert(first.currentStatus=="waiting"&&!first.hidden65&&first.isNeutral&&outputs.All(p=>p.keys==0&&p.axis==0),"unverified physical collection stays neutral");
             confirmed=requested;
             Until(()=>first.currentStatus=="ready"&&second.hidden65&&xboxDevice.hidden65,"acknowledge complete group");
+            Assert(first.hasDown81&&second.hasDown81&&first.session81!=second.session81,"D-pad and device sessions");
+            SDL_SetJoystickVirtualButton(a,12,1);
+            Until(()=>first.downEdges81==1&&first.worker.sentEdges81==1&&first.down81,"one physical edge and one accepted D-pad report");
+            for(int i=0;i<5;i++){first.Sample(first.TuningFor());OutputTick(clock.ElapsedMilliseconds);}
+            Assert(first.downEdges81==1&&first.worker.sentEdges81==1&&second.downEdges81==0,"held button is not a second press");
+            SDL_SetJoystickVirtualButton(a,12,0);
+            Until(()=>!first.down81&&outputs.All(t=>t.keys==0),"release before repeating a guided tap");
+            SDL_SetJoystickVirtualButton(a,12,1);
+            Until(()=>first.downEdges81==2&&first.worker.sentEdges81==2,"a second tap is distinct");
+            SDL_SetJoystickVirtualButton(a,12,0);
+            Until(()=>!first.down81&&outputs.All(t=>t.keys==0),"neutral report confirmed");
             Assert(!StateJson().Contains("private-")&&StateJson().Contains("\"compatibleHide\":true")&&
                 StateJson().Contains("\"hidden\":true"),"hide status without paths");
             playnite=true;
@@ -401,6 +412,23 @@ public partial class Pad
             Assert(!centerResult&&centered==settings.center&&primary.stable==60,"timed out retains previous calibration");
             SelectDevice(child);
             Assert(!primary.sensor&&!child.sensor&&!GyroGame("Game"),"generic not armed by default");
+            int before=pulses;
+            probeMap81=MemoryMappedFile.CreateNew(null,24);
+            probeView81=probeMap81.CreateViewAccessor(0,24);
+            long pulse81=DateTime.UtcNow.Ticks;
+            probeView81.Write(8,primary.session81+1000);
+            probeView81.Write(16,pulse81);probeView81.Write(0,pulse81);
+            Requests(4500);
+            Assert(probing81==null&&pulses==before,"reject pulse from stale connection");
+            probeView81.Write(8,primary.session81);
+            Requests(4510);
+            Assert(probing81==primary&&selected==child&&pulseAccepted81&&pulses==before+1&&strength==15000,"pulse for a different player without changing the selected pad");
+            Requests(4520);
+            Assert(pulses==before+1&&pulseAck81==pulse81,"a diagnostic pulse is not replayed");
+            probeView81.Write(0,DateTime.UtcNow.AddSeconds(-9).Ticks);
+            Requests(4530);
+            Assert(probing81==null,"short-lived diagnostic lease");
+            probeView81.Write(0,0L);
             settings.test=DateTime.UtcNow.Ticks;settings.center=settings.test;
             Requests(4650);
             Assert(!rumbleResult&&!centerResult&&centered==settings.center&&tested==settings.test,"negative acknowledgements");
@@ -430,7 +458,7 @@ public partial class Pad
             Algorithms();
             OutputRoutes();
             VirtualSDL();
-            Console.WriteLine("PASS Engine 6.8 | {0} checks, 32768 trigger values, 5 process-local SDL devices, XUSB + DS4 + strict isolation",count);
+            Console.WriteLine("PASS Engine 8.1 | {0} checks, 32768 trigger values, 5 process-local SDL devices, XUSB + DS4 + strict isolation and guided taps",count);
             return 0;
         }catch(Exception error){Console.WriteLine("FAIL #{0}: {1}",count,error);return 1;}
     }

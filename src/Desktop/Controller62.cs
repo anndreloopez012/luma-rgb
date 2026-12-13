@@ -11,6 +11,9 @@ using Microsoft.Win32;
 partial class Luz {
     // Only normalized axis values and local, opaque identifiers cross this boundary.
     internal sealed class LivePad62 {
+        public long session81=0,route81=0,edgeAt81=-1;
+        public int downEdges81=0,sentEdges81=0,motion81=0,gz81=0;
+        public bool down81=false,hasDown81=false;
         public string id="",name="",family="",guid="";
         public string activeOutput="none",provider="none",outputStatus="disconnected",output="auto";
         public bool outputNeutral=false,motionSupported=false,hidden=false,compatibleHide=false;
@@ -18,6 +21,8 @@ partial class Luz {
         public int lx=0,ly=0,rx=0,ry=0,l=0,r=0,gx=0,gy=0,bits=0,tx=0,ty=0,ux=0,uy=0,tl=0,tr=0;
     }
     internal sealed class Pads62 {
+        public long pulseAck81=0;
+        public bool pulseAccepted81=false;
         public string id="";
         [ScriptIgnore] public long sample68;
         public LivePad62[] pads=new LivePad62[0];
