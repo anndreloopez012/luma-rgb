@@ -90,7 +90,7 @@ const Suite=(()=>{
     if(i===2)deck();
     if(i===5)remote51();
     hardware511.setAttribute('aria-pressed',i===6);
-    if(i===6)window.Studio52({view,api,button,node,select,online,can,inventory:inventory511,toast,go});
+    if(i===6)window.Studio52({view,api,button,node,select,online,can,inventory:inventory511,toast,go,mixer});
     if(i===3){if(can(2))games();else locked('Activa Juegos y ventanas');}
     if(i===4){
       if(can(128))modes4();
@@ -178,6 +178,8 @@ const Suite=(()=>{
   function clearFeed71(){
     feedVersion71++;lastPoll71=0;supported71=null;polling71=false;silence71=false;
     eventBase71=false;known71.clear();feed71=[];unread71=0;
+    activity100=[];stream100=null;stale100=false;
+    document.querySelectorAll("dialog.console100[open]").forEach(d=>d.close());
     alert71.hidden=true;alert71.replaceChildren();
     document.querySelector('dialog.feed71[open]')?.close();
   }
@@ -224,10 +226,10 @@ const Suite=(()=>{
       const data=await api('events','',undefined,6500);
       if(session!==feedVersion71||!can(2)||paused||document.hidden)return;
       if(!Array.isArray(data?.events)){
-        supported71=false;
+        supported71=false;stale100=false;stream100=null;activity100=[];updateConsole100();
         document.querySelector('dialog.feed71[open]')?.dispatchEvent(new Event('notice71'));return;
       }
-      supported71=true;
+      supported71=true;readEvents100(data);
       const fresh=[];
       for(const e of data.events.slice(0,180)){
         if(!e||!Object.hasOwn(eventKind71,e.kind)||!['string','number'].includes(typeof e.id)||typeof e.title!=='string')continue;
@@ -255,8 +257,9 @@ const Suite=(()=>{
         }
       }
     }catch(e){
+      if(session===feedVersion71&&!e.unsupported){stale100=true;updateConsole100();}
       if(session===feedVersion71&&e.unsupported){
-        supported71=false;document.querySelector('dialog.feed71[open]')?.dispatchEvent(new Event('notice71'));
+        supported71=false;stale100=false;stream100=null;activity100=[];updateConsole100();document.querySelector('dialog.feed71[open]')?.dispatchEvent(new Event('notice71'));
       }
     }finally{if(session===feedVersion71)polling71=false;}
   }
@@ -373,7 +376,10 @@ const Suite=(()=>{
       'M24 35l16-6M22 39l17 6M17 36a5 5 0 1 0 .1 0M45 19a5 5 0 1 0 .1 0M44 42a5 5 0 1 0 .1 0',
       'M13 17h38v25H13ZM32 42v6M23 48h18',
       'M32 13v20M21 20a18 18 0 1 0 22 0',
-      'M17 12l32 19-15 3 8 14-8 4-8-15-9 10Z'
+      'M17 12l32 19-15 3 8 14-8 4-8-15-9 10Z',
+      'M30 23a7 7 0 1 1-14 0a7 7 0 1 1 14 0M9 46q1-12 14-12t14 12M37 17a7 7 0 0 1 0 14M42 35q10 1 11 11',
+      'M21 15h22v9q0 11-11 13q-11-2-11-13ZM21 18h-7q0 12 8 12M43 18h7q0 12-8 12M32 37v10M23 48h18',
+      'M14 27V15h36v29H35M14 36q8 0 8 8M14 29q15 0 15 15M14 43h1M31 23l9 5-9 5Z'
     ];
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
     svg.setAttribute('class','mark55');svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
@@ -780,7 +786,7 @@ const Suite=(()=>{
   }
   function sheet(title){
     const d=node(document.body,'dialog','','sheet');
-    const bar=node(d,'div','','row');node(bar,'h2',title);bar.classList.add('dialog55');mark55(bar,title==='Mezclador'?0:title==='Encendido remoto'?12:title==='Teclado'?4:title==='Mi equipo'?1:8);
+    const bar=node(d,'div','','row');node(bar,'h2',title);bar.classList.add('dialog55');mark55(bar,title==='Mezclador'?0:title==='Encendido remoto'?12:title==='Teclado'?4:title==='Mi equipo'?1:title==='Social'?14:title==='Logros'?15:title==='Streaming'?16:8);
     button(bar,'Cerrar',()=>d.close());
     d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close();};
     d.showModal();return d;
@@ -1567,6 +1573,21 @@ const Suite=(()=>{
       add.setAttribute('aria-label','Añadir página');
     }
   }
+  function choosePanel100(p,data){
+    const d=sheet('Mi Deck');d.classList.add('choosePanel100');
+    node(d,'strong',p.name==='home'?'General':p.name);
+    const section=node(d,'div','','deckSettings');
+    const picker=select(section,{'':'Automático',...Object.fromEntries(data.panels.map(x=>[x.name,panelName60(x)]))},'Panel');
+    picker.value=override||'';
+    picker.onchange=()=>{
+      override=picker.value;trail.length=0;padPage=0;d.close();renderDeck();
+    };
+    if(profile&&profile.trim()&&!['home','auto'].includes(profile.toLowerCase())&&profile.length<=96&&!data.panels.some(x=>x.name.toLowerCase()===profile.toLowerCase())&&data.panels.length<32)
+      button(d,'Crear para '+profile,()=>{d.close();begin60(p,()=>{override=profile;draft.panels.push({...clone(p),name:profile});padPage=0;});});
+    if(['draft','apartado','saved','conflict'].some(k=>recover60(k)))
+      button(d,'Historial de copias',()=>{d.close();history60();});
+    if(p.keys.some(k=>k?.metric&&!k.hold))node(d,'p','Mantén pulsado un widget para ampliar la lectura.');
+  }
   function renderDeck(){
     cancel59?.();
     const body=el('deckBody');if(!body||!layout)return;
@@ -1577,10 +1598,15 @@ const Suite=(()=>{
     padPage=Math.max(0,Math.min(padPage,total-1));
     let buttons;
     const top=node(body,'div','','deckHeading'),header=node(top,'div');
-    node(header,'small',edit?'PERSONALIZAR':p.name==='home'?'GENERAL':p.name===profile?'JUEGO ACTIVO':'PANEL DE JUEGO');
-    const heading57=node(header,'h2',p.name==='home'?'Mi Deck':p.name);
-    if(p.name.length>15)heading57.dataset.long='1';
-    mark55(header,8);
+    const name=p.name==='home'?'Mi Deck':p.name;
+    if(edit){
+      const title=node(header,'h2',name);title.title=name;
+    }else{
+      const chooser=button(header,'',()=>choosePanel100(p,data),'chooseDeck100');
+      chooser.setAttribute('aria-haspopup','dialog');chooser.setAttribute('aria-label','Elegir panel · '+name);
+      node(chooser,'strong',name);node(chooser,'span','⌄');
+      if(recover60('draft'))chooser.classList.add('pending100');
+    }
     if(edit){
       const manager=button(top,'Paneles',()=>manage60(p),'openPanels60');
       manager.setAttribute('aria-label','Paneles y páginas');manager.setAttribute('aria-haspopup','dialog');
@@ -1612,37 +1638,19 @@ const Suite=(()=>{
       size('cols',2,5,'columnas');size('rows',2,6,'filas');
       if(moving>=0)button(body,'Elige el destino   ·   Cancelar movimiento',()=>{moving=-1;renderDeck();});
     }else{
-      if(trail.length)button(header,'‹ Volver',()=>{[override,padPage]=trail.pop();renderDeck();});
+      if(trail.length)button(top,'‹ Volver',()=>{[override,padPage]=trail.pop();renderDeck();});
       deckWake(top);
       button(top,'Editar',()=>begin60(p),'editDeck');
-      const pending=recover60('draft');
-      if(pending){
-        const note=node(body,'div','','resume60');
-        const msg=node(note,'div');
-        node(msg,'strong','Borrador disponible');
-        node(msg,'small',pending.data.revision===layout.revision?'Guardado en este dispositivo':'La PC cambió desde tu edición');
-        button(note,'Revisar',history60);
-      }
-      if(data.panels.length>1||profile){
-        const row=node(body,'div','','deckSettings');
-        const picker=select(row,{'':'Automático',...Object.fromEntries(data.panels.map(x=>[x.name,panelName60(x)]))},'Panel');
-        picker.value=override||'';
-        picker.onchange=()=>{override=picker.value;trail.length=0;padPage=0;renderDeck();};
-        if(profile&&profile.trim()&&!['home','auto'].includes(profile.toLowerCase())&&profile.length<=96&&!data.panels.some(x=>x.name.toLowerCase()===profile.toLowerCase())&&data.panels.length<32)
-          button(row,'Crear para '+profile,()=>begin60(p,()=>{override=profile;draft.panels.push({...clone(p),name:profile});padPage=0;}));
-      }
     }
     if(edit){
-      const undo=node(body,'div','','editTip52');
-      node(undo,'span','Mueve desde el centro. Ajusta desde las esquinas.');
+      const undo=body.querySelector('.deckSettings');
       for(const [back,label,cls] of [[true,'Deshacer','undo59'],[false,'Rehacer','redo60']]){
         const b=button(buttons,back?'↶':'↷',()=>travel60(back),cls);
         b.setAttribute('aria-label',label);b.title=label;
         b.disabled=!(back?past60:future60).length;
       }
       if(past60.length){
-        const status=node(body,'small',durable60?'✓ Borrador local':'Borrador temporal · Guarda antes de cerrar','local60');
-        status.setAttribute('role','status');undo.before(status);
+        if(!durable60)toast('Borrador temporal · Guarda antes de cerrar.');
       }
       button(undo,'Vista previa',()=>{
         const dialog=sheet(p.name==='home'?'Mi Deck':p.name);dialog.classList.add('fullPreview52');
@@ -1659,21 +1667,14 @@ const Suite=(()=>{
     const area=node(stage,'div','','deckGrid');area.classList.toggle('design52',edit);
     area.style.setProperty('--cols',p.cols);area.dataset.cols=p.cols;
     if(edit){
-      const rail=node(stage,'div','','scroll60');
-      rail.setAttribute('aria-hidden','true');
-      node(rail,'span','↕');
       body.append(buttons);
-    }
-    if(p.cols>=4){
-      const hint=node(body,'small','Desliza la cuadrícula para ver todas las columnas.','pan57 cols'+p.cols);
-      stage.before(hint);
     }
     const swap=(a,b)=>{
       const k=p.keys[a],keys=arrange58(p,a,anchor58(p,b,k.wide||1,k.tall||1),k);
       if(!keys)return toast('No hay espacio. Prueba otra posición.');
       p.keys=keys;moving=-1;renderDeck();
     };
-    area.style.setProperty('--rows',p.rows);
+    area.style.setProperty('--rows',p.rows);area.dataset.rows=p.rows;
     function draw59(matrix,focus){
       const covered=new Set();
       for(let j=0;j<count&&padPage*count+j<90;j++){
@@ -1733,16 +1734,6 @@ const Suite=(()=>{
         }
       };
     }
-    if(!edit){
-      if(p.keys.some(k=>k?.metric&&!k.hold))node(body,'small','Mantén pulsado un widget para ampliar la lectura.','help58');
-      const row=node(body,'div','','deckBar');
-      feedButton71(row);
-      if(can(64))button(row,'Teclado',()=>keyboard());
-      if(can(4))button(row,'Mezclador',mixer);
-      if(can(128))button(row,'Modos',()=>go(4,true,'Modos inteligentes'));
-      if(can(2))button(row,'Ventanas',()=>{go(3);el('windowSwitch')?.scrollIntoView({block:'center'});});
-      if(['draft','apartado','saved','conflict'].some(k=>recover60(k)))button(body,'Historial de copias',history60,'historyLink60');
-    }
   }
   function deck(){
     const box=node(view,'section','','wide');box.id='deckBody';
@@ -1750,20 +1741,44 @@ const Suite=(()=>{
     renderDeck();
   }
   function mixer(){
-    const mix=sheet('Mezclador');
-      const sliders=node(mix,'div','','mix55');
-      const reload=async()=>{
-        const rows=await api('mix');sliders.replaceChildren();
-        rows.forEach(x=>{
-          const channel=node(sliders,'div','','channel55');mark55(channel,0);
-          const label=node(channel,'label',x.name+' · '+x.level+' %');
-          const range=node(channel,'input');range.type='range';range.max=100;range.value=x.level;range.setAttribute('aria-label',x.name);
-          range.oninput=()=>label.textContent=x.name+' · '+range.value+' %';
-          range.onchange=()=>run('volume',x.id+':'+range.value).catch(e=>toast(e.message));
-        });
-      };
-      button(mix,'Actualizar',reload);reload().catch(e=>toast(e.message));
+    if(!can(4)||paused)return;
+    const mix=sheet('Mezclador');mix.classList.add('mixer100');
+    const status=node(mix,'small','Buscando sesiones de Windows…');status.setAttribute('role','status');
+    const sliders=node(mix,'div','','mix55');
+    const active=()=>mix.open&&!paused&&can(4);
+    function draw(rows){
+      sliders.replaceChildren();
+      if(!Array.isArray(rows)||!rows.length){
+        status.textContent='Sin sesiones activas. Reproduce audio en la PC y actualiza.';return;
+      }
+      status.textContent='Salida predeterminada de Windows. Ajusta cada aplicación por separado.';
+      const numbers=new Map();
+      for(const x of rows){
+        const count=1+(numbers.get(x.name)||0);numbers.set(x.name,count);
+        const name=x.name+(count>1?' · '+count:'');
+        const channel=node(sliders,'div','','channel55');mark55(channel,0);
+        const label=node(channel,'label',name+' · '+x.level+' %');
+        const range=node(channel,'input');range.type='range';range.max=100;range.value=x.level;range.setAttribute('aria-label',name);
+        range.oninput=()=>label.textContent=name+' · '+range.value+' %';
+        range.onchange=async()=>{
+          if(!active())return;
+          range.disabled=true;
+          try{
+            const next=await api('volume',x.id+':'+range.value,undefined,6500);
+            const updated=Array.isArray(next)&&next.find(row=>row.id===x.id);
+            if(!updated||!Number.isFinite(updated.level))throw Error();
+            x.level=updated.level;status.textContent=name+' · '+x.level+' %';
+          }catch{status.textContent='La sesión de audio cambió. Actualiza el mezclador.';}
+          finally{range.value=x.level;range.oninput();range.disabled=false;}
+        };
+      }
     }
+    const reload=button(mix,'Actualizar',async()=>{
+      if(!active())return;
+      try{const rows=await api('mix','',undefined,6500);if(active())draw(rows);}
+      catch{status.textContent='No se pudo leer el volumen. Vuelve a intentarlo.';}
+    });reload.click();
+  }
   function afterMode(k){
     if(['gaming','competitive'].includes(k)&&can(1))go(1);
     else if(k==='cinema'||k==='night')go(0);
@@ -1843,10 +1858,10 @@ const Suite=(()=>{
     const time=playtime71(item.seconds);
     if(time)badges.push(time);
     if(item.plays>0)badges.push(item.plays+(item.plays===1?' inicio':' inicios'));
-    if(item.total>0&&item.unlocked>=0)badges.push(item.unlocked+'/'+item.total+' logros');
+    if(achievements100(item))badges.push(item.unlocked+'/'+item.total+' logros');
     if(item.favorite===true)badges.push('★ Playnite');
     if(badges.length)node(host,'small',badges.join(' · '),'gameData71');
-    if(item.total>0&&item.unlocked>=0){
+    if(achievements100(item)){
       const bar=node(host,'span','','bar71');
       bar.setAttribute('aria-hidden','true');
       bar.style.setProperty('--progress',Math.min(100,item.unlocked*100/item.total)+'%');
@@ -1855,13 +1870,161 @@ const Suite=(()=>{
     if(item.installed===false||item.downloading)node(host,'small',item.downloading?'En descarga · Ver en Playnite':'Sin instalar · Abrir Playnite','install71');
     else if(Number.isFinite(date))node(host,'small','Última partida · '+new Date(date).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}),'last71');
   }
+  // The event stream reports activity, never a roster or an active video session.
+  let activity100=[],stream100=null,stale100=false;
+  function updateConsole100(){
+    document.querySelectorAll('.consoleBar100,dialog.console100[open]').forEach(n=>n.dispatchEvent(new Event('session100')));
+  }
+  function readEvents100(data){
+    const recent=data.events.slice(0,180)
+      .filter(e=>e&&['friend','achievement'].includes(e.kind)&&typeof e.title==='string'&&e.title.trim())
+      .map(e=>({kind:e.kind,title:e.title.slice(0,230),time:Date.parse(e.utc)||0}))
+      .sort((a,b)=>b.time-a.time);
+    const s=data.stream;
+    const host=s&&typeof s.host==='string'&&['Winpollo','Sunshine','Apollo',''].includes(s.host)?s.host:null;
+    const stream=host!==null&&typeof s.active==='boolean'&&typeof s.installed==='boolean'?
+      {host,active:!!host&&s.active,installed:!!host&&s.installed,help:typeof s.help==='string'?s.help.slice(0,240):''}:null;
+    if(stale100||JSON.stringify(recent)!==JSON.stringify(activity100)||JSON.stringify(stream)!==JSON.stringify(stream100)){
+      activity100=recent;stream100=stream;stale100=false;updateConsole100();
+    }
+  }
+  function noticeLog100(root,kind){
+    const rows=activity100.filter(e=>e.kind===kind).slice(0,12);
+    root.replaceChildren();
+    if(!rows.length){
+      node(root,'p',supported71===false?'Actualiza Luma en la PC para recibir actividad.':
+        kind==='friend'?'Aún no hay actividad. Revisa la vinculación de amigos en Playnite.':'Todavía no hay avisos de logros.');
+    }
+    for(const e of rows){
+      const article=node(root,'article','','pulse100');
+      const date=e.time?new Date(e.time).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+      node(article,'small',date||'Actividad recibida');
+      node(article,'strong',e.title);
+    }
+  }
+  function consoleSheet100(title){
+    const d=sheet(title);d.classList.add('console100');return d;
+  }
+  function social100(apps){
+    if(!can(2)||paused)return;
+    const d=consoleSheet100('Social');
+    const box=node(d,'div','','hero100');
+    mark55(box,14);const info=node(box,'div');
+    node(info,'strong','Actividad de amigos');
+    node(info,'small','Avisos de Playnite. Una conexión anterior no indica que siga en línea.');
+    if(apps.some(x=>x.id==='discord')){
+      const actions=node(d,'div','','actions100');
+      const status=node(d,'small');status.setAttribute('role','status');
+      button(actions,'Abrir Discord',async()=>{
+        try{await api('open','discord');status.textContent='Solicitud enviada a la PC.';}
+        catch{status.textContent='No se pudo abrir Discord en la PC.';}
+      });
+      if(can(4)){
+        for(const [key,label] of [['mute','Micrófono'],['deaf','Ensordecer']]){
+          button(actions,label,async()=>{
+            if(!can(4))return;
+            try{await api('discord',key);status.textContent='Atajo enviado a Discord. Comprueba el estado en la PC.';}
+            catch{status.textContent='Abre Discord en primer plano para usar este atajo.';}
+          });
+        }
+        status.textContent='Los atajos alternan el estado con Discord en primer plano.';
+      }
+    }
+    const list=node(d,'div','','pulses100');
+    const draw=()=>noticeLog100(list,'friend');
+    d.addEventListener('session100',draw);draw();pollFeed71();
+  }
+  const achievements100=x=>Number.isSafeInteger(x.total)&&x.total>0&&Number.isSafeInteger(x.unlocked)&&x.unlocked>=0&&x.unlocked<=x.total;
+  function trophy100(games,showGame){
+    if(!can(2)||paused)return;
+    const d=consoleSheet100('Logros');
+    const known=games.filter(achievements100);
+    const total=known.reduce((n,x)=>n+x.total,0),unlocked=known.reduce((n,x)=>n+x.unlocked,0);
+    const hero=node(d,'div','','hero100');
+    const ring=node(hero,'strong',total?Math.floor(100*unlocked/total)+' %':'—','progress100');
+    ring.style.setProperty('--progress',total?unlocked*100/total+'%':'0%');
+    const summary=node(hero,'div');
+    node(summary,'strong',total?unlocked+' de '+total+' logros':'Sin progreso sincronizado');
+    node(summary,'small',total?known.length+' de '+games.length+' juegos con datos de Playnite.':'Comprueba la sincronización de logros en Playnite para ver tu progreso.');
+    const tabs=node(d,'div','','actions100'),list=node(d,'div','','pulses100');
+    let mode=total?'Todos':'Actividad',limit=16;
+    function draw(){
+      for(const b of tabs.children)b.setAttribute('aria-pressed',b.textContent===mode);
+      if(mode==='Actividad')return noticeLog100(list,'achievement');
+      list.replaceChildren();
+      const visible=known.filter(x=>mode==='Todos'||(mode==='Completos')===(x.total===x.unlocked))
+        .sort((a,b)=>b.unlocked/b.total-a.unlocked/a.total);
+      for(const g of visible.slice(0,limit)){
+        const row=button(list,'',()=>{d.close();showGame(g);},'trophy100');
+        row.setAttribute('aria-label','Ver en biblioteca · '+g.name);
+        node(row,'strong',g.name);node(row,'strong',g.unlocked+'/'+g.total);
+        node(row,'small',[g.platform,g.source].filter(Boolean).join(' · ')+'  ›');
+        const bar=node(row,'span','','bar71');
+        bar.style.setProperty('--progress',100*g.unlocked/g.total+'%');
+      }
+      if(!visible.length)node(list,'p','No hay juegos con este filtro.');
+      if(visible.length>limit)button(list,'Mostrar más',()=>{limit+=16;draw();});
+    }
+    if(total)for(const name of ['Todos','Pendientes','Completos','Actividad'])button(tabs,name,()=>{limit=16;mode=name;draw();});
+    else node(tabs,'strong','Actividad reciente');
+    d.addEventListener('session100',()=>{if(mode==='Actividad')draw();});draw();pollFeed71();
+  }
+  function streamSheet100(){
+    if(!can(2)||paused)return;
+    const d=consoleSheet100('Streaming');
+    const hero=node(d,'div','','hero100');
+    mark55(hero,16);const info=node(hero,'div');
+    const title=node(info,'strong'),detail=node(info,'small');
+    const help=node(d,'p');
+    const steps=node(d,'ol','','stepsStream100');
+    for(const text of ['Conecta el móvil y la PC a la misma red.','Abre Moonlight y elige la PC. Si te pide un PIN, confírmalo en el servidor de la PC.','Selecciona '+actions.console[0]+' si ya aparece en el catálogo de Moonlight.'])node(steps,'li',text);
+    const retry=button(d,'Comprobar servicio',async()=>{
+      if(polling71)return;
+      lastPoll71=0;await pollFeed71();draw();
+    });
+    function draw(){
+      const s=stream100;
+      title.textContent=stale100?'Sin lectura reciente':s?.host||(!s?'Estado no disponible':'Sin servidor detectado');
+      detail.textContent=stale100?'Vuelve a consultar la PC.':s?.active?'Servicio activo · Sin datos sobre la sesión de vídeo':
+        s?.installed?'Servicio detenido':s?'Busca Winpollo, Sunshine o Apollo en la PC.':'Actualiza Luma en la PC para consultar el servicio.';
+      help.textContent=stale100?'':s?.help||'';help.hidden=!help.textContent;
+      steps.hidden=stale100||!s?.active;
+      retry.hidden=supported71===false;
+    }
+    d.addEventListener('session100',draw);draw();pollFeed71();
+  }
+  function consoleBar100(bar,games,apps,showGame){
+    bar.replaceChildren();
+    const known=games.filter(achievements100);
+    const entry=(name,icon,fn)=>{
+      const b=button(bar,'',fn);
+      b.setAttribute('aria-label',name);mark55(b,icon);
+      node(b,'strong',name);return node(b,'small');
+    };
+    const friends=entry('Social',14,()=>social100(apps));
+    const trophies=entry('Logros',15,()=>trophy100(games,showGame));
+    const host=entry('Streaming',16,streamSheet100);
+    trophies.textContent=known.length?known.reduce((n,x)=>n+x.unlocked,0)+' / '+known.reduce((n,x)=>n+x.total,0):'Progreso';
+    const update=()=>{
+      const count=activity100.filter(e=>e.kind==='friend').length;
+      friends.textContent=count?count+(count===1?' aviso':' avisos'):'Actividad';
+      host.textContent=stale100?'Revisar':stream100?.host||'Servicio';
+      host.parentElement.classList.toggle('running100',!stale100&&!!stream100?.active);
+    };
+    if(bar.refresh100)bar.removeEventListener('session100',bar.refresh100);
+    bar.refresh100=update;bar.addEventListener('session100',update);
+    update();
+  }
   function games(){
     const title=node(view,'div','','row wide');title.classList.add('library55');mark55(title,6);
     node(title,'h2','Juegos','heading42');
     button(title,actions.console[0],()=>run('open','console'),'primary');
+    const bar=node(view,'div','','wide consoleBar100');
     const card=node(view,'section','','wide games42');
     const row=node(card,'div','','row');
     const search=node(row,'input');search.type='search';search.placeholder='Buscar juego o aplicación';search.setAttribute('aria-label',search.placeholder);
+    const platformHost=node(card,'div','','platform100');
+    const platform=select(platformHost,{},'Plataforma');platformHost.hidden=true;
     const filter=node(card,'div','','filters42');
     const totals=node(card,'div','','libStats71');totals.hidden=true;
     const list=node(card,'div','','library');
@@ -1872,6 +2035,16 @@ const Suite=(()=>{
     button(controller,'Buscar por vibración',()=>run('find'));
     if(!layout){loadLayout();return;}
     let fav=layout.favorites.slice(),sorting=false,source='Todos',apps=[],limit=36;
+    const emulator=x=>x.source==='Aplicaciones'&&/^(RetroArch|Dolphin|PCSX2|RPCS3|Cemu|Ryujinx|PPSSPP.*)$/i.test(x.name);
+    platform.onchange=()=>{sorting=false;limit=36;drawGames();};
+    function showGame(game){
+      source='Todos';sorting=false;limit=36;
+      for(const b of filter.children)b.setAttribute('aria-pressed',b.textContent===source);
+      platform.value='';search.value=game.name;drawGames();
+      const target=[...list.querySelectorAll('.launch42')].find(b=>b.dataset.game===String(game.id));
+      const selected=target||search;
+      selected.focus({preventScroll:true});selected.scrollIntoView({block:'center'});
+    }
     async function persistFavorites(next){
       await writeLayout({...layout,favorites:next});fav=layout.favorites.slice();
     }
@@ -1879,17 +2052,17 @@ const Suite=(()=>{
       covers.reset();list.replaceChildren();
       const query=search.value.toLowerCase().trim();
       const ordered=fav.map(id=>apps.find(x=>x.id===id)).filter(Boolean);
-      const matches=x=>[x.name,x.platform,x.source].some(text=>text&&text.toLowerCase().includes(query));
+      const matches=x=>(!platform.value||(platform.value==='emulators'?emulator(x):'p:'+x.platform===platform.value))&&[x.name,x.platform,x.source].some(text=>text&&text.toLowerCase().includes(query));
       let items=apps.filter(x=>matches(x)&&(source==='Todos'||x.source===source));
       if(source==='Favoritos')items=ordered.filter(matches);
       if(source==='Instalados')items=apps.filter(x=>x.installed===true&&x.source!=="Aplicaciones"&&matches(x));
       if(source==='Recientes')items=apps.filter(x=>Number.isFinite(Date.parse(x.last))&&matches(x)).sort((a,b)=>Date.parse(b.last)-Date.parse(a.last));
       if(source==='Favoritos de Playnite')items=apps.filter(x=>x.favorite&&matches(x));
-      if(source==='Todos'&&!query)items=items.filter(x=>!fav.includes(x.id));
+      if(source==='Todos'&&!query&&!platform.value)items=items.filter(x=>!fav.includes(x.id));
       function renderGroup(label,group,isFav){
         if(!group.length)return;
         const header=node(list,'div','','row');node(header,'h4',label+' · '+group.length);
-        if(isFav&&ordered.length>1)button(header,sorting?'Listo':'Ordenar',()=>{sorting=!sorting;search.value='';drawGames();});
+        if(isFav&&ordered.length>1&&!platform.value&&!query)button(header,sorting?'Listo':'Ordenar',()=>{sorting=!sorting;search.value='';drawGames();});
         const area=grid(list);
         if(sorting&&isFav)area.classList.add('sortFav');
         for(const x of (isFav?group:group.slice(0,limit))){
@@ -1912,7 +2085,7 @@ const Suite=(()=>{
           const launch=button(pair,'',async()=>{await run('open',blocked?'console':x.id);toast('Abriendo '+(blocked?'Playnite':x.name));},'launch42');
           if(blocked)launch.setAttribute('aria-label','Abrir Playnite · '+x.name);
           const icon=node(launch,'i');mark55(icon,x.source==='Aplicaciones'?8:x.source==='Epic'?1:6);
-          launch.dataset.store=x.source;
+          launch.dataset.store=x.source;launch.dataset.game=x.id;
           if(x.cover===true){icon.classList.add('art71');covers.track(icon,x.id);}
           const info=node(launch,'span');node(info,'strong',x.name);node(info,'small',[x.source,x.platform&&x.platform!==x.source?x.platform:''].filter(Boolean).join(' · '));
           gameInfo71(info,x);
@@ -1923,7 +2096,7 @@ const Suite=(()=>{
           star.setAttribute('aria-label','Favorito · '+x.name);
         }
       }
-      if(source==='Todos'&&!query)renderGroup('Favoritos',ordered,true);
+      if(source==='Todos'&&!query&&!platform.value)renderGroup('Favoritos',ordered,true);
       if(!sorting)renderGroup(source==='Todos'?(query?'Resultados':'Biblioteca'):source,items,source==='Favoritos');
       else if(source==='Favoritos')renderGroup('Favoritos',items,true);
       if(!sorting&&source!=='Favoritos'&&items.length>limit)button(list,'Mostrar más · '+(items.length-limit),()=>{limit+=36;drawGames();},'moreGames71');
@@ -1935,9 +2108,18 @@ const Suite=(()=>{
       const enhanced=apps.some(x=>typeof x.installed==='boolean');
       const stores=['Todos',...(enhanced?['Instalados']:[]),...(apps.some(x=>Number.isFinite(Date.parse(x.last)))?['Recientes']:[]),'Favoritos',...(apps.some(x=>x.favorite)?['Favoritos de Playnite']:[]),...new Set(apps.map(x=>x.source))];
       const games=apps.filter(x=>x.source!=='Aplicaciones');
+      const systems=[...new Set(games.map(x=>x.platform).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+      const previous=platform.value;
+      platform.replaceChildren(new Option('Todas las plataformas',''));
+      if(apps.some(emulator))platform.add(new Option('Emuladores detectados','emulators'));
+      for(const name of systems)platform.add(new Option(name,'p:'+name));
+      platform.value=[...platform.options].some(opt=>opt.value===previous)?previous:'';
+      platformHost.hidden=platform.options.length<3&&!apps.some(emulator);
+      if(platformHost.hidden)platform.value='';
+      consoleBar100(bar,games,apps,showGame);
       totals.hidden=!enhanced||!games.length;totals.replaceChildren();
       if(!totals.hidden){
-        for(const [label,n] of [['En biblioteca',games.length],['Instalados',games.filter(x=>x.installed===true).length],['Tiempo de juego',playtime71(games.reduce((v,x)=>v+Math.max(Number(x.seconds)||0,0),0))||'—']]){
+        for(const [label,n] of [['Juegos',games.length],['Instalados',games.filter(x=>x.installed===true).length],['Tiempo de juego',playtime71(games.reduce((v,x)=>v+Math.max(Number(x.seconds)||0,0),0))||'—']]){
           const item=node(totals,'div');node(item,'strong',n);node(item,'small',label);
         }
       }
@@ -2064,7 +2246,7 @@ const Suite=(()=>{
       button(d,'Abrir Luma en RemoteBoot',()=>{location.href='rboot://Luma/';});
     }else node(d,'p','En Wolow abre Luma y toca el botón de encendido.');
   }
-  let remainingUntil=0, wakeCache, wakeTime=0;
+  let wakeCache,wakeTime=0;
   async function deckWake(top){
     if(!can(32))return;
     try{
@@ -2081,40 +2263,10 @@ const Suite=(()=>{
   function remote51(){
     if(!can(64))return locked('Activa Control remoto');
     const root=node(view,'section','','remote51 wide');
-    const heading=node(root,'div','','remoteTitle'),left=node(heading,'div');
-    node(left,'small','CONTROL REMOTO');node(left,'h2','Mouse y teclado');
-    let authority=0;
-    const arm=button(heading,'Activar',async()=>{
-      authority++;
-      const active=remainingUntil>Date.now();
-      status.textContent=active?'Deteniendo…':'Confirma en Windows…';
-      try{await api('arm',active?'off':'on');remainingUntil=active?0:Date.now()+300000;}
-      finally{paint();}
-    });
-    const status=node(root,'p');
-    function paint(){
-      const seconds=Math.ceil((remainingUntil-Date.now())/1000),ok=seconds>0;
-      root.classList.toggle('armed',ok);
-      arm.textContent=ok?'Detener':'Activar';
-      status.textContent=ok?'Control activo  ·  '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' restantes':'Activa el control y confirma en la PC · 5 min';
-    }
-    paint();
-    async function checkControl(){
-      if(arm.disabled)return;
-      const epoch=++authority;
-      remainingUntil=0;paint();
-      try{
-        const s=await api('mouse','status',undefined,6500);
-        if(root.isConnected&&!paused&&epoch===authority&&Number.isFinite(s.seconds)){
-          remainingUntil=Date.now()+s.seconds*1000;paint();
-        }
-      }catch{}
-    }
-    root.addEventListener('resume',checkControl);
-    checkControl();
-    const clock=setInterval(()=>{if(!root.isConnected)clearInterval(clock);else if(!document.hidden&&!arm.disabled)paint();},1000);
     const tabs=node(root,'div','','switch51'),stage=node(root,'div','','stage51');
     const selectTab=i=>{
+      if(stage.dataset.mode===String(i))return;
+      stage.dataset.mode=i;
       [...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));stage.replaceChildren();
       if(i===1)return keyboard(stage);
       if(i===2){
@@ -2122,15 +2274,16 @@ const Suite=(()=>{
         const label=node(card,'div','','remoteTitle');node(label,'strong','Enviar texto');
         const counter=node(label,'small','0 / 300');
         const input=node(card,'textarea');input.placeholder='Escribe aquí con tu teléfono…';input.maxLength=300;
-        input.autocomplete='off';input.setAttribute('aria-label','Texto para pegar en la PC');
-        node(card,'p','Confirma en Windows para pegar en la ventana seleccionada. Evita enviar contraseñas.');
+        input.autocomplete='off';input.setAttribute('aria-label','Texto para escribir en la PC');
+        node(card,'p','Se escribirá en la ventana activa de la PC. Evita enviar contraseñas.');
         const row=node(card,'div','','switch51');
         button(row,'Borrar',()=>{input.value='';input.oninput();});
-        const paste=button(row,'Pegar en PC',async()=>{
+        const paste=button(row,'Enviar a PC',async()=>{
           const value=input.value.replace(/[\r\n\t]+/g,' ');
-          if(!value.trim())return;
-          try{await run('type',value);if(value===input.value)input.value='';input.oninput();toast('Texto enviado');}
-          finally{if(root.isConnected&&!paused)await checkControl();}
+          if(!value.trim()||!can(64)||paused||document.hidden||!input.isConnected)return;
+          const original=input.value;
+          try{await api('type',value,undefined,8000);if(original===input.value)input.value='';toast('Texto enviado');}
+          finally{setTimeout(input.oninput,0);}
         },'primary');
         input.oninput=()=>{counter.textContent=input.value.length+' / 300';paste.disabled=!input.value.trim();};
         input.oninput();return;
@@ -2148,9 +2301,9 @@ const Suite=(()=>{
       const num=node(speed,'b');range.oninput=()=>num.textContent=(range.value/10).toFixed(1)+'×';range.oninput();
       range.onchange=()=>save('luma.speed',Number(range.value));
       const send=async value=>{
-        if(paused||!pad.isConnected||document.hidden)return;
-        if(remainingUntil<=Date.now())return toast('Primero activa el control en la PC.');
-        try{await api('mouse',value);}catch{if(root.isConnected&&!paused)await checkControl();toast('Selecciona otra ventana en Windows o vuelve a activar el control.');}
+        if(paused||!can(64)||!pad.isConnected||document.hidden)return;
+        try{await api('mouse',value,undefined,4500);}
+        catch{if(pad.isConnected&&!paused)toast('No se pudo enviar la acción. Revisa la ventana activa de la PC.');}
       };
       for(const [id,name] of [['left','Izquierdo'],['middle','Central'],['right','Derecho']])button(buttons,name,()=>send(id));
       let pointer=null,x,y,dx=0,dy=0,scroll=0,rail=false,moved=false,busy=false;
@@ -2167,7 +2320,7 @@ const Suite=(()=>{
       }
       pad.onpointerdown=e=>{
         if(pointer!==null)return;
-        if(Date.now()>=remainingUntil)return toast('Pulsa Activar para comenzar.');
+        if(paused||document.hidden||!can(64))return;
         pad.setPointerCapture(pointer=e.pointerId);x=e.clientX;y=e.clientY;
         rail=e.target===wheel;moved=false;pad.classList.add('touching');
       };
@@ -2190,14 +2343,16 @@ const Suite=(()=>{
     selectTab(0);
   }
   function keyboard(host){
+    if(!can(64)||paused)return;
     const d=host?node(host,'div','','inline51'):sheet('Teclado');
     d.classList.add('kbd');
-    const row=node(d,'div','','kbrow'),status=node(d,'small','Autoriza el control en tu PC durante 5 minutos.');
+    const row=node(d,'div','','kbrow'),status=node(d,'small','Escribe en la ventana seleccionada de la PC.');
     if(host){row.hidden=true;status.hidden=true;}
-    const send=async v=>{try{await api('mouse',v);status.textContent='Control activo · escribe en la ventana seleccionada';}
-      catch{status.textContent='Activa el control y selecciona una ventana en la PC.';throw Error(status.textContent);}};
-    button(row,'Activar',async()=>{status.textContent='Confirma en la PC…';try{await api('arm','on');status.textContent='Activo por 5 minutos · selecciona la ventana';}catch{status.textContent='Sin autorización';}},'primary');
-    button(row,'Detener',async()=>{await api('arm','off');status.textContent='Control detenido';});
+    const send=async v=>{
+      if(!can(64)||paused||document.hidden||!d.isConnected)return;
+      try{await api('mouse',v,undefined,4500);status.textContent='Escribe en la ventana seleccionada de la PC.';}
+      catch{status.textContent='Revisa la ventana seleccionada en la PC.';throw Error(status.textContent);}
+    };
     button(row,'↑ Rueda',()=>send('wheelUp'));button(row,'↓ Rueda',()=>send('wheelDown'));
     const tabs=node(d,'div','','kbrow'),board=node(d,'div','','kbboard'),mods=node(d,'div','','kbrow');
     let flags=0,caps=false,mode=0,chain=Promise.resolve(),pending=0;
@@ -2290,7 +2445,7 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 8.0 · '+online.backend);
+    node(info,'small','Luma Hub 10.0 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,3,4].includes(page))poll();},2500);
@@ -2307,7 +2462,7 @@ const Suite=(()=>{
   }
   return {confirmHost71,busy:()=>edit||saving||!!window.pending52?.()||Pad62.busy(),
   pause(){
-    paused=true;alert71.hidden=true;pauseId++;stop5();cancel59?.();Pad62.pause();
+    paused=true;stale100=true;updateConsole100();alert71.hidden=true;pauseId++;stop5();cancel59?.();Pad62.pause();
   },reset(){
     generation60++;clearFeed71();reading=loading=saving=false;
     for(const key of ['draft','apartado','saved','conflict'])keep60(key,null);
@@ -2315,7 +2470,6 @@ const Suite=(()=>{
     forgetWake();
     document.querySelectorAll('dialog.sheet[open]').forEach(d=>d.close());
     hardware511.hidden=true;Pad62.reset();
-    remainingUntil=0;
     stop5();trail.length=0;flipped.clear();
     cancel59?.();clearSamples60();layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
     closeCovers71?.();closeCovers71=null;view.replaceChildren();
@@ -2338,9 +2492,10 @@ const Suite=(()=>{
     if(permissions66){
       stop5();
       if(!can(2))clearFeed71();
+      if(!can(4))document.querySelectorAll('dialog.mixer100[open],dialog.console100[open]').forEach(d=>d.close());
       if(!can(1)){document.querySelector('dialog.metric71[open]')?.close();document.querySelector('dialog.health71[open]')?.close();profile='';stats={};clearSamples60();}
       if(!can(32))forgetWake();
-      if(!can(64))remainingUntil=0;
+      if(!can(64))document.querySelectorAll('dialog.kbd[open]').forEach(d=>d.close());
       if(!first&&(changed&1))document.querySelector('dialog.inventory511[open]')?.close();
     }
     // Refresh only the screens affected by the permission change. In particular,
@@ -2358,7 +2513,6 @@ const Suite=(()=>{
       if(Object.values(changes66).some(Boolean))
         view.querySelector('.hub52')?.dispatchEvent(new CustomEvent('hardware66',{detail:changes66}));
       if(resumed){
-        view.querySelector('.remote51')?.dispatchEvent(new Event('resume'));
         view.querySelector('.library')?.dispatchEvent(new Event('resume'));
         poll();
       }

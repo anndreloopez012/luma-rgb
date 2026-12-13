@@ -31,6 +31,13 @@ async function run(browser,width,height){
       const v=decodeURIComponent(req.headers()['x-value']||'');
       calls.push([name,v]);
       if(req.headers()['x-luma']!=='3')errors.push('Wrong Hub header');
+      if(name==='sound52'&&v){
+        const [action,id,n]=v.split(':'),row=sounds.find(x=>x.id===id);
+        if(action==='level')row.level=Number(n);
+        if(action==='mute')row.muted=n==='1';
+        return route.fulfill({json:row});
+      }
+      if(['mix','volume'].includes(name))return route.fulfill({json:[{id:'master',name:'Windows',level:v?Number(v.split(':')[1]):55}]});
       if(name==='state')return route.fulfill({status,json:state});
       if(name==='pad62')return route.fulfill({status:padStatus,json:pad});
       if(name==='layout'&&req.postData()){
@@ -93,22 +100,35 @@ async function run(browser,width,height){
     await page.waitForFunction(()=>document.querySelector('.chooser52 select')?.value==='1');
     assert.equal(await page.locator('.chooser52 .pick52').textContent(),'Auriculares');
     await press('Audio');await see('.area52:has-text("Sin salidas")');
-    sounds=[{id:'speaker',name:'Altavoz de prueba',primary:true,level:50,muted:false,mic:false,kind:'Altavoz'}];
+    sounds=[{id:'speaker',name:'Altavoz de prueba',primary:true,level:50,muted:false,mic:false,kind:'Altavoz',peak:73}];
+    sounds.push({...sounds[0],primary:false});
     state.inventory66++;await refresh();await see('.sound52');
+    assert.equal(await page.locator('.sound52').count(),1);
+    await see('.meter100:has-text("73 %")');
+    await press('Fijar nivel en 40 %');await see('.steps100 button[aria-pressed=true]:has-text("40 %")');
+    if(process.env.LUMA_TEST_OUTPUT)await page.screenshot({path:path.join(process.env.LUMA_TEST_OUTPUT,'audio-'+width+'.png')});
+    await press('Silenciar Altavoz de prueba');await see('.meter100:has-text("Silencio")');
+    await press('Activar Altavoz de prueba');await see('.meter100:has-text("73 %")');
+    await press('Mezclador');await see('.channel55');
+    await page.locator('.mixer100 input').first().fill('42');await see('.mixer100 small:has-text("Windows · 42 %")');
+    assert.equal(count('volume','master:42'),1);
+    await press('Cerrar');
+    assert.equal(count('sound52','level:speaker:40'),1);
+    assert.equal(count('sound52','mute:speaker:1'),1);
     status=503;await refresh();
     const soundReads=count('sound52');
     await page.waitForTimeout(3620);
     assert.equal(count('sound52'),soundReads);
     status=200;await refresh();await see('.sound52');
-    await press('Control');await see('.remote51.armed');await press('Teclado');
+    await press('Control');await see('.remote51 .surface51');await press('Teclado');
     await press('Shift');await press('Tab');
     await press('Mayús');await press('Espacio');
     await press('Navegar');
     await Promise.all([page.waitForRequest(r=>r.headers()['x-value']==='key-0-v36'),press('Inicio')]);
-    await press('Texto');await page.locator('.compose51 textarea').fill('Prueba');await press('Pegar en PC');
-    await see('.remote51:not(.armed)');assert.equal(count('type'),1);
-    await press('Teclado');seconds=60;await hidden(true);await hidden(false);await see('.remote51.armed');
-    await hidden(true);seconds=0;await hidden(false);await see('.remote51:not(.armed)');
+    await press('Texto');await page.locator('.compose51 textarea').fill('Prueba');await press('Enviar a PC');
+    assert.equal(count('type'),1);
+    await press('Teclado');await hidden(true);await hidden(false);
+    assert.equal(count('arm'),0);assert.equal(count('mouse','status'),0);
     await see('.inline51');
     assert.deepEqual(calls.filter(([r,v])=>r==='mouse'&&v.startsWith('key-')).map(x=>x[1]),['key-1-v9','key-0-v32','key-0-v36']);
     await page.locator('.device511').click();await press('Mando');await see('.padArt62');

@@ -9,7 +9,7 @@ try {
         & pwsh -NoProfile -File $script @options
         if($LASTEXITCODE){throw $script}
     }
-    foreach($script in 'Deck58','mobile62','mobile67','offline67','companion71'){
+    foreach($script in 'Deck58','mobile62','mobile67','offline67','companion71','fixed100'){
         & node "tests/$script.cjs"
         if($LASTEXITCODE){throw $script}
     }

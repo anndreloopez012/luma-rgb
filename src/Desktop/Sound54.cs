@@ -62,6 +62,18 @@ partial class Luz
                 int h=4+(int)(18*Math.Pow(Math.Cos(i*.47),2));
                 using(var p=new Pen(tone,2))g.DrawLine(p,i*4,-6-h,i*4,-6+h);
             }
+        }else if(kind=="Altavoces"){
+            foreach(int x in new[]{-33,33}){
+                Fill54(g,x-29,-54,58,108,12,rim,C(0x414770),rim);
+                Fill54(g,x-26,-51,52,101,10,C(0x3e4c75),dark,dark);
+                using(var edge=new Pen(tone,2)){
+                    g.DrawEllipse(edge,x-9,-39,18,18);
+                    g.DrawEllipse(edge,x-21,-6,42,42);
+                    g.DrawEllipse(edge,x-7,8,14,14);
+                    g.DrawLine(edge,x-4,42,x+4,42);
+                }
+                using(var inner=new Pen(A(100,tone),3))g.DrawEllipse(inner,x-16,-1,32,32);
+            }
         }else if(mic){
             Fill54(g,-5,19,10,48,5,rim,dark,dark);
             Fill54(g,-31,61,62,8,4,rim,dark,dark);

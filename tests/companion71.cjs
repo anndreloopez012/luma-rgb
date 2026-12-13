@@ -16,6 +16,8 @@ async function test(browser,width,height){
       {id:'monitor',title:'GPU',tone:4,metric:'gpu'},{id:'monitor',title:'CPU',tone:2,metric:'cpu'}
     ]}]};
     const events=[{id:1,kind:'install',title:'Antes de entrar',utc:'2026-05-11T15:05:00Z'}];
+    const stream={host:'Winpollo',active:true,installed:true,service:'WinpolloService',help:'Usa Moonlight en esta red.'};
+    events.push({id:10,kind:'friend',title:'Ari · En el juego de pelea <img>',utc:'2026-12-09T15:05:00Z'},{id:11,kind:'achievement',title:'Primer fragmento',utc:'2026-12-08T15:05:00Z'});
     const checks=[{id:'a',name:'Iluminación',detail:'Motor principal y memoria disponibles.',state:'ok'},
       {id:'b',name:'Salida del mando',detail:'Revisa la entrada virtual en Mando.',state:'attention'},
       {id:'c',name:'Biblioteca',detail:'Playnite está listo.',state:'ok'},
@@ -25,6 +27,8 @@ async function test(browser,width,height){
       {id:'c',name:'La ciudad tras la lluvia',source:'Epic',platform:'PC',installed:false,favorite:true,cover:true},
       {id:'f',name:'Sin gravedad',source:'GOG',installed:true,downloading:true,cover:true},
       {id:'x',name:'Horizonte',source:'Xbox',installed:true,cover:false}];
+    apps[3].platform='Nintendo Switch';
+    apps.push({id:'discord',name:'Discord',source:'Aplicaciones'},{id:'mock-emu',name:'Dolphin',source:'Aplicaciones'});
     let sample=0,legacy=false,network=true,covers=[];
     await page.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url()),name=url.pathname.slice(1)||'index.html';
@@ -35,7 +39,7 @@ async function test(browser,width,height){
       }
       const v=decodeURIComponent(req.headers()['x-value']||'');calls.push([name,v]);
       if(!network||legacy&&['events','health'].includes(name))return route.fulfill({status:network?404:503,json:{}});
-      const data={state,layout,events:{events},health:{version:'8.0',checks},pad62:pad,
+      const data={state,layout,events:{events,stream},health:{version:'8.0',checks},pad62:pad,
         stats:{sampleUtc:Date.now(),title:'El arco de Orión',time:'00:24:17',gpu:62+sample++%8,cpu:24+sample%6,ram:16.3,ramMax:32,fps:120,low:89,gpuTemp:65,pad:'1 mando'},
         wake:{ready:true,state:'Ethernet disponible',address:'192.168.1.8',mac:'02:01:02:03:04:05',broadcast:'192.168.1.255'},
         library:{apps:legacy?[{id:'arc',source:'Demo',name:'Juego de prueba'}]:apps,windows:[]},
@@ -73,6 +77,31 @@ async function test(browser,width,height){
     await press('Abrir Playnite · La ciudad tras la lluvia');
     await press('Abrir Playnite · Sin gravedad');
     assert.deepEqual(calls.filter(([r])=>r==='open').map(([,v])=>v),['console','console']);
+    await press('Logros');await see('.progress100:has-text("37 %")');
+    await shot('logros');
+    await press('Completos');await see('.pulses100:has-text("No hay juegos")');
+    await press('Actividad');await see('.pulse100:has-text("Primer fragmento")');
+    await press('Pendientes');await press('Ver en biblioteca · El arco de Orión');
+    assert.equal(await page.locator('.launch42').count(),1);
+    await page.locator('input[type=search]:visible').first().fill('');
+    await press('Social');await see('.pulse100:has-text("pelea")');
+    assert.equal(await page.locator('.pulse100 img').count(),0);
+    await shot('social');await press('Abrir Discord');
+    await page.locator('.console100 .actions100 button:has-text("Micrófono")').click();
+    assert.equal(calls.some(([k,v])=>k==='discord'&&v==='mute'),true);
+    await press('Cerrar');
+    await press('Streaming');await see('.hero100:has-text("Servicio activo")');
+    await shot('streaming');
+    stream.active=false;await press('Comprobar servicio');await see('.hero100:has-text("Servicio detenido")');
+    assert.equal(await page.locator('.stepsStream100').isVisible(),false);
+    await press('Cerrar');
+    await page.locator('.platform100 .pick52').click();await press('Nintendo Switch');
+    assert.equal(await page.locator('.launch42').count(),1);
+    await see('.launch42:has-text("Horizonte")');
+    await page.locator('.platform100 .pick52').click();await press('Emuladores detectados');
+    assert.equal(await page.locator('.launch42').count(),1);
+    await see('.launch42:has-text("Dolphin")');
+    await page.locator('.platform100 .pick52').click();await press('Todas las plataformas');
     await press('Recientes');await see('.launch42:has-text("12/32 logros")');
     await press('Monitor');await see('#metric-cpu');await see('.healthBtn71');
     await shot('monitor');
@@ -105,6 +134,7 @@ async function test(browser,width,height){
     if(width===390){
       legacy=true;network=true;
       await page.goto(origin+'/?tab=3');await see('.launch42:has-text("Juego de prueba")');
+      await press('Streaming');await see('.hero100:has-text("Actualiza Luma")');await press('Cerrar');
       await press('Monitor');await press('Diagnóstico');await see('.health71:has-text("Actualiza Luma")');
       await press('Cerrar');await press('Avisos');await see('.feed71:has-text("requieren una versión compatible")');
     }
