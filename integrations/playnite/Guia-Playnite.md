@@ -17,7 +17,7 @@ La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la
 
 Las letras corresponden al esquema de Playnite. El mando físico puede llevar otras etiquetas. Si se configura el intercambio de acciones de inicio y detalles, se invierten A y X.
 
-## Aspecto y controles de la versión 1.3
+## Aspecto y controles de la versión 1.4
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -25,6 +25,38 @@ El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selecci
 - El complemento utiliza el panorama y el logotipo de la caché local de Steam cuando reconoce el identificador del juego. En el resto de la biblioteca muestra la información de Playnite. Para las fichas sin imágenes hay un paisaje ilustrado y una carátula alternativa con el nombre. Las imágenes de tu biblioteca se conservan.
 - El perfil opcional de Controller Manager muestra avisos en pantalla completa. El nivel de batería depende del mando y del modo de conexión. Una desconexión no fuerza la pausa del juego.
 - Para abrir una tienda, usa **Menú → Abrir Cliente de Tercero**. Las compras, avisos de seguridad y autorizaciones dependen de cada cliente. Es posible que sus ventanas pidan ratón o teclado.
+
+## Centro del juego
+
+Abre una ficha con **A**. Desplaza la página con la cruceta, cualquiera de las palancas en vertical o la rueda. **LT / RT** avanzan por bloques. La imagen se desplaza con la descripción y las acciones quedan al pie. Al cambiar de juego, la lectura vuelve arriba.
+
+Pulsa **Y** en la ficha o elige **Centro del juego**. Con el ratón también puedes pulsar las pestañas. Desde el menú general, **Extensiones → Centro del juego** entra directamente en Amigos.
+
+| Dentro del centro | Acción |
+| --- | --- |
+| LB / RB o izquierda y derecha | Cambiar de sección |
+| Arriba y abajo | Recorrer la lista |
+| A | Ejecutar la acción seleccionada o desplegar un logro |
+| X en Logros | Alternar todos, pendientes y conseguidos |
+| B | Cerrar el centro y recuperar el foco anterior |
+
+### Logros
+
+En un juego que ya hayas jugado, abre **Logros → Actualizar logros** para solicitar su progreso. Si la lista es larga, baja hasta el final de la página. Verás el porcentaje, la última fecha que se conoce, los objetivos pendientes y los conseguidos. Los secretos bloqueados conservan la sorpresa. Algunas ediciones carecen de logros o no se pueden identificar. Si falla una actualización, puede seguir visible la última copia guardada.
+
+En modo escritorio entra en **F9 → Opciones de la extensión → Genérica → SuccessStory → Bibliotecas**. En Steam, Epic y GOG, despliega el proveedor y usa **Autenticar** con tu propia cuenta cuando haga falta. Guarda al terminar. Xbox aprovecha la conexión de la extensión de biblioteca Xbox. Si caducó, renuévala en sus ajustes. La configuración inicial de Luma deja desactivada la importación masiva. SuccessStory puede actualizar el juego al salir y consultar otros servicios por título. Encontrarás los detalles en la [documentación de servicios](README.md#servicios-del-centro-del-juego).
+
+### Amigos
+
+En **F9 → Opciones de la extensión → Genérica → Steam Friends Fullscreen**, conecta con Steam Guard desde la ventana del complemento. Confirma solo una solicitud iniciada por ti para ese complemento. Guarda y vuelve a pantalla completa. **Amigos** muestra hasta 15 personas visibles de Steam y su actividad disponible. Al elegir una, se abre su chat en el cliente. Si ves «Datos anteriores», la última consulta pudo fallar.
+
+Para Epic y GOG, abre el cliente correspondiente y entra en su lista de amigos. Xbox abre Game Bar, donde puedes elegir **Widgets → Xbox Social**. Discord abre su propia ventana. Para estas plataformas los estados, grupos y conversaciones se consultan en cada cliente.
+
+### Tienda y Gratis
+
+**Tienda** consulta el juego seleccionado. Compara las notas de la biblioteca sobre 100 con los votos de la tienda, que pueden usar otro sistema. El número de jugadores de Steam es mundial. Las cifras dependen del producto y la región. En Guatemala, el identificador es **GT** y el catálogo puede devolver precios en USD o en GTQ. Luma conserva la moneda que recibe.
+
+**Gratis** reúne regalos activos de Epic con fecha y hora local de vencimiento. Elige el juego para revisar la edición y el importe en Epic. Las compras y canjes quedan en tus manos en la tienda oficial.
 
 ## Discord
 

@@ -1,4 +1,4 @@
-# Luma Deck 1.3 para Playnite
+# Luma Deck 1.4 para Playnite
 
 Tema opcional de pantalla completa y complemento de colecciones. El tema aprovecha los controles de Playnite para mantener la navegación por mando, la búsqueda, las fichas y las acciones de los juegos.
 
@@ -64,6 +64,36 @@ Con el resultado de la compilación ya probado, cierra Playnite, espera a que te
 ~~~
 
 El último comando ajusta la fila a ocho columnas, quita el desenfoque general y deja el oscurecimiento en 3. Respeta los ajustes de sonido de la instalación anterior. El tema y el complemento se pueden actualizar de forma independiente. Para ver el arte local de Steam se necesitan ambos. Si falta el complemento se conserva el título de texto. Las copias anteriores se guardan por separado en las carpetas con prefijo «orden», «tema» y «cine» dentro de %LOCALAPPDATA%\LumaConsole\Playnite-6.
+
+## Servicios del Centro del juego
+
+Instala el tema y el complemento de colecciones 1.4 juntos para usar el centro desde la ficha. El desplazamiento funciona con la cruceta, ambas palancas, los gatillos y la rueda. El controlador se enlaza a la ficha de Luma. Respeta las animaciones de Windows y deja los controles del carrusel en manos de Playnite. El centro usa el esquema Xbox estándar y recupera el foco al salir. Consulta la [guía de vinculación y controles](Guia-Playnite.md#centro-del-juego).
+
+### Preparación opcional
+
+1. Descarga los archivos `.pext` originales de [SuccessStory 3.7.1](https://github.com/Lacro59/playnite-successstory-plugin/releases/tag/v3.7.1) y [Steam Friends Fullscreen 2.0](https://github.com/Mike-Aniki/Steam_Friends_Fullscreen/releases/tag/v2.0) en una carpeta local llamada `paquetes`. Conserva los nombres de publicación.
+2. Ejecuta la primera orden para validar los paquetes. Con Playnite cerrado ejecuta la segunda. En este ejemplo, GT es Guatemala. Puedes utilizar otro código ISO de país de dos letras. Si se omite, se usa la región de Windows.
+3. Abre Playnite en modo escritorio y vincula las cuentas en las ventanas de los complementos. Vuelve a pantalla completa para probar la integración. Los complementos ejecutan código con los permisos de Playnite.
+
+~~~powershell
+.\game-services.ps1 -Packages .\paquetes -Market GT
+.\game-services.ps1 -Packages .\paquetes -Market GT -Apply
+~~~
+
+El script comprueba el SHA-256 y el manifiesto de cada paquete nuevo. Conserva las instalaciones previas y sus preferencias. El mercado se guarda en `market.txt` dentro de los datos de Luma Deck. Para quitar los servicios usa el administrador de complementos de Playnite. Puedes seguir consultando las tiendas sin esos dos complementos.
+
+### Datos y límites
+
+- **Logros** lee el archivo de SuccessStory del juego seleccionado. Descarta identificadores ajenos, elementos ignorados, cachés dañadas y fechas vacías. Mantiene ocultos los objetivos secretos pendientes. Solo la acción de actualizar invoca desde el centro el menú de [actualización individual](https://github.com/Lacro59/playnite-successstory-plugin/blob/v3.7.1/source/SuccessStory.cs#L383-L404). SuccessStory puede hacer sus propias consultas al cerrar un juego. Puede enviar su título a [TrueAchievements y TrueSteamAchievements](https://github.com/Lacro59/playnite-successstory-plugin/blob/v3.7.1/source/Services/SuccessStoryDatabase.cs#L376-L446) o [Exophase](https://github.com/Lacro59/playnite-successstory-plugin/blob/v3.7.1/source/Clients/SteamAchievements.cs#L177-L280). La instalación nueva desactiva las importaciones masivas.
+- **Amigos** usa las propiedades públicas de [Steam Friends Fullscreen](https://github.com/Mike-Aniki/Steam_Friends_Fullscreen) y su comando de chat. Luma mantiene la selección por identidad durante las actualizaciones de la lista, sin guardar nombres o conversaciones. Epic y GOG usan el comando para abrir el cliente de biblioteca. Xbox usa Game Bar. Los permisos de cada cuenta determinan la presencia que comparte.
+- **Tienda** solo pide el identificador del producto o paquete seleccionado y parámetros de catálogo, país e idioma. Steam ofrece precios, descuentos, porcentaje de [reseñas](https://partner.steamgames.com/doc/webapi/IUserReviewsService) y [jugadores simultáneos](https://partner.steamgames.com/doc/webapi/ISteamUserStats#GetNumberOfCurrentPlayers). GOG y Xbox pueden incluir precios y votos sobre cinco. Xbox busca una compra pública para Windows y excluye precios ambiguos o sujetos a suscripción. En Epic se abre la ficha o una búsqueda oficial para consultar el importe de la cuenta. Los metadatos locales de Playnite se muestran aparte.
+- **Gratis** consulta promociones regionales de Epic. Se exige un precio cero y una oferta identificable y vigente. Los enlaces se abren por acción del usuario. El navegador y las tiendas gestionan las sesiones, las compras y los canjes.
+
+Los catálogos públicos pueden cambiar o no tener datos para una edición. Las consultas de catálogo usan HTTPS sin cookies, credenciales ni redirecciones. Se limitan las respuestas a 768 KiB, la espera a siete segundos y la caché en memoria a dos minutos. El centro cancela solicitudes pendientes al salir o cambiar de sección. Una consulta fallida nunca se interpreta como una oferta.
+
+### Pruebas adicionales
+
+El comando `.\test.ps1` comprueba también la lectura de logros, la protección de secretos, el primer refresco, la navegación de la ficha y las cuatro vistas del centro con datos sintéticos. Para probar los catálogos públicos con identificadores de ejemplo y mercado GT, ejecuta `.\test\StoreDataTests.exe --public` después de las pruebas locales. La disponibilidad y los precios cambian. Esta prueba no necesita acceder a la biblioteca ni autenticar cuentas.
 
 ## Arte, sonido y privacidad
 
