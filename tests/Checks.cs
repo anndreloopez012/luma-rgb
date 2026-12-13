@@ -125,6 +125,26 @@ static class Checks
         for(int t=0;t<60;t++)
             if(Luz.Motion(j,Color.Gold,t*.1,t/60.0,t/60.0).A==255)samples++;
         Check(samples==360,"Barrido de efectos");
+        var deck58=HubServer.DefaultPad("home");
+        var first58=deck58.keys[0];
+        first58.metric="gpu";first58.wide=2;first58.tall=2;
+        Check(!HubServer.Fits58(deck58),"Rechazar teclas superpuestas");
+        deck58.keys=HubServer.Arrange58(deck58,0,0,first58);
+        Check(HubServer.Fits58(deck58)&&deck58.keys.Count==15&&deck58.keys[4]==null&&deck58.keys[12].id=="mute","Desplazar sin borrar");
+        Check(HubServer.Anchor58(deck58,11,2,2)==7&&HubServer.Slots58(deck58,11,first58)==null,"Borde de página");
+        deck58.keys=HubServer.Arrange58(deck58,0,7,first58);
+        Check(HubServer.Fits58(deck58)&&deck58.keys[7]==first58,"Mover entre teclas");
+        for(int width=2;width<=5;width++)for(int height=2;height<=6;height++){
+            var p=HubServer.DefaultPad("home");p.cols=width;p.rows=height;
+            var key=p.keys[0];key.wide=width;key.tall=height;
+            p.keys=HubServer.Arrange58(p,0,0,key);
+            Check(HubServer.Fits58(p)&&p.keys.Count==width*height+11,"Página completa "+width+"x"+height);
+        }
+        var full58=HubServer.DefaultPad("home");
+        while(full58.keys.Count<90)full58.keys.Add(full58.keys[1]);
+        Check(HubServer.Arrange58(full58,0,0,first58)==null&&HubServer.Fits58(full58),"Conservar si no hay espacio");
+        first58.tall=-1;
+        Check(HubServer.Slots58(deck58,7,first58)==null,"Rechazar tamaño negativo");
         HubChecks.Run(Check);
         Luz.CheckViews(Check);
         Console.WriteLine("{0} pruebas correctas", count);

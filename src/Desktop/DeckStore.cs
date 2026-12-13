@@ -13,6 +13,8 @@ internal sealed partial class HubServer
         public string id { get; set; }
         public string title { get; set; }
         public int tone { get; set; }
+        public int wide { get; set; }
+        public int tall { get; set; }
         public string metric { get; set; }
         public string badge { get; set; }
         public string hold { get; set; }
@@ -256,6 +258,7 @@ internal sealed partial class HubServer
         {
             if (p == null || string.IsNullOrWhiteSpace(p.name) || p.name.Length > 96 || p.name.Any(char.IsControl) || !names.Add(p.name) || p.cols < 2 || p.cols > 5 || p.rows < 2 || p.rows > 6 || p.keys == null || p.keys.Count > 90)
                 return false;
+            if (!Fits58(p)) return false;
             foreach (var k in p.keys)
             {
                 if (k == null)
