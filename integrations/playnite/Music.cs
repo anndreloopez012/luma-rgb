@@ -158,10 +158,10 @@ public sealed partial class LumaCollections
         readonly Dictionary<Guid,string> files=new Dictionary<Guid,string>();
         MediaPlayer current,old;
         double oldStart;
-        Guid selected,loaded;
+        Guid selected,loaded,previous;
         string install;
         int revision;
-        bool closed,active,paused,generated;
+        bool closed,active,paused,generated,ready;
         double level;
         internal bool Muted{get;private set;}
         internal MusicDeck(object engine,object preferences,MusicPaths locations)
@@ -218,9 +218,12 @@ public sealed partial class LumaCollections
             if(value?games.Add(id):games.Remove(id))Update();
         }
         internal void Pause(bool value){paused=value;Update();}
-        void Label(string value)
+        void Label(string value,string status=null)
         {
-            if(Application.Current!=null)Application.Current.Resources["LumaMusicLabel"]=value;
+            if(Application.Current==null)return;
+            var resources=Application.Current.Resources;
+            resources["LumaMusicLabel"]=value;
+            resources["LumaMusicStatus"]=status??(value.Length==0?"":"Sonando  ·  "+value);
         }
         void Update()
         {
@@ -233,11 +236,13 @@ public sealed partial class LumaCollections
                 if(!Allowed){
                     revision++;fade.Stop();Release(ref old);
                     if(current!=null){current.Volume=0;current.Pause();}
-                    Label("");return;
+                    Label("",Muted?"Música silenciada":level==0?"Volumen de fondo desactivado":"En pausa");return;
                 }
                 if(current!=null&&selected==loaded){
-                    if(!fade.IsEnabled)current.Volume=level;
-                    current.Play();Label(generated?"Ambiente original":"Banda sonora");return;
+                    if(!ready)return;
+                    if(!fade.IsEnabled&&current.Volume==0)BeginTrack();
+                    else if(!fade.IsEnabled)current.Volume=level;
+                    return;
                 }
                 Request();
             }catch(Exception){Close();}
@@ -259,12 +264,22 @@ public sealed partial class LumaCollections
         {
             int ticket=++revision;
             if(closed||!Allowed)return;
-            if(current!=null&&loaded==selected){current.Play();return;}
+            if(current!=null&&loaded==selected)return;
             if(current!=null){
-                Release(ref old);old=current;current=null;oldStart=old.Volume;
-                transition.Restart();fade.Start();
+                // Rapid scrolling may cancel a decoder before its first sample.
+                // Keep only the louder audible deck and never queue stale media.
+                if(!ready||current.Volume==0||(old!=null&&old.Volume>current.Volume)){
+                    Release(ref current);
+                }else{
+                    Release(ref old);old=current;previous=loaded;current=null;
+                }
+                ready=false;
+                if(old!=null){
+                    oldStart=old.Volume;
+                    transition.Restart();fade.Start();
+                }
             }
-            Label("");
+            Label("",selected==Guid.Empty?"Elige un juego":"Preparando el audio…");
             if(selected!=Guid.Empty)Load(ticket,selected,install,false);
         }
         async void Load(int ticket,Guid key,string directory,bool forceAmbient)
@@ -280,17 +295,20 @@ public sealed partial class LumaCollections
                     if(files.TryGetValue(key,out existing)&&File.Exists(existing))path=existing;
                     else{
                         path=await Task.Run(()=>OriginalScore.Save(cache,key));
-                        if(path==null)return;
+                        if(path==null){
+                            if(ticket==revision&&Allowed)Label("","Audio no disponible");
+                            return;
+                        }
                         if(closed||ticket!=revision||!Allowed){RemoveGenerated(path);return;}
                         if(files.Count>=6){
-                            var victim=files.Keys.First(x=>x!=loaded);
+                            var victim=files.Keys.First(x=>x!=loaded&&(old==null||x!=previous));
                             RemoveGenerated(files[victim]);files.Remove(victim);
                         }
                         files[key]=path;
                     }
                 }
                 var player=new MediaPlayer();
-                current=player;loaded=key;generated=synth;
+                current=player;loaded=key;generated=synth;ready=false;
                 player.Volume=0;
                 player.MediaOpened+=Opened;player.MediaFailed+=Failed;player.MediaEnded+=Loop;
                 player.Open(new Uri(path,UriKind.Absolute));
@@ -298,12 +316,20 @@ public sealed partial class LumaCollections
         }
         void Recover(Guid key,bool synthesized)
         {
-            Release(ref current);Label("");
+            ready=false;Release(ref current);
+            Label("",synthesized?"Audio no disponible":"Preparando el ambiente…");
             if(!synthesized)Load(++revision,key,null,true);
         }
         void Opened(object sender,EventArgs args)
         {
-            if(closed||current!=sender||!Allowed||loaded!=selected)return;
+            if(closed||current!=sender)return;
+            ready=true;
+            if(!Allowed||loaded!=selected)return;
+            BeginTrack();
+        }
+        void BeginTrack()
+        {
+            if(old!=null)oldStart=old.Volume;
             transition.Restart();fade.Start();current.Play();
             Label(generated?"Ambiente original":"Banda sonora");
         }
@@ -316,15 +342,23 @@ public sealed partial class LumaCollections
             if(current!=sender||!Allowed||closed)return;
             current.Position=TimeSpan.Zero;current.Play();
         }
+        internal static double FadeGain(double milliseconds)
+        {
+            return Math.Sin(Math.Max(0,Math.Min(1,milliseconds/650))*Math.PI/2);
+        }
         void Blend(object sender,EventArgs args)
         {
+            if(!Allowed){fade.Stop();return;}
             double elapsed=transition.Elapsed.TotalMilliseconds;
+            // Bridge the selection debounce + decoding, but never leave the
+            // previous card playing indefinitely if a file cannot be opened.
+            if(!ready&&selected!=Guid.Empty)elapsed-=650;
             if(old!=null){
-                old.Volume=oldStart*Math.Max(0,1-elapsed/320);
-                if(elapsed>=320)Release(ref old);
+                old.Volume=Math.Min(oldStart,level)*FadeGain(650-elapsed);
+                if(elapsed>=650)Release(ref old);
             }
-            if(current!=null)current.Volume=level*Math.Min(1,elapsed/650);
-            if(old==null&&(current==null||elapsed>=650))fade.Stop();
+            if(ready&&current!=null)current.Volume=level*FadeGain(elapsed);
+            if(old==null&&(!ready||elapsed>=650))fade.Stop();
         }
         void Release(ref MediaPlayer slot)
         {
@@ -348,7 +382,7 @@ public sealed partial class LumaCollections
             if(changes!=null)changes.PropertyChanged-=SettingsChanged;
             Release(ref current);Release(ref old);
             Label("");
-            try{NativeVolume(Background());}catch(Exception){}
+            try{NativeVolume(true.Equals(Property(settings,"IsMusicMuted"))?0:Background());}catch(Exception){}
             foreach(var path in files.Values)RemoveGenerated(path);
             files.Clear();
         }
@@ -401,16 +435,21 @@ public sealed partial class LumaCollections
                     Tone(notes,start+i*beat/2,beat*2,Hz(tonic+12,step),.043+random.NextDouble()*.044,true);
                 }
             }
-            using(var stream=new MemoryStream(44+notes.Length*2))
+            using(var stream=new MemoryStream(44+notes.Length*4))
             using(var writer=new BinaryWriter(stream)){
-                writer.Write(0x46464952);writer.Write(36+notes.Length*2);writer.Write(0x45564157);
-                writer.Write(0x20746D66);writer.Write(16);writer.Write((short)1);writer.Write((short)1);
-                writer.Write(Rate);writer.Write(Rate*2);writer.Write((short)2);writer.Write((short)16);
-                writer.Write(0x61746164);writer.Write(notes.Length*2);
+                writer.Write(0x46464952);writer.Write(36+notes.Length*4);writer.Write(0x45564157);
+                writer.Write(0x20746D66);writer.Write(16);writer.Write((short)1);writer.Write((short)2);
+                writer.Write(Rate);writer.Write(Rate*4);writer.Write((short)4);writer.Write((short)16);
+                writer.Write(0x61746164);writer.Write(notes.Length*4);
                 for(int i=0;i<notes.Length;i++){
                     var echo=notes[(i+notes.Length-beat*3/4)%notes.Length]*.24;
+                    // A subtle stereo reflection. Opposite signs preserve the
+                    // centered melody and bass when the output is folded to mono.
+                    var side=(notes[(i+notes.Length-beat/2)%notes.Length]-
+                              notes[(i+notes.Length-beat/2-173)%notes.Length])*.105;
                     var edge=Math.Min(1.0,Math.Min(i,notes.Length-1-i)/500.0);
-                    writer.Write((short)Math.Max(-32000,Math.Min(32000,32000*edge*(notes[i]+echo))));
+                    writer.Write((short)Math.Max(-32000,Math.Min(32000,30000*edge*(notes[i]+echo+side))));
+                    writer.Write((short)Math.Max(-32000,Math.Min(32000,30000*edge*(notes[i]+echo-side))));
                 }
                 return stream.ToArray();
             }

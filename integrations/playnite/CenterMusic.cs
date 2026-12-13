@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using Microsoft.Win32;
 
 public sealed partial class LumaCollections{
@@ -13,7 +14,15 @@ public sealed partial class LumaCollections{
                 Info("AUDIO","Música","Para activar el sonido por tarjeta, usa el tema Luma Deck en pantalla completa.");
             }else{
                 Info("AL ELEGIR UN JUEGO",mute?"En silencio":selected==null?"Automática":"Tu canción",
-                    selected==null?"Primero se busca la banda sonora local de este juego. Si falta, se crea una pieza instrumental propia.":Path.GetFileNameWithoutExtension(selected));
+                    selected==null?"Usa la banda sonora local del juego o crea un ambiente estéreo para su portada.":"");
+                if(selected!=null){
+                    var title=T(Path.GetFileNameWithoutExtension(selected),26,Soft);
+                    title.TextWrapping=TextWrapping.Wrap;title.LineHeight=36;title.MaxHeight=72;
+                    feature.Children.Add(title);
+                }
+                var status=T("",25,accent,true);
+                status.SetResourceReference(TextBlock.TextProperty,"LumaMusicStatus");
+                status.Margin=new Thickness(0,20,0,8);feature.Children.Add(status);
                 Note("Ajusta el volumen de fondo en Configuración → Audio.");
             }
             ClearList("Música de la tarjeta");
@@ -26,13 +35,21 @@ public sealed partial class LumaCollections{
                     Item("\uE8E5","Elegir canción","Selecciona un MP3, WAV, FLAC o M4A de este equipo.","Examinar",ChooseMusic,Blue);
                     if(selected!=null)Item("\uE72C","Volver a la selección automática",
                         "Conserva el archivo de sonido en su ubicación original.","Restablecer",delegate{
-                            deck.Assign(game.Id,null);MusicPage();
+                            SaveMusic(null);
                         },Gold);
                 }
             }
             Item("\uE72B","Volver a la ficha","Cerrar el centro del juego.","B",Close,Soft);
             hint.Text="La música se pausa al iniciar una partida o salir de Playnite.";
             Select(0);
+        }
+        void SaveMusic(string path){
+            try{
+                owner.musicDeck.Assign(game.Id,path);
+                MusicPage();
+                hint.Text=path==null?"Se restauró la selección automática.":"Se guardó la ruta de la canción en este equipo.";
+            }catch(IOException){hint.Text="No se pudo guardar la selección. Comprueba el archivo y los permisos.";}
+            catch(UnauthorizedAccessException){hint.Text="Luma no tiene permiso para guardar la selección.";}
         }
         void ChooseMusic(){
             if(owner.musicDeck==null||game==null)return;
@@ -42,9 +59,7 @@ public sealed partial class LumaCollections{
                 if(!MusicPaths.AllowedTrack(dialog.FileName)){
                     hint.Text="Elige audio en un disco local, de menos de 512 MB.";
                 }else{
-                    owner.musicDeck.Assign(game.Id,dialog.FileName);
-                    MusicPage();
-                    hint.Text="Se guardó la ruta de la canción en este equipo.";
+                    SaveMusic(dialog.FileName);
                 }
             }
             if(!closed)layer.Focus();

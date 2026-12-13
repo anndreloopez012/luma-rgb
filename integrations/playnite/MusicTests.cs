@@ -28,12 +28,21 @@ public sealed partial class LumaCollections
         var ms=clock.ElapsedMilliseconds;
         CheckMusic(source.SequenceEqual(OriginalScore.Render(first))&&!source.SequenceEqual(OriginalScore.Render(second)),"seed");
         CheckMusic(BitConverter.ToInt32(source,0)==0x46464952&&BitConverter.ToInt32(source,40)==source.Length-44,"wav");
-        CheckMusic(source.Length>840000&&source.Length<1200000,"duration");
-        long energy=0;int peak=0;
-        for(int n=44;n<source.Length;n+=2){
-            int value=BitConverter.ToInt16(source,n);peak=Math.Max(peak,Math.Abs(value));energy+=value*value;
+        CheckMusic(BitConverter.ToInt16(source,22)==2&&BitConverter.ToInt32(source,24)==22050&&
+            BitConverter.ToInt32(source,28)==88200&&BitConverter.ToInt16(source,32)==4,"stereo format");
+        CheckMusic(source.Length>1680000&&source.Length<2400000,"duration");
+        long energy=0,side=0;int peak=0;
+        for(int n=44;n<source.Length;n+=4){
+            int l=BitConverter.ToInt16(source,n),r=BitConverter.ToInt16(source,n+2);
+            peak=Math.Max(peak,Math.Max(Math.Abs(l),Math.Abs(r)));
+            energy+=(long)(l+r)*(l+r);side+=(long)(l-r)*(l-r);
         }
-        CheckMusic(peak<32000&&energy/source.Length>500000,"audio level");
+        CheckMusic(peak<32000&&energy/source.Length>500000&&side>0&&side<energy/8,"headroom and mono fold");
+        CheckMusic(MusicDeck.FadeGain(-50)==0&&MusicDeck.FadeGain(800)>.99999,"fade limits");
+        for(int i=0;i<=650;i+=5){
+            double a=MusicDeck.FadeGain(i),b=MusicDeck.FadeGain(650-i);
+            CheckMusic(Math.Abs(a*a+b*b-1)<1e-8,"equal power blend");
+        }
         var paths=new MusicPaths(root,root);
         string install=Path.Combine(root,"steamapps","common","North");
         string album=Path.Combine(root,"steamapps","music","North Soundtrack");
@@ -64,6 +73,9 @@ public sealed partial class LumaCollections
             deck.Toggle();CheckMusic(deck.Muted&&File.Exists(Path.Combine(root,"music-muted.flag")),"mute");
             deck.Toggle();CheckMusic(!deck.Muted&&!File.Exists(Path.Combine(root,"music-muted.flag")),"restore");
             deck.Close();CheckMusic(fake.Actual==fake.BackgroundVolume,"native volume restored");
+            fake.IsMusicMuted=true;
+            deck=new MusicDeck(fake,fake,paths);deck.Start();deck.Close();
+            CheckMusic(fake.Actual==0,"preserve Playnite mute");
             paths.Assign(first,Path.Combine(album,"01.wav"));
             CheckMusic(paths.Resolve(first,install)==Path.Combine(album,"01.wav"),"override choice");
             paths.Assign(first,null);
@@ -78,7 +90,7 @@ public sealed partial class LumaCollections
             player.Open(new Uri(ambient));
             timeout.Start();Dispatcher.PushFrame(frame);timeout.Stop();player.Close();
             CheckMusic(opened,"WPF decode");
-            Console.WriteLine("PASS music · local OST, overrides, deterministic PCM, WPF decode, mute and restore, "+ms+" ms");
+            Console.WriteLine("PASS music · local OST, overrides, stereo PCM, equal power blend, WPF decode, mute and restore, "+ms+" ms");
         }finally{
             if(Path.GetDirectoryName(root)==Path.GetTempPath().TrimEnd('\\')&&Path.GetFileName(root).StartsWith("Luma-MusicTest-"))
                 Directory.Delete(root,true);
