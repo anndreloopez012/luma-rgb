@@ -1,10 +1,22 @@
-# Luma Deck 1.13.0 para Playnite
+# Luma Deck 1.14.0 para Playnite
 
-## Mi consola y la biblioteca de Luma 8.0
+## Mi consola · Experiencia 9.0
 
-[Controles desde el sofá](Guia-Playnite.md#mi-consola) · [Prueba aislada de exportación](Library70Tests.cs) · [Contrato local](Library70.cs)
+[Guía de controles](Guia-Playnite.md#mi-consola) · [Pruebas de la consola](Console90Tests.cs) · [Contrato de biblioteca](Library70.cs)
 
-El menú de extensiones abre **Mi consola**. Hay cuatro vistas para actividad, instalaciones, emuladores y transmisión. Funcionan con LB/RB, cruceta, botón de confirmación y vuelta. Los datos de partida proceden de Playnite. El progreso de logros usa la misma lectura que las tarjetas. Las instalaciones se agrupan por tienda, con páginas de 20 títulos. Las fichas que Luma desconoce conservan su acción nativa. Los identificadores de producto Xbox de doce caracteres admiten la opción de continuar con el proveedor. Una instalación directa sigue necesitando comprobar la familia del paquete.
+Luma Deck 1.14.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub 10.0 preliminar.
+
+| Vista | Acceso desde el mando |
+| --- | --- |
+| **Actividad** | Horas, logros y partidas recientes. Elige una fila para abrir la ficha de ese título. |
+| **Colección** | Usa **X** para recorrer instalados, recientes, favoritos, por completar, emulación y todos. El mando recupera la selección del mismo juego tras actualizar la lista. |
+| **Instalaciones** | Consulta el estado de las últimas solicitudes, el espacio libre o las opciones de cada tienda. |
+| **Emuladores** | Selecciona una consola, abre un juego y comprueba la asociación que proporciona Playnite. |
+| **Transmitir** | Comprueba el servidor local y si su catálogo incluye una entrada para Playnite. También permite abrir Moonlight desde esta PC si ya está instalado. |
+
+La colección muestra páginas de 18 títulos. **Por completar** requiere contadores fiables y ordena los juegos por número de logros pendientes. La ficha reúne la portada, las horas, las partidas, el progreso y los accesos a comunidad, Discord, audio, tienda y transmisión. Si hay datos recientes de Steam Friends, una coincidencia exacta del nombre del juego permite indicar cuántos amigos lo están jugando. Es una referencia orientativa para ediciones con nombres iguales.
+
+**Jugar** vuelve a consultar el GUID, proveedor, identificador comercial disponible y estado del juego en la base de Playnite. Al cerrar la ficha vuelve a comprobar el foco de la ventana antes de delegar el arranque al SDK. En emulación hace falta una acción de juego con emulador asociado. Las rutas de ROM, BIOS y ejecutables quedan en Playnite. El panel no valida las licencias ni la existencia de esos archivos.
 
 ### Sincronización local
 
@@ -13,12 +25,12 @@ En escritorio y pantalla completa el complemento escucha los avisos del SDK sobr
 - La versión 1 del contrato publica hasta 20 000 juegos visibles y 48 eventos recientes. El límite es de 16 MiB. Si se supera, primero se omiten las portadas. Dentro de la copia local, cada portada referencia un archivo existente de la carpeta de medios habitual de Playnite.
 - Los tiempos están en segundos y las fechas en UTC. El valor −1 de logros indica ausencia de datos. Las estadísticas agregadas solo suman recuentos conocidos. La puntuación de Steam puede cambiar al cambiar la sesión.
 - Los avisos sociales guardan un indicador genérico al mostrarse un aviso auténtico en Playnite. Se excluyen las pruebas de aviso, los alias y los chats. Los juegos ocultos o eliminados desaparecen del historial en la siguiente sincronización. El archivo no contiene parámetros de lanzamiento, perfiles privados, sesiones ni rutas a ejecutables.
-- El historial nace de acontecimientos observados. Al arrancar por primera vez no se inventan eventos históricos. Los juegos conservan el tiempo total y la última actividad que ofrece Playnite. El estado de descarga depende de la operación conocida por Playnite, Legendary o el instalador de Windows.
+- El historial nace de acontecimientos observados. Al arrancar por primera vez no se inventan eventos históricos. Los juegos conservan el tiempo total y la última actividad que ofrece Playnite. El estado de descarga depende de la operación conocida por Playnite, Legendary, los registros de transferencia de Steam o el instalador de Windows.
 - Para diagnosticar la transmisión se comprueban las ubicaciones habituales de Winpollo, Sunshine y Moonlight. El estado de servicio se lee en Windows. El acceso al panel abre únicamente HTTPS en localhost si existe una configuración de puerto explícita. El usuario inicia las acciones desde el mando. No se cambian servicios, claves ni reglas de red.
 
-### Validación de la versión 1.13.0
+### Validación de la versión 1.14.0
 
-La batería de `test.ps1` incluye `Library70Tests.cs` con exportación simulada, contrato JSON, contadores, privacidad, historial, ocultación, rutas de imágenes y perfiles de emulación. `CenterTests.cs` recorre las catorce vistas y el retorno de los selectores. Los escenarios se ejecutan en memoria, sin abrir juegos, acceder a cuentas, instalar software o verificar una sesión remota.
+La batería de `test.ps1` incluye `Library70Tests.cs` con exportación simulada, contrato JSON, contadores, privacidad, historial, ocultación, rutas de imágenes y perfiles de emulación. `CenterTests.cs` recorre 15 pestañas y 27 estados visuales. `Console90Tests.cs` valida 43 casos de identidad de edición, controles, progreso, privacidad, emulación y navegación. Los escenarios se ejecutan en memoria, sin abrir juegos, acceder a cuentas, instalar software o verificar una sesión remota.
 
 ## Apertura de juegos
 
@@ -47,6 +59,19 @@ Las pruebas de `CenterTests.cs` usan discos, tiendas y juegos de ejemplo. Cubren
 New-Item -ItemType Directory -Path .\test\installs65 -Force
 .\test\CenterTests.exe .\test\installs65
 ```
+
+### Seguimiento al volver a Playnite
+
+- Al delegar una solicitud, Luma pasa al panel **Instalaciones** y guarda una referencia temporal al juego y su proveedor. La referencia impide volver a solicitar la misma instalación mientras se espera confirmación. Se guardan hasta 12 solicitudes en memoria durante la sesión. Las operaciones nuevas sustituyen entradas terminadas cuando falta espacio.
+- Cada cinco segundos se comprueban las solicitudes activas. Se distingue **En espera** de las transferencias confirmadas. Si transcurren tres minutos sin datos se muestra **Por confirmar**. El seguimiento se limita a doce horas. Estos plazos solo afectan al panel. Las descargas pertenecen al cliente que las procesa.
+- Steam indica bytes, preparación o pausa cuando su manifiesto local coincide con el juego. GOG aporta indicios de instalación si su registro de 32 o 64 bits apunta a una carpeta local con metadatos o ejecutable. Una copia local se etiqueta **En disco** hasta que Playnite la confirma. El panel carece de un porcentaje comprobable para Galaxy.
+- Cuando el usuario activa el puntero en un instalador compatible, **LT** solicita volver a la ventana existente de Playnite. Windows decide si concede el foco. Si cambian el cliente, la ventana o su título, se desactiva el puntero. La sesión caduca a los tres minutos. Las compras y autorizaciones siguen siendo responsabilidad del usuario.
+
+### Xbox y Microsoft Store
+
+El instalador directo admite un identificador comercial de doce caracteres o una familia de paquete. Para ofrecer **Instalar** exige una edición única del catálogo regional con título, producto y familia coincidentes y un manifiesto compatible exclusivamente con Microsoft Store. La comprobación se repite antes de solicitar la instalación mediante [WinGet](https://learn.microsoft.com/es-es/windows/package-manager/winget/install). Se usa el instalador registrado de Windows, origen `msstore`, identificador exacto y modo sin interacción. Se omiten las opciones de aceptación automática y actualización.
+
+Windows elige el destino y puede requerir una licencia, permisos, acuerdos o el cliente Xbox. Si la oferta es ambigua, cambia el contrato de las consultas de catálogo o se produce un error, el jugador puede elegir expresamente **Continuar en Xbox**. El registro local del paquete y el identificador original se verifican antes de actualizar Playnite. La aplicación no compra productos, altera manifiestos ni cambia bibliotecas predeterminadas.
 
 ## Categorías y portadas
 
@@ -124,7 +149,7 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 .\manage.ps1 -Action Verify
 ```
 
-Comprueba que el registro contiene `Luma Deck 1.13.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Instalados cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
+Comprueba que el registro contiene `Luma Deck 1.14.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Instalados cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
 

@@ -48,6 +48,7 @@ public sealed partial class LumaCollections {
         }
 
         void Cycle(){
+            if(!closed&&tab==14){NextList90();return;}
             if(!closed&&tab==1){playingOnly=!playingOnly;FriendsPage();return;}
             if(!closed&&tab==8){DiscordVolume(-10);return;}
             if(!closed&&tab==4){FilterDeals();return;}

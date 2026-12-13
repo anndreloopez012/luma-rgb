@@ -134,7 +134,7 @@ public sealed partial class LumaCollections
             ServicePointManager.SecurityProtocol=protocols|SecurityProtocolType.Tls12;
         var req=(HttpWebRequest)WebRequest.Create(address);
         req.AllowAutoRedirect=false;req.UseDefaultCredentials=false;req.CookieContainer=null;
-        req.Accept=mime;req.UserAgent="LumaDeck/1.8";req.Timeout=6000;req.ReadWriteTimeout=6000;
+        req.Accept=mime;req.UserAgent="LumaDeck/1.14";req.Timeout=6000;req.ReadWriteTimeout=6000;
         req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
         using(var deadline=CancellationTokenSource.CreateLinkedTokenSource(cancel)){
             deadline.CancelAfter(6500);

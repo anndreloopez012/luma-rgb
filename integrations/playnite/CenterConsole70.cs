@@ -13,7 +13,11 @@ public sealed partial class LumaCollections {
     internal sealed class Stream70 {
         internal string host="",client="";
         internal int port;
-        internal bool active;
+        internal bool active,playniteEntry;
+        internal static bool Catalog(string json){
+            try{return json!=null&&json.Length<=1048576&&ShopArray(ShopJson(json),"apps").Any(x=>System.Text.RegularExpressions.Regex.IsMatch(ShopText(x,"name"),@"\bPlaynite\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase));}
+            catch{return false;}
+        }
         internal static int WebPort(string line) {
             int value;
             var pair=line.Split('=');
@@ -39,6 +43,8 @@ public sealed partial class LumaCollections {
                     using(var service=new ServiceController(win?"WinpolloService":"SunshineService")){
                         try{result.active=service.Status==ServiceControllerStatus.Running;}catch{}
                     }
+                    var catalog=Path.Combine(folder,"config","apps.json");
+                    if(ApplicationFile(catalog)&&new FileInfo(catalog).Length<=1048576)result.playniteEntry=Catalog(File.ReadAllText(catalog));
                     var cfg=Path.Combine(folder,"config","sunshine.conf");
                     if(result.active&&ApplicationFile(cfg)&&new FileInfo(cfg).Length<=65536){
                         foreach(var line in File.ReadLines(cfg)){
@@ -70,10 +76,16 @@ public sealed partial class LumaCollections {
             if(tab==13||tab<10||closed)return;
             var epicJob=owner.epicJob;
             var winJob=owner.currentWindowsJob;
-            var stamp=(epicJob==null?"":epicJob.Percent+" "+epicJob.Done)+(winJob==null?"":winJob.State);
+            var stamp=owner.revision90+"|"+(epicJob==null?"":epicJob.Percent+" "+epicJob.Done)+(winJob==null?"":winJob.State);
             if(owner.shelf70==displayed70&&stamp==stamp70)return;
             stamp70=stamp;
             int focus=cursor;
+            Game70 selected;
+            if(tab==14&&selected90==null&&owner.shelf70!=null&&libraryCards90.TryGetValue(focus,out selected)){
+                displayed70=owner.shelf70;
+                LibraryPage90(selected.id,focus);
+                return;
+            }
             ConsolePage70();Select(focus);
         }
         void ConsolePage70(){
@@ -86,6 +98,7 @@ public sealed partial class LumaCollections {
                 Item("\uE72C","Actualizar biblioteca","Vuelve a consultar los juegos visibles de Playnite.","Y",()=>owner.Queue70(),Mint);
                 Hint62="Solo se incluyen los juegos visibles.";Select(0);return;
             }
+            if(tab==14){LibraryPage90();return;}
             if(tab==10)StatsPage70();
             else if(tab==11)InstallPage70();
             else if(tab==12)EmulatorPage70();
@@ -96,10 +109,11 @@ public sealed partial class LumaCollections {
             Guid id;
             if(!Guid.TryParse(row.id,out id))return;
             var target=owner.api.Database.Games.Get(id);
-            if(target==null||target.Hidden){Hint62="El juego ya no está en la biblioteca visible.";owner.Queue70();return;}
+            if(!Same90(row,target)){Hint62="El juego ya no está en la biblioteca visible.";owner.Queue70();return;}
             if(install&&CanOfferInstall(target)){
                 Close();owner.OpenCenter(target,6);return;
             }
+            if(!install){OpenShelf90(row);return;}
             if(target.IsInstalling||target.IsUninstalling||target.IsRunning||target.IsLaunching){
                 Hint62="Hay una operación en curso. Comprueba el estado en la ficha del juego.";return;
             }
@@ -120,6 +134,7 @@ public sealed partial class LumaCollections {
             ClearList("Últimas partidas",Number70(all.Count,"juego visible","juegos visibles"));
             var current=game==null?null:all.FirstOrDefault(x=>x.id==game.Id.ToString("D"));
             if(current!=null)Item("\uE735",current.name,Progress70(current)+"   ·   "+PlayTime70(current.seconds),"Ver logros",()=>Load(0),Gold);
+            Item("\uE8F1","Colección","Instalados, recientes, favoritos, logros y emulación.","Explorar",()=>{selected90=null;Load(14);},Blue);
             foreach(var row in all.Where(g=>g!=current&&(!String.IsNullOrEmpty(g.last)||g.plays>0)).OrderByDescending(g=>g.last,StringComparer.Ordinal).Take(8)){
                 DateTime at;
                 var when=DateTime.TryParse(row.last,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out at)?at.ToLocalTime().ToString("dd/MM/yyyy"):"Fecha pendiente";
@@ -132,12 +147,19 @@ public sealed partial class LumaCollections {
         }
         void InstallPage70(){
             var all=displayed70.games;
-            var active=all.Where(g=>g.downloading).ToList();
+            var observed=(owner.receipts90??new List<Receipt90>()).Where(r=>all.Any(g=>g.id==r.game.ToString("D")&&g.source==r.source&&g.storeId==r.key)).ToList();
+            var active=all.Where(g=>g.downloading&&!observed.Any(r=>r.game.ToString("D")==g.id)).ToList();
+            int transfers=active.Count+observed.Count(r=>r.download);
             var installed=all.Where(g=>g.installed).ToList();
-            Info("DESCARGAS",active.Count==0?"En reposo":active.Count+" en curso",Number70(installed.Count,"título instalado","títulos instalados")+" de "+all.Count+" en la colección.");
+            Info("DESCARGAS",transfers==0?(observed.Any(r=>r.stage==Stage90.Pending)?"En espera":"En reposo"):transfers+" en curso",Number70(installed.Count,"título instalado","títulos instalados")+" de "+all.Count+" en la colección.");
             var known=installed.Where(g=>g.size>0).ToList();
             if(known.Count>0)Note(InstallBackend.Size((long)Math.Min(Int64.MaxValue,known.Sum(g=>(decimal)g.size)))+" en "+Number70(known.Count,"juego","juegos")+" con tamaño conocido.");
-            Note("Steam y GOG confirman el destino en su cliente. Windows elige el disco para Xbox.");
+            var first=observed.FirstOrDefault(r=>r.download||r.stage==Stage90.Pending);
+            if(first!=null){
+                Note(first.source+"   ·   "+(first.stage==Stage90.Download?"Descarga":first.caption));
+                if(first.percent>=0)InstallMeter(first.percent);
+                else Note("Consulta el estado en la lista. Puedes seguir navegando.");
+            }else Note("Steam y GOG confirman el destino en su cliente. Windows elige el disco para Xbox.");
             if(storeFilter70!=null){
                 var list=all.Where(g=>g.source==storeFilter70).OrderByDescending(g=>g.downloading).ThenBy(g=>g.installed).ThenBy(g=>g.name).ToList();
                 if(consoleOffset70>=list.Count)consoleOffset70=0;
@@ -153,16 +175,17 @@ public sealed partial class LumaCollections {
                 Hint62="B    Todas las tiendas     ·     Comprueba el destino antes de instalar.";
                 return;
             }
-            ClearList("Estado de instalación",active.Count+" en curso");
+            ClearList("Estado de instalación",transfers+" en curso");
+            foreach(var r in observed)ShowReceipt90(r);
             foreach(var row in active.Take(30)){
                 string state=row.source+"   ·   Sigue el progreso en el cliente.";
                 if(row.source=="Epic"&&owner.epicJob!=null&&owner.epicJob.Id==row.storeId)
                     state="Epic   ·   "+(owner.epicJob.Percent>=0?owner.epicJob.Percent+" %":owner.epicJob.Message);
-                if(row.source=="Xbox"&&owner.currentWindowsJob!=null&&owner.currentWindowsJob.Target.Family==row.storeId)
+                if(row.source=="Xbox"&&owner.currentWindowsJob!=null&&owner.currentWindowsJob.Target.Addresses(row.storeId))
                     state="Xbox   ·   "+owner.currentWindowsJob.State;
                 Item("\uE896",row.name,state,"Estado",()=>Open70(row,true),Mint);
             }
-            if(CanOfferInstall(game)&&!active.Any(x=>x.id==game.Id.ToString("D")))
+            if(CanOfferInstall(game)&&!observed.Any(r=>r.game==game.Id)&&!active.Any(x=>x.id==game.Id.ToString("D")))
                 Item("\uE8B7",game.Name,"Comprueba la edición, el espacio y las opciones de esta tienda.","Ver opciones",()=>Load(6),Gold);
             foreach(var group in all.GroupBy(g=>g.source).OrderByDescending(g=>g.Count()).Take(12)){
                 string source=group.Key;
@@ -171,7 +194,7 @@ public sealed partial class LumaCollections {
                     "Explorar",()=>{storeFilter70=source;consoleOffset70=0;ConsolePage70();},Blue);
             }
             Item("\uE72C","Actualizar estado","Se muestran operaciones que Playnite o Luma pueden confirmar.","Y",()=>{owner.Queue70();Hint62="Actualizando la biblioteca…";},Soft);
-            Hint62="Y    Actualizar     ·     Abrir una ficha no inicia la descarga.";
+            Hint62=observed.Count==0?"Y    Actualizar     ·     Abrir una ficha no inicia la descarga.":"Y    Actualizar     ·     Los avisos de la tienda siguen en su cliente.";
         }
         void EmulatorPage70(){
             var all=displayed70.games.Where(g=>!String.IsNullOrEmpty(g.emulation)).ToList();
@@ -209,8 +232,11 @@ public sealed partial class LumaCollections {
                 stream70=status;
                 Info("ANFITRIÓN",status.active?"Servicio activo":status.host==""?"Sin detectar":"Detenido",
                     status.host==""?"No se encontró Winpollo ni Sunshine en las ubicaciones habituales.":status.host+" en esta PC. El servicio activo no confirma una sesión.");
-                Note("Abre Moonlight en la otra pantalla, elige esta PC y entra en Playnite. Confirma el vínculo solo en tus dispositivos.");
+                Note("Abre Moonlight desde tu otra pantalla. Elige esta PC y vincula únicamente tus dispositivos.");
                 ClearList("Transmitir desde esta PC",status.host);
+                Item("\uE8F1",status.playniteEntry?"Playnite en el catálogo":"Biblioteca de Playnite",status.playniteEntry?
+                    "Elige Playnite desde la otra pantalla. Prepara tu juego aquí.":"Revisa el catálogo en el servidor antes de conectarte desde Moonlight.",
+                    "Colección",()=>{selected90=null;Load(14);},Blue);
                 if(status.active&&status.port!=0)
                     Item("\uE774","Administrar "+status.host,"Abre el panel HTTPS local en tu navegador. Comprueba el certificado antes de continuar.","Panel local",()=>{
                         Process.Start(new ProcessStartInfo("https://localhost:"+status.port+"/"){UseShellExecute=true});

@@ -149,6 +149,7 @@ public sealed partial class LumaCollections {
         exportTimer70.Start();
     }
     void StopLibrary70(){
+        StopDesk90();
         if(exportTimer70==null)return;
         exportTimer70.Stop();
         api.Database.Games.ItemUpdated-=LibraryChanged70;
@@ -192,9 +193,9 @@ public sealed partial class LumaCollections {
             if(!exportTimer70.IsEnabled)exportTimer70.Start();
         }),DispatcherPriority.Background);
     }
-    public override void OnGameInstalled(OnGameInstalledEventArgs args){Queue70();}
+    public override void OnGameInstalled(OnGameInstalledEventArgs args){ReceiptResult90(args.Game,true);Queue70();}
     public override void OnGameUninstalled(OnGameUninstalledEventArgs args){Queue70();}
-    public override void OnGameInstallationCancelled(OnGameInstallationCancelledEventArgs args){Queue70();}
+    public override void OnGameInstallationCancelled(OnGameInstallationCancelledEventArgs args){ReceiptResult90(args.Game,false);Queue70();}
     void Played70(Game g){
         if(g!=null&&!g.Hidden&&g.Id!=Guid.Empty)Queue70(EventFor70(g.Id.ToString("D"),"play","En partida · "+g.Name));
     }
@@ -218,8 +219,8 @@ public sealed partial class LumaCollections {
                 if(row!=null){
                     string provider;
                     if(row.source=="Playnite"&&providers.TryGetValue(game.PluginId,out provider)&&provider!="")row.source=provider;
-                    row.downloading|=row.source=="Epic"&&epicJob!=null&&!epicJob.Done&&epicJob.Id==row.storeId||
-                        row.source=="Xbox"&&currentWindowsJob!=null&&!currentWindowsJob.Finished&&currentWindowsJob.Target.Family==row.storeId;
+                    row.downloading|=TrackingTransfer90(game.Id)||row.source=="Epic"&&epicJob!=null&&!epicJob.Done&&epicJob.Id==row.storeId||
+                        row.source=="Xbox"&&currentWindowsJob!=null&&!currentWindowsJob.Finished&&currentWindowsJob.Target.Addresses(row.storeId);
                     shelf.games.Add(row);
                 }
                 if(slice.ElapsedMilliseconds>=6){await Dispatcher.Yield(DispatcherPriority.Background);slice.Restart();}

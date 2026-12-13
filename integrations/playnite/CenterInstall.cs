@@ -11,7 +11,7 @@ using Playnite.SDK.Models;
 
 public sealed partial class LumaCollections {
     internal static bool CanOfferInstall(Game g){
-        return g!=null&&!g.IsInstalled&&!g.IsRunning&&!g.IsLaunching&&!g.IsInstalling&&!g.IsUninstalling&&
+        return g!=null&&!g.Hidden&&!g.IsInstalled&&!g.IsRunning&&!g.IsLaunching&&!g.IsInstalling&&!g.IsUninstalling&&
             !String.IsNullOrWhiteSpace(g.GameId)&&InstallPointer.Client(g.PluginId)!="";
     }
     InstallBackend.Job currentWindowsJob;
@@ -129,18 +129,16 @@ public sealed partial class LumaCollections {
         }
         void NativeAction(){
             string client=InstallClient,id=game.GameId;
+            if(Existing90())return;
             if(!CanDelegate(client,id)){
                 Item("\uE72B","Ver la ficha en Playnite","La tienda no reconoce el identificador de esta edición. Actualiza la biblioteca antes de volver a intentarlo.",cancelKey,Close,Gold);
                 return;
             }
-            Item("\uE8A7","Continuar en "+client,"Elige la ruta en el instalador. Mantén L3 + R3 para usar el puntero y pulsa RT para hacer clic.","Abrir",delegate{
+            Item("\uE8A7","Continuar en "+client,"Confirma en la tienda. En el instalador, mantén L3 + R3. RT selecciona y LT vuelve a Playnite.","Abrir",delegate{
                 if(!CurrentInstall()||InstallClient!=client||id!=game.GameId){
                     Hint62="La biblioteca cambió. Vuelve a abrir la ficha.";return;
                 }
-                owner.WatchInstaller(client);
-                try{owner.api.InstallGame(game.Id);}
-                catch{owner.StopInstallPointer();throw;}
-                Close();
+                Handoff90(client);
             });
         }
         void DescribeInstall(){
@@ -151,11 +149,16 @@ public sealed partial class LumaCollections {
                 Info(client.ToUpperInvariant()+"   /   PC","Preparando","Comprobando la biblioteca y la edición del juego…");
             }else if(state.Title=="Sin transferencia"||state.Title=="Sin copia local"){
                 Info(client.ToUpperInvariant()+"   /   PC","Ubicación","El instalador de "+client+" confirma el disco y la ruta.");
-                if(clientFolders.Length>0)Note(client=="Steam"?"Bibliotecas de Steam":"Carpetas con juegos de GOG");
-                foreach(var path in clientFolders.Take(3)){
+                int at=cursor-1;
+                if(at>=0&&at<clientFolders.Length){
+                    string path=clientFolders[at];
                     var d=storage.FirstOrDefault(disk=>path.StartsWith(disk.Letter,StringComparison.OrdinalIgnoreCase));
-                    if(d!=null)Note(d.Description);
-                }
+                    if(d!=null&&d.Total>0){
+                        Note(d.Letter+"   ·   "+InstallBackend.Size(d.Free)+" libres de "+InstallBackend.Size(d.Total));
+                        InstallMeter(d.Percent);
+                        Note("Espacio libre en esta unidad. Comprueba el destino en el cliente.");
+                    }
+                }else if(clientFolders.Length>0)Note("Recorre las ubicaciones para consultar el espacio libre. La selección final queda en "+client+".");
             }else{
                 Info(client.ToUpperInvariant()+"   /   PC",state.Title,state.Detail);
                 if(state.Percent>=0)InstallMeter(state.Percent);
@@ -175,6 +178,8 @@ public sealed partial class LumaCollections {
         void InstallationPage(){
             offer=null;installStatus=null;storage=new InstallBackend.Disk[0];clientFolders=new string[0];
             if(InstallClient=="Epic"){LegendaryPage();return;}
+            var active=owner.ReceiptFor90(game.Id);
+            if(active!=null&&!active.done&&active.Current(game)){Load(11);return;}
             DrawInstall();
             if(owner.api!=null)ObserveInstallation(version,pending.Token);
         }
@@ -183,14 +188,16 @@ public sealed partial class LumaCollections {
             ClearList("Instalar",client=="Xbox"?"Xbox  /  PC":client);
             if(offer!=null){
                 Item("\uE896","Instalar",offer.Title,"Windows",SubmitWindowsInstall);
+                if(InstallClient=="Xbox"&&offer.Addresses(game.GameId))NativeAction();
             }else if(installStatus!=null){
-                if(installStatus.Title=="Sin transferencia"||installStatus.Title=="Sin copia local"||installStatus.Title=="Sin verificar"){
+                if(installStatus.Title=="Sin transferencia"||installStatus.Title=="Sin copia local"||installStatus.Title=="Sin verificar"||installStatus.Title=="Sin completar"||installStatus.Title=="Sin datos"){
                     NativeAction();
                     foreach(var path in clientFolders){
                         var disk=storage.FirstOrDefault(d=>path.StartsWith(d.Letter,StringComparison.OrdinalIgnoreCase));
-                        Item("\uEDA2",client=="Steam"?"Biblioteca de Steam":"Ruta detectada",path,disk==null?"Local":InstallBackend.Size(disk.Free)+" libres",()=>DescribeInstall(),Blue);
+                        Item("\uEDA2",client=="Steam"?"Biblioteca de Steam":"Ruta detectada",path,disk==null?"Local":InstallBackend.Size(disk.Free)+" libres",()=>{Select(0);Hint62="Confirma la ruta en "+client+". Pulsa de nuevo para continuar.";},Blue);
                     }
                 }
+                if(installStatus.Title=="Sin completar"||installStatus.Title=="Sin datos")Item("\uE72C","Verificar otra vez","Reintenta la consulta sin abrir otra tienda.","Actualizar",()=>Load(6));
                 if(actions.Count==0){
                     bool retry=installStatus.Title=="Sin datos"||installStatus.Title=="Sin completar"||installStatus.Title=="En espera";
                     if(retry)Item("\uE72C","Volver a comprobar",null,"Actualizar",()=>Load(6));
@@ -213,7 +220,7 @@ public sealed partial class LumaCollections {
                 }
                 if(client=="Xbox"){
                     var job=owner.currentWindowsJob;
-                    if(job!=null&&job.Target.Family==id){
+                    if(job!=null&&job.Target.Addresses(id)){
                         while(!job.Finished){
                             if(!SameInstall(request))return;
                             installStatus=new InstallBackend.Status("En curso",job.State);
@@ -237,6 +244,12 @@ public sealed partial class LumaCollections {
                     }
                     var product=await InstallBackend.Resolve(id,region,token);
                     if(!SameInstall(request))return;
+                    if(product!=null&&!String.Equals(id,product.Family,StringComparison.OrdinalIgnoreCase)&&
+                       await Task.Run(()=>InstallBackend.Registered(product.Family)!=null,token)){
+                        if(!SameInstall(request))return;
+                        installStatus=new InstallBackend.Status("Instalado","Windows ya reconoce la familia del producto. Actualiza tu biblioteca.");
+                        DrawInstall();return;
+                    }
                     if(product!=null&&await Task.Run(()=>InstallBackend.CanUse(InstallBackend.Winget()),token)){
                         if(!SameInstall(request))return;
                         offer=product;
@@ -251,7 +264,7 @@ public sealed partial class LumaCollections {
                     var result=await Task.Run(()=>InstallBackend.LocalStatus(client,id),token);
                     if(!SameInstall(request))return;
                     bool changed=installStatus==null||installStatus.Title!=result.Title;installStatus=result;if(changed)DrawInstall();else DescribeInstall();
-                    if(client!="Steam")return;
+                    if(client!="Steam"&&client!="GOG")return;
                     await Task.Delay(4000,token);
                 }while(SameInstall(request));
             }catch(OperationCanceledException){}catch(Exception){
@@ -263,7 +276,7 @@ public sealed partial class LumaCollections {
         void SubmitWindowsInstall(){
             if(closed||offer==null||owner.api==null||!owner.running||tab!=6)return;
             var current=owner.api.Database.Games.Get(game.Id);
-            if(!CanOfferInstall(current)||current.PluginId!=game.PluginId||current.GameId!=offer.Family||
+            if(!CanOfferInstall(current)||current.PluginId!=game.PluginId||!offer.Addresses(current.GameId)||
                 InstallPointer.Client(current.PluginId)!="Xbox"||
                 (owner.currentWindowsJob!=null&&!owner.currentWindowsJob.Finished)){
                 Hint62="La biblioteca cambió. Vuelve a comprobar el estado.";return;
@@ -282,7 +295,7 @@ public sealed partial class LumaCollections {
             await Task.Run(()=>job.Download(marketCode));
             if(!job.Installed||!running||dispatcher.HasShutdownStarted)return;
             var g=api.Database.Games.Get(gameId);
-            if(!CanOfferInstall(g)||InstallPointer.Client(g.PluginId)!="Xbox"||g.GameId!=job.Target.Family)return;
+            if(!CanOfferInstall(g)||InstallPointer.Client(g.PluginId)!="Xbox"||!job.Target.Addresses(g.GameId))return;
             g.IsInstalled=true;api.Database.Games.Update(g);
         }catch(Exception ex){
             if(logger!=null)logger.Warn("Luma · sincronizar paquete de Windows "+ex.GetType().Name);

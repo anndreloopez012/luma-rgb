@@ -95,8 +95,21 @@ public sealed partial class LumaCollections {
                 return new Status("Sin transferencia","No se detecta una descarga local para este juego.");
             }
             if(client=="GOG"&&ShopId(id)){
-                var dir=Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\GOG.com\Games\"+id,"path",null) as string;
-                if(LocalArtFolder(dir))return new Status("En el disco",dir.Substring(0,2)+" · GOG registra una copia. Actualiza la biblioteca de Playnite.");
+                foreach(var view in new[]{RegistryView.Registry32,RegistryView.Registry64}){
+                    try{
+                        using(var root=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,view))
+                        using(var key=root.OpenSubKey(@"SOFTWARE\GOG.com\Games\"+id,false)){
+                            if(key==null)continue;
+                            var dir=key.GetValue("path",null,RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+                            if(!LocalArtFolder(dir))continue;
+                            string info=Path.Combine(dir,"goggame-"+id+".info");
+                            var exe=key.GetValue("exe",null,RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+                            if(Stream70.ApplicationFile(info)||!String.IsNullOrEmpty(exe)&&
+                               String.Equals(Path.GetDirectoryName(exe),dir.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase)&&Stream70.ApplicationFile(exe))
+                                return new Status("En el disco",dir.Substring(0,2)+" · GOG registra una copia. Actualiza la biblioteca de Playnite.");
+                        }
+                    }catch{}
+                }
                 return new Status("Sin copia local","No se encontró una instalación registrada por GOG.");
             }
             return new Status("Sin identificar","El identificador de este juego no permite comprobarlo.");
@@ -132,16 +145,23 @@ public sealed partial class LumaCollections {
         }
         internal sealed class Product {
             internal string Id,Family,Title;
+            internal bool Addresses(string key){
+                return ShopPattern(key,XboxPfn)&&String.Equals(Family,key,StringComparison.OrdinalIgnoreCase)||
+                    ShopPattern((key??"").ToUpperInvariant(),XboxCode)&&String.Equals(Id,key,StringComparison.OrdinalIgnoreCase);
+            }
         }
         internal static Product MatchProduct(JObject response,string family,string market){
-            if(!ShopPattern(family,XboxPfn)||!ShopPattern(market,"[A-Z]{2}"))return null;
+            bool commercial=ShopPattern((family??"").ToUpperInvariant(),XboxCode);
+            if((!commercial&&!ShopPattern(family,XboxPfn))||!ShopPattern(market,"[A-Z]{2}"))return null;
             var games=ShopArray(response,"Products").Where(o=>ShopText(o,"ProductKind")=="Game"&&
-                String.Equals(ShopText(o,"Properties.PackageFamilyName"),family,StringComparison.OrdinalIgnoreCase)&&
+                String.Equals(ShopText(o,commercial?"ProductId":"Properties.PackageFamilyName"),family,StringComparison.OrdinalIgnoreCase)&&
                 ShopArray(o,"MarketProperties").Any(p=>ShopContains(p,"Markets",market))).Take(2).ToList();
             if(games.Count!=1)return null;
             string id=ShopText(games[0],"ProductId"),title=ShopText(games[0],"LocalizedProperties[0].ProductTitle").Trim();
             if(!ShopPattern(id,XboxCode)||!ShopContains(response,"BigIds",id)||title.Length==0||title.Length>180||title.Any(Char.IsControl))return null;
-            return new Product{Id=id,Family=family,Title=title};
+            var actual=ShopText(games[0],"Properties.PackageFamilyName");
+            if(!ShopPattern(actual,XboxPfn))return null;
+            return new Product{Id=id,Family=actual,Title=title};
         }
         internal static bool Offered(Product p,JObject response){
             if(p==null||ShopText(response,"Data.PackageIdentifier")!=p.Id)return false;
@@ -150,9 +170,11 @@ public sealed partial class LumaCollections {
                 ShopText(i,"MSStoreProductIdentifier")==p.Id&&String.Equals(ShopText(i,"PackageFamilyName"),p.Family,StringComparison.OrdinalIgnoreCase));
         }
         internal static async Task<Product> Resolve(string family,string market,CancellationToken cancel){
-            if(!ShopPattern(family,XboxPfn)||!ShopPattern(market,"[A-Z]{2}"))return null;
-            var details=await ShopGet("https://displaycatalog.mp.microsoft.com/v7.0/products/lookup?alternateId=PackageFamilyName&value="+
-                family+"&fieldsTemplate=Details&market="+market+"&languages=es-MX,en-US",cancel).ConfigureAwait(false);
+            bool commercial=ShopPattern((family??"").ToUpperInvariant(),XboxCode);
+            if((!commercial&&!ShopPattern(family,XboxPfn))||!ShopPattern(market,"[A-Z]{2}"))return null;
+            string lookup=commercial?"?bigIds="+family.ToUpperInvariant():"/lookup?alternateId=PackageFamilyName&value="+family+"&fieldsTemplate=Details";
+            var details=await ShopGet("https://displaycatalog.mp.microsoft.com/v7.0/products"+lookup+
+                "&market="+market+"&languages=es-MX,en-US",cancel).ConfigureAwait(false);
             cancel.ThrowIfCancellationRequested();
             var product=MatchProduct(details,family,market);
             if(product==null)return null;
@@ -192,7 +214,7 @@ public sealed partial class LumaCollections {
                 try{
                     var match=await Resolve(Target.Family,market,CancellationToken.None).ConfigureAwait(false);
                     var exe=Winget();
-                    if(match==null||match.Id!=Target.Id||match.Title!=Target.Title||!CanUse(exe)){
+                    if(match==null||match.Id!=Target.Id||!match.Addresses(Target.Family)||match.Title!=Target.Title||!CanUse(exe)){
                         State="No se pudo volver a verificar la edición y el origen.";return;
                     }
                     if(Registered(Target.Family)==null){
@@ -206,7 +228,10 @@ public sealed partial class LumaCollections {
                             }
                         }
                     }
-                    Installed=Registered(Target.Family)!=null;
+                    for(int retry=0;retry<6;retry++){
+                        if(Registered(Target.Family)!=null){Installed=true;break;}
+                        if(retry!=5)await Task.Delay(1000).ConfigureAwait(false);
+                    }
                     State=Installed?"Windows confirmó el paquete instalado.":"Windows aún no ha registrado el juego. Vuelve a comprobarlo.";
                 }catch(Exception){State="No se pudo completar la instalación con Windows.";}
                 finally{Finished=true;}

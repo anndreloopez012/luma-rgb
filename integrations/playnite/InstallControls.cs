@@ -60,9 +60,10 @@ public sealed partial class LumaCollections {
                 }
                 if(window==IntPtr.Zero){window=target;initial=caption;}
                 var intent=gesture.Step(pad,clock.ElapsedMilliseconds);
-                if(intent==InstallPointer.Intent.Disabled||intent==InstallPointer.Intent.Back){timer.Stop();return;}
+                if(intent==InstallPointer.Intent.Back){timer.Stop();Return90(window,initial,client);return;}
+                if(intent==InstallPointer.Intent.Disabled){timer.Stop();return;}
                 if(intent==InstallPointer.Intent.Enabled){timer.Interval=TimeSpan.FromMilliseconds(17);return;}
-                if(intent!=InstallPointer.Intent.None)DialogCursor.Apply(target,pad,intent);
+                if(intent!=InstallPointer.Intent.None)DialogCursor.Apply(target,pad,intent,client,initial);
             }catch{timer.Stop();}
         };
         installTimer=timer;timer.Start();
@@ -98,7 +99,7 @@ public sealed partial class LumaCollections {
             caption=title.ToString();
             return InstallerOnly(client,caption)?h:IntPtr.Zero;
         }
-        internal static void Apply(IntPtr h,InstallPointer.PadSample pad,InstallPointer.Intent action){
+        internal static void Apply(IntPtr h,InstallPointer.PadSample pad,InstallPointer.Intent action,string client,string expected){
             Bounds b;Point p,origin=new Point();
             if(!GetClientRect(h,out b)||b.right<10||b.bottom<10||!ClientToScreen(h,ref origin)||
                 !GetCursorPos(out p)||GetForegroundWindow()!=h)return;
@@ -107,6 +108,8 @@ public sealed partial class LumaCollections {
                     Math.Max(origin.y,Math.Min(origin.y+b.bottom-1,p.y+InstallPointer.Speed(pad.y))));
                 return;
             }
+            string caption;
+            if(Dialog(client,out caption)!=h||caption!=expected)return;
             if(p.x<origin.x||p.x>=origin.x+b.right||p.y<origin.y||p.y>=origin.y+b.bottom||
                 GetAncestor(WindowFromPoint(p),2)!=h||GetForegroundWindow()!=h)return;
             if(action==InstallPointer.Intent.Click)mouse_event(6,0,0,0,UIntPtr.Zero);

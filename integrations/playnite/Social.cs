@@ -115,6 +115,7 @@ public sealed partial class LumaCollections {
     public override IEnumerable<MainMenuItem> GetMainMenuItems(GetMainMenuItemsArgs args){
         var items=new List<MainMenuItem>();
         if(artActive){
+            items.Add(new MainMenuItem{Description="Colección y partidas",Action=_=>OpenCenter(null,14)});
             items.Add(new MainMenuItem{Description="Mi consola",Action=_=>OpenCenter(null,10)});
             items.Add(new MainMenuItem{Description="Amigos",Action=_=>OpenCenter(null,1)});
             items.Add(new MainMenuItem{Description="Discord",Action=_=>OpenCenter(null,8)});

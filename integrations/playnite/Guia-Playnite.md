@@ -7,6 +7,7 @@ En pantalla completa abre **Menú → Extensiones → Mi consola**. También pue
 | Sección | Para qué sirve |
 | --- | --- |
 | **Actividad** | Consulta las horas acumuladas, los juegos instalados, favoritos, logros confirmados y partidas recientes. Abre los logros del título seleccionado. |
+| **Colección** | Recorre tus juegos, abre la ficha y elige entre jugar, ver logros o comprobar la instalación. |
 | **Instalaciones** | Elige una tienda y recorre sus juegos. Abre una ficha para ver sus opciones antes de descargar. El botón de vuelta te devuelve a la lista de tiendas. |
 | **Emuladores** | Selecciona una plataforma y comprueba si cada juego tiene un emulador asociado. Para incorporar tus propias ROM usa las herramientas de emulación de Playnite en escritorio. |
 | **Transmitir** | Comprueba si el servicio anfitrión está activo. Abre Moonlight en la otra pantalla y selecciona esta PC. Si Moonlight está instalado aquí, también puede abrirse como cliente. |
@@ -14,6 +15,16 @@ En pantalla completa abre **Menú → Extensiones → Mi consola**. También pue
 El panel de transmisión puede ofrecer **Administrar Winpollo** o **Administrar Sunshine**. Ese acceso abre el navegador para que el propio servidor gestione la vinculación. Si el certificado no coincide con el esperado, detente. El complemento no recibe el código ni confirma que la otra pantalla esté conectada.
 
 La biblioteca visible se actualiza al arrancar Playnite y con los cambios que comunica. Luma conserva una copia privada local para la PC y los controles remotos autorizados. Al ocultar un título, espera a que termine la sincronización antes de cerrar Playnite. **Logros sin datos** indica que aún falta información del proveedor. Si Steam Friends no tiene sesión, vincúlalo desde sus opciones de escritorio. Discord permite acceder al mezclador y los atajos de voz. El chat y los canales siguen en el cliente oficial.
+
+### De la portada a la partida
+
+En **Extensiones → Colección y partidas**, pulsa **X** para cambiar entre **Instalados**, **Recientes**, **Favoritos**, **Por completar**, **Emulación** y **Todos**. Elige un juego para ver sus horas, partidas y logros. Si deseas terminar objetivos pendientes, **Por completar** coloca primero las partidas que tienen menos logros por desbloquear.
+
+- **Jugar** utiliza la acción de Playnite para el título. Si hay varias acciones disponibles, Playnite puede solicitar que elijas una.
+- **Logros**, **Amigos**, **Tienda**, **Música** y **Discord** abren el apartado correspondiente. Al terminar, pulsa **B** para volver a tu ficha y otra vez para recuperar la selección.
+- En juegos de Steam, si el complemento de amigos dispone de una sesión actual y comparte el nombre del título, la ficha muestra las coincidencias. La lista de contactos queda en el proveedor.
+- En un juego emulado, revisa la asociación que indica **Emulación**. Para crear una nueva asociación o corregir la ROM usa Playnite en escritorio.
+- En **Juego a distancia** comprueba el servicio y busca **Playnite en el catálogo**. Esta señal solo confirma que la lista local del servidor contiene un nombre compatible. Abre Moonlight en el dispositivo desde el que vas a jugar para probar la conexión.
 
 ## Desde el sofá
 
@@ -52,13 +63,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.13.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.14.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.13.0
+## Aspecto y controles de la versión 1.14.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -97,9 +108,23 @@ En una portada sin instalar pulsa **X** o elige **Instalar** en la ficha. El pan
 
 **Cambiar la ruta de Epic** es opcional. La ficha muestra la biblioteca detectada o una carpeta sugerida si la ruta del cliente está protegida o falta. En **Cambiar**, entra en una carpeta con **A** y elige **Usar esta carpeta**. **Ruta sugerida** restablece la propuesta para ese disco. **B** descarta el cambio. Si falta espacio para el juego y 1 GiB de margen, cambia de disco. Luma no reemplaza una carpeta existente del juego.
 
-**Puntero para instaladores compatibles.** Tras elegir **Continuar**, espera al diálogo de instalación. Mantén pulsadas ambas palancas **L3 + R3** durante un segundo. Suéltalas, centra el mando, mueve el puntero con la izquierda, desplázate con la derecha y haz clic con **RT**. Para salir pulsa **LT** o cambia de ventana. El puntero requiere un mando ya abierto por Playnite. Solo responde en diálogos de instalación identificables en español o inglés durante los tres minutos siguientes. Si el cliente presenta una ventana genérica, un inicio de sesión, una solicitud de permisos o un pago, usa los controles del proveedor. En esos casos puede hacer falta teclado o ratón.
+**Puntero para instaladores compatibles.** Tras elegir **Continuar**, espera al diálogo de instalación. Mantén pulsadas ambas palancas **L3 + R3** durante un segundo. Suéltalas, centra el mando, mueve el puntero con la izquierda, desplázate con la derecha y haz clic con **RT**. Pulsa **LT** para solicitar el regreso a Playnite. Cambiar de ventana desactiva el puntero. El puntero requiere un mando ya abierto por Playnite. Solo responde en diálogos de instalación identificables en español o inglés durante los tres minutos siguientes. Si el cliente presenta una ventana genérica, un inicio de sesión, una solicitud de permisos o un pago, usa los controles del proveedor. En esos casos puede hacer falta teclado o ratón.
 
 La vista de instalación no abre por su cuenta otras tiendas. Las compras y los canjes requieren una acción explícita y los servicios de cada proveedor. Luma no acepta acuerdos ni confirma pagos por ti. WinGet puede requerir una licencia gratuita, acuerdos o permisos adicionales. [Documentación de WinGet](https://learn.microsoft.com/windows/package-manager/winget/install).
+
+### Al confirmar en otra tienda
+
+Después de elegir **Continuar**, vuelve a **Mi consola → Instalaciones** para consultar el estado sin repetir la solicitud. Si tienes el puntero de instalación activo, **LT** pide volver a Playnite y desactiva el puntero. Si el cliente ya cerró el diálogo, vuelve a Playnite con el selector de aplicaciones de tu equipo.
+
+| Estado | Qué hacer |
+| --- | --- |
+| **En espera** | Completa la solicitud en el cliente. Ver el nombre del juego aquí todavía no confirma que se esté descargando. |
+| **En curso** o **En pausa** | Puedes recorrer otros juegos. Steam permite mostrar el porcentaje cuando lo comunica. La pausa y la reanudación se gestionan en el cliente. |
+| **En disco** | Actualiza la biblioteca de Playnite para que reconozca la copia local. |
+| **Por confirmar** | Revisa el cliente antes de volver a solicitar la descarga. |
+| **Instalado** | Selecciona la fila y abre el juego desde la biblioteca. |
+
+Steam y GOG requieren confirmar la ubicación en su instalador. Las carpetas y el espacio libre que aparecen en Playnite sirven para preparar esa elección. Para Xbox se comprueba la edición de Microsoft Store de tu mercado. Si Windows no puede instalarla de forma directa, **Continuar en Xbox** queda disponible para los títulos compatibles.
 
 ### Preparar Epic una vez
 
