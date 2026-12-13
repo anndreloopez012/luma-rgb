@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=6.3
+AppVersion=6.4
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,9 +23,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-63
+OutputBaseFilename=Luma-Bundle-64
 #else
-OutputBaseFilename=Luma-Setup-63
+OutputBaseFilename=Luma-Setup-64
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -58,17 +58,17 @@ Source: "{#PlaynitePath}\deploy.ps1"; DestDir: "{app}\Integraciones\Playnite"; T
 Source: "{#PlaynitePath}\Guia-Playnite.md"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "{#PlaynitePath}\Playnite-license.txt"; DestDir: "{app}\Licencias"; Tasks: playnite; Flags: ignoreversion
 #endif
-Source: "GameBar.ps1"; DestDir: "{app}\GameBar\6.3"; Flags: ignoreversion
-Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\6.3"; Flags: ignoreversion
+Source: "GameBar.ps1"; DestDir: "{app}\GameBar\6.4"; Flags: ignoreversion
+Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\6.4"; Flags: ignoreversion
 Source: "..\.cache\sdk\license.txt"; DestDir: "{app}\Licencias"; DestName: "GameBar-SDK.txt"; Flags: ignoreversion
 Source: "..\.cache\libs\LICENSE.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Libs.txt"; Flags: ignoreversion
 Source: "..\.cache\libs\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Libs-ThirdParty.txt"; Flags: ignoreversion
 Source: "..\.cache\runtime\LICENSE.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Runtime.txt"; Flags: ignoreversion
 Source: "..\.cache\runtime\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Runtime-ThirdParty.txt"; Flags: ignoreversion
 #ifdef SignedWidget
-Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\6.3"; DestName: "LumaWidget.msix"; Flags: ignoreversion
+Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\6.4"; DestName: "LumaWidget.msix"; Flags: ignoreversion
 #else
-Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.3\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.4\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 Source: "{#EnginePath}\OpenRGB Windows 64-bit\*"; DestDir: "{app}\Rgb51"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#EnginePath}\openrgb\LICENSE"; DestDir: "{app}\Licencias"; DestName: "OpenRGB-GPL-2.txt"; Flags: ignoreversion
@@ -96,7 +96,7 @@ Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"
 Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; Tasks: desktopicon
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
 [UninstallRun]
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.3\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.4\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"
 [Run]
 Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait; Check: not ExistingManba
 Filename: "{app}\Luma.exe"; Description: "Abrir Luma Hub"; Flags: nowait postinstall skipifsilent
@@ -126,11 +126,11 @@ begin
 #endif
   if CurStep <> ssPostInstall then Exit;
   Note := 'No se pudo iniciar la integración de Xbox Game Bar.';
-  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\6.3\GameBar.ps1') + '"';
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\6.4\GameBar.ps1') + '"';
   WizardForm.StatusLabel.Caption := 'Configurando Luma RGB en Xbox Game Bar…';
   if Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'),Params,'',SW_HIDE,ewWaitUntilTerminated,Code) then begin
     Log('Resultado de Game Bar ' + IntToStr(Code));
-    if LoadStringsFromFile(ExpandConstant('{app}\GameBar\6.3\estado.txt'),Lines) then
+    if LoadStringsFromFile(ExpandConstant('{app}\GameBar\6.4\estado.txt'),Lines) then
       if GetArrayLength(Lines)>0 then Note := Lines[0];
   end;
   Log(Note);

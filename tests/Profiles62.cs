@@ -33,9 +33,37 @@ partial class Luz {
         check(OutputFor63("native","ps","switch")=="switch","Siempre original");
         check(OutputFor63("auto","ps","switch")=="auto","Compatibilidad anterior");
         check(!Route63("xinput.exe")&&Route63("follow"),"Solo políticas válidas");
-        if(folder==null)return;
         var host=(Luz)FormatterServices.GetUninitializedObject(typeof(Luz));
         host.padFeed62=()=>frame;host.prefs62=prefs;host.allow63=true;
+        host.padPrefs61=new System.Collections.Generic.Dictionary<string,string>();
+        host.prefs62.calibration[b.id]="BAYX";
+        host.prefs62.selected="ffffffffffffffffffffffff";
+        check(host.CurrentPad62==a,"Sigue activo el primero si el mando elegido está dormido");
+        host.prefs62.selected="";
+        host.prefs62.maps[Key62("","Example")]="ps";
+        host.prefs62.identities[Key62("","Example")]="follow";
+        check(host.Layout62("Example")=="ps"&&host.Policy63("Example")=="follow","Modo común por juego");
+        var routes=host.Routes64(frame,"ps","Example","follow");
+        check(routes.Length==2&&Json4(routes[0]).Contains("\"output\":\"ps\"")&&Json4(routes[1]).Contains("\"output\":\"switch\""),"Sony físico y Sony virtual sin clon de la misma familia");
+        check(Json4(routes[0]).Contains("\"map\":\"ABXY\"")&&Json4(routes[1]).Contains("\"map\":\"BAYX\""),"Un modo, dos calibraciones");
+        check(Json4(routes[0]).Contains("\"left\":165")&&Json4(routes[1]).Contains("\"left\":100"),"Sensibilidad por dispositivo");
+        host.prefs62.selected=b.id;
+        check(host.CurrentPad62==b&&host.Layout62("Example")=="ps"&&host.Policy63("Example")=="follow","Elegir otro mando no cambia la familia");
+        frame.xboxForced=true;
+        check(Json4(host.Routes64(frame,"switch","Example","follow")[0]).Contains("\"map\":\"ABXY\""),"Xbox temporal en todos los mandos");
+        frame.xboxForced=false;
+        check(Json4(host.Routes64(frame,"switch","Example","follow")[0]).Contains("\"map\":\"BAYX\""),"Nintendo al salir de Xbox");
+        check(host.Routes64(new Pads62{pads=new[]{a,b,b}},"xbox","","follow").Length==2,"Un solo flujo por identidad");
+        a.guid="0300bb977e0500000920000000026803";
+        b.guid="030000004c050000cc09000000000000";
+        check(host.Group64(frame,"ps").Split('\n').Length==2,"Dos modelos en Playnite");
+        b.guid=a.guid;
+        check(host.Group64(frame,"ps")=="","Sin colisiones entre calibraciones de un GUID compartido");
+        prefs.calibration[b.id]="ABXY";
+        check(host.Group64(frame,"ps")==a.guid+" ABXY","Modelos repetidos con la misma distribución");
+        if(folder==null)return;
+        host.prefs62.selected="";
+        a.activeOutput="ps";a.outputStatus="shared";b.activeOutput="switch";b.outputStatus="ready";
         Action<Form,string> render=(f,title)=>{
             f.FormBorderStyle=FormBorderStyle.None;f.ClientSize=new Size(884,542);f.Location=new Point(-12000,-12000);f.StartPosition=FormStartPosition.Manual;f.Show();Application.DoEvents();
             using(var bmp=new Bitmap(f.Width,f.Height)){f.DrawToBitmap(bmp,f.ClientRectangle);bmp.Save(Path.Combine(folder,title+".png"));}

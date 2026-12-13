@@ -115,7 +115,7 @@ partial class Luz
             var active=gameTitle??"";
             if(active==""){
                 var exe=PadName61(currentPath);
-                if(exe!=""&&(Layout62(exe)!=""||Virtual62(exe)||Prefs62.tuning.ContainsKey(Key62(Id62,exe))||Prefs62.identities.ContainsKey(Key62(Id62,exe))))active=exe;
+                if(exe!=""&&(Layout62(exe)!=""||Virtual62(exe)||GetPads62().pads.Any(p=>Prefs62.tuning.ContainsKey(Key62(p.id,exe)))||Prefs62.identities.ContainsKey(Key62("",exe))||Prefs62.identities.ContainsKey(Key62(Id62,exe))))active=exe;
             }
             if(active!=""&&active.Length<=240&&active.IndexOfAny(Path.GetInvalidFileNameChars())<0){
                 padLastGame61=now;

@@ -27,9 +27,9 @@ partial class Luz {
     string Policy63(string game){
         string result;
         if(Prefs62.identities==null)Prefs62.identities=new System.Collections.Generic.Dictionary<string,string>();
-        foreach(var k in new[]{Key62(Id62,game),Key62(Id62,""),Key62("",game),Key62("","")})
+        foreach(var k in new[]{Key62("",game),Key62(Id62,game),Key62("",""),Key62(Id62,"")})
             if(Prefs62.identities.TryGetValue(k,out result)&&Route63(result))return result=="follow"&&!Allowed63?"auto":result;
-        return Allowed63&&Manba62(CurrentPad62)?"follow":"auto";
+        return Allowed63?"follow":"auto";
     }
     // "switch" in the bridge protocol means pass-through. It must never claim
     // to emulate a Nintendo device on an unrelated physical controller.
@@ -57,7 +57,7 @@ partial class Luz {
         if(next=="follow"&&!Allowed63)throw new InvalidOperationException();
         string id=Id62;
         if(id==""&&!String.IsNullOrEmpty(game))throw new InvalidOperationException();
-        string k=Key62(id,game);
+        string k=Key62("",game);
         if(next=="")Prefs62.identities.Remove(k);else Prefs62.identities[k]=next;
         Store62(false);
     }
@@ -118,7 +118,7 @@ partial class Luz {
             }
             if(game!="")Chip("Usar el perfil general",4,411,415,43,()=>Choose(""));
             refresh.Tick+=delegate{
-                var snap=owner.GetPads62();var current=owner.Actual63()+snap.outputStatus+owner.Policy63(game)+owner.face62+snap.xboxForced;
+                var snap=owner.GetPads62();var current=owner.Actual63()+String.Join("/",snap.pads.Select(p=>p.outputStatus+p.activeOutput))+snap.outputStatus+owner.Policy63(game)+owner.face62+snap.xboxForced;
                 if(current!=before){before=current;Invalidate(true);}
             };
             Shown+=delegate{refresh.Start();};
@@ -135,7 +135,9 @@ partial class Luz {
             Label62(g,"Perfil   /   "+(game==""?"General":game),127,36,700,22,14,Ink);
             Label62(g,"CÓMO QUIERES JUGAR",5,66,395,28,12,Sea);
             Box62(g,440,76,440,380,19,Surface,Edge);
-            Label62(g,"EN USO AHORA",462,94,384,28,12,Ink);
+            int waiting=info.pads.Count(x=>x.outputStatus!="ready"&&x.outputStatus!="shared");
+            string group=info.pads.Length<2?"EN USO AHORA":"MISMO MODO   /   "+info.pads.Length+" MANDOS"+(waiting>0?"   ·   "+waiting+" PENDIENTES":"");
+            Label62(g,group,462,94,384,28,12,Ink);
             Label62(g,owner.Actual63(),460,121,395,54,29,White);
             Label62(g,p==null?"Conecta un mando para empezar":p.name,463,176,382,29,15,Muted);
             Box62(g,461,221,395,89,13,Background62,Edge);
@@ -143,7 +145,7 @@ partial class Luz {
             Label62(g,"Xbox tiene prioridad. Al salir se recupera tu modo.",476,262,369,29,14,White);
             string first="Cambia el modo antes de abrir el juego.";
             string second="Nintendo usa la conexión física de Switch.";
-            if(info.outputStatus=="shared"||(p!=null&&p.virtualOn)){
+            if(info.pads.Any(x=>x.outputStatus=="shared")||info.outputStatus=="shared"){
                 first="El mando físico también puede estar visible.";
                 second="Elige el virtual si el juego recibe dos pulsaciones.";
             }else if(p!=null&&((info.provider=="none"&&!info.vigemAvailable&&!info.virtualAvailable)||info.outputStatus=="driver"||info.outputStatus=="unavailable")){
@@ -155,7 +157,7 @@ partial class Luz {
             }
             Label62(g,first,463,331,395,30,15,White);Label62(g,second,463,364,395,29,14,Muted);
             Label62(g,info.outputNeutral?"En pausa para evitar señales duplicadas":"",463,407,394,29,13,Sea);
-            Label62(g,feedback==""?"La elección de Game Bar y el móvil se mantiene hasta Auto o hasta cerrar Luma.":feedback,6,474,869,49,15,Sea);
+            Label62(g,feedback==""?"Un modo para todos los mandos. La calibración se guarda por separado.":feedback,6,474,869,49,15,Sea);
         }
     }
 }

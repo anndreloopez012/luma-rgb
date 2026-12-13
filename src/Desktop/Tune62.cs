@@ -71,7 +71,7 @@ partial class Luz {
                 menu.Items.Add((owner.Prefs62.selected==id?"✓   ":"     ")+name.Replace("&","&&"),null,delegate{
                     if(!Discard())return;
                     try{
-                        owner.Prefs62.selected=id;owner.Store62();LoadDevice();
+                        owner.Prefs62.selected=id;owner.Store62(false);LoadDevice();
                     }catch{feedback="No se pudo cambiar de mando.";}
                 });
             };
@@ -93,7 +93,7 @@ partial class Luz {
         void SaveTune(){
             if(!CanSave()||owner.Id62!=device||owner.CurrentPad62==null){feedback="Comprueba el mando seleccionado.";return;}
             if(inherit)owner.Prefs62.tuning.Remove(Storage);else owner.Prefs62.tuning[Storage]=model.Copy();
-            owner.Store62();changed=inherit=false;
+            owner.Store62(false);changed=inherit=false;
             source=owner.Prefs62.tuning.ContainsKey(Storage)?"Perfil propio":game==""?"Ajustes de fábrica":"Hereda de General";
             feedback="Guardado · "+(game==""?"General":game);
             save.Enabled=false;

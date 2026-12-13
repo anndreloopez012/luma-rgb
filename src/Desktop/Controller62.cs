@@ -12,6 +12,8 @@ partial class Luz {
     // Only normalized axis values and local, opaque identifiers cross this boundary.
     internal sealed class LivePad62 {
         public string id="",name="",family="",guid="";
+        public string activeOutput="none",provider="none",outputStatus="disconnected",output="auto";
+        public bool outputNeutral=false,motionSupported=false;
         public bool face=false,gyro=false,rumble=false,leftStick=false,rightStick=false,lt=false,rt=false,stable=false,serial=false,virtualOn=false,sdl=false;
         public int lx=0,ly=0,rx=0,ry=0,l=0,r=0,gx=0,gy=0,bits=0,tx=0,ty=0,ux=0,uy=0,tl=0,tr=0;
     }
@@ -113,7 +115,7 @@ partial class Luz {
     }
     LivePad62 CurrentPad62 {
         get{var data=GetPads62();string id=Prefs62.selected==""?data.id:Prefs62.selected;
-            return data.pads.FirstOrDefault(p=>p.id==id);}
+            return data.pads.FirstOrDefault(p=>p.id==id)??data.pads.FirstOrDefault(p=>p.id==data.id)??data.pads.FirstOrDefault();}
     }
     string Id62 {get{var p=CurrentPad62;return p==null?Prefs62.selected:p.id;}}
     static string Key62(string id,string game){return id+"|"+(game??"").ToLowerInvariant();}
@@ -127,6 +129,7 @@ partial class Luz {
     }
     string Layout62(string game){
         string mode;
+        if(Prefs62.maps.TryGetValue(Key62("",game),out mode))return PadSelect61(mode)?mode:PadRead61(game);
         if(Prefs62.maps.TryGetValue(Key62(Id62,game),out mode)&&PadSelect61(mode))return mode;
         return PadRead61(game);
     }
@@ -136,9 +139,8 @@ partial class Luz {
         return Manba62(CurrentPad62)&&PadVirtual61(game);
     }
     void ChangeMap62(string game,string value){
-        string k=Key62(Id62,game);
-        if(Id62==""){PadSave61(game,value);return;}
-        if(value=="")Prefs62.maps.Remove(k);else if(PadSelect61(value))Prefs62.maps[k]=value;else return;
+        string k=Key62("",game);
+        if(value=="")Prefs62.maps[k]="";else if(PadSelect61(value))Prefs62.maps[k]=value;else return;
         Store62();
     }
     void ChangeVirtual62(string game,bool value){
@@ -148,12 +150,33 @@ partial class Luz {
     }
     IEnumerable<string> Games62(){
         return Prefs62.maps.Keys.Concat(Prefs62.outputs.Keys).Concat(Prefs62.tuning.Keys).Concat(Prefs62.identities.Keys)
-            .Where(k=>k.Length>25&&k[24]=='|').Select(k=>k.Substring(25));
+            .Where(k=>k.Length>25&&k[24]=='|'||k.Length>1&&k[0]=='|').Select(k=>k.Substring(k[0]=='|'?1:25));
     }
-    string Calibrated62(){
+    string Calibrated62(){return Calibrated62(CurrentPad62);}
+    string Calibrated62(LivePad62 pad){
         string map;
-        if(Prefs62.calibration.TryGetValue(Id62,out map)&&PadOrder61(map))return map;
-        return Manba62(CurrentPad62)?PadValue61("calibration",Faces61):Faces61;
+        if(pad!=null&&Prefs62.calibration.TryGetValue(pad.id,out map)&&PadOrder61(map))return map;
+        return Manba62(pad)?PadValue61("calibration",Faces61):Faces61;
+    }
+    // The layout and the routing rule belong to the team. Measurements stay with each device.
+    object[] Routes64(Pads62 frame,string mode,string profile,string rule){
+        return frame.pads.Where(p=>GoodId62(p.id)).GroupBy(p=>p.id).Select(g=>g.First()).Take(16).Select(p=>{
+            var t=Resolve62(Prefs62,p.id,profile,p);
+            if(test62!=0&&p.id==Id62&&DateTime.UtcNow.Ticks-test62<8000000)t.rumble=previewRumble62;
+            var map=PadResult61(frame.xboxForced?"xbox":mode,Calibrated62(p));
+            var output=OutputFor63(rule,mode,p.family);
+            return (object)new{p.id,map,output,t.left,t.right,t.deadL,t.deadR,t.triggerL,t.triggerR,t.maxL,t.maxR,
+                t.rumble,t.gyro,t.invertX,t.invertY,t.useGyro};
+        }).ToArray();
+    }
+    string lastGroup64;
+    internal string Group64(Pads62 frame,string mode){
+        var layout=frame.xboxForced?"xbox":mode;
+        var rows=frame.pads.Where(p=>p.guid!=null&&p.guid.Length==32&&p.guid.All(Uri.IsHexDigit)&&p.guid.Any(c=>c!='0'))
+            .Take(16).GroupBy(p=>p.guid.ToLowerInvariant()).OrderBy(g=>g.Key,StringComparer.Ordinal)
+            .Select(g=>new{guid=g.Key,maps=g.Select(p=>PadResult61(layout,Calibrated62(p))).Distinct().ToArray()})
+            .Where(g=>g.maps.Length==1).Select(g=>g.guid+" "+g.maps[0]);
+        return String.Join("\n",rows);
     }
     void Publish62(string mode,string map,string profile,string previousGame){
         var pad=CurrentPad62;
@@ -164,7 +187,10 @@ partial class Luz {
         var rule=Policy63(profile);
         string output=OutputFor63(rule,mode,pad==null?"":pad.family);
         var allowShared=Allowed63;
-        string json=Json4(new{id,map,output,allowShared,exclusive=false,t.left,t.right,t.deadL,t.deadR,t.triggerL,t.triggerR,t.maxL,t.maxR,
+        var devices=Routes64(frame,mode,profile,rule);
+        var group=Group64(frame,mode);
+        if(group!=lastGroup64&&PadWrite61(PadFolder61,"mando64.grupo",group))lastGroup64=group;
+        string json=Json4(new{id,map,output,devices,allowShared,exclusive=false,t.left,t.right,t.deadL,t.deadR,t.triggerL,t.triggerR,t.maxL,t.maxR,
             t.rumble,t.gyro,t.invertX,t.invertY,t.useGyro,game=padGame61,test=test62,center=center62});
         if(sent62!=json&&PadWrite61(PadFolder61,"mando62.json",json))sent62=json;
         face62=mode;
@@ -204,7 +230,8 @@ partial class Luz {
         var settings=Resolve62(Prefs62,Id62,loadout62!=""?loadout62:padGame61,pad);
         var frame=GetPads62();
         string policy=Policy63(loadout62!=""?loadout62:padGame61);
-        return Json4(new{identity=policy,canFollow=Allowed63,family=pad==null?"generic":pad.family,
+        var players=frame.pads.Select((p,i)=>new{slot=i+1,selected=p.id==Id62,p.family,p.provider,p.outputStatus,p.activeOutput,p.outputNeutral}).ToArray();
+        return Json4(new{players,identity=policy,canFollow=Allowed63,family=pad==null?"generic":pad.family,
             output=OutputFor63(policy,face62,pad==null?"":pad.family),frame.provider,frame.outputStatus,frame.activeOutput,frame.outputNeutral,frame.xboxForced,order=PadLayout61(face62),mode=PadOrder61(face62)?"custom":face62,@override=padTemporary61==""?"auto":padTemporary61,
             profile=loadout62==""?"auto":GameCode62(loadout62),profiles=games,active=padGame61,connected=pad!=null,
             device=pad==null?"":pad.name,gyro=pad!=null&&pad.gyro,rumble=pad!=null&&pad.rumble,

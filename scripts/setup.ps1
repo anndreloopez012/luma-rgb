@@ -4,14 +4,14 @@ $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $extra=@()
-    $output='build\Luma-Setup-63.exe'
+    $output='build\Luma-Setup-64.exe'
     if($WithPlaynite){
         # Compile and test the Playnite module separately against the supported SDK.
         # Only files from the verified stage can enter the optional installer.
         [void](New-Item -ItemType Directory -Path build -Force)
         $deck = & "$PSScriptRoot\playnite-package.ps1" -Source "$PWD\integrations\playnite" -BuildDirectory "$PWD\build"
         $extra+=("/DPlaynitePath="+$deck)
-        $output='build\Luma-Bundle-63.exe'
+        $output='build\Luma-Bundle-64.exe'
     }
     if($SplitMedia){
         $media=Join-Path "$PWD\build" ('media-'+[guid]::NewGuid().ToString('N'))
@@ -29,7 +29,7 @@ try {
         try{
             $reader=[IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open())
             try{[xml]$xml=$reader.ReadToEnd()}finally{$reader.Dispose()}
-            if($xml.Package.Identity.Name -ne 'Luma.RGB.Widget' -or $xml.Package.Identity.Version -ne '6.3.0.0' -or $xml.Package.Applications.Application.Id -ne 'Panel'){throw 'Identidad o versión del widget incorrecta'}
+            if($xml.Package.Identity.Name -ne 'Luma.RGB.Widget' -or $xml.Package.Identity.Version -ne '6.4.0.0' -or $xml.Package.Applications.Application.Id -ne 'Panel'){throw 'Identidad o versión del widget incorrecta'}
         }finally{$zip.Dispose()}
         $extra+=("/DSignedWidget="+$signed)
     }

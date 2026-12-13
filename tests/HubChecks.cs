@@ -46,7 +46,7 @@ static class HubChecks
             "/?tab=4",
             "/?tab=5",
             "/?tab=6",
-            "/?tab=7", "/?tab=8", "/pad62.js?v=620", "/pad62.css?v=620", "/pad62.css?v=630", "/pad62.js?v=630",
+            "/?tab=7", "/?tab=8", "/pad62.js?v=620", "/pad62.css?v=620", "/pad62.css?v=630", "/pad62.js?v=630", "/pad62.css?v=640","/pad62.js?v=640",
             "/devices.js?v=600",
             "/hub.css?v=511",
             "/deck.css?v=511",
