@@ -176,6 +176,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     let level=d.level,color=d.color,base=!d.manual;
     if(isMouse)mouse(picture);
     const isKeyboard=['W','A','S','D'].every(l=>d.labels.includes(l));
+    if((isMouse||isKeyboard)&&can(64))button(hero,isMouse?'Configurar botones  ›':'Configurar teclas  ›',()=>{if(!leave())return;trigger=isMouse?11:0;load(5,true);},'jump53');
     const keyboard=node(picture,'div','',isKeyboard?'keyboard52':'leds52');
     if(isMouse&&d.labels.length===1)keyboard.hidden=true;
     const legend=node(hero,'div','','legend52');
@@ -304,7 +305,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       paint();
     }
   }
-  let trigger=0;
+  let trigger=11;
   function inputs(data,macro){
     const [hero,form]=form52();
     const msg=note(form,'Al aplicar, confirma el cambio en la PC. Se detendrá la sesión de control remoto.');
@@ -350,11 +351,65 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       show(choice);return;
     }
     const active=data.bindings[trigger];
-    const keycap=node(hero,'div','','hotkey52');
-    active.title.split(' + ').forEach(x=>node(keycap,'kbd',x));
-    node(hero,'strong',active.active?'Atajo activo':active.steps.length?'En conflicto':'Atajo disponible');
+    if(!active||!active.label){note(hero,'Actualiza Luma en Windows para editar las asignaciones.');return;}
+    const group=x=>x.row<0?0:x.row<6?1:x.row<9?2:3;
+    const mode=group(active);
+    const menu=node(hero,'div','','group53');
+    const choose=i=>{
+      if(i===trigger||!leave())return;
+      dirty=false;trigger=i;inputs(data,true);
+    };
+    ['Ratón','Teclado','Extras','F directa'].forEach((title,i)=>{
+      const b=button(menu,title,()=>{if(mode!==i){const first=data.bindings.find(v=>group(v)===i);if(first)choose(first.index);}});
+      b.setAttribute('aria-pressed',i===mode);
+    });
+    function key53(p,k){
+      const b=button(p,k.label,()=>choose(k.index));
+      b.setAttribute('aria-pressed',k.index===trigger);
+      b.setAttribute('aria-label',k.title+(k.active?', asignado':''));
+      b.title=k.title;
+      b.classList.toggle('assigned53',k.active);
+      return b;
+    }
+    const stage=node(hero,'div','','stage53');
+    if(mode===0){
+      const top=node(stage,'div','','top53');
+      svg(top,`<defs><linearGradient id="case53" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#677595"/><stop offset=".45" stop-color="#343d59"/><stop offset="1" stop-color="#121525"/></linearGradient></defs>
+      <path d="M86 96Q92 10 176 6Q266 7 267 102L258 161Q247 216 178 216Q102 216 88 169Z" stroke="#8497b6" stroke-width="2" fill="url(#case53)"/>
+      <path d="M175 8V100M88 104Q168 84 267 100" fill="none" stroke="#101324" stroke-width="4"/>
+      <rect x="154" y="17" width="42" height="139" rx="20" fill="#0a0d1b"/>
+      <path d="M192 179a15 15 0 1 0 0 14" stroke="#80f0d9" stroke-width="4" fill="none"/>`);
+      const over=node(top,'div','','over53');
+      [[13,0,0],[14,2,0],[15,1,1],[16,1,0],[17,1,2],[18,0,1],[19,2,1],[23,-1,0],[24,-1,1]].forEach(([i,x,y])=>{
+        const b=key53(over,data.bindings[i]);b.style.gridColumn=String(x+2);b.style.gridRow=String(y+1);
+      });
+      const side=node(stage,'div','','side53');
+      for(const id of [20,21,22,25,11,12])key53(side,data.bindings[id]);
+      node(stage,'small','G604   ·   Vista superior y botones del pulgar');
+    }else{
+      const board=node(stage,'div','','board53');
+      const rows=mode===1?[0,1,2,3,4,5]:mode===2?[6,7,8]:[9];
+      for(const row of rows){
+        const line=node(board,'div','','line53');
+        const keys=data.bindings.filter(k=>k.row===row);
+        if(row===0)keys.unshift(keys.splice(keys.findIndex(k=>k.label==='Esc'),1)[0]);
+        for(const k of keys)key53(line,k);
+      }
+      if(mode===1)node(stage,'small','Desliza el teclado para ver el resto de las teclas →');
+      if(mode===3)note(stage,'F12 está reservada por Windows.');
+      requestAnimationFrame(()=>{
+        const b=board.querySelector('[aria-pressed=true]');
+        if(b)board.scrollLeft=b.getBoundingClientRect().left-board.getBoundingClientRect().left+board.scrollLeft-board.clientWidth/2;
+      });
+    }
+    const recap=node(hero,'div','','recap53');
+    node(recap,'strong',active.title);
+    node(recap,'span',active.active?'Activa':active.steps.length?'Revisar':'Libre');
+    note(hero,active.hint);
+    const needs=trigger>=20&&trigger<=22&&!data.receiver;
+    if(needs)note(hero,'En Windows abre Periféricos → Botones y teclas → Identificar y pulsa la rueda del G604.');
     const flow=node(hero,'div','','flow52');
-    node(form,'label','Activador');
+    node(form,'label','Buscar botón o tecla');
     picker(form,data.bindings.map(b=>b.title),trigger,'Activador',v=>{trigger=Number(v);inputs(data,true);});
     const picks=node(form,'div'),buttons=[];
     const actions=()=>buttons.map(b=>b.value).filter(Boolean);
@@ -363,7 +418,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       const chosen=actions();
       chosen.forEach((s,i)=>node(flow,'span',(i+1)+'  ·  '+data.actions[s]));
       if(!chosen.length)note(flow,'Elige un paso para ver la secuencia.');
-      save.disabled=!chosen.some(s=>!s.startsWith('wait'));
+      save.disabled=needs||!chosen.some(s=>!s.startsWith('wait'));
       add.hidden=buttons.length>=6;
     };
     const step=s=>{
@@ -375,7 +430,6 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     const add=button(form,'＋ Añadir paso',()=>{if(buttons.length<6)step('');render();});
     const save=button(form,'Guardar macro',()=>commit('macro:'+trigger+':'+actions().join(',')),'primary');
     if(active.steps.length)button(form,'Eliminar macro',()=>commit('macro:'+trigger+':remove'),'danger');
-    if(trigger>=11)note(hero,'El botón lateral conserva su función original.');
     (active.steps.length?active.steps:['']).forEach(step);form.append(msg);render();
   }
   async function load(i,force=false){
@@ -393,7 +447,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       if(i===0)cabinet(data);else if(i===1)accessories(data);else if(i<4)audio(data,i===3);else inputs(data,i===5);
     }catch(e){if(revision===id){area.replaceChildren();note(area,e.message);button(area,'Reintentar',()=>load(i));}}
   }
-  ['Gabinete','Accesorios','Audio','Micrófono','Entrada','Macros'].forEach((v,i)=>button(tabs,v,()=>load(i)));
+  ['Gabinete','Accesorios','Audio','Micrófono','Ajustes','Botones'].forEach((v,i)=>button(tabs,v,()=>load(i)));
   const bottom=node(root,'div','','bottom52');
   button(bottom,'Actualizar dispositivos',()=>load(screen),'secondary52');
   button(bottom,'Ratón y teclado',()=>go(5),'secondary52');

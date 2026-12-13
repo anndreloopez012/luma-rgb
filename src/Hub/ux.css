@@ -162,3 +162,27 @@ header button.device511[aria-pressed=true]{color:#171529;background:#c0afff}
 #suite .hub52 .tabs52{max-width:none}
 #suite .inputCard52 .row{gap:8px}
 #suite .hub52 .settings52 .pick52{margin:4px 0}
+.group53,.line53,.recap53{display:flex;align-items:center;gap:4px}
+.group53{border-radius:14px;background:#101329;padding:4px}
+#suite .hub52 .group53 button{flex:1;font-size:12px;background:none;padding:0;min-width:0;min-height:40px}
+#suite .hub52 .group53 button[aria-pressed=true]{background:#4f427e}
+.stage53{text-align:center;overflow:hidden}
+.stage53 small{display:block;font-size:12px;line-height:18px;color:#bbc2df;margin:8px 0}
+.top53{position:relative;margin:auto;max-width:370px;height:205px}
+.top53 svg{height:100%;width:100%}
+.over53{position:absolute;top:20px;left:50%;transform:translateX(-63%);display:grid;grid-template-columns:repeat(4,44px);gap:5px}
+.side53{display:grid;grid-template-columns:repeat(3,1fr);max-width:234px;gap:5px;margin:-4px auto 0;padding:10px 15px;background:linear-gradient(156deg,#454f73,#161929);border:1px solid #667394;border-radius:32px 32px 20px 20px}
+#suite .hub52 .stage53 button{background:linear-gradient(#3a425d,#202438);box-shadow:0 3px #0b0c1a;border:1px solid #747d9d7a;border-radius:12px;padding:0 2px;min-width:40px;height:40px;min-height:40px;font-size:13px;font-weight:650}
+#suite .hub52 .stage53 button.assigned53{background:#185961;border-color:#6de9d6}
+#suite .hub52 .stage53 button[aria-pressed=true]{background:linear-gradient(#986dff,#6544bd);border-color:#d9c4ff;box-shadow:0 0 14px #a46eff80}
+.board53{overflow-x:auto;overscroll-behavior-inline:contain;padding:14px 3px;scrollbar-color:#8174bc #17182e}
+.line53{width:max-content;gap:5px;margin-bottom:6px}
+#suite .hub52 .line53 button{min-width:43px;padding:0 6px}
+#suite .hub52 .line53:nth-child(6) button:first-child{width:220px}
+.recap53{justify-content:space-between;padding:10px 4px 4px;gap:10px;text-align:left;font-size:15px}
+.recap53 span{color:#72ebdc;background:#16444464;border-radius:22px;padding:6px 10px;font-size:12px}
+#suite .hub52 .jump53{background:#463875;color:#edeaff;min-height:44px;width:100%;margin:4px 0 8px}
+.hub52 .display52:has(.stage53){position:relative;top:auto}
+.hub52 .display52:has(.stage53) .hint52{margin:5px 3px}
+.hub52 .display52:has(.stage53) .flow52{padding:6px}
+@media(min-width:1150px){.hub52 .display52:has(.stage53){position:sticky;top:12px}}
