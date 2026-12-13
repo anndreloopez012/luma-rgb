@@ -18,7 +18,7 @@ async function post(path, value='') {
 }
 function notice(title, hint, pin='') {
   document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
-  document.querySelector('.device511').hidden=true;
+  document.querySelector('.device511').hidden=true;Pad62.close();
   $('controls').hidden=true; $('gate').hidden=false;
   $('status').className=''; $('status').textContent=pin?'Vinculando':'Sin conexión';
   $('title').textContent=title; $('hint').textContent=hint;
@@ -45,7 +45,7 @@ function show(s) {
   document.documentElement.style.setProperty('--scene',hex);
   [...$('palette').children].forEach((el,i)=>el.setAttribute('aria-pressed',parseInt(colors[i],16)===s.color));
   if(!editing){$('brightness').value=s.brightness;$('level').textContent=s.brightness+' %';}
-  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 6.0  ·  '+s.backend;
+  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 6.2  ·  '+s.backend;
 }
 async function refresh() {
   if(LinkHub.active()||pairing||document.hidden)return;

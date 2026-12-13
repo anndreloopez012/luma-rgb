@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -279,11 +279,13 @@ internal sealed partial class HubServer : IDisposable
             case "wake":
             case "energy":
                 return 32;
+            case "pad62":
             case "input52":
             case "arm":
             case "mouse":
             case "type":
                 return 64;
+            case "theme62":
             case "automation":
             case "smart":
             case "rules":
@@ -378,9 +380,9 @@ internal sealed partial class HubServer : IDisposable
             if (request[0] == "GET")
             {
                 // Match only known navigation links and versioned public assets.
-                if (path == "/actualizar" || System.Text.RegularExpressions.Regex.IsMatch(path, @"^/\?tab=[0-6]$"))
+                if (path == "/actualizar" || System.Text.RegularExpressions.Regex.IsMatch(path, @"^/\?tab=[0-8]$"))
                     path = "/";
-                if (path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal) || path.EndsWith("?v=540", StringComparison.Ordinal) || path.EndsWith("?v=550", StringComparison.Ordinal) || path.EndsWith("?v=560", StringComparison.Ordinal) || path.EndsWith("?v=570", StringComparison.Ordinal) || path.EndsWith("?v=580", StringComparison.Ordinal) || path.EndsWith("?v=590", StringComparison.Ordinal) || path.EndsWith("?v=591", StringComparison.Ordinal) || path.EndsWith("?v=600", StringComparison.Ordinal))
+                if (path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal) || path.EndsWith("?v=540", StringComparison.Ordinal) || path.EndsWith("?v=550", StringComparison.Ordinal) || path.EndsWith("?v=560", StringComparison.Ordinal) || path.EndsWith("?v=570", StringComparison.Ordinal) || path.EndsWith("?v=580", StringComparison.Ordinal) || path.EndsWith("?v=590", StringComparison.Ordinal) || path.EndsWith("?v=591", StringComparison.Ordinal) || path.EndsWith("?v=620", StringComparison.Ordinal) || path.EndsWith("?v=600", StringComparison.Ordinal))
                     path = path.Substring(0, path.Length - 6);
                 string type = null;
                 switch (path)
@@ -389,11 +391,13 @@ internal sealed partial class HubServer : IDisposable
                         path = "/index.html";
                         type = "text/html; charset=utf-8";
                         break;
+                    case "/pad62.css":
                     case "/deck.css":
                     case "/ux.css":
                     case "/hub.css":
                         type = "text/css";
                         break;
+                    case "/pad62.js":
                     case "/fuse.js":
                     case "/devices.js":
                     case "/ux.js":

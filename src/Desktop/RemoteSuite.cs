@@ -288,6 +288,8 @@ partial class Luz
             inDialog = true;
             try
             {
+                if (action == "pad62")return MobilePad62(value);
+                if (action == "theme62")return MobileLook62(value);
                 if (action == "input52")return InputStudio52(id,value);
                 if (action == "lights52")return Lights52(value,id);
                 if (action == "mouse")

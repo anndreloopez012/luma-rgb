@@ -1,11 +1,12 @@
 ﻿{
   "id": "/",
   "name": "Luma Hub",
-  "description": "Tu Deck, juegos, luces y controles de PC en la red local.",
+  "description": "Tu Deck, mando, juegos, luces y controles de PC en la red local.",
   "categories": ["utilities","entertainment"],
   "shortcuts": [
     {"name":"Mi Deck","url":"/?tab=2"},
-    {"name":"Ratón y teclado","url":"/?tab=5"},
+    {"name":"Mando","url":"/?tab=7"},
+    {"name":"Mouse y teclado","url":"/?tab=5"},
     {"name":"Periféricos","url":"/?tab=6"},
     {"name":"Juegos","url":"/?tab=3"}
   ],

@@ -7,7 +7,7 @@ const Suite=(()=>{
   const presets={gaming:'Gaming',competitive:'Competitivo',code:'Programación',cinema:'Cine',night:'Nocturno',stream:'Streaming',console:'Consola'};
   const signals={off:'Normal',heat:'Temperatura GPU',mic:'Micrófono',download:'Descarga',battery:'Batería',events:'Eventos del juego',music:'Graves · medios · agudos'};
   let page=Number(new URLSearchParams(location.search).get("tab")??2),access=-1,online={},tick=0,version=0,profile='',stats={},reading=false,edit=false;
-  if(!Number.isInteger(page)||page<0||page>6)page=2;
+  if(!Number.isInteger(page)||page<0||page>8)page=2;
   const can=bit=>(access&bit)===bit;
   const node=(parent,tag,text='',cls='')=>{
     const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n;
@@ -31,8 +31,8 @@ const Suite=(()=>{
     const target=el('message');target.textContent=msg;
     clearTimeout(tick);tick=setTimeout(()=>target.textContent='',4200);
   }
-  async function api(route,value='',body){
-    const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),90000);
+  async function api(route,value='',body,deadline=90000){
+    const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),deadline);
     try{
       const r=await fetch('/'+route,{method:'POST',signal:ctrl.signal,body,
         headers:{'X-Luma':'3','X-Value':encodeURIComponent(value)},credentials:'same-origin',cache:'no-store'});
@@ -55,7 +55,7 @@ const Suite=(()=>{
     if(edit)clearHistory60();
     if(edit){cancel59?.();draft=null;override='';moving=-1;}
     if(page!==i)padPage=0;
-    document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
+    document.querySelectorAll('dialog.sheet,.pickDialog52').forEach(d=>d.close());
     document.body.dataset.page=i;
     if(!internal&&page!==i)history.replaceState(null,'','/?tab='+i);
     page=i;version++;edit=false;
@@ -73,6 +73,7 @@ const Suite=(()=>{
       if(can(4))button(actions,'Mezclador',mixer);
       actions.hidden=!actions.childElementCount;
     }
+    Pad62.route({i,view,api,button,node,select,can,toast,go,locked});
     if(i===1){if(can(1))monitor();else locked('Activa Estadísticas');}
     if(i===2)deck();
     if(i===5)remote51();
@@ -87,6 +88,7 @@ const Suite=(()=>{
       node(intro,'h2','Herramientas','heading42');mark55(intro,2);
       const search=node(intro,'input');search.type='search';search.placeholder='Buscar un ajuste';search.setAttribute('aria-label',search.placeholder);
       view.prepend(intro);
+      const shortcuts=Pad62.shortcuts(intro,go);
       const cats=['Ambiente','Control remoto','Sistema','Luma'];
       const categories=new Map();
       const toolMap={'Modos inteligentes':[0,'automation'],'Luz reactiva':[0,'lights'],'Al entrar en un juego':[0,'games'],'Archivos y capturas':[1,'capture'],'Texto y enlaces':[1,'discord'],'Monitor principal':[2,'desktop'],'Configuración':[2,'tools'],'Energía':[2,'toggle'],'Este dispositivo':[3,'console']};
@@ -115,6 +117,11 @@ const Suite=(()=>{
           all.forEach(d=>d.hidden=!normalize(d.textContent+' '+wrap.querySelector('h4').textContent).includes(q));
           wrap.hidden=all.every(d=>d.hidden);if(!wrap.hidden)count++;
         }
+        for(const b of shortcuts.children){
+          b.hidden=!normalize(b.textContent+' '+b.dataset.keywords).includes(q);
+          if(!b.hidden)count++;
+        }
+        shortcuts.hidden=[...shortcuts.children].every(b=>b.hidden);
         empty.hidden=!!count;
       };
     }
@@ -142,6 +149,7 @@ const Suite=(()=>{
     });
     return bar;
   }
+  Pad62.header(go);
   const hardware511=button(document.querySelector('header'),'Periféricos',()=>go(6),'device511');
   hardware511.setAttribute('aria-label','Periféricos y componentes');
   hardware511.hidden=true;
@@ -1700,7 +1708,7 @@ const Suite=(()=>{
     if(!can(64))return locked('Activa Control remoto');
     const root=node(view,'section','','remote51 wide');
     const heading=node(root,'div','','remoteTitle'),left=node(heading,'div');
-    node(left,'small','CONTROL REMOTO');node(left,'h2','Ratón y teclado');
+    node(left,'small','CONTROL REMOTO');node(left,'h2','Mouse y teclado');
     const arm=button(heading,'Activar',async()=>{
       const active=remainingUntil>Date.now();
       status.textContent=active?'Deteniendo…':'Confirma en Windows…';
@@ -1788,7 +1796,7 @@ const Suite=(()=>{
         pointer=null;scroll=0;pad.classList.remove('touching');
       };
     };
-    ['Ratón','Teclado','Texto'].forEach((name,i)=>button(tabs,name,()=>selectTab(i)));
+    ['Mouse','Teclado','Texto'].forEach((name,i)=>button(tabs,name,()=>selectTab(i)));
     selectTab(0);
   }
   function keyboard(host){
@@ -1888,7 +1896,7 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 6.0 · '+online.backend);
+    node(info,'small','Luma Hub 6.2 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,3,4].includes(page))poll();},2500);
@@ -1898,18 +1906,18 @@ const Suite=(()=>{
     if(tick58++%2===0||document.querySelector('.padKey[data-metric]'))poll();
   },1000);
   let tick58=0;
-  return {busy:()=>edit||saving||!!window.pending52?.(),reset(){
+  return {busy:()=>edit||saving||!!window.pending52?.()||Pad62.busy(),reset(){
     generation60++;
     for(const key of ['draft','apartado','saved','conflict'])keep60(key,null);
     memory60.clear();scope60='';clearHistory60();
     try{localStorage.removeItem(wakeId);}catch{}wakeBtn.hidden=true;
-    hardware511.hidden=true;
+    hardware511.hidden=true;Pad62.reset();
     wakeTime=0;wakeCache=null;remainingUntil=0;
     stop5();trail.length=0;flipped.clear();
     cancel59?.();clearSamples60();layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
     view.replaceChildren();
   },update(s){
-    hardware511.hidden=false;
+    hardware511.hidden=false;Pad62.sync(s);
     setScope60(s.deckScope);
     online=s;
     actions.console[0]=s.consoleName==='Playnite'?'Playnite':'Winhanced';

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -46,6 +46,7 @@ static class HubChecks
             "/?tab=4",
             "/?tab=5",
             "/?tab=6",
+            "/?tab=7", "/?tab=8", "/pad62.js?v=620", "/pad62.css?v=620",
             "/devices.js?v=600",
             "/hub.css?v=511",
             "/deck.css?v=511",
@@ -120,6 +121,7 @@ static class HubChecks
                 check(Query(ip,pin,"/inventory",cookie).StartsWith("HTTP/1.1 403"),"Inventario revocado");
                 check(Query(ip, pin, "/upload", cookie, "a.txt", true, "hello").StartsWith("HTTP/1.1 200"), "Transferencia binaria");
                 check(Query(ip, pin, "/stats", cookie).StartsWith("HTTP/1.1 403"), "Retirada de permiso");
+                check(HubServer.Permission("pad62")==64&&HubServer.Permission("theme62")==128,"Permisos de mando y apariencia");
                 check(HubServer.Permission("execute") == 0, "No ejecutar rutas desconocidas");
                 check(Luz.Low(Enumerable.Repeat(10000u, 99).Concat(new uint[] { 40000 }).ToArray()) == 25, "1 % low");
                 check(Luz.Low(new uint[] { 10000 }) == 0, "Muestras insuficientes");

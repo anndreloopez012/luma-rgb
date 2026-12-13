@@ -20,8 +20,8 @@
   const wave=shape(document.querySelector('header'),'svg',{class:'prism56','aria-hidden':'true',viewBox:'0 0 320 36',preserveAspectRatio:'none'});
   document.querySelector('header h1').after(wave);
   const gradient=shape(shape(wave,'defs',{}),'linearGradient',{id:'spectrum56'});
-  shape(gradient,'stop',{offset:0,'stop-color':'var(--scene,#a697ff)'});
-  shape(gradient,'stop',{offset:'.46','stop-color':'#b08bff'});
+  shape(gradient,'stop',{offset:0,'stop-color':'var(--mist56)'});
+  shape(gradient,'stop',{offset:'.46','stop-color':'var(--light)'});
   shape(gradient,'stop',{offset:1,'stop-color':'var(--end56)'});
   for(let i=0;i<7;i++){
     const points=Array.from({length:81},(_,n)=>{
