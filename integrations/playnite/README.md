@@ -1,4 +1,4 @@
-# Luma Deck 1.4 para Playnite
+# Luma Deck 1.5 para Playnite
 
 Tema opcional de pantalla completa y complemento de colecciones. El tema aprovecha los controles de Playnite para mantener la navegación por mando, la búsqueda, las fichas y las acciones de los juegos.
 
@@ -67,7 +67,7 @@ El último comando ajusta la fila a ocho columnas, quita el desenfoque general y
 
 ## Servicios del Centro del juego
 
-Instala el tema y el complemento de colecciones 1.4 juntos para usar el centro desde la ficha. El desplazamiento funciona con la cruceta, ambas palancas, los gatillos y la rueda. El controlador se enlaza a la ficha de Luma. Respeta las animaciones de Windows y deja los controles del carrusel en manos de Playnite. El centro usa el esquema Xbox estándar y recupera el foco al salir. Consulta la [guía de vinculación y controles](Guia-Playnite.md#centro-del-juego).
+Instala el tema y el complemento de colecciones 1.5 juntos para usar el centro desde la ficha. El desplazamiento funciona con la cruceta, ambas palancas, los gatillos y la rueda. El controlador se enlaza a la ficha de Luma. Respeta las animaciones de Windows y deja los controles del carrusel en manos de Playnite. El centro usa el esquema Xbox estándar y recupera el foco al salir. Consulta la [guía de vinculación y controles](Guia-Playnite.md#centro-del-juego).
 
 ### Preparación opcional
 
@@ -92,9 +92,17 @@ El script comprueba el SHA-256 y el manifiesto de cada paquete nuevo. Conserva l
 
 Los catálogos públicos pueden cambiar o no tener datos para una edición. Las consultas de catálogo usan HTTPS sin cookies, credenciales ni redirecciones. Se limitan las respuestas a 768 KiB, la espera a siete segundos y la caché en memoria a dos minutos. El centro cancela solicitudes pendientes al salir o cambiar de sección. Una consulta fallida nunca se interpreta como una oferta.
 
+### Música local y avisos de actividad
+
+La reproducción se inicia 370 ms después de estabilizar la selección. Busca la canción elegida en el centro y, después, audio por identificador en la carpeta Music del complemento, en ExtraMetadata, en las carpetas de banda sonora de la instalación y en álbumes locales coincidentes de Steam. Una selección manual guarda una ruta en un archivo local con extensión .track. El complemento omite rutas de red y enlaces de directorio. No descarga canciones ni modifica la música del usuario.
+
+Si no encuentra una pista reproducible genera audio PCM a 22 050 Hz con una secuencia propia para el identificador del juego. Mantiene hasta seis piezas temporales por sesión y las retira al cerrar normalmente. El fundido dura hasta 650 ms. La salida se pausa al abrir un juego o perder el foco. Respeta el volumen de fondo de Playnite y deja intacto el volumen de Windows.
+
+Steam Friends Fullscreen proporciona el estado de los amigos y los eventos de conexión o inicio de juego. En pantalla completa Luma configura los avisos a través del modelo público del complemento y elige una sola salida según la ventana activa. El panel de prueba usa datos ficticios. No guarda la lista de contactos ni el texto de sus avisos. Los avisos de Windows están sujetos a las preferencias del sistema.
+
 ### Pruebas adicionales
 
-El comando `.\test.ps1` comprueba también la lectura de logros, la protección de secretos, el primer refresco, la navegación de la ficha y las cinco vistas del centro con datos sintéticos. Para probar los catálogos públicos con identificadores de ejemplo y mercado GT, ejecuta `.\test\StoreDataTests.exe --public` y `.\test\DealsTests.exe --public` después de las pruebas locales. La disponibilidad y los precios cambian. Esta prueba no necesita acceder a la biblioteca ni autenticar cuentas.
+El comando `.\test.ps1` comprueba también la lectura de logros, la protección de secretos, el primer refresco, la navegación de la ficha y las seis vistas del centro con datos sintéticos, los modos de avisos y la reproducción local. Para probar los catálogos públicos con identificadores de ejemplo y mercado GT, ejecuta `.\test\StoreDataTests.exe --public` y `.\test\DealsTests.exe --public` después de las pruebas locales. La disponibilidad y los precios cambian. Esta prueba no necesita acceder a la biblioteca ni autenticar cuentas.
 
 ## Arte, sonido y privacidad
 
