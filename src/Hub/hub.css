@@ -88,3 +88,57 @@ footer{gap:4px}
 }
 @media(min-width:740px) and (max-width:850px){.both .hero{gap:10px}h2{font-size:21px}.card{padding:16px}.both #rgb{column-gap:20px}}
 @media(forced-colors:active){button[aria-pressed=true]{outline:3px solid Highlight}#palette button:before{forced-color-adjust:none}}
+
+/* Luma Hub 4 */
+#nav{grid-column:1/-1;display:flex;gap:5px;padding:6px;border-radius:20px;background:#1c1d2bea;border:1px solid #36374b;backdrop-filter:blur(18px);position:sticky;top:8px;z-index:4}
+#nav button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;background:none;font-size:14px;color:#bbc0d9}
+#nav button[aria-current=page]{color:#fff;background:#6242cc}
+#nav svg{width:19px;height:19px}
+.sub #rgb,.sub #paint,.sub #media{display:none}
+#suite{grid-column:1/-1;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#suite .wide{grid-column:1/-1}
+#suite h3{font-size:18px;letter-spacing:-.4px;margin-bottom:8px}
+#suite h4{color:var(--light);margin:18px 0 6px;font-size:14px}
+#suite .card{min-width:0;overflow-wrap:anywhere}
+#suite button{padding:8px 14px;font-size:14px;line-height:1.25;min-width:0}
+#suite .card>button,#suite .card>div:not(.keys)>button{margin:6px 5px 0 0}
+#suite .keys,.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:9px;margin-top:12px}
+#suite .keys button{min-height:58px;background:linear-gradient(145deg,#373953,#272a3a);font-weight:600}
+#suite .keys button:active{background:#6547cb}
+#suite .keys.editing{display:flex;flex-direction:column}
+#suite .deckEdit{display:flex;gap:8px;align-items:center;padding-left:8px;background:#252636;border-radius:12px}
+.deckEdit span,.deckEdit select{margin-right:auto;flex:1}
+#suite .deckEdit button{min-height:44px;min-width:44px}
+#suite .library .keys{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
+.pair{display:flex;gap:2px}
+#suite .pair button:first-child{flex:1;border-radius:12px 4px 4px 12px;text-align:left}
+#suite .pair button:last-child{flex:0 0 44px;border-radius:4px 12px 12px 4px;color:#ffdc89;font-size:18px;padding:0}
+#suite input:not([type=range]),#suite textarea,#suite select{font:inherit;background:#10121d;border:1px solid #393b53;color:white;border-radius:12px;padding:12px;max-width:100%;width:100%;min-width:0;display:block;margin:8px 0}
+#suite textarea{min-height:110px}#suite img{max-width:100%;border-radius:10px;display:block;margin-top:14px}
+#suite a{color:#d8cdff;display:block;padding:12px 0}
+#suite .row button{flex:none}
+#suite .pad{height:200px;touch-action:none;background:radial-gradient(#414462 1px,transparent 1px) 0 0/16px 16px,#121422;color:#c6c3e3;border-radius:15px;display:grid;place-items:center;user-select:none;-webkit-user-select:none}
+#gameInfo{background:radial-gradient(ellipse at 90% -30%,#534396,transparent 75%),#1c1d2c}
+.big{font-size:24px;letter-spacing:-.5px}
+.tiles{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}
+#suite .meter{padding:14px 16px 18px;overflow:hidden;position:relative;border-radius:16px}
+.meter strong{display:block;font-size:19px;margin-top:5px}
+.meter.dim{order:2}.dim strong{font-size:14px;color:var(--muted)}
+.meter i{position:absolute;height:4px;bottom:0;left:0;background:linear-gradient(90deg,#7954fd,#6fe9ed)}
+#message{z-index:8;pointer-events:none}
+@media(min-width:740px){#controls:not(.both).sub{max-width:none}#suite .keys{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}}
+@media(max-width:739px){
+  main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  #nav{position:fixed;inset:auto 7px max(7px,env(safe-area-inset-bottom));gap:2px;box-shadow:0 4px 30px #0009}
+  #nav button{flex-direction:column;gap:4px;font-size:11px;padding:6px 0;min-width:0;min-height:54px}
+  #suite{grid-template-columns:minmax(0,1fr);gap:12px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #suite .keys{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #message{width:90%;bottom:calc(82px + env(safe-area-inset-bottom))}
+  #suite .meter{padding:12px}.meter strong{font-size:16px}
+}
+.tileIcon{display:block;color:#b9adff;font-size:20px;line-height:26px;margin-bottom:4px}
+button:nth-child(3n+2) .tileIcon{color:#67decf}
+button:nth-child(3n+3) .tileIcon{color:#fda8c8}
+#suite .keys button{overflow-wrap:anywhere}
+#suite .deckEdit input{flex:1}

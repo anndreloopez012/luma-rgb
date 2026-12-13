@@ -8,7 +8,7 @@ En un teléfono real, sigue [la guía](HUB.md), cambia el brillo, comprueba paus
 
 ## Comprobaciones automáticas
 
-Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las 43 comprobaciones de tests/Checks.cs y tests/HubChecks.cs se ejecutan sin controlar luces ni abrir juegos.
+Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las 55 comprobaciones de tests/Checks.cs y tests/HubChecks.cs se ejecutan sin controlar luces ni abrir juegos.
 
 | Área | Casos |
 | --- | --- |
@@ -40,3 +40,15 @@ Pruebas manuales adicionales para cada equipo
 - Seleccionar una luz en 3D y comparar Identificar con la ubicación física.
 - Probar con un accesorio Direct de otra marca en un servidor independiente. Comprobar que solo cambie al vincularlo.
 - Probar captura en HDR, varios monitores y pantalla exclusiva. Si el contenido aparece negro, usar ventana sin bordes o desactivar DXGI.
+
+## Comprobaciones de la versión 4.0
+
+Los casos de HubChecks incluyen el recurso suite.js, denegación de permisos nuevos para sesiones antiguas, transferencias aisladas, revocación y cálculo de mínimos de FPS. El controlador simulado no pulsa teclas ni modifica el equipo.
+
+En cada configuración comprueba manualmente las siguientes operaciones.
+
+1. Vincula un dispositivo sin permisos adicionales. Activa uno, comprueba que se habilita la sección y retíralo.
+2. Compara las métricas con las del sistema. Comprueba que sin RTSS ni proveedor se indique la ausencia de datos.
+3. Cambia un volumen de prueba, edita un botón y abre una aplicación de la biblioteca. Prueba el retorno de una regla al salir del juego.
+4. Usa un archivo sin datos sensibles para probar ambas direcciones. Rechaza una solicitud de captura y comprueba que el teléfono no recibe imagen.
+5. Comprueba que el ratón caduque, cancela el temporizador y rechaza los cambios de energía o de pantalla durante la prueba.

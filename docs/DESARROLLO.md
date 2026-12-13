@@ -12,7 +12,7 @@ El resultado queda en `build\Luma.exe`. Las pruebas se ejecutan en un proceso se
 
 El compilador integra los archivos de src/Hub en Luma.exe. QRCoder genera los códigos en la PC. Las pruebas de HTTPS requieren el puerto 8787 libre en la interfaz de bucle local.
 
-## Dependencias del escritorio 3.0
+## Dependencias del escritorio 4.0
 
 El script desktop.ps1 recupera cinco paquetes de NuGet y compara cada SHA-256 con scripts/desktop-packages.json antes de extraer las DLL. Conserva SharpDX.dll, SharpDX.DXGI.dll, SharpDX.Direct3D11.dll, NAudio.dll y QRCoder.dll junto a Luma.exe. El script no descarga OpenRGB ni modifica las tareas de inicio.
 

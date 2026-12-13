@@ -291,6 +291,7 @@ partial class Luz : Form
                 col = Motion(runningEffect, col, rhythm.Elapsed.TotalSeconds * (scene == null ? speed : scene.Speed) / 100.0, z / 12.0, power);
         }
 
+        if(m<6 && g<0)col=SmartShade(z,col);
         return Scale(Scale(col, (scene == null ? gain : scene.Gain)[z]), scene == null ? brightness : scene.Level);
     }
 
@@ -620,7 +621,9 @@ partial class Luz : Form
                                 lastMode = mode;
                                 lastEnabled = enabled;
                                 area = Screen.FromHandle(h).Bounds;
-                                playing = mode == 2 && enabled && Playing(h, area);
+                                bool inGame=Playing(h,area);
+                                gameTitle=inGame?Path.GetFileNameWithoutExtension(currentPath)??"":"";
+                                playing = mode == 2 && enabled && inGame;
                                 if (playing)
                                     area = ClientArea(h, area);
                                 next = watch.ElapsedMilliseconds + 900;
@@ -665,7 +668,7 @@ partial class Luz : Form
                                 frame = null;
                             live = frame == null ? normal : frame[0].ToArgb() & 0xffffff;
                             Push(m, frame);
-                            wake.WaitOne(sync ? 80 : runningEffect > 0 ? 65 : 430);
+                            wake.WaitOne(sync ? 80 : runningEffect > 0 || smart=="music" ? 65 : 430);
                         }
 
                         active = null;
@@ -842,6 +845,7 @@ partial class Luz : Form
             else if (p[3] != "M")
                 return;
             enabled = true;
+            ClearSmart();
             mode = m;
             if (m == 0)
                 effect = 0;
@@ -1048,6 +1052,7 @@ partial class Luz : Form
 
     void SetMode(int i)
     {
+        ClearSmart();
         mode = i;
         if (i == 0)
             effect = 0;
@@ -1080,6 +1085,7 @@ partial class Luz : Form
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
+        ctx.Items.Add("Luma Hub · modos y juegos",null,delegate{OpenPanel();});
         ctx.Items.Add("Conectar móvil…",null,delegate{Reveal();ShowHub();});
         ctx.Items.Add("Personalizar zonas", null, delegate
         {
@@ -1620,7 +1626,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("3.0", 130, 32, 13, lav, true);
+        Txt("4.0", 130, 32, 13, lav, true);
         StudioBar();
         Txt(enabled ? "Luces encendidas" : "Luces apagadas", 589, 31, 14, muted, true, 152);
         Switch(748, 19, enabled, () =>
@@ -1811,6 +1817,7 @@ partial class Luz : Form
         }
 
         stop = true;
+        bands.Dispose();
         StopHub();
         wake.Set();
         thread.Join(3500);

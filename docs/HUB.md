@@ -1,4 +1,6 @@
-﻿# Luma Hub 3.0
+# Luma Hub · Vinculación
+
+Tras vincular el teléfono consulta [las funciones y los permisos de la versión 4.0](HUB-4.md).
 
 Usa el teléfono para ajustar el equipo sin salir de la partida. Abre **Conectar móvil** en la ventana de Luma o en el menú del icono de la bandeja.
 

@@ -8,7 +8,7 @@ try {
     New-Item -ItemType Directory -Force $out | Out-Null
     & "$PSScriptRoot\desktop.ps1"
     $wpf = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF"
-    $refs = @("/r:$wpf\WindowsBase.dll", "/r:$wpf\PresentationCore.dll", "/r:$wpf\PresentationFramework.dll", "/r:System.Xaml.dll","/r:System.Security.dll","/r:System.Web.Extensions.dll")
+    $refs = @("/r:$wpf\WindowsBase.dll", "/r:$wpf\PresentationCore.dll", "/r:$wpf\PresentationFramework.dll", "/r:System.Xaml.dll","/r:System.Management.dll","/r:System.Security.dll","/r:System.Web.Extensions.dll")
     foreach ($lib in 'SharpDX','SharpDX.DXGI','SharpDX.Direct3D11','NAudio','QRCoder') { $refs += "/r:build\$lib.dll" }
     $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     $web = Get-ChildItem src\Hub -File | ForEach-Object { "/resource:$($_.FullName),Hub.$($_.Name)" }

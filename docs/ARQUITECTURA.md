@@ -51,3 +51,9 @@ El muestreo de pantalla se procesa en memoria. El panel conserva rutas de juegos
 HubDesktop gestiona la bandeja, el QR, los permisos y las órdenes admitidas. HubServer atiende HTTPS con TLS 1.2 en una IPv4 privada /24 seleccionada. Solo sirve recursos integrados y acepta órdenes POST del mismo origen con cabecera de aplicación. La interfaz móvil consulta el estado mientras está visible.
 
 HubIdentity guarda la clave del servidor protegida con DPAPI para el usuario actual. El directorio Hub de LumaPC contiene el certificado público y los identificadores de sesión derivados con SHA-256. El QR transporta un secreto efímero en el fragmento de la URL. La sesión usa una cookie Secure, HttpOnly y SameSite Strict. Solo se habilitan los controles tras la aprobación local.
+
+## Hub 4.0
+
+HubServer asigna a cada ruta avanzada uno de ocho permisos. Las órdenes se procesan fuera del bloqueo de sesiones. RemoteSuite despacha operaciones y diálogos en Windows. Library construye el catálogo local y accede a las sesiones de audio. Metrics toma muestras en segundo plano. Automations procesa reglas y telemetría. DisplayHub restringe la selección a modos enumerados por el controlador. HubPanel presenta el panel de bandeja y suite.js contiene la interfaz adaptable.
+
+Las transferencias entrantes se limitan a 16 MiB por solicitud. Los archivos de la biblioteca privada, las sesiones y la telemetría viven fuera del repositorio. Los permisos de control remoto otorgan capacidad de interacción con el escritorio. Usa la sesión solo en una red de confianza y con teléfonos propios.

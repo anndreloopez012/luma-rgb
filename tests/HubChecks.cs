@@ -9,7 +9,7 @@ using System.Text;
 
 static class HubChecks
 {
-    static string Query(string ip, byte[] pin, string path, string cookie = "", string value = "", bool post = true)
+    static string Query(string ip, byte[] pin, string path, string cookie = "", string value = "", bool post = true, string payload = "")
     {
         using (var c = new TcpClient(ip, HubServer.Port))
         using (var s = new SslStream(c.GetStream(), false, (sender, cert, chain, errors) => cert != null && cert.GetRawCertData().SequenceEqual(pin)))
@@ -19,10 +19,10 @@ static class HubChecks
             string host = ip + ":" + HubServer.Port;
             string data = (post ? "POST " : "GET ") + path + " HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n";
             if (post)
-                data += "Origin: https://" + host + "\r\nX-Luma: 3\r\nX-Value: " + value + "\r\nContent-Length: 0\r\n";
+                data += "Origin: https://" + host + "\r\nX-Luma: 3\r\nX-Value: " + value + "\r\nContent-Length: " + payload.Length + "\r\n";
             if (cookie != "")
                 data += "Cookie: " + cookie + "\r\n";
-            var bytes = Encoding.ASCII.GetBytes(data + "\r\n");
+            var bytes = Encoding.ASCII.GetBytes(data + "\r\n" + payload);
             s.Write(bytes, 0, bytes.Length);
             using (var reader = new StreamReader(s))
                 return reader.ReadToEnd();
@@ -36,6 +36,7 @@ static class HubChecks
             "/",
             "/hub.css",
             "/hub.js",
+            "/suite.js",
             "/sw.js",
             "/app.webmanifest",
             "/icon192.png",
@@ -75,7 +76,21 @@ static class HubChecks
                 check(Query(ip, pin, "/mode", cookie, "2").StartsWith("HTTP/1.1 200"), "Modo de juego");
                 check(Query(ip, pin, "/brightness", cookie, "101").StartsWith("HTTP/1.1 400"), "Límite de brillo");
                 check(Query(ip, pin, "/media", cookie, "play").StartsWith("HTTP/1.1 403"), "Multimedia denegada");
+                server.Extra = (phone, route, value, data) => route == "upload" && Encoding.ASCII.GetString(data) != "hello" ? null : "{}";
+                check(Query(ip, pin, "/stats", cookie).StartsWith("HTTP/1.1 403"), "No ampliar sesiones antiguas");
+                server.SetAccess(id, 1);
+                check(Query(ip, pin, "/stats", cookie).StartsWith("HTTP/1.1 200"), "Estadísticas autorizadas");
+                check(Query(ip, pin, "/energy", cookie, "off").StartsWith("HTTP/1.1 403"), "Sin permiso de energía");
+                check(Query(ip, pin, "/mouse", cookie, "left").StartsWith("HTTP/1.1 403"), "Entrada denegada");
+                check(Query(ip, pin, "/upload", cookie, "a.txt", true, "hello").StartsWith("HTTP/1.1 403"), "Transferencia denegada");
+                server.SetAccess(id, 8);
+                check(Query(ip, pin, "/upload", cookie, "a.txt", true, "hello").StartsWith("HTTP/1.1 200"), "Transferencia binaria");
+                check(Query(ip, pin, "/stats", cookie).StartsWith("HTTP/1.1 403"), "Retirada de permiso");
+                check(HubServer.Permission("execute") == 0, "No ejecutar rutas desconocidas");
+                check(Luz.Low(Enumerable.Repeat(10000u, 99).Concat(new uint[] { 40000 }).ToArray()) == 25, "1 % low");
+                check(Luz.Low(new uint[] { 10000 }) == 0, "Muestras insuficientes");
                 server.Revoke(id);
+                check(!server.Granted(id, 8), "Revocación avanzada");
                 check(Query(ip, pin, "/state", cookie).StartsWith("HTTP/1.1 401"), "Revocación");
             }
 

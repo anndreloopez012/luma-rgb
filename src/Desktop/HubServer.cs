@@ -21,6 +21,7 @@ internal sealed class HubServer : IDisposable
         public long End { get; set; }
         public bool Rgb { get; set; }
         public bool Media { get; set; }
+        public int Access { get; set; }
 
         public override string ToString()
         {
@@ -218,6 +219,71 @@ internal sealed class HubServer : IDisposable
         }
     }
 
+    public Func<string, string, string, byte[], string> Extra;
+    public bool Granted(string id, int bit)
+    {
+        lock (gate)
+            return !closed && devices.Any(p => p.Id == id && p.End > DateTime.UtcNow.Ticks && (p.Access & bit) == bit);
+    }
+
+    public void SetAccess(string id, int access)
+    {
+        lock (gate)
+        {
+            var phone = devices.Find(p => p.Id == id);
+            if (phone == null)
+                return;
+            phone.Access = access & 255;
+            Save();
+        }
+    }
+
+    internal static int Permission(string route)
+    {
+        switch (route)
+        {
+            case "stats":
+                return 1;
+            case "library":
+            case "open":
+            case "switch":
+            case "find":
+            case "desktop":
+            case "clip":
+            case "record":
+            case "obs":
+                return 2;
+            case "mix":
+            case "volume":
+            case "discord":
+            case "microphone":
+                return 4;
+            case "upload":
+            case "download":
+            case "copy":
+            case "paste":
+            case "link":
+            case "capture":
+                return 8;
+            case "displays":
+            case "display":
+            case "backup":
+                return 16;
+            case "energy":
+                return 32;
+            case "arm":
+            case "mouse":
+            case "type":
+                return 64;
+            case "automation":
+            case "smart":
+            case "rules":
+                return 128;
+            default:
+                return 0;
+        }
+    }
+
     public void Revoke(string id)
     {
         lock (gate)
@@ -233,7 +299,7 @@ internal sealed class HubServer : IDisposable
         return h.TryGetValue(key, out result) ? result : "";
     }
 
-    static Dictionary<string, string> Headers(Stream stream, out string line)
+    static Dictionary<string, string> Headers(Stream stream, out string line, out byte[] first)
     {
         var data = new byte[12288];
         int n = 0;
@@ -245,8 +311,12 @@ internal sealed class HubServer : IDisposable
                 break;
             n += got;
             string header = Encoding.ASCII.GetString(data, 0, n);
-            if (!header.EndsWith("\r\n\r\n", StringComparison.Ordinal))
+            int end = header.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+            if (end < 0)
                 continue;
+            first = new byte[n - end - 4];
+            Array.Copy(data, end + 4, first, 0, first.Length);
+            header = header.Substring(0, end + 4);
             var list = header.Split(new[] { "\r\n" }, StringSplitOptions.None);
             line = list[0];
             var h = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -286,9 +356,10 @@ internal sealed class HubServer : IDisposable
         {
             ssl.AuthenticateAsServer(cert, false, SslProtocols.Tls12, false);
             string line;
-            var h = Headers(ssl, out line);
+            byte[] first;
+            var h = Headers(ssl, out line, out first);
             var request = line.Split(' ');
-            if (closed || request.Length != 3 || request[2] != "HTTP/1.1" || Get(h, "Host") != ip + ":" + Port || h.ContainsKey("Transfer-Encoding") || h.ContainsKey("Content-Length") && Get(h, "Content-Length") != "0")
+            if (closed || request.Length != 3 || request[2] != "HTTP/1.1" || Get(h, "Host") != ip + ":" + Port || h.ContainsKey("Transfer-Encoding") || request[1] != "/upload" && (first.Length != 0 || h.ContainsKey("Content-Length") && Get(h, "Content-Length") != "0"))
             {
                 Json(ssl, 400, "{}");
                 return;
@@ -307,6 +378,7 @@ internal sealed class HubServer : IDisposable
                     case "/hub.css":
                         type = "text/css";
                         break;
+                    case "/suite.js":
                     case "/hub.js":
                     case "/sw.js":
                         type = "text/javascript";
@@ -344,6 +416,75 @@ internal sealed class HubServer : IDisposable
             string hash = token == null ? "" : HubIdentity.Hash(token);
             string issued = null, result = "{}";
             int status = 200;
+            string route = path.StartsWith("/") ? path.Substring(1) : "";
+            int grant = Permission(route);
+            if (grant != 0)
+            {
+                if (!Granted(hash, grant) || Extra == null)
+                {
+                    Json(ssl, 403, "{}");
+                    return;
+                }
+
+                lock (gate)
+                {
+                    if (DateTime.UtcNow >= window)
+                    {
+                        window = DateTime.UtcNow.AddSeconds(5);
+                        attempts = 0;
+                    }
+
+                    if (++attempts > 140)
+                        status = 429;
+                }
+
+                if (status != 200)
+                {
+                    Json(ssl, status, "{}");
+                    return;
+                }
+
+                byte[] body = null;
+                if (route == "upload")
+                {
+                    int size;
+                    if (!int.TryParse(Get(h, "Content-Length"), out size) || size < 1 || size > 16777216 || first.Length > size)
+                    {
+                        Json(ssl, 413, "{}");
+                        return;
+                    }
+
+                    body = new byte[size];
+                    first.CopyTo(body, 0);
+                    var limit = DateTime.UtcNow.AddSeconds(40);
+                    for (int n = first.Length; n < size;)
+                    {
+                        int got = ssl.Read(body, n, size - n);
+                        if (got <= 0 || DateTime.UtcNow > limit)
+                            return;
+                        n += got;
+                    }
+                }
+
+                if (!Granted(hash, grant))
+                {
+                    Json(ssl, 403, "{}");
+                    return;
+                }
+
+                try
+                {
+                    result = Extra(hash, route, value, body);
+                }
+                catch
+                {
+                    result = null;
+                }
+
+                Json(ssl, result == null ? 400 : 200, result ?? "{}");
+                return;
+            }
+
             lock (gate)
             {
                 if (closed)
@@ -393,7 +534,7 @@ internal sealed class HubServer : IDisposable
                         issued = "";
                     }
                     else if (path == "/state")
-                        result = dispatch("state", "").TrimEnd('}') + ",\"rgb\":" + (phone.Rgb ? "true" : "false") + ",\"media\":" + (phone.Media ? "true" : "false") + "}";
+                        result = dispatch("state", "").TrimEnd('}') + ",\"access\":" + phone.Access + ",\"rgb\":" + (phone.Rgb ? "true" : "false") + ",\"media\":" + (phone.Media ? "true" : "false") + "}";
                     else if ((path == "/media" && phone.Media) || (phone.Rgb && new[]
                     {
                         "/power",

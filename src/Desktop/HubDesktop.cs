@@ -65,7 +65,7 @@ partial class Luz
     string RemoteCommand(string action, string value)
     {
         if (action == "state")
-            return new JavaScriptSerializer().Serialize(new { on = enabled, color = normal, mode = mode, brightness = brightness, effect = effect, activeEffect = runningEffect, game = playing, leds = counts.Sum() + ramLeds, backend = backend });
+            return new JavaScriptSerializer().Serialize(new { on = enabled, color = normal, mode = mode, brightness = brightness, effect = effect, activeEffect = runningEffect, game = playing, signal = smart, preset = preset, leds = counts.Sum() + ramLeds, backend = backend });
         if (!ValidControl(action, value) || !IsHandleCreated || stop)
             return "invalid";
         BeginInvoke((Action)delegate
@@ -83,6 +83,8 @@ partial class Luz
                 return;
             }
 
+            if (action != "brightness")
+                ClearSmart();
             int number = int.Parse(value);
             switch (action)
             {
@@ -138,6 +140,7 @@ partial class Luz
         try
         {
             candidate = new HubServer(address, HubIdentity.Folder, RemoteCommand, Resource);
+            candidate.Extra = HubAction;
             candidate.Start();
             hub = candidate;
             hubMessage = "";
@@ -152,6 +155,7 @@ partial class Luz
 
     void NetworkTick()
     {
+        SuiteTick();
         if (DateTime.UtcNow < nextNetwork || hubAddress == "")
             return;
         nextNetwork = DateTime.UtcNow.AddSeconds(15);
@@ -179,7 +183,7 @@ partial class Luz
 
         using (var f = new Form
         {
-            Text = "Luma Hub 3.0   ·   Acceso móvil",
+            Text = "Luma Hub 4.0   ·   Acceso móvil",
             BackColor = bg,
             ForeColor = white,
             Font = new Font("Segoe UI", 10),
@@ -261,7 +265,7 @@ partial class Luz
             var yes = btn("Autorizar 30 días", 311, 240, 203);
             yes.BackColor = accent;
             var no = btn("Rechazar", 528, 240, 210);
-            label("DISPOSITIVOS AUTORIZADOS", 311, 303, 425, 24);
+            label("ELIGE UN TELÉFONO PARA AJUSTAR SUS PERMISOS", 311, 303, 425, 24);
             var list = new ListBox
             {
                 BackColor = card,
@@ -270,8 +274,16 @@ partial class Luz
                 IntegralHeight = false
             };
             put(list, 311, 331, 427, 105);
-            var remove = btn("Revocar acceso", 311, 454, 200);
-            var done = btn("Listo", 534, 454, 204);
+            var permissions = btn("Permisos", 311, 454, 137);
+            permissions.BackColor = accent;
+            permissions.Click += delegate
+            {
+                var item = list.SelectedItem as HubServer.Phone;
+                if (item != null && hub != null)
+                    ConfigurePhone(item);
+            };
+            var remove = btn("Revocar", 455, 454, 135);
+            var done = btn("Listo", 597, 454, 141);
             done.DialogResult = DialogResult.OK;
             f.CancelButton = done;
             string pendingId = null;
@@ -322,7 +334,7 @@ partial class Luz
                     list.Items.AddRange(all);
                 }
 
-                remove.Enabled = online && list.SelectedItem != null;
+                permissions.Enabled = remove.Enabled = online && list.SelectedItem != null;
             };
             toggle.Click += delegate
             {

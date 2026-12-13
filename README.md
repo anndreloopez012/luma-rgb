@@ -1,8 +1,22 @@
-# Luma RGB 3.0
+# Luma RGB 4.0
 
 Iluminación ambiental para Windows 11 con acceso rápido desde Xbox Game Bar. Luma toma colores de la pantalla, los distribuye entre las luces del equipo y recupera la configuración habitual al cambiar de aplicación.
 
 ![Panel de Luma RGB con la vista del equipo](docs/img/Luma-panel.png)
+
+## Luma Hub 4.0
+
+Abre **Luma Hub · modos y juegos** en el menú del icono de Windows. Para usar el teléfono, consulta la [guía de vinculación](docs/HUB.md) y después la [guía de Luma Hub 4.0](docs/HUB-4.md).
+
+| Versión | Funciones |
+| --- | --- |
+| 3.1 | Monitor de recursos, sensores, historial y diagnóstico |
+| 3.2 | Paneles de botones por juego, mezclador de audio y atajos |
+| 3.3 | Biblioteca, favoritos, aplicaciones y modo consola |
+| 3.4 | Transferencias, ratón, texto, capturas, pantalla y energía |
+| 4.0 | Modos, reglas por juego, luces reactivas y complementos de telemetría |
+
+Cada teléfono tiene permisos independientes. Las funciones de hardware, juegos y servicios externos dependen de los datos o atajos disponibles en cada PC.
 
 ## Luma Hub 3.0
 
