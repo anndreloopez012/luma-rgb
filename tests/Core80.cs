@@ -43,6 +43,20 @@ partial class Luz {
         check(Releases80.Valid(release),"Valid version");
         check(Releases80.Verify(release.files[0],new MemoryStream(Encoding.UTF8.GetBytes("abc"))),"Valid download");
         check(!Releases80.Verify(release.files[0],new MemoryStream(Encoding.UTF8.GetBytes("xyz"))),"Tampered download");
+        release.core=new Releases80.Part{name="Luma.exe",size=3,sha256=release.files[0].sha256};
+        check(Releases80.Valid(release),"Optional signed core");
+        release.core.name="alternate.exe";check(!Releases80.Valid(release),"Fixed payload identity");release.core=null;
+        var tmp=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"LumaTest-"+Guid.NewGuid().ToString("N"))).FullName;
+        string live=Path.Combine(tmp,"live"),candidate=Path.Combine(tmp,"next"),rollbackFile=Path.Combine(tmp,"previous");
+        try{
+            File.WriteAllText(live,"v1");File.WriteAllText(candidate,"v2");string hash=Core100.Digest(candidate);
+            check(!Core100.Swap(live,candidate,rollbackFile,"invalid",()=>true)&&File.ReadAllText(live)=="v1","Reject changed update");
+            check(!Core100.Swap(live,candidate,rollbackFile,hash,()=>false)&&File.ReadAllText(live)=="v1"&&File.ReadAllText(candidate)=="v2","Rollback on timeout");
+            bool crashed=false;
+            try{Core100.Swap(live,candidate,rollbackFile,hash,()=>{throw new IOException();});}catch(IOException){crashed=true;}
+            check(crashed&&File.ReadAllText(live)=="v1","Rollback on startup exception");
+            check(Core100.Swap(live,candidate,rollbackFile,hash,()=>true)&&File.ReadAllText(live)=="v2"&&File.ReadAllText(rollbackFile)=="v1","Healthy update keeps rollbackFile");
+        }finally{foreach(string f in new[]{live,candidate,rollbackFile})if(File.Exists(f))File.Delete(f);Directory.Delete(tmp);}
         release.files[0].name="../setup.exe";check(!Releases80.Valid(release),"Reject traversals");
     }
 }

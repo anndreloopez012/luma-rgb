@@ -49,12 +49,12 @@ Compila y prueba primero el módulo de Playnite según [su guía](../integration
 Conserva la huella SHA-256 producida por la compilación revisada del instalador. Si utilizaste `-SplitMedia`, indica la ruta del ejecutable que devolvió esa compilación.
 
 ```powershell
-$installer = '.\build\Luma-Bundle-80.exe'
+$installer = '.\build\Luma-Bundle-100.exe'
 $approved = Read-Host 'SHA-256 de la compilación revisada'
 .\scripts\Sign-Luma80.ps1 -Bundle $installer -ExpectedSha256 $approved -CheckInputs
 .\scripts\Sign-Luma80.ps1 -Bundle $installer -ExpectedSha256 $approved @editor
-Get-AuthenticodeSignature -LiteralPath .\build\signed\Luma-Bundle-80.exe
-Get-FileHash -LiteralPath .\build\signed\Luma-Bundle-80.exe -Algorithm SHA256
+Get-AuthenticodeSignature -LiteralPath .\build\signed\Luma-Bundle-100.exe
+Get-FileHash -LiteralPath .\build\signed\Luma-Bundle-100.exe -Algorithm SHA256
 ```
 
 La salida firmada se escribe en `build\signed\`. Si el destino ya existe, se detiene para que puedas conservarlo. No se sobrescriben originales. El ejecutable firmado debe conservar su nombre y permanecer junto a los volúmenes `.bin` de la misma compilación. La firma del ejecutable no cubre los volúmenes externos. Genera y publica huellas nuevas para el conjunto completo y comprueba cada volumen tras descargarlo.
@@ -67,3 +67,25 @@ La salida firmada se escribe en `build\signed\`. Si el destino ya existe, se det
 - El flujo solo firma el paquete del widget y el instalador. No vuelve a firmar componentes de terceros, ejecutables internos ni controladores. No garantiza que SmartScreen reconozca la publicación.
 
 En la edición de prueba se verificaron la comprobación previa del widget y rechazos por ruta, producto, huella, servicio de tiempo y certificado ausente. La firma real queda pendiente de un certificado del editor y su servicio de sellado.
+
+## Actualización automática del panel y del Hub desde 10.0
+
+En **Más → Mantenimiento** hay controles separados para recibir avisos y aplicar versiones firmadas. La instalación requiere aprobación inicial. Al iniciar en la bandeja, la aplicación espera 30 segundos y revisa el canal. Si la pantalla está abierta, hay un juego detectado o está abierto Playnite, la actualización se pospone al siguiente inicio. El instalador completo y los controladores se gestionan aparte.
+
+Para una edición firmada, prepara primero los dos ejecutables del mismo origen revisado.
+
+```powershell
+.\scripts\build.ps1 -Test -Widget
+foreach($name in 'Luma.exe','LumaUpdate.exe'){
+    $info = .\scripts\Sign-Luma80.ps1 -Core $name -CheckInputs
+    .\scripts\Sign-Luma80.ps1 -Core $name -ExpectedSha256 $info.InputSha256 -CertificateThumbprint $huella -TimestampUrl $sello
+}
+.\scripts\setup.ps1 -WithPlaynite -SignedCore -WidgetMsix .\build\signed\LumaWidget.msix
+```
+
+La propiedad opcional `current.core` del canal lleva `name` igual a `Luma.exe`, `size` en bytes y `sha256` del panel firmado en la raíz de la rama de distribución. Publícala solo si la versión nueva funciona con las mismas DLL y el mismo actualizador. El panel contiene la PWA. El paquete de prueba omite esa propiedad. Una nueva firma exige volver a instalar con el paquete completo.
+
+1. Si falta la firma válida con sello de tiempo del mismo certificado en los tres ejecutables, se rechaza el cambio. Se verifica el hash, el nombre y que la versión aumente.
+2. Tras la copia local de perfiles, el ayudante espera la salida del panel y vuelve a comprobar los archivos. Usa un reemplazo atómico en el mismo volumen.
+3. El panel nuevo debe responder después de ocho segundos de actividad en su hilo de interfaz. Si sale con error o incumple el plazo de 45 segundos se recupera el binario anterior y se evita repetir la actualización en esa apertura.
+4. La copia anterior queda en `%LOCALAPPDATA%\LumaPC\Updates\Core\<id>\anterior.exe`. Un corte de alimentación, corrupción del disco o bloqueo externo durante la recuperación puede requerir instalar de nuevo la versión anterior. La prueba automatizada cubre el reemplazo, alteración de contenido, fallos y recuperación en archivos temporales. La cadena completa requiere dos versiones firmadas.

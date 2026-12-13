@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=8.0
+AppVersion=10.0
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,9 +23,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-80
+OutputBaseFilename=Luma-Bundle-100
 #else
-OutputBaseFilename=Luma-Setup-80
+OutputBaseFilename=Luma-Setup-100
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -89,7 +89,13 @@ Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\6.5"; DestName: "LumaWidget.m
 #else
 Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.5\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
+#ifdef SignedCore
+Source: "..\build\signed\Luma.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\signed\LumaUpdate.exe"; DestDir: "{app}"; Flags: ignoreversion
+#else
 Source: "..\build\Luma.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\LumaUpdate.exe"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 Source: "..\build\SharpDX.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\SharpDX.DXGI.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\SharpDX.Direct3D11.dll"; DestDir: "{app}"; Flags: ignoreversion

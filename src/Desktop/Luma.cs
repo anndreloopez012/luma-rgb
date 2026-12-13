@@ -1093,7 +1093,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 8.0";
+        Text = "Luma Hub 10.0";
         BackColor = C(KeyColor62(0x111522));
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -1664,7 +1664,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("8.0", 126, 32, 11, lav, true);
+        Txt("10.0", 126, 32, 11, lav, true);
         Header42();
         using(var edge56=new LinearGradientBrush(new Point(22,55),new Point(900,55),A(160,C(normal)),A(64,mint)))
             g.FillRectangle(edge56,25,58,868,1);
@@ -1921,6 +1921,7 @@ partial class Luz : Form
         Application.SetCompatibleTextRenderingDefault(false);
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){if(e.IsTerminating)Fault80(e.ExceptionObject as Exception);};
+        if(args.Contains("--probar-inicio"))Interlocked.Exchange(ref restarting80,1);
         var restored80=RestorePending80();
         var f = new Luz();
         f.FormClosed += delegate
@@ -1933,7 +1934,18 @@ partial class Luz : Form
         f.StartMacros51();
         if (args.Length == 0||args.Contains("--bienvenida"))f.Show();
         if(args.Contains("--bienvenida"))f.Tour80();
-        if(f.auto80)f.Updates80(false,true);
+        Guid token;
+        if(args.Length==2&&args[0]=="--probar-inicio"&&Guid.TryParseExact(args[1],"N",out token)){
+            Interlocked.Exchange(ref restarting80,1);
+            var timer=new System.Windows.Forms.Timer{Interval=8000};
+            timer.Tick+=delegate{
+                timer.Stop();timer.Dispose();
+                try{using(var ready=EventWaitHandle.OpenExisting(@"Local\LumaCore."+token.ToString("N")))ready.Set();}catch{}
+                Interlocked.Exchange(ref restarting80,0);
+            };
+            timer.Start();
+        }else if(args.Contains("--revertida"))f.tray.ShowBalloonTip(8000,"Luma · Versión anterior","La actualización no se completó. Se conservó la versión anterior.",ToolTipIcon.Warning);
+        else if(f.auto80)f.Updates80(false,true);
         if(recovering80)f.tray.ShowBalloonTip(7000,"Luma se ha recuperado","Abre Diagnóstico para revisar tus dispositivos.",ToolTipIcon.Info);
         if(restored80!=null)f.tray.ShowBalloonTip(6000,"Luma · Recuperación",restored80,ToolTipIcon.Info);
         Application.Run();

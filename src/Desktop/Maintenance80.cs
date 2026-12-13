@@ -59,7 +59,8 @@ partial class Luz {
         if(first)Chip("Analizar equipo",690,493,199,ShowHealth80,true,0xe9d9,42);
         else{
             Chip(auto80?"Aviso al iniciar   ·   Sí":"Aviso al iniciar   ·   No",26,493,219,ToggleUpdates80,auto80,0xe787,42);
-            Txt("Consulta la versión en GitHub. Tú decides cuándo instalar.",265,514,14,muted);
+            Chip(automatic100?"Automática   ·   Sí":"Automática   ·   No",257,493,219,ToggleAuto100,automatic100,0xe895,42);
+            Title54(g,"Solo versiones con firma del mismo editor",new Rectangle(486,496,405,36),14,muted,true);
         }
     }
 }

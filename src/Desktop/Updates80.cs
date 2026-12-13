@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 internal static class Releases80 {
-    internal const string Current="8.0";
+    internal const string Current="10.0";
     public sealed class Part {
         public string name {get;set;}
         public string sha256 {get;set;}
@@ -19,6 +19,7 @@ internal static class Releases80 {
     public sealed class Release {
         public string version {get;set;}
         public string branch {get;set;}
+        public Part core {get;set;}
         public Part[] files {get;set;}
     }
     public sealed class Channel {
@@ -30,6 +31,8 @@ internal static class Releases80 {
         if(r==null||!Regex.IsMatch(r.version??"",@"\A[1-9]\d?\.\d\z")||
            !Regex.IsMatch(r.branch??"",@"\Adist/luma-"+Regex.Escape(r.version)+@"-playnite-\d+\.\d+\.\d+\z")||
            r.files==null||r.files.Length<1||r.files.Length>12)return false;
+        if(r.core!=null&&(r.core.name!="Luma.exe"||r.core.size<1||r.core.size>32000000||
+           !Regex.IsMatch(r.core.sha256??"",@"\A[0-9A-Fa-f]{64}\z")))return false;
         for(int i=0;i<r.files.Length;i++){
             var f=r.files[i];
             if(f==null||f.name!="Luma-Bundle-"+r.version.Replace(".","")+(i==0?".exe":"-"+i+".bin")||
@@ -66,6 +69,17 @@ internal static class Releases80 {
         if(part.size!=stream.Length)return false;
         using(var sha=SHA256.Create())return String.Equals(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-",""),part.sha256,StringComparison.OrdinalIgnoreCase);
     }
+    internal static string PrepareCore(Release r,string root){
+        if(!Valid(r)||r.core==null||new Version(r.version)<=new Version(Current))throw new InvalidDataException();
+        string id=Guid.NewGuid().ToString("N"),dir=Path.Combine(root,id),path=Path.Combine(dir,"Luma.exe");
+        Directory.CreateDirectory(dir);
+        using(var s=new FileStream(path+".partial",FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None)){
+            Download(Repo+r.branch+"/Luma.exe",s,r.core.size);
+            s.Position=0;if(!Verify(r.core,s))throw new InvalidDataException();
+        }
+        File.Move(path+".partial",path);
+        return id;
+    }
     internal static string Stage(Release r){
         if(!Valid(r))throw new InvalidDataException();
         var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LumaPC","Updates",r.version+"-"+Guid.NewGuid().ToString("N"));
@@ -84,8 +98,22 @@ internal static class Releases80 {
 partial class Luz {
     bool checking80;
     bool auto80 {get{return Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\LumaPC","CheckUpdates80",0))==1;}}
+    bool automatic100 {get{return Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\LumaPC","InstallSigned100",0))==1;}}
+    void ToggleAuto100(){
+        if(!automatic100&&MessageBox.Show("Buscar y aplicar versiones firmadas del panel y del Hub en segundo plano. Se comprobará la identidad del editor y se guardará una copia. Las versiones de prueba solo mostrarán un aviso. ¿Activar?","Luma · Actualización",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+        using(var reg=Registry.CurrentUser.CreateSubKey(key)){
+            if(!automatic100)reg.SetValue("CheckUpdates80",1);
+            reg.SetValue("InstallSigned100",automatic100?0:1);
+        }
+        Render();
+    }
+    bool CanApply100(){
+        return !stop&&!IsDisposed&&auto80&&automatic100&&!Visible&&!playing&&
+            !Running80("Playnite.FullscreenApp")&&!Running80("Playnite.DesktopApp")&&
+            String.Equals(Application.ExecutablePath,Core100.App,StringComparison.OrdinalIgnoreCase);
+    }
     void ToggleUpdates80(){
-        using(var reg=Registry.CurrentUser.CreateSubKey(key))reg.SetValue("CheckUpdates80",auto80?0:1);
+        using(var reg=Registry.CurrentUser.CreateSubKey(key)){if(auto80)reg.SetValue("InstallSigned100",0);reg.SetValue("CheckUpdates80",auto80?0:1);}
         Render();
     }
     async void Updates80(bool previous,bool background){
@@ -103,6 +131,21 @@ partial class Luz {
             }
             if(background){
                 if(!auto80)return;
+                if(release.core!=null&&CanApply100()&&File.Exists(Core100.Worker)&&System.Diagnostics.FileVersionInfo.GetVersionInfo(Core100.Worker).ProductName=="Luma Hub"){
+                    string id=await Task.Run(()=>Releases80.PrepareCore(release,Core100.Area));
+                    string file=Path.Combine(Core100.Area,id,"Luma.exe");
+                    bool trusted=await Task.Run(()=>Core100.SamePublisher(file,release.core.sha256,release.version));
+                    if(trusted&&CanApply100()){
+                        Snapshot80();
+                        var args=System.Diagnostics.Process.GetCurrentProcess().Id+" "+id+" "+release.core.sha256+" "+release.version;
+                        using(var worker=System.Diagnostics.Process.Start(Core100.Start(Core100.Worker,args))){
+                            if(worker==null)throw new InvalidDataException();
+                            quit=true;Close();return;
+                        }
+                    }
+                    if(!trusted)throw new InvalidDataException();
+                }
+                if(stop||IsDisposed)return;
                 tray.ShowBalloonTip(7000,"Luma "+release.version+" disponible","Abre Más → Mantenimiento para revisar la actualización.",ToolTipIcon.Info);return;
             }
             string prompt=previous?"Preparar la versión anterior ":"Descargar la versión ";
@@ -110,7 +153,7 @@ partial class Luz {
             Snapshot80();
             var folder=await Task.Run(()=>Releases80.Stage(release));
             if(!stop&&!IsDisposed)System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(folder){UseShellExecute=true});
-        }catch{if(!background&&!stop)MessageBox.Show("No se pudo verificar el paquete o preparar la copia. Tu instalación sigue intacta.","Luma");}
+        }catch{if(background&&!stop&&automatic100)tray.ShowBalloonTip(6000,"Actualización pendiente","No se pudo confirmar la actualización. Luma conserva la versión anterior.",ToolTipIcon.Warning);if(!background&&!stop)MessageBox.Show("No se pudo verificar el paquete o preparar la copia. Tu instalación sigue intacta.","Luma");}
         finally{checking80=false;if(!stop&&!IsDisposed)Render();}
     }
 }

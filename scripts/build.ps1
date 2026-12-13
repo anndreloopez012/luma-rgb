@@ -24,6 +24,8 @@ try {
     $web += @('/resource:build\package\dist\jsQR.js,Hub.jsQR.js','/resource:build\package\LICENSE,Hub.jsQR-license.txt')
     & $csc /nologo /optimize+ @web /target:winexe /win32manifest:src\Desktop\Luma.manifest /win32icon:src\Desktop\Luma.ico /out:build\Luma.exe @refs src\Desktop\*.cs
     if ($LASTEXITCODE) { throw 'Error al compilar el panel' }
+    & $csc /nologo /optimize+ /target:winexe /define:WORKER /out:build\LumaUpdate.exe src\Desktop\UpdateWorker100.cs
+    if($LASTEXITCODE){throw "Error al compilar el actualizador"}
     if ($Test) {
         & $csc /nologo @web /main:Checks /win32manifest:src\Desktop\Luma.manifest /out:build\Checks.exe @refs src\Desktop\*.cs tests\*.cs
         if ($LASTEXITCODE) { throw 'Error al compilar pruebas' }

@@ -9,6 +9,7 @@ Run -CheckInputs first. This mode never signs or contacts a timestamp service.
 param(
     [Parameter(ParameterSetName='Widget')][string]$WidgetDirectory,
     [Parameter(Mandatory,ParameterSetName='Bundle')][string]$Bundle,
+    [Parameter(Mandatory,ParameterSetName='Core')][ValidateSet('Luma.exe','LumaUpdate.exe')][string]$Core,
     [string]$ExpectedSha256,
     [string]$CertificateThumbprint,
     [string]$TimestampUrl,
@@ -122,14 +123,21 @@ if($isWidget){
     $inputs=@(Read-LumaWidget80 $WidgetDirectory)
     $digest=Get-LumaTreeHash80 $inputs
     $name='LumaWidget.msix'
+}elseif($Core){
+    $name=$Core
+    $exe=Assert-LumaLocalFile80 (Join-Path $build $name)
+    $info=$exe.VersionInfo
+    if($info.ProductName -cne 'Luma Hub' -or $info.FileVersion -ne '10.0.0.0' -or $info.OriginalFilename -cne $name){throw 'Unexpected core identity.'}
+    if((Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status -ne 'NotSigned'){throw 'Expected an unsigned input.'}
+    $digest=(Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash
 }else{
     $exe=Assert-LumaLocalFile80 $Bundle
     $name=$exe.Name
     $info=$exe.VersionInfo
-    if($name -cne 'Luma-Bundle-80.exe' -or $info.ProductName.Trim() -cne 'Luma Hub' -or
+    if($name -cne 'Luma-Bundle-100.exe' -or $info.ProductName.Trim() -cne 'Luma Hub' -or
        $info.CompanyName.Trim() -cne 'Luma RGB' -or $info.FileDescription.Trim() -cne 'Luma Hub Setup' -or
-       $info.ProductVersion.Trim() -notmatch '^8\.0(?:\.0){0,2}$'){
-        throw 'Expected the Luma Hub 8.0 Inno Setup executable Luma-Bundle-80.exe.'
+       $info.ProductVersion.Trim() -notmatch '^10\.0(?:\.0){0,2}$'){
+        throw 'Expected the Luma Hub 10.0 Inno Setup executable Luma-Bundle-100.exe.'
     }
     if((Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status -ne 'NotSigned'){throw 'Expected an unsigned Inno Setup executable.'}
     $digest=(Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash
