@@ -21,7 +21,15 @@ La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la
 
 Las letras corresponden al esquema de Playnite. El mando físico puede llevar otras etiquetas. Si se configura el intercambio de acciones de inicio y detalles, se invierten A y X.
 
-## Aspecto y controles de la versión 1.7
+## De la biblioteca al juego
+
+En la versión 1.7.1, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+
+El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
+
+Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
+
+## Aspecto y controles de la versión 1.7.1
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -70,9 +78,9 @@ En modo escritorio entra en **F9 → Opciones de la extensión → Genérica →
 
 En la biblioteca inclina la palanca derecha hacia abajo. También puedes abrir **Amigos** desde la cabecera o el menú lateral. El contador de la cabecera solo aparece cuando hay datos recientes.
 
-**X** filtra a quienes están jugando. Las filas indican la plataforma y el juego cuando el amigo comparte esa información. **Y** en esta sección activa o silencia los avisos. **Probar un aviso** muestra un ejemplo local sin contactar a nadie. Steam Friends Fullscreen consulta Steam aproximadamente cada minuto. La primera lista establece el estado inicial sin avisos. Los cambios posteriores se muestran dentro de Playnite o mediante Windows cuando Playnite pierde el foco. El modo No molestar de Windows puede ocultarlos. Steam Friends 2.0 puede pausar la consulta durante los primeros diez minutos de juego. **Actualizar estado** solicita una consulta cuando el proveedor lo admite. La prueba de aviso usa un evento del complemento si está activo, o un ejemplo local si no está disponible.
+**X** filtra a quienes están jugando. Las filas indican la plataforma y el juego cuando el amigo comparte esa información. **Y** en esta sección activa o silencia los avisos. **Probar un aviso** muestra un ejemplo local sin contactar a nadie. Steam Friends Fullscreen consulta Steam aproximadamente cada minuto. La primera lista establece el estado inicial sin avisos. Steam Friends 2.0 puede emitir un único aviso por consulta. Luma muestra en orden los avisos que recibe, con hasta cuatro pendientes. Los cambios posteriores se muestran dentro de Playnite o mediante Windows cuando Playnite pierde el foco. El modo No molestar de Windows puede ocultarlos. Steam Friends 2.0 puede pausar la consulta durante los primeros diez minutos de juego. **Actualizar estado** solicita una consulta cuando el proveedor lo admite. La prueba de aviso usa un evento del complemento si está activo, o un ejemplo local si no está disponible.
 
-Si ves **Falta vincular**, elige **Configurar Steam Friends**. Luma solicita los ajustes propios del complemento en el escritorio. También puedes entrar desde **F9 → Opciones de la extensión → Genérica → Steam Friends Fullscreen**. Conecta con Steam Guard desde la ventana del complemento. Confirma solo una solicitud iniciada por ti para ese complemento. Guarda y vuelve a pantalla completa. **Amigos** muestra hasta 15 personas visibles de Steam y su actividad disponible. Al elegir una, se abre su chat en el cliente. Si ves «Datos anteriores», la última consulta pudo fallar.
+Si ves **Falta vincular**, elige **Configurar Steam Friends**. Luma solicita los ajustes propios del complemento en el escritorio. También puedes entrar desde **F9 → Opciones de la extensión → Genérica → Steam Friends Fullscreen**. Conecta con Steam Guard desde la ventana del complemento. Confirma solo una solicitud iniciada por ti para ese complemento. Espera a ver la cuenta y guarda. Si abriste los ajustes desde Luma y el complemento confirma la sesión, volverás automáticamente a Amigos. Si cancelas o sigue faltando la sesión, Playnite permanece en el escritorio. **Amigos** muestra hasta 15 personas visibles de Steam y su actividad disponible. Al elegir una, se abre su chat en el cliente. Si ves «Datos anteriores», la última consulta pudo fallar.
 
 Para Epic y GOG, abre el cliente correspondiente y entra en su lista de amigos. Xbox abre Game Bar, donde puedes elegir **Widgets → Xbox Social**. Discord abre su propia ventana. Para estas plataformas los estados, grupos y conversaciones se consultan en cada cliente.
 

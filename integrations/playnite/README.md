@@ -1,4 +1,12 @@
-# Luma Deck 1.7 para Playnite
+# Luma Deck 1.7.1 para Playnite
+
+## Inicio y transición al juego
+
+Esta revisión corrige un cierre de la 1.7.0 al dibujar la primera portada. Actualiza juntos el tema y el complemento. El perfil conserva Playnite detrás del juego en pantalla completa. El estado y el botón de cierre pertenecen a Playnite. La escena muestra el arte del juego que se inició y utiliza las imágenes de la biblioteca si faltan los recursos de Steam.
+
+Durante los primeros ocho segundos de un inicio en Luma, la extensión puede minimizar una sola vez el cliente que pase al primer plano en el mismo monitor. Comprueba la ruta del ejecutable, la ventana, el título y la ausencia de otra interacción. Solo admite las ventanas principales reconocidas de Steam, Epic, GOG y Xbox y títulos explícitos de inicio de Steam para ese juego. Deja pasar los diálogos con propietario, los avisos desconocidos y otras aplicaciones. Se detiene al comenzar el juego, cancelar, cerrar o cambiar de ventana. Una ventana pequeña con el título genérico Steam puede seguir apareciendo. La extensión no acepta diálogos, altera accesos directos ni instala servicios.
+
+La validación de inicio instancia la portada completa y comprueba la plantilla de lanzamiento en ocho combinaciones de tamaño y recursos. Ejecuta **test.ps1** después de **build.ps1** en Windows con Playnite 10.67 instalado.
 
 Tema opcional de pantalla completa y complemento de colecciones. El tema aprovecha los controles de Playnite para mantener la navegación por mando, la búsqueda, las fichas y las acciones de los juegos.
 
