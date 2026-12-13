@@ -183,7 +183,7 @@ partial class Luz
 
         using (var f = new Form
         {
-            Text = "Luma Hub 5.3   ·   Acceso móvil",
+            Text = "Luma Hub 5.4   ·   Acceso móvil",
             BackColor = bg,
             ForeColor = white,
             Font = new Font("Segoe UI", 10),

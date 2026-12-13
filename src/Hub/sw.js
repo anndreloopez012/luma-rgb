@@ -1,7 +1,7 @@
 'use strict';
-const cacheName='luma-shell-530';
+const cacheName='luma-shell-540';
 const files=['/devices.js','/fuse.js','/ux.js','/ux.css','/app.webmanifest','/hub.css','/deck.css','/hub.js','/suite.js','/connect.js'];
-const assets=['/',...files.map(path=>path+'?v=530'),'/jsQR.js','/icon5-180.png','/icon5-192.png','/icon5-512.png','/icon192.png','/icon512.png'];
+const assets=['/',...files.map(path=>path+'?v=540'),'/jsQR.js','/icon5-180.png','/icon5-192.png','/icon5-512.png','/icon192.png','/icon512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const shell=await caches.open(cacheName);
   await shell.addAll(assets.map(path=>new Request(path,{cache:'reload',credentials:'omit'})));

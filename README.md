@@ -1,4 +1,6 @@
-# Luma RGB 5.3
+# Luma RGB 5.4
+
+[Periféricos, audio y verificación de la interfaz](docs/ESTUDIO-54.md)
 
 [Mapas de botones y teclas, soporte y límites](docs/MAPAS-53.md)
 

@@ -1,4 +1,4 @@
-# Compatibilidad y distribución de Luma 5.3
+# Compatibilidad y distribución de Luma 5.4
 
 Luma se instala por usuario en Windows 10 (compilación 17763 o posterior) y Windows 11 x64 con .NET Framework 4.8. El motor RGB viene incluido. Las funciones dependen del dispositivo, firmware, controladores, permisos y protocolos.
 
