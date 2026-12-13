@@ -73,7 +73,7 @@ partial class Luz
         };
         var banner = label("Panel rápido", 78, 10, 278, 45);
         btn("Editar Deck",371,15,182,EditDeck);
-        banner.Font = new Font("Segoe UI", 17, FontStyle.Bold);
+        banner.Font = new Font("Segoe UI", 24, FontStyle.Bold,GraphicsUnit.Pixel);
         btn("Conectar móvil", 566, 15, 186, ShowHub).BackColor = accent;
         var detail = label("Consultando el equipo…", 23, 61, 730, 52);
         detail.ForeColor = lav;

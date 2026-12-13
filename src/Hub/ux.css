@@ -456,3 +456,17 @@ header .device511[aria-pressed=true]{border-color:#89e6db;background:#244449;col
 @media(max-width:375px){.pan57.cols4{display:block;margin:6px 0 10px;line-height:1.4}}
 #controls #suite,#controls #deckBody,.deckGrid{min-width:0}
 .deckGrid{contain:inline-size;width:100%}
+
+/* Allow named layouts, long game names and device descriptions to wrap. */
+body header h1,.sheet h2,.pickDialog52 h2,#suite h2,#suite h3,#suite .deckHeading>div:first-child,#suite .row>div{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.28}
+body button.pick52,.pickDialog52 button.result52{white-space:normal;overflow-wrap:anywhere;height:auto;max-height:none;min-width:0;line-height:1.34;text-overflow:clip}
+body .pick52:after,.result52[aria-pressed=true]:after{flex:none}
+#suite .deckHeading,#suite .deckBar,.sheet .dialog55{row-gap:10px}
+#suite .deckHeading>div:first-child{flex:1 1 auto}
+#suite .deckHeading .row{flex:none}
+#suite .deckHeading h2{line-height:1.22}
+#suite .deckHeading:has(h2[data-long]){flex-wrap:wrap}
+#suite .deckHeading:has(h2[data-long])>div:first-child{flex-basis:100%}
+#suite .deckHeading h2[data-long]{font-size:19px}
+#suite .tool summary div,#suite .chooser52,.sheet .row>div{min-width:0}
+#suite .drawer52 strong,.dialog55 h2,.sheet h3,.sheet .pick52{overflow-wrap:anywhere}

@@ -209,6 +209,7 @@ partial class Luz
                 BackColor = bg
             };
             put(board, 18, 128, 530, 412);
+            board.AutoScroll=true;
             var tabKey=btn("Tecla 01",574,138,147);
             var tabFav=btn("Favoritos",729,138,151);
             int startKey=f.Controls.Count;
@@ -331,7 +332,13 @@ partial class Luz
                 board.SuspendLayout();
                 while (board.Controls.Count > 0)
                     board.Controls[0].Dispose();
-                int w = board.Width / pad.cols, h = board.Height / pad.rows;
+                board.AutoScrollPosition=Point.Empty;
+                int h=board.Height/pad.rows;
+                int narrow=(board.Width-SystemInformation.VerticalScrollBarWidth)/pad.cols-24;
+                using(var type=new Font("Segoe UI Semibold",12,GraphicsUnit.Pixel))
+                    foreach(var key57 in pad.keys.Skip(start).Take(count).Where(k=>k!=null))
+                        h=Math.Max(h,2*Row57(key57.title,narrow,type,0)+4);
+                int w = (board.Width-(h*pad.rows>board.Height?SystemInformation.VerticalScrollBarWidth:0))/pad.cols;
                 for (int i = 0; i < count && i + start < 90; i++)
                 {
                     int at = start + i;
@@ -347,6 +354,7 @@ partial class Luz
                         Cursor = Cursors.Hand,
                         UseMnemonic = false
                     };
+                    Info57(cell,()=>cell.Text);
                     cell.FlatAppearance.BorderSize = 0;
                     cell.Paint += (sender, e) =>{
                         var face=key;
@@ -393,6 +401,7 @@ partial class Luz
                 }
 
                 board.ResumeLayout();
+                if(selected-start>=0&&selected-start<board.Controls.Count)board.ScrollControlIntoView(board.Controls[selected-start]);
                 if(preview&&info.Text.StartsWith("Vista previa"))info.Text=dirty?"Cambios sin guardar":"Elige una tecla para editarla.";
                 preview=false;
                 var current = selected < pad.keys.Count ? pad.keys[selected] : null;

@@ -10,9 +10,9 @@ partial class Luz
         if(string.IsNullOrEmpty(text)||rect.Width<2||rect.Height<2)return;
         using(var brush=new SolidBrush(color))
         using(var fmt=new StringFormat{LineAlignment=StringAlignment.Center,Alignment=center?StringAlignment.Center:StringAlignment.Near,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.LineLimit}){
-            for(int n=maxSize;n>=11;n--){
+            for(int n=Math.Max(10,maxSize);n>=10;n--){
                 using(var font=new Font("Segoe UI Semibold",n,GraphicsUnit.Pixel)){
-                    if(n>11&&canvas.MeasureString(text,font,rect.Width).Height>rect.Height)continue;
+                    if(n>10&&canvas.MeasureString(text,font,rect.Width,fmt).Height>rect.Height)continue;
                     canvas.DrawString(text,font,brush,rect,fmt);break;
                 }
             }
@@ -46,6 +46,7 @@ partial class Luz
         f.ForeColor=C(0xf3f3ff);
         foreach(var c in f.Controls.Cast<Control>().ToArray()){
             if(c is Label||c is CheckBox)c.BackColor=Color.Transparent;
+            if(c is Label)FitLabel57((Label)c);
             var b=c as Button;
             if(b!=null){
                 if(b.BackColor==SystemColors.Control||b.BackColor==f.BackColor)b.BackColor=C(0x333958);

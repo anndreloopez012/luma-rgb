@@ -591,7 +591,9 @@ const Suite=(()=>{
     padPage=Math.max(0,Math.min(padPage,total-1));
     const top=node(body,'div','','deckHeading'),header=node(top,'div');
     node(header,'small',edit?'PERSONALIZAR':p.name==='home'?'GENERAL':p.name===profile?'JUEGO ACTIVO':'PANEL DE JUEGO');
-    node(header,'h2',p.name==='home'?'Mi Deck':p.name);mark55(header,8);
+    const heading57=node(header,'h2',p.name==='home'?'Mi Deck':p.name);
+    if(p.name.length>15)heading57.dataset.long='1';
+    mark55(header,8);
     if(edit){
       if(data.panels.length<32)button(header,'＋ Crear panel',()=>{
         const name=prompt('Nombre del panel')?.trim();

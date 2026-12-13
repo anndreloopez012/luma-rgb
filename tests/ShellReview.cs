@@ -46,6 +46,10 @@ partial class Luz{
             }
             click(394);expect(2);snap("edit57");
             var deck=app.Front57.View;
+            deck.Controls.OfType<Button>().First(b=>b.Text=="Icono de la acción").PerformClick();
+            snap("select57");
+            if(app.layers57.Count!=2)throw new Exception("picker");
+            click(779);expect(2);
             var grid57=deck.Controls.OfType<Panel>().First(c=>c.Controls.Count>=12);
             var selector=deck.Controls.OfType<ComboBox>().First(c=>c.Name=="Widget57");
             foreach(int pos in new[]{0,1,2}){

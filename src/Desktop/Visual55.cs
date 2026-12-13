@@ -68,7 +68,10 @@ partial class Luz
         f.Paint+=(o,e)=>Emblem55(e.Graphics,index,x,y,size);
     }
     static void List55(ListBox list,int index,int height){
-        list.DrawMode=DrawMode.OwnerDrawFixed;list.ItemHeight=height;list.IntegralHeight=false;
+        list.DrawMode=DrawMode.OwnerDrawVariable;list.ItemHeight=height;list.IntegralHeight=false;
+        list.MeasureItem+=(o,e)=>{
+            if(e.Index>=0&&e.Index<list.Items.Count)e.ItemHeight=Row57(list.GetItemText(list.Items[e.Index]),list.Width-height-44,list.Font,height);
+        };
         list.DrawItem+=(o,e)=>{
             if(e.Index<0||e.Index>=list.Items.Count)return;
             var r=e.Bounds;
