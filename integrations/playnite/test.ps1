@@ -17,3 +17,9 @@ if($LASTEXITCODE){throw 'Rail'}
 & "$PSScriptRoot\manage.ps1" -Action Trial
 & "$PSScriptRoot\theme-only.ps1" -Trial
 & "$PSScriptRoot\collections-update.ps1" -Trial
+
+$net="$env:windir\Microsoft.NET\Framework\v4.0.30319"
+& "$net\csc.exe" /nologo /codepage:65001 /target:exe /platform:x86 /optimize+ "/r:$pn\Playnite.SDK.dll" "/r:$net\WPF\WindowsBase.dll" "/r:$net\WPF\PresentationFramework.dll" "/r:$net\WPF\PresentationCore.dll" /r:System.Xaml.dll /r:System.Windows.Forms.dll "/out:$PSScriptRoot\test\SteamArtTests.exe" LumaCollections.cs Social.cs SteamArt.cs SteamArtTests.cs
+if($LASTEXITCODE){throw 'Arte'}
+& "$PSScriptRoot\test\SteamArtTests.exe"
+if($LASTEXITCODE){throw 'Prueba de arte'}

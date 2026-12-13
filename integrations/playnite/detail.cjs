@@ -287,7 +287,7 @@ module.exports = function detail(read, write) {
         </Trigger>
         <EventTrigger RoutedEvent="Binding.TargetUpdated" SourceName="title">
             <BeginStoryboard><Storyboard>
-                <DoubleAnimation Storyboard.TargetName="headline" Storyboard.TargetProperty="Opacity" From=".16" To="1" Duration="0:0:0.19" FillBehavior="Stop"/>
+                <DoubleAnimation Storyboard.TargetName="headline" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.27" AccelerationRatio=".8" FillBehavior="Stop"/>
                 <DoubleAnimation Storyboard.TargetName="lift" Storyboard.TargetProperty="Y" From="27" To="0" DecelerationRatio=".9" Duration="0:0:0.24" FillBehavior="Stop"/>
             </Storyboard></BeginStoryboard>
         </EventTrigger>

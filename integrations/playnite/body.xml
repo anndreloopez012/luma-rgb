@@ -10,7 +10,7 @@
 </Grid>
 <Border Grid.RowSpan="3" IsHitTestVisible="False">
  <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-  <GradientStop Color="#E5060A13" Offset="0"/><GradientStop Color="#AA060B14" Offset=".22"/>
+  <GradientStop Color="#E5060A13" Offset="0"/><GradientStop Color="#BC060B14" Offset=".22"/>
   <GradientStop Color="#49060C13" Offset=".44"/><GradientStop Color="#0005080E" Offset=".69"/>
  </LinearGradientBrush></Border.Background>
 </Border>
@@ -98,7 +98,7 @@
     </StackPanel>
     <TextBlock Text="{Binding SelectedGame.DisplayName,NotifyOnTargetUpdated=True}" Visibility="Collapsed">
      <TextBlock.Triggers><EventTrigger RoutedEvent="Binding.TargetUpdated"><BeginStoryboard><Storyboard FillBehavior="Stop">
-      <DoubleAnimation Storyboard.TargetName="headline" Storyboard.TargetProperty="Opacity" From=".15" To="1" Duration="0:0:0.26"/>
+      <DoubleAnimation Storyboard.TargetName="headline" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.30" AccelerationRatio=".82"/>
       <DoubleAnimation Storyboard.TargetName="liftTitle" Storyboard.TargetProperty="Y" From="24" To="0" Duration="0:0:0.33" DecelerationRatio=".94"/>
      </Storyboard></BeginStoryboard></EventTrigger></TextBlock.Triggers>
     </TextBlock>

@@ -6,6 +6,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Playnite.SDK;
@@ -81,8 +83,13 @@ public sealed partial class LumaCollections
             var resources = app.Resources;
             if (art != null && art.Hero != null) resources["LumaHero"] = art.Hero;
             else resources.Remove("LumaHero");
-            if (art != null && art.Logo != null) resources["LumaLogo"] = art.Logo;
-            else resources.Remove("LumaLogo");
+            if (art != null && art.Logo != null) {
+                resources["LumaLogoShadow"] = art.Shadow;
+                resources["LumaLogo"] = art.Logo;
+            } else {
+                resources.Remove("LumaLogo");
+                resources.Remove("LumaLogoShadow");
+            }
         };
         if (ui.CheckAccess()) publish();
         else ui.BeginInvoke(DispatcherPriority.DataBind, publish);
@@ -118,6 +125,7 @@ public sealed partial class LumaCollections
     private sealed class SteamImages
     {
         internal BitmapImage Hero, Logo;
+        internal DropShadowEffect Shadow;
     }
 
     private static SteamImages ReadSteamArt(string cache, string appId, Func<bool> current)
@@ -140,7 +148,33 @@ public sealed partial class LumaCollections
             if (result.Logo == null) result.Logo = ReadSteamImage(d, "logo.png", 900);
             if (result.Hero != null && result.Logo != null) break;
         }
+        if (result.Logo != null) result.Shadow = LogoContrast(result.Logo);
         return result.Hero == null && result.Logo == null ? null : result;
+    }
+
+    // Estimate the luminosity of the printed part, ignoring transparent padding.
+    // Read scan lines on the decoding worker. The original artwork stays untouched.
+    internal static DropShadowEffect LogoContrast(BitmapSource image)
+    {
+        var source = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+        var line = new byte[source.PixelWidth * 4];
+        long sum = 0, pixels = 0;
+        for (int y=0; y<source.PixelHeight; y+=Math.Max(1, source.PixelHeight/56)) {
+            source.CopyPixels(new Int32Rect(0,y,source.PixelWidth,1),line,line.Length,0);
+            for(int x=0; x<line.Length; x+=12) {
+                if (line[x+3] < 160) continue;
+                sum += (line[x+2]*54 + line[x+1]*183 + line[x]*19) >> 8;
+                pixels++;
+            }
+        }
+        bool dark = pixels>0 && sum < 113*pixels;
+        var shadow = new DropShadowEffect {
+            ShadowDepth = dark ? 0 : 2, BlurRadius = dark ? 9 : 13,
+            Color = dark ? Color.FromRgb(236,250,255) : Color.FromRgb(0,7,18),
+            Opacity = dark ? .94 : .85, RenderingBias = RenderingBias.Performance
+        };
+        shadow.Freeze();
+        return shadow;
     }
 
     private static BitmapImage ReadSteamImage(DirectoryInfo folder, string name, int maximumWidth)

@@ -7,6 +7,17 @@ function write(f,s){
   fs.mkdirSync(path.dirname(path.join(dst,f)),{recursive:true});
   const old=read(f);
   for(const [,name] of old.matchAll(/x:Name="(PART_[^"]+)"/g)) if(s.split('x:Name="'+name+'"').length!==2)throw Error('Missing PART_ '+name);
+  if(f==='Views/Main'||f==='Views/GameDetails'){
+    // Animate only the new artwork. Native fade handles all non-Steam backgrounds.
+    s=s.replace(/<Image ([^>]*?Source="\{DynamicResource Luma(Hero|Logo)\}"[^>]*)\/>/g,(_,attrs,kind)=>{
+      const mark=kind==='Logo';
+      return '<Image '+attrs+(mark?' Effect="{DynamicResource LumaLogoShadow}"':'')+'>'+
+       '<Image.Style><Style TargetType="Image"><Style.Triggers><Trigger Property="Source" Value="{x:Null}">'+
+       '<Trigger.ExitActions><BeginStoryboard><Storyboard FillBehavior="Stop">'+
+       '<DoubleAnimation Storyboard.TargetProperty="Opacity" From="'+(mark?'.25':'.14')+'" To="1" Duration="0:0:0.24" DecelerationRatio=".85"/>'+
+       '</Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger></Style.Triggers></Style></Image.Style></Image>';
+    });
+  }
   fs.writeFileSync(path.join(dst,f+'.xaml'),s);
 }
 function extract(str,re){const match=str.match(re);if(!match)throw Error(re);return match[0];}
