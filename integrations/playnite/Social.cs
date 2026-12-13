@@ -95,6 +95,7 @@ public sealed partial class LumaCollections {
         var items=new List<GameMenuItem>();
         if(artActive&&args!=null&&args.Games!=null&&args.Games.Count==1){
             var game=args.Games.First();
+            if(CanOfferInstall(game))items.Add(new GameMenuItem{Description="Instalar con mando",Action=_=>OpenCenter(game,6)});
             items.Add(new GameMenuItem{Description="Centro del juego",Action=_=>OpenCenter(game,0)});
         }
         if(Directory.Exists(DiscordRoot))items.AddRange(VoiceLabels.Select(label=>new GameMenuItem{MenuSection="Discord",Description=label,Action=_=>Voice(label)}));

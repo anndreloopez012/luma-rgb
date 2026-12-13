@@ -83,9 +83,17 @@ public sealed partial class LumaCollections {
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="Steam","steam offers");
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="GOG","gog offers");
             ui.Load(5);ui.Render(folder,"music");
+            ui.Load(6);ui.Render(folder,"install");
+            AssertUi(ui.TabCount==7&&ui.actions.Count==4&&BigPictureRoute(game)=="steam://open/bigpicture/librarydetails/128","Steam route");
+            ui.Move(1);ui.Render(folder,"native");
+            ui.Invoke(2);ui.Render(folder,"controls");
+            game.GameId="1/20";AssertUi(BigPictureRoute(game)==null,"invalid path");
+            game.GameId="128";game.IsInstalled=true;AssertUi(ui.TabCount==6&&!CanOfferInstall(game),"play");
+            game.IsInstalled=false;game.IsInstalling=true;AssertUi(!CanOfferInstall(game),"busy");
+            game.IsInstalling=false;game.PluginId=Guid.Empty;AssertUi(!CanOfferInstall(game),"unknown");
             ui.Load(0);ui.Close();WaitLayout();
             AssertUi(parent.Children.Count==0&&!ui.timer.IsEnabled,"release");
-            Console.WriteLine("PASS center · 6 screens, links, achievements, cancellation, navigation");
+            Console.WriteLine("PASS center · 7 screens, links, achievements, cancellation, navigation");
         }
     }
 }

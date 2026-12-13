@@ -62,9 +62,13 @@ public sealed partial class LumaCollections {
         if(!running||!artActive)return;
         var c=sender as Control;
         if(c!=null&&c.Name=="PART_ElemGameDetails")Wire(c);
+        if(c!=null&&c.Name=="PART_ListGameItems")ConnectLibrary(c as ListBox);
     }
     private void BindDetails(){
-        var view=FindElement(ConsoleRoot(),"PART_ElemGameDetails") as Control;
+        var root=ConsoleRoot();
+        ConnectLibrary(FindElement(root,"PART_ListGameItems") as ListBox);
+        ConnectInstallButton(FindElement(root,"PART_ButtonInstall") as ButtonBase);
+        var view=FindElement(root,"PART_ElemGameDetails") as Control;
         if(view!=null)Wire(view);
     }
     internal static FrameworkElement FindElement(DependencyObject root,string name){
@@ -82,6 +86,7 @@ public sealed partial class LumaCollections {
         try{
             if(details.Template==null||details.Template.FindName("LumaCenter",details)==null)return;
             LumaDetailInput.Attach(details);
+            ConnectInstallButton(details.Template.FindName("PART_ButtonContext",details) as ButtonBase);
             if(currentDetail==details)return;
             currentDetail=details;
             details.KeyDown-=CenterShortcut;
@@ -119,9 +124,9 @@ public sealed partial class LumaCollections {
 
     internal sealed partial class GameCenter {
         const string White="#F4FAFF",Ink="#06101B",Mint="#65FFE0",Blue="#83D1FF",Gold="#FFD488",Soft="#B3C9DD",Muted="#819FB5";
-        static readonly string[] Titles={"Logros","Amigos","Tienda","Gratis","Ofertas","Música"};
-        static readonly string[] Symbols={"\uE735","\uE716","\uE719","\uE7BF","\uE8EC","\uE8D6"};
-        static readonly string[] Accents={Gold,Mint,Blue,"#CFACFF","#FFB98C","#F7AADB"};
+        static readonly string[] Titles={"Logros","Amigos","Tienda","Gratis","Ofertas","Música","Instalar"};
+        static readonly string[] Symbols={"\uE735","\uE716","\uE719","\uE7BF","\uE8EC","\uE8D6","\uE896"};
+        static readonly string[] Accents={Gold,Mint,Blue,"#CFACFF","#FFB98C","#F7AADB",Mint};
         readonly LumaCollections owner;
         readonly Game game;
         readonly StoreInfo store;
@@ -237,7 +242,7 @@ public sealed partial class LumaCollections {
             offset.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(21,0,length){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}});
             target.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(.35,1,length));
         }
-        void Change(int by){Load((tab+by+Titles.Length)%Titles.Length);}
+        void Change(int by){Load((tab+by+TabCount)%TabCount);}
         void ExtraAction(){if(tab==1)try{ToggleSocial();}catch(Exception ex){Error(ex);}}
         void ControllerNav(object sender,KeyEventArgs e){
             string input=Pad(e);
@@ -287,6 +292,7 @@ public sealed partial class LumaCollections {
                 b.Background=i==cursor?Blend("#254555","#18273D"):B("#B3101C2C");
             }
             if(tab==4)DescribeDeal();
+            if(tab==6)DescribeInstall();
             actions[cursor].Item1.BringIntoView();
         }
         void Move(int delta){Select(cursor+delta);}
@@ -375,16 +381,17 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
+            if(next==6&&!CanOfferInstall(game))next=0;
             if(tab!=next)playingOnly=false;
             pageTitle.Text=next==1?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
             tab=next; int request=++version; timer.Stop();
             if(pending!=null){pending.Cancel();pending.Dispose();}
             pending=new CancellationTokenSource();var ct=pending.Token;
             stage.Children.Clear();tabs.Children.Clear();actions.Clear();
-            for(int i=0;i<Titles.Length;i++){
+            for(int i=0;i<TabCount;i++){
                 var r=Row();r.Children.Add(Icon(Symbols[i],28,tab==i?Ink:Soft));
                 var txt=T(Titles[i],29,tab==i?Ink:White,true);txt.Margin=new Thickness(16,0,0,0);r.Children.Add(txt);
-                var t=Box(r,tab==i?Blend(accent,"#A5F5FF"):B("#AE1B2A3D"),17,37,17);
+                var t=Box(r,tab==i?Blend(accent,"#A5F5FF"):B("#AE1B2A3D"),17,TabCount==7?24:37,17);
                 t.Margin=new Thickness(0,0,20,0);int page=i;Click(t,()=>Load(page));tabs.Children.Add(t);
             }
             feature=new StackPanel{Margin=new Thickness(40)};
@@ -402,7 +409,8 @@ public sealed partial class LumaCollections {
                 else if(tab==2)await PricesPage(request,ct);
                 else if(tab==3)await FreePage(request,ct);
                 else if(tab==4)await DealsPage(request,ct);
-                else MusicPage();
+                else if(tab==5)MusicPage();
+                else InstallationPage();
                 if(!closed&&request==version)Select(0);
             }catch(OperationCanceledException){}catch(Exception ex){if(!closed&&request==version)Error(ex);}
         }
