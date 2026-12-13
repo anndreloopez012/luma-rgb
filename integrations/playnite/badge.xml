@@ -1,0 +1,26 @@
+<Border x:Name="emptyCover" Visibility="Collapsed">
+ <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".82,1"><GradientStop Offset="0" Color="#267FA7"/><GradientStop Offset=".62" Color="#1B3856"/><GradientStop Offset="1" Color="#121B2E"/></LinearGradientBrush></Border.Background>
+ <Grid ClipToBounds="True">
+ <Viewbox Stretch="UniformToFill" ClipToBounds="True">
+  <Canvas Width="250" Height="370">
+   <Ellipse Width="194" Height="194" Canvas.Left="32" Canvas.Top="37" Stroke="#4FFFFFFF" StrokeThickness="1.5"/>
+   <Ellipse Width="143" Height="143" Canvas.Left="58" Canvas.Top="62" Stroke="#39C4F1FF" StrokeThickness="18"/>
+   <Path Fill="#4D75CBFF" Data="M-10 214 L 61 131 97 170 151 97 263 246 248 373 -12 375Z"/>
+   <Path Fill="#8F183458" Data="M-10 214 L 37 149 72 178 119 108 216 237 246 179 285 360 -10 374Z"/>
+   <Path Fill="#AA12203D" Data="M-10 155 L 65 223 113 191 132 209 214 122 291 237 269 386 -10 380Z"/>
+   <Path Stroke="#9ADEFBFF" StrokeThickness="2" Data="M-10 155 L 65 223 113 191 132 209 214 122 291 237"/>
+  </Canvas>
+ </Viewbox>
+ </Grid>
+</Border><Border x:Name="download" Background="#E4101B26" Padding="10" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="3" Margin="10">
+ <TextBlock Text="&#xE896;" FontSize="19" FontFamily="Segoe MDL2 Assets" Foreground="#D8F5FF"/>
+</Border>
+<Border x:Name="heart" Background="#C80B151F" Padding="10" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="3" Margin="10">
+ <TextBlock Text="&#xEB52;" FontSize="20" FontFamily="Segoe MDL2 Assets" Foreground="#FFC571"/>
+</Border>
+<Border x:Name="missing" Visibility="{Settings Fullscreen.ShowGameTitles}" VerticalAlignment="Bottom" Padding="12,27,12,16">
+ <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+   <GradientStop Offset="0" Color="#00132330"/><GradientStop Offset=".65" Color="#EA102130"/><GradientStop Offset="1" Color="#FD0B1720"/>
+ </LinearGradientBrush></Border.Background>
+ <TextBlock Foreground="#F2F9FF" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="125" TextTrimming="CharacterEllipsis" Text="{Binding DisplayName}"/>
+</Border>

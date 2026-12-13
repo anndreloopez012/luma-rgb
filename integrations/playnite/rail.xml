@@ -1,0 +1,24 @@
+<Grid Background="{TemplateBinding Background}" Height="78">
+   <Border x:Name="selection" Background="#7998B4" Opacity="0" CornerRadius="3" Margin="0,9"/>
+   <TextBlock x:Name="label" Foreground="{TemplateBinding Foreground}" FontFamily="Segoe UI" FontSize="22"
+      FontWeight="SemiBold" Text="{Binding Name}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="15,0"/>
+   <Border x:Name="accent" VerticalAlignment="Bottom" Height="2" Background="#FFFFFF" Visibility="Hidden"/>
+ </Grid>
+ <ControlTemplate.Triggers>
+   @intl
+   <Trigger Property="IsMouseOver" Value="True">
+     <Setter Property="Cursor" Value="Hand"/>
+     <Setter TargetName="selection" Property="Opacity" Value="0.44"/>
+     <Setter Property="Foreground" Value="#F2FAFF"/>
+   </Trigger>
+   <Trigger Property="IsFocused" Value="True">
+     <Setter Property="Foreground" Value="#CCF4FF"/>
+     <Setter TargetName="selection" Property="Opacity" Value="0.5"/>
+   </Trigger>
+   <Trigger Property="IsChecked" Value="True">
+     <Setter TargetName="accent" Property="Visibility" Value="Visible"/>
+     <Setter TargetName="selection" Property="Opacity" Value="1"/>
+     <Setter TargetName="selection" Property="Background" Value="#FFFFFF"/>
+     <Setter Property="Foreground" Value="#162430"/>
+   </Trigger>
+ </ControlTemplate.Triggers>

@@ -1,0 +1,116 @@
+<Grid.RowDefinitions>
+     <RowDefinition Height="84"/><RowDefinition Height="78"/><RowDefinition Height="*"/><RowDefinition Height="90"/>
+   </Grid.RowDefinitions>
+<Border Grid.RowSpan="4" IsHitTestVisible="False"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.86"><GradientStop Offset="0" Color="#FF234B6B"/><GradientStop Offset="0.54" Color="#213E53"/><GradientStop Offset="1" Color="#121C2A"/></LinearGradientBrush></Border.Background></Border>
+   <FadeImage x:Name="PART_ImageBackground" Grid.RowSpan="4" HorizontalAlignment="Center" VerticalAlignment="Top"/>
+   <Border Grid.RowSpan="4" IsHitTestVisible="False">
+     <Border.Background><LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+       <GradientStop Offset="0" Color="#9C081421"/><GradientStop Offset=".24" Color="#26121B25"/>
+       <GradientStop Offset=".64" Color="#43121E2B"/><GradientStop Offset=".875" Color="#D908141E"/>
+       <GradientStop Offset="1" Color="#FF0D1319"/>
+     </LinearGradientBrush></Border.Background>
+   </Border>
+   <Border IsHitTestVisible="False" Grid.Row="2"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".71,0.44">
+     <GradientStop Color="#BF0C1724" Offset="0"/><GradientStop Color="#8D0C1724" Offset=".4"/><GradientStop Color="#000C1724" Offset="1"/>
+   </LinearGradientBrush></Border.Background></Border>
+   <Grid Background="#D50D141B">
+     <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+       <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="65"/>
+     </Grid.ColumnDefinitions>
+     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="78,0,0,0">
+       <Path Fill="#E8F6FD" VerticalAlignment="Center" Margin="0,0,18,0" Data="M 1 0 L 10 0 10 31 1 31 Z M 14 0 L 21 0 21 31 14 31 Z M 24 2 L 31 0 39 29 32 31 Z"/>
+       <TextBlock Foreground="White" Text="Biblioteca" FontSize="31" FontWeight="SemiBold" VerticalAlignment="Center"/>
+       <Border Background="#283949" CornerRadius="3" Margin="16,0,0,0" VerticalAlignment="Center">
+         <TextBlock Text="{Binding Items.Count, ElementName=PART_ListGameItems}" FontSize="20" FontWeight="SemiBold" Foreground="#C7EAFF" Padding="11,2"/>
+       </Border>
+     </StackPanel>
+   <Grid Grid.Column="1" Margin="36,0,38,0" VerticalAlignment="Center"><ButtonEx x:Name="PART_ButtonSearch" Focusable="False" Cursor="Hand" Margin="0,0,40,0" MaxWidth="710" HorizontalAlignment="Left"><ButtonEx.Style><Style TargetType="ButtonEx"><Setter Property="Background" Value="#293743"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonEx"><Border CornerRadius="4" Padding="21,10" Background="{TemplateBinding Background}"><DockPanel LastChildFill="True"><TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="23" Foreground="#D3E5F5" VerticalAlignment="Center" Margin="0,0,20,0"/><ContentControl ContentTemplate="{TemplateBinding InputHint}" DockPanel.Dock="Right" Focusable="False" Height="29"/><TextBlock Text="Buscar juegos" FontSize="24" VerticalAlignment="Center" Foreground="#CCDBE6" Margin="0,0,145,0"/></DockPanel></Border></ControlTemplate></Setter.Value></Setter><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#385975"/></Trigger></Style.Triggers></Style></ButtonEx.Style></ButtonEx></Grid>@progress @status
+   <Grid Grid.Row="1" Background="#BA172B3C">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Border Margin="78,0,18,0">@hintLB</Border>
+     <FilterPresetSelector x:Name="PART_FilterPresetSelector" Grid.Column="1"/>
+     <Border Grid.Column="2" Margin="18,0,78,0">@hintRB</Border>
+   </Grid>
+   <DockPanel Grid.Row="2">@filter
+     <Grid>
+       <Grid.RowDefinitions><RowDefinition Height="1.2*"/><RowDefinition Height="3.66*"/><RowDefinition Height="1.38*"/></Grid.RowDefinitions>
+       <Grid Margin="87,18,81,2">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="350"/></Grid.ColumnDefinitions>
+         <StackPanel VerticalAlignment="Center">
+<StackPanel Orientation="Horizontal" Margin="2,0,0,2" Height="32">
+ <TextBlock Foreground="#D2E8FA" FontWeight="SemiBold" FontSize="22" Text="{Binding SelectedGame.Library}"/>
+ <TextBlock Text="{Binding SelectedGame.Game.Genres[0].Name,FallbackValue={x:Null}}" Foreground="#B6D0DE" FontSize="22" Margin="27,0,0,0" MaxWidth="525" TextTrimming="CharacterEllipsis"/>
+</StackPanel>
+           <Viewbox HorizontalAlignment="Left" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="91">
+             <TextBlock Text="{Binding SelectedGame.DisplayName,NotifyOnTargetUpdated=True}" FontSize="68" FontWeight="SemiBold" Foreground="#FFFFFF">
+  <TextBlock.Effect><DropShadowEffect Opacity=".69" BlurRadius="16" ShadowDepth="2" Color="#000715"/></TextBlock.Effect>
+  <TextBlock.RenderTransform><TranslateTransform/></TextBlock.RenderTransform>
+  <TextBlock.Triggers><EventTrigger RoutedEvent="Binding.TargetUpdated"><BeginStoryboard><Storyboard>
+   <DoubleAnimation Storyboard.TargetProperty="Opacity" From=".35" To="1" Duration="0:0:0.21"/>
+   <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="22" To="0" DecelerationRatio="1" Duration="0:0:0.24"/>
+  </Storyboard></BeginStoryboard></EventTrigger></TextBlock.Triggers>
+</TextBlock>
+           </Viewbox>
+         </StackPanel>
+         @activity
+       </Grid>
+       <ListBoxEx Grid.Row="1" x:Name="PART_ListGameItems" Margin="0" Background="Transparent" BorderThickness="0" KeyboardNavigation.DirectionalNavigation="Once"/>
+       <TextBlock Grid.Row="1" FontSize="36" Text="{DynamicResource LOCNoGamesFound}" TextAlignment="Center" VerticalAlignment="Center">
+         <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource TextBlockBaseStyle}">
+           <Setter Property="Visibility" Value="Collapsed"/>
+           <Style.Triggers><DataTrigger Binding="{Binding Items.Count,ElementName=PART_ListGameItems}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+         </Style></TextBlock.Style>
+       </TextBlock>
+       <Grid Grid.Row="2" VerticalAlignment="Center" Margin="88,0,88,0">
+         <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding SelectedGame}" Value="{x:Null}"><Setter Property="Visibility" Value="Hidden"/></DataTrigger></Style.Triggers></Style></Grid.Style>
+         <Grid Height="119">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="1.12*"/><ColumnDefinition Width="1.22*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+           <Border Grid.ColumnSpan="5" Background="#9D182630" CornerRadius="6"/>
+           <Border Grid.ColumnSpan="5" Height="2" Background="#253C4B" VerticalAlignment="Top"/>
+           <Grid Margin="21,19,36,19">
+              <ButtonEx x:Name="PART_ButtonPlay" Content="Jugar" Focusable="False" Cursor="Hand">
+<ButtonEx.Style><Style TargetType="ButtonEx">
+<Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#72B530" Offset="0"/><GradientStop Color="#459919" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonEx">
+<Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="18,7" BorderBrush="#35FFFFFF" BorderThickness="1">
+<Viewbox StretchDirection="DownOnly"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+<ContentControl ContentTemplate="{TemplateBinding InputHint}" Height="35" Margin="0,0,17,0" VerticalAlignment="Center" Focusable="False"/>
+<ContentPresenter TextElement.FontWeight="SemiBold" TextElement.Foreground="White" TextElement.FontSize="32" VerticalAlignment="Center"/>
+</StackPanel></Viewbox></Border></ControlTemplate></Setter.Value></Setter>
+<Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#72B530"/></Trigger>
+<Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".7"/></Trigger></Style.Triggers>
+</Style></ButtonEx.Style></ButtonEx><ButtonEx x:Name="PART_ButtonInstall" Content="Instalar" Focusable="False" Cursor="Hand">
+<ButtonEx.Style><Style TargetType="ButtonEx">
+<Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#16A5F3" Offset="0"/><GradientStop Color="#146EC0" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonEx">
+<Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="18,7" BorderBrush="#35FFFFFF" BorderThickness="1">
+<Viewbox StretchDirection="DownOnly"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+<ContentControl ContentTemplate="{TemplateBinding InputHint}" Height="35" Margin="0,0,17,0" VerticalAlignment="Center" Focusable="False"/>
+<ContentPresenter TextElement.FontWeight="SemiBold" TextElement.Foreground="White" TextElement.FontSize="32" VerticalAlignment="Center"/>
+</StackPanel></Viewbox></Border></ControlTemplate></Setter.Value></Setter>
+<Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#16A5F3"/></Trigger>
+<Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".7"/></Trigger></Style.Triggers>
+</Style></ButtonEx.Style></ButtonEx>
+           </Grid>
+           <Grid Grid.Column="1">@time</Grid>
+           <Grid Grid.Column="2">@last</Grid>
+           <Grid Grid.Column="3">@platform</Grid>
+           <Grid Grid.Column="4">@source</Grid>
+         </Grid>
+       </Grid>
+     </Grid>
+   </DockPanel>
+   <Grid Grid.Row="3" Background="#FF0E141B">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="84,0,20,12">
+       @hintBack<TextBlock Text="Menú" FontSize="23" Foreground="#F6F9FB" VerticalAlignment="Center" Margin="11,0,22,0"/>
+       @hintLS<TextBlock Text="Colecciones" FontSize="23" Foreground="#F6F9FB" VerticalAlignment="Center" Margin="11,0,0,0"/>
+     </StackPanel>
+     <Viewbox Grid.Column="1" StretchDirection="DownOnly" HorizontalAlignment="Right" Margin="12,0,60,12">
+       <StackPanel Orientation="Horizontal">@actions</StackPanel>
+     </Viewbox>
+   </Grid>
+ </Grid>
