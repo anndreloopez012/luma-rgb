@@ -143,7 +143,9 @@ public sealed partial class LumaCollections {
                 }
                 hint.Text="Consultando el progreso de este juego…";
                 refresh.Action(new GameMenuItemActionArgs{Games=games,SourceItem=refresh});
+                owner.ResyncAchievements(game);
                 if(closed||version!=request)return;
+                if(layer.IsVisible && !layer.IsKeyboardFocusWithin)layer.Focus();
                 await Task.Delay(220);
                 if(closed||version!=request)return;
                 var local=await Task.Run(()=>ReadAchievements(game.Id));

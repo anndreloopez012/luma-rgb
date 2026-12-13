@@ -86,6 +86,14 @@ public sealed partial class LumaCollections
                 (string)app.Resources["LumaAchievementRecent"] == "Reciente", "resources");
             File.WriteAllText(file, sample.Replace("Reciente", "Cambio"));
             WaitAchievement(() => object.Equals(app.Resources["LumaAchievementRecent"], "Cambio"));
+            CloseAchievementWatcher(test.currentAchievements);
+            test.ResyncAchievements(new Game("Other") { Id = second });
+            CheckAchievement(test.currentAchievements.Watcher == null, "do not rebind a different game");
+            test.ResyncAchievements(new Game("Test") { Id = first });
+            WaitAchievement(() => object.Equals(app.Resources["LumaAchievementRecent"], "Cambio"));
+            CheckAchievement(test.currentAchievements.Watcher != null, "initial sync watcher");
+            File.WriteAllText(file, sample);
+            WaitAchievement(() => object.Equals(app.Resources["LumaAchievementRecent"], "Reciente"));
             test.SelectAchievements(null);
             CheckAchievement(!(bool)app.Resources["LumaAchievementAvailable"], "stale results");
             test.StopAchievements();

@@ -130,6 +130,16 @@ public sealed partial class LumaCollections
         if (next.Id != Guid.Empty && achievementFolder != null && running) QueueAchievements(next, true);
     }
 
+    // SuccessStory can create the cache directory on the first successful sync.
+    // Reattach the selected game only, even if its detail panel is behind a dialog.
+    private void ResyncAchievements(Game game)
+    {
+        var selection = Volatile.Read(ref currentAchievements);
+        if (!running || game == null || selection == null || game.Id != selection.Id) return;
+        if (Volatile.Read(ref selection.Watcher) == null) SelectAchievements(game);
+        else QueueAchievements(selection, false);
+    }
+
     private static void CloseAchievementWatcher(AchievementSelection selection)
     {
         var watcher = Interlocked.Exchange(ref selection.Watcher, null);
