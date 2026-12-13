@@ -2,11 +2,39 @@ using System;
 using System.Collections;
 using System.Diagnostics;
 using System.Linq;
+using System.IO;
 using System.Windows.Input;
 using Playnite.SDK;
 using Playnite.SDK.Plugins;
 
 public sealed partial class LumaCollections {
+    // Only the Desktop API implements OpenPluginSettings. Hand the request to
+    // Playnite itself, without handling the sign-in window or reading credentials.
+    string SocialSettingsRequest{get{return Path.Combine(GetPluginUserDataPath(),"open-friends-once.txt");}}
+    void OpenSocialSettings(){
+        var dir=AppDomain.CurrentDomain.BaseDirectory;
+        string exe=Path.Combine(dir,"Playnite.DesktopApp.exe");
+        if(!File.Exists(exe))throw new FileNotFoundException();
+        var request=SocialSettingsRequest;
+        File.WriteAllText(request,"settings");
+        try{
+            Process.Start(new ProcessStartInfo(exe,"--startdesktop --nolibupdate"){WorkingDirectory=dir,UseShellExecute=false});
+        }catch{File.Delete(request);throw;}
+    }
+    void CheckSocialSettingsRequest(){
+        if(api.ApplicationInfo.Mode!=ApplicationMode.Desktop)return;
+        try{
+            string request=SocialSettingsRequest;
+            if(!File.Exists(request))return;
+            var age=DateTime.UtcNow-File.GetLastWriteTimeUtc(request);
+            File.Delete(request);
+            if(age<TimeSpan.Zero||age>TimeSpan.FromMinutes(2))return;
+            var id=new Guid(GameCenter.FriendsId);
+            if(!api.Addons.Plugins.Any(p=>p.Id==id))return;
+            api.MainView.OpenPluginSettings(id);
+        }catch(Exception ex){logger.Warn("Luma · ajustes de amigos "+ex.GetType().Name);}
+    }
+
     internal sealed partial class GameCenter {
         internal const string FriendsId="d8d67c7e-a797-45d7-ae44-3d53ddecc8d1";
         string friendVersion;
@@ -117,7 +145,8 @@ public sealed partial class LumaCollections {
                 if(friends.Length==0&&!stale)Note(playingOnly?"No hay partidas visibles.":"Sin amigos visibles por ahora.");
             }else{
                 Info("STEAM FRIENDS",loginError?"Revisa la sesión":"Falta vincular","La lista de amigos necesita su propia sesión, aparte de la biblioteca de Steam.");
-                Note("En Playnite de escritorio pulsa F9 y abre Genérica → Steam Friends Fullscreen. Conecta con Steam Guard y guarda los cambios.");
+                Note("Elige Configurar Steam Friends. Se abrirá Playnite de escritorio. Vincula con Steam Guard y guarda cuando veas tu cuenta.");
+                Item("\uE713","Configurar Steam Friends","Abre los ajustes del complemento en Playnite de escritorio.","Vincular",()=>owner.OpenSocialSettings(),Mint);
             }
             Item("\uE716","Amigos de Steam","Consulta la lista y las partidas en el cliente oficial.","Steam",()=>OpenNetwork(0),Blue);
             if(!blocked&&!busy&&(connected||synced)&&plugin!=null){

@@ -38,6 +38,7 @@ public sealed partial class LumaCollections : GenericPlugin
             StartArt();
             StartCenter();
             StartPresence();
+            CheckSocialSettingsRequest();
         }),DispatcherPriority.ApplicationIdle);
     }
     private void Changes(object sender,EventArgs e){ Schedule(); }
