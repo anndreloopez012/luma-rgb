@@ -34,6 +34,7 @@ public sealed partial class LumaCollections {
         EventManager.RegisterClassHandler(typeof(Control),Keyboard.GotKeyboardFocusEvent,
             new KeyboardFocusChangedEventHandler(HandleLumaFocus),true);
         BindDetails();
+        StartBootScene();
     }
     private Grid rootGrid;
     private Grid ConsoleRoot(){

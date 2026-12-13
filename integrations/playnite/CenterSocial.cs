@@ -22,7 +22,7 @@ public sealed partial class LumaCollections {
         var request=SocialSettingsRequest;
         File.WriteAllText(request,desktop?"settings":"friends");
         try{
-            var args=desktop?"--startdesktop --nolibupdate":"--startfullscreen --nolibupdate";
+            var args=desktop?"--startdesktop --nolibupdate":"--startfullscreen --nolibupdate --hidesplashscreen";
             using(Process.Start(new ProcessStartInfo(exe,args){WorkingDirectory=dir,UseShellExecute=false})){}
             nextSocialSwitch=DateTime.UtcNow.AddSeconds(6);
         }catch{File.Delete(request);throw;}
