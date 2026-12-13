@@ -13,7 +13,7 @@ using V = System.Windows.Media.Media3D.Vector3D;
 
 partial class Luz
 {
-    void OpenModel()
+    async void OpenModel()
     {
         var model = new Chassis(zones, i => ZoneColor(i), i => identify = i, (i, rgb) =>
         {
@@ -24,10 +24,22 @@ partial class Luz
             enabled = true;
             Save();
         });
-        new WindowInteropHelper(model).Owner = Handle;
+        if(!Start57(8)){model.Close();return;}
         try
         {
-            model.ShowDialog();
+            if(standalone57)model.ShowDialog();
+            else using(var page=new System.Windows.Forms.Form{Text="Estudio 3D",ClientSize=new System.Drawing.Size(904,585)}){
+                var host=new System.Windows.Forms.Integration.ElementHost{Dock=System.Windows.Forms.DockStyle.Fill};
+                var content=(UIElement)model.Content;
+                model.Content=null;
+                var surface=new Viewbox{Stretch=Stretch.Uniform};
+                var layout57=(FrameworkElement)content;layout57.Width=904;layout57.Height=585;
+                surface.Child=layout57;host.Child=surface;page.Controls.Add(host);
+                bool ended=false;
+                model.Closed+=delegate{ended=true;if(!page.IsDisposed)page.Close();};
+                await Page57(page,8);
+                if(!ended)model.Close();
+            }
         }
         finally
         {

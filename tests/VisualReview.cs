@@ -55,7 +55,7 @@ partial class Luz{
             modal("deck",app.EditDeck);
             var pad=HubServer.DefaultPad("home");
             var layout=new HubServer.Layout{panels=new List<HubServer.Pad>{pad},favorites=new List<string>()};
-            modal("sequence",()=>EditSequence(app,pad.keys[0],new Dictionary<string,string>(HubServer.Commands),layout,pad));
+            modal("sequence",()=>EditSequence(app,pad.keys[0],new Dictionary<string,string>(HubServer.Commands),layout,pad).GetAwaiter().GetResult());
             modal("screen",()=>{using(var d=ConfirmScreen55("1920 × 1080 a 144 Hz"))d.ShowDialog();});
             using(var root=new Form{Font=new Font("Segoe UI",14,GraphicsUnit.Pixel)}){
                 var pick=new ComboBox{Width=245};root.Controls.Add(pick);

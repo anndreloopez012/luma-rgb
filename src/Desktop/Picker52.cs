@@ -9,7 +9,7 @@ partial class Luz
     static void Picker52(Control owner,ComboBox source)
     {
         source.Visible=false;
-        var button=Btn51(owner,"Elegir",source.Left,source.Top,source.Width,30,()=>{
+        var button=Btn51(owner,"Elegir",source.Left,source.Top,source.Width,30,async ()=>{
             if(!source.Enabled||source.Items.Count==0)return;
             using(var dialog=new Form{Text="Buscar y elegir",ClientSize=new Size(430,394),BackColor=C(0x151627),ForeColor=Color.White,
                 Font=owner.Font,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,
@@ -43,7 +43,7 @@ partial class Luz
                     list.SelectedIndex=Math.Max(0,Math.Min(list.Items.Count-1,list.SelectedIndex+(e.KeyCode==Keys.Down?1:-1)));e.SuppressKeyPress=true;
                 }};
                 list.DoubleClick+=delegate{choose();};
-                Window53(dialog);Band56(dialog,233,22,170,0x8cc4ff);filter();dialog.ShowDialog(owner.FindForm());
+                Window53(dialog);Band56(dialog,233,22,170,0x8cc4ff);filter();await Detail57(dialog,owner.FindForm());
             }
         });
         button.BackColor=C(0x262a40);button.TextAlign=ContentAlignment.MiddleLeft;button.AutoEllipsis=true;

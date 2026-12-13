@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 partial class Luz
 {
-    static bool EditSequence(Form parent, HubServer.PadKey key, Dictionary<string,string> catalog, HubServer.Layout layout, HubServer.Pad pad)
+    static async System.Threading.Tasks.Task<bool> EditSequence(Form parent, HubServer.PadKey key, Dictionary<string,string> catalog, HubServer.Layout layout, HubServer.Pad pad)
     {
         using (var d = new Form { Text = "Deck  ·  " + key.title, ClientSize = new Size(470,558), BackColor = Color.FromArgb(24,26,39), ForeColor = Color.White,
             StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, Font = parent.Font })
@@ -45,7 +45,7 @@ partial class Luz
             d.Controls.Add(ok);
             Window53(d);Plaque55(d,7,7,456,154,0x9f8cff);Plaque55(d,7,165,456,304,0x74dfdf);
             foreach(var combo53 in d.Controls.OfType<ComboBox>().ToArray())Picker52(d,combo53);
-            if (d.ShowDialog(parent)!=DialogResult.OK) return false;
+            if (await Detail57(d,parent)!=DialogResult.OK) return false;
             key.badge=badge.Text.Trim();
             key.hold=(string)hold.SelectedValue;
             key.alternate=(string)alt.SelectedValue;

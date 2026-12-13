@@ -1,0 +1,65 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Linq;
+using System.IO;
+using System.Collections.Generic;
+using System.Drawing.Imaging;
+
+partial class Luz{
+    public static void Review57(string folder){
+        SetProcessDPIAware();
+        Application.EnableVisualStyles();
+        string dir=Path.Combine(folder,"private-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir,"phones-192.168.10.10.json"),"[{\"Name\":\"Teléfono de prueba\",\"Id\":\"demo\",\"Rgb\":true,\"Media\":true,\"Access\":255,\"End\":900000000000000000}]");
+        using(var app=new Luz(new Size(920,625)))
+        using(var server=new HubServer(System.Net.IPAddress.Parse("192.168.10.10"),dir,null,null)){
+            app.Icon=SystemIcons.Application;
+            app.hub=server;
+            app.report=Json4(new {cpu=37,gpu=86,ram=12.4,ramMax=32,vram=6.2,vramMax=12,watts=149,fan=61,fps=124,low=87,gpuTemp=66,down=5.8,up=1.4,pad="Mando conectado",history=Enumerable.Range(1,8).Select(i=>"Sesión "+i+"    ·    38 min    ·    124 FPS").ToArray()});
+            app.Update42();
+            app.AddApp("El regreso al valle de las estrellas","Steam","qa-a","three");
+            app.AddApp("Neon Horizon","Epic","qa-b","four");
+            app.FormBorderStyle=FormBorderStyle.None;app.ClientSize=new Size(920,625);
+            app.standalone57=false;
+            app.StartPosition=FormStartPosition.Manual;app.Location=new Point(-2100,5);app.ShowInTaskbar=false;
+            app.Show();
+            Action<string> snap=name=>{
+                Application.DoEvents();app.Refresh();Application.DoEvents();
+                Console.WriteLine(name+" : "+app.Current57+" depth "+app.layers57.Count);
+                if(app.Front57!=null&&(!app.Front57.View.Visible||app.Front57.View.TopLevel))throw new Exception(name);
+                Capture55(app,Path.Combine(folder,name));
+            };
+            Action<int> click=x=>{
+                app.Refresh();app.OnMouseDown(new MouseEventArgs(MouseButtons.Left,1,x,29,0));Application.DoEvents();
+            };
+            Action<int> expect=i=>{if(app.Current57!=i)throw new Exception("Navigation "+i);};
+            click(684);expect(5);snap("inside0");
+            app.Hide();app.Devices51();expect(5);snap("reopen");
+            var menu=app.peripherals51.Controls[0];
+            var buttons=menu.Controls.OfType<Button>().ToArray();
+            for(int i=1;i<6;i++){
+                buttons[i].PerformClick();Application.DoEvents();
+                if(i==5)for(int wait=0;wait<30;wait++){Application.DoEvents();System.Threading.Thread.Sleep(55);}
+                snap("inside"+i);
+            }
+            click(394);expect(2);snap("edit57");
+            var deck=app.Front57.View;
+            deck.Controls.OfType<Button>().First(b=>b.Text=="Secuencia").PerformClick();snap("seq57");
+            if(app.layers57.Count!=2)throw new Exception("sequence");
+            app.Front57.View.Controls.OfType<Button>().First(b=>b.Text=="Aplicar").PerformClick();
+            expect(2); // discard prompt is not part of this fixture
+            deck.Controls.OfType<Button>().First(b=>b.Text=="Guardar en el móvil").PerformClick();
+            click(684);expect(5);click(293);expect(1);
+            app.ShowHub();expect(7);snap("pair57");
+            app.ConfigurePhone(server.Devices[0]);snap("permissions57");
+            click(779);expect(7);click(779);expect(1);
+            app.OpenPanel();snap("panel57");expect(6);
+            click(187);expect(0);app.OpenModel();snap("model57");expect(8);click(779);expect(0);
+            if(app.layers57.Count>0)throw new Exception("page leak");
+            app.hub=null;app.Hide();
+            Console.WriteLine("OK shell");
+        }
+    }
+}

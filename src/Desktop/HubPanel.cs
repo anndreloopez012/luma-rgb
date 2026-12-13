@@ -8,8 +8,9 @@ using System.Linq;
 partial class Luz
 {
     Form pcPanel;
-    void OpenPanel()
+    async void OpenPanel()
     {
+        if(!Start57(6))return;
         if (pcPanel != null)
         {
             pcPanel.Activate();
@@ -185,7 +186,7 @@ partial class Luz
         Window53(f);Band56(f,296,31,58,0x77eddb);Decor55(f,8,21,9,45);List55(list,6,44);
         Plaque55(f,11,112,371,320,0x9b8cff);
         Plaque55(f,384,112,380,412,0x75cfff);
-        Picker52(f,combo);f.Show();
-        pulse.Start();
+        Picker52(f,combo);if(standalone57)f.Show();
+        pulse.Start();if(!standalone57)await Page57(f,6);
     }
 }

@@ -8,6 +8,7 @@ partial class Luz
     // This constructor exists only in the test assembly. No tray, worker or real devices.
     private Luz(Size viewport)
     {
+        standalone57=true;
         ClientSize = viewport;
         counts = new[] { 12, 12, 12 };
         AddApp("Demo", "Steam", "demo-a", "one");

@@ -182,20 +182,20 @@ partial class Luz
         for (int i = 0; i < 5; i++)
         {
             int k = i;
-            Chip(labels[i], 165 + i * 94, 13, 89, () => Tab42(k), desktopTab == i, glyphs[i], 36);
+            Chip(labels[i], 165 + i * 94, 13, 89, () => Navigate57(k), Current57 == i, glyphs[i], 36);
         }
 
-        if (desktopTab == 0)
+        if (Front57==null && desktopTab == 0)
         {
             Switch(754, 19, enabled, () =>
             {
                 enabled = !enabled;
                 Save();
             });
-            Chip("Periféricos", 635, 13, 107, Devices51, false, 0xe765);
+            Chip("Periféricos", 635, 13, 107, Devices51, Current57==5, 0xe765);
         }
         else
-            Chip("Periféricos", 635, 13, 107, Devices51, false, 0xe765);
+            Chip("Periféricos", 635, 13, 107, Devices51, Current57==5, 0xe765);
     }
 
     void Footer42()

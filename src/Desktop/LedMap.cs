@@ -42,7 +42,7 @@ partial class Luz
         }
         return name;
     }
-    void Map51(Motor.Accessory device)
+    async void Map51(Motor.Accessory device)
     {
         if(device.Labels==null||device.Labels.Length==0)return;
         using(var dialog=new Form{Text="Luma · Mapa de luces",BackColor=C(0x11131e),ForeColor=Color.White,ClientSize=new Size(900,609),
@@ -125,7 +125,7 @@ partial class Luz
                 }
                 accents51=next;Save();wake.Set();dialog.Close();
             }).BackColor=C(0x644dbc);
-            Plaque55(dialog,12,450,876,74,0x8a76df);repaint();dialog.ShowDialog(peripherals51);
+            Plaque55(dialog,12,450,876,74,0x8a76df);repaint();await Detail57(dialog,peripherals51);
         }
     }
 }

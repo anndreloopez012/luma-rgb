@@ -71,10 +71,11 @@ partial class Luz
             (q.Count()>1?"Receptor de entrada":q.First().Split('/')[0].Trim())).OrderBy(s=>s).ToArray();
     }
     Form peripherals51;
-    void Devices51()
+    async void Devices51()
     {
-        if(peripherals51!=null&&!peripherals51.IsDisposed){peripherals51.Activate();return;}
-        var d=peripherals51=new Form {Text="Luma   ·   Periféricos",BackColor=C(0x10121d),ForeColor=Color.White,ClientSize=new Size(884,Math.Min(788,Math.Max(538,Screen.PrimaryScreen.WorkingArea.Height-52))),
+        if(!Start57(5))return;
+        if(peripherals51!=null&&!peripherals51.IsDisposed)peripherals51.Dispose();
+        var d=peripherals51=new Form {Text="Luma   ·   Periféricos",BackColor=C(0x10121d),ForeColor=Color.White,ClientSize=new Size(884,Math.Min(750,Math.Max(538,Screen.FromControl(this).WorkingArea.Height-100))),
             StartPosition=FormStartPosition.CenterScreen,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle,AutoScaleMode=AutoScaleMode.None,Icon=Icon};
         Trim56(d);
         var menu=new Panel{Dock=DockStyle.Left,Width=206,BackColor=C(0x171a28)};
@@ -141,8 +142,14 @@ partial class Luz
             snapshot54=current;
         };
         poll54.Start();d.FormClosed+=delegate{poll54.Dispose();};
-        d.FormClosed+=(o,e)=>{if(cleanup!=null)cleanup();peripherals51=null;d.Dispose();};
-        showPage(0);d.Show();
+        d.FormClosed+=(o,e)=>{if(cleanup!=null)cleanup();peripherals51=null;};
+        try{showPage(0);if(standalone57)d.Show();else await Page57(d,5);}
+        catch(Exception ex){
+            poll54.Dispose();if(cleanup!=null)cleanup();
+            peripherals51=null;if(!d.IsDisposed)d.Dispose();
+            if(standalone57)throw;
+            MessageBox.Show(this,"No se pudo cargar el inventario. "+ex.Message,"Periféricos");
+        }
     }
     static Label Label51(Control p,string s,int x,int y,int width,int h,int size,bool bold)
     {

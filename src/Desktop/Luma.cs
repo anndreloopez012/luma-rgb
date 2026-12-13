@@ -1137,7 +1137,7 @@ partial class Luz : Form
         ctx.Items.Add("Personalizar zonas", null, delegate
         {
             Reveal();
-            Edit(0);
+            if(Home57())Edit(0);
         });
         ctx.Items.Add("Abrir Luma", null, delegate
         {
@@ -1179,7 +1179,7 @@ partial class Luz : Form
         timer.Tick += delegate
         {
             NetworkTick();
-            if (Visible) Update42();
+            if (Visible && Front57==null) Update42();
             Quick();
             if (identify >= 0 && DateTime.Now >= until)
             {
@@ -1189,7 +1189,7 @@ partial class Luz : Form
 
             if (show.WaitOne(0))
                 Reveal();
-            if (Visible && desktopTab == 0 && (identify < 0 && (preview != null || runningEffect > 0) || status != lastStatus || counts.Sum() + ramLeds != lastCount || identify != lastIdentify))
+            if (Visible && Front57==null && desktopTab == 0 && (identify < 0 && (preview != null || runningEffect > 0) || status != lastStatus || counts.Sum() + ramLeds != lastCount || identify != lastIdentify))
             {
                 Render();
             }
@@ -1675,7 +1675,7 @@ partial class Luz : Form
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         hits.Clear();
         g.Clear(bg);
-        Box(0, 0, 919, 624, 15, bg, stroke);
+        Box(0, 0, 919, Height-1, 15, bg, stroke);
         using (var b = new LinearGradientBrush(new Point(27, 15), new Point(58, 42), C(0x43ecfb), C(0xd85cff)))
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
@@ -1693,6 +1693,10 @@ partial class Luz : Form
             Ico(i == 0 ? 0xe921 : 0xe8bb, x, 30, 13, white);
         }
 
+        if(Front57!=null){
+            Chip("Volver",748,13,66,()=>Back57(),false,0,36);
+            return;
+        }
         if (desktopTab == 1) Monitor42();
         else if (desktopTab == 3) Library42();
         else if (desktopTab == 4) Tools42();
@@ -1841,6 +1845,10 @@ partial class Luz : Form
 
     protected override bool ProcessCmdKey(ref Message msg, Keys k)
     {
+        if(Front57!=null){
+            if(k==Keys.Escape){Back57();return true;}
+            return base.ProcessCmdKey(ref msg,k);
+        }
         if (k == (Keys.Control | Keys.F)){
             if(desktopTab!=3)Tab42(3);
             StartSearch42();return true;

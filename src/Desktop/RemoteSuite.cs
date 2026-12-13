@@ -18,7 +18,7 @@ partial class Luz
     bool inDialog;
     [DllImport("user32.dll")]
     static extern void mouse_event(uint flag, int dx, int dy, int data, UIntPtr extra);
-    void ConfigurePhone(HubServer.Phone phone)
+    async void ConfigurePhone(HubServer.Phone phone)
     {
         using (var f = new Form
         {
@@ -102,7 +102,7 @@ partial class Luz
             f.Controls.Add(folder);
             mouseEnd = DateTime.MinValue;
             Window53(f);Band56(f,342,32,173,0x66e8e8);Decor55(f,5,18,10,48);Plaque55(f,10,65,529,235,0xa486ff);Plaque55(f,10,304,529,69,0xffbc89);help.Top=312;help.ForeColor=C(0xffd8af);
-            if (f.ShowDialog(hubDialog) != DialogResult.OK || hub == null)
+            if (await Detail57(f,hubDialog) != DialogResult.OK || hub == null)
                 return;
             int flags = 0;
             foreach (int i in list.CheckedIndices)

@@ -173,8 +173,9 @@ partial class Luz
             old.Dispose();
     }
 
-    void ShowHub()
+    async void ShowHub()
     {
+        if(!Start57(7))return;
         if (hubDialog != null)
         {
             hubDialog.Activate();
@@ -416,7 +417,7 @@ partial class Luz
                 Plaque55(f,301,80,450,209,0x74eedb);
                 Plaque55(f,301,295,450,211,0xb4a1ff);
                 List55(list,5,35);remove.ForeColor=C(0xffb9cf);
-                f.ShowDialog(this);
+                if(standalone57)f.ShowDialog(this);else await Page57(f,7);
             }
             finally
             {

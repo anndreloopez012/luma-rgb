@@ -91,8 +91,9 @@ partial class Luz
         Title54(canvas,item.title,new Rectangle(4,rect.Height/2,rect.Width-8,rect.Height/2-5),rect.Width<125?12:14,white,true);
     }
 
-    void EditDeck()
+    async void EditDeck()
     {
+        if(!Start57(2))return;
         var server = hub;
         var devices = server == null ? new HubServer.Phone[0] : server.Devices;
         if (devices.Length == 0)
@@ -113,7 +114,7 @@ partial class Luz
         using (var f = new Form
         {
             Text = "Luma Deck · Editor",
-            ClientSize = new Size(904, 646),
+            ClientSize = new Size(900, 646),
             StartPosition = FormStartPosition.CenterScreen,
             BackColor = bg,
             ForeColor = white,
@@ -493,11 +494,11 @@ partial class Luz
                 changed();
                 render();
             };
-            more.Click += delegate
+            more.Click += async delegate
             {
                 var key5 = selected >= 0 && selected < pad.keys.Count ? pad.keys[selected] : null;
                 if (key5 == null) { MessageBox.Show(f, "Asigna primero la acción principal."); return; }
-                if (EditSequence(f, key5, catalog, layout, pad)) { changed(); render(); }
+                if (await EditSequence(f, key5, catalog, layout, pad)) { changed(); render(); }
             };
             clear.Click += delegate
             {
@@ -584,7 +585,7 @@ partial class Luz
             load();
             Window53(f);Band56(f,209,32,34,0x8dccff);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,230,0xab93ff);Plaque55(f,560,356,333,240,0x72d6ff);List55(favorites,6,37);
             if (layout != null)
-                f.ShowDialog();
+                if(standalone57)f.ShowDialog();else await Page57(f,2);
         }
     }
 }
