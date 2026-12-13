@@ -49,24 +49,34 @@ public sealed partial class LumaCollections {
     private void HandleLumaClick(object sender,RoutedEventArgs e){
         var button=sender as ButtonBase;
         if(!running||!artActive||button==null)return;
-        if(button.Name=="LumaCenter"){
-            e.Handled=true;OpenCenter(null,0);
-        }else if(button.Name=="LumaFriends"){
-            e.Handled=true;
-            var win=Window.GetWindow(button);
-            if(win!=null&&win.GetType().Name=="MainMenuWindow")win.Close();
-            OpenCenter(null,1);
+        int section;
+        switch(button.Name){
+            case "LumaCenter":case "LumaAwards":section=0;break;
+            case "LumaFriends":section=1;break;
+            case "LumaStore":section=2;break;
+            case "LumaSongs":section=5;break;
+            default:return;
         }
+        e.Handled=true;
+        var win=Window.GetWindow(button);
+        if(win!=null&&win.GetType().Name=="MainMenuWindow")win.Close();
+        OpenCenter(null,section);
     }
     private void HandleLumaFocus(object sender,KeyboardFocusChangedEventArgs e){
         if(!running||!artActive)return;
         var c=sender as Control;
         if(c!=null&&c.Name=="PART_ElemGameDetails")Wire(c);
-        if(c!=null&&c.Name=="PART_ListGameItems")ConnectLibrary(c as ListBox);
+        if(c!=null&&c.Name=="PART_ListGameItems")WireLibrary(c as ListBox);
+    }
+    void WireLibrary(ListBox list){
+        if(list==null)return;
+        ConnectLibrary(list);
+        list.KeyDown-=CenterShortcut;
+        list.KeyDown+=CenterShortcut;
     }
     private void BindDetails(){
         var root=ConsoleRoot();
-        ConnectLibrary(FindElement(root,"PART_ListGameItems") as ListBox);
+        WireLibrary(FindElement(root,"PART_ListGameItems") as ListBox);
         ConnectInstallButton(FindElement(root,"PART_ButtonInstall") as ButtonBase);
         var view=FindElement(root,"PART_ElemGameDetails") as Control;
         if(view!=null)Wire(view);
@@ -99,10 +109,35 @@ public sealed partial class LumaCollections {
         var p=e.GetType().GetProperty("Button");
         return p==null?"":Convert.ToString(p.GetValue(e,null));
     }
+    bool waitingForStick;
+    int lastStickInput;
+    bool stickReturning;
+    internal static int ShortcutTab(string input,bool library){
+        switch(input){
+            case "RightStickUp":return library?0:-1;
+            case "RightStickDown":return library?1:-1;
+            case "RightStickRight":return 2;
+            case "RightStickLeft":return 5;
+            case "Y":return library?-1:0;
+            default:return -1;
+        }
+    }
     private void CenterShortcut(object sender,KeyEventArgs e){
-        if(e.Handled || Keyboard.Modifiers!=ModifierKeys.None || (e.Key!=System.Windows.Input.Key.Y && Pad(e)!="Y"))return;
+        if(e.Handled||center!=null||!running||!artActive||Keyboard.Modifiers!=ModifierKeys.None)return;
+        string input=e.Key==System.Windows.Input.Key.Y?"Y":Pad(e);
+        int page=ShortcutTab(input,sender is ListBox);
+        if(page<0)return;
         e.Handled=true;
-        if(!e.IsRepeat)OpenCenter(null,0);
+        if(e.IsRepeat||waitingForStick)return;
+        if(input!="Y"){
+            int now=Environment.TickCount;
+            if(stickReturning&&unchecked((uint)(now-lastStickInput))<800){
+                lastStickInput=now;return;
+            }
+            stickReturning=false;
+            waitingForStick=true;
+        }
+        OpenCenter(null,page);
     }
     private void OpenCenter(Game target,int tab){
         if(!running||!artActive||center!=null||dispatcher.HasShutdownStarted)return;
@@ -110,7 +145,6 @@ public sealed partial class LumaCollections {
             if(!running||center!=null)return;
             try{
                 var game=target??(api.MainView.SelectedGames??new List<Game>()).FirstOrDefault();
-                if(game==null&&tab==0)tab=1;
                 var host=ConsoleRoot();
                 if(host==null){api.Dialogs.ShowMessage("Para abrir esta vista selecciona el tema Luma Deck en pantalla completa.");return;}
                 center=new GameCenter(this,game);
@@ -118,7 +152,7 @@ public sealed partial class LumaCollections {
             }catch(Exception ex){
                 if(center!=null)center.Close();
                 logger.Warn("Luma · centro no disponible "+ex.GetType().Name);
-            }
+            }finally{waitingForStick=false;}
         }),DispatcherPriority.ContextIdle);
     }
 
@@ -135,7 +169,9 @@ public sealed partial class LumaCollections {
         Grid host, stage;
         StackPanel feature, items, tabs;
         ScrollViewer scroller;
-        TextBlock headline, hint, count, pageTitle;
+        TextBlock headline, hint, count, pageTitle, section, prev, nextButton, controls;
+        string acceptKey="A",cancelKey="B";
+        bool stickHeld;
         IInputElement previousFocus;
         readonly List<Tuple<Border,Action>> actions = new List<Tuple<Border,Action>>();
         int tab, cursor, version;
@@ -192,35 +228,45 @@ public sealed partial class LumaCollections {
             logo.Children.Add(new System.Windows.Shapes.Path{Data=Geometry.Parse("M0,35 L15,0 26,0 11,35 Z M17,35 L32,0 43,0 28,35 Z M34,35 L49,0 60,0 45,35 Z"),Fill=Blend(Mint,Blue),VerticalAlignment=VerticalAlignment.Center});
             logo.Children.Add(new TextBlock{Text="L U M A",Margin=new Thickness(14,0,0,0),FontSize=31,FontWeight=FontWeights.Bold,Foreground=B(White),VerticalAlignment=VerticalAlignment.Center});
             Put(top,logo,0);
-            Put(top,T("  /    Centro del juego",28,Soft,true),1);
-            var back=Box(T("  B    Volver",25,White,true),B("#A9203040"),32,26,10);
-            back.HorizontalAlignment=HorizontalAlignment.Right;back.VerticalAlignment=VerticalAlignment.Center;Click(back,Close);Put(top,back,2);
+            section=T("",28,Soft,true);Put(top,section,1);
+            var gestures=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Playnite.Input.GameControllerGesture")).FirstOrDefault(t=>t!=null);
+            var confirm=gestures==null?null:gestures.GetProperty("ConfirmationBinding");
+            if(confirm!=null&&Convert.ToString(confirm.GetValue(null,null))=="B"){acceptKey="B";cancelKey="A";}
+            var back=Box(T("  "+cancelKey+"    Volver",25,White,true),B("#A9203040"),32,26,10);
+            back.HorizontalAlignment=HorizontalAlignment.Right;back.VerticalAlignment=VerticalAlignment.Center;Click(back,GoBack);Put(top,back,2);
             Put(layout,top,0);
             pageTitle=T(game==null?"Tu comunidad":game.Name,61,White,true);
             Put(layout,pageTitle,0,1);
             var nav=Columns(78,0,76);
             nav.Margin=new Thickness(0,0,0,24);
             tabs=Row(); Put(nav,tabs,1);
-            var prev=T("LB",24,Soft,true); Click(prev,()=>Change(-1));Put(nav,prev,0);
-            var next=T("RB",24,Soft,true);next.HorizontalAlignment=HorizontalAlignment.Right;Click(next,()=>Change(1));Put(nav,next,2);
+            prev=T("LB",24,Soft,true);Click(prev,()=>Change(-1));Put(nav,prev,0);
+            nextButton=T("RB",24,Soft,true);nextButton.HorizontalAlignment=HorizontalAlignment.Right;Click(nextButton,()=>Change(1));Put(nav,nextButton,2);
             Put(layout,nav,0,2);
             stage=Columns(560,0);
             Put(layout,stage,0,3);
             hint=T("",25,Soft,true);
             var footer=Columns(0,825);footer.Margin=new Thickness(0,20,0,0);
             Put(footer,hint,0);
-            var controls=T("↑ ↓    Recorrer          LB / RB    Sección          A    Elegir          B    Volver",24,White,true);
+            controls=T("",24,White,true);
             controls.HorizontalAlignment=HorizontalAlignment.Right;Put(footer,controls,1);
             Put(layout,footer,0,4);
             layer.Children.Add(new Viewbox{Stretch=Stretch.Uniform,Child=canvas});
             layer.PreviewKeyDown+=KeyboardNav;
-            layer.KeyDown+=ControllerNav;
+            stickHeld=owner.waitingForStick;
+            layer.AddHandler(Keyboard.KeyDownEvent,new KeyEventHandler(ControllerNav),true);
+            layer.KeyUp+=ReleaseStick;
+            KeyboardNavigation.SetTabNavigation(layer,KeyboardNavigationMode.None);
+            KeyboardNavigation.SetDirectionalNavigation(layer,KeyboardNavigationMode.None);
             layer.PreviewMouseWheel+=delegate(object sender,MouseWheelEventArgs e){
                 if(e.Delta!=0){Move(e.Delta>0?-1:1);e.Handled=true;}
             };
             host.Children.Add(layer);
             layer.Focus();Keyboard.Focus(layer);
-            layer.Loaded+=delegate{SavePointer();};
+            layer.Loaded+=delegate{SavePointer();FocusLayer();};
+            host.PreviewGotKeyboardFocus+=KeepFocus;
+            var window=Window.GetWindow(host);
+            if(window!=null)window.Activated+=FocusLayer;
             timer.Interval=TimeSpan.FromSeconds(2);
             timer.Tick+=Tick;
             Load(initial);
@@ -231,10 +277,33 @@ public sealed partial class LumaCollections {
             closed=true;version++;
             if(pending!=null){pending.Cancel();pending.Dispose();}
             timer.Stop();timer.Tick-=Tick;
-            if(host!=null)host.Children.Remove(layer);
+            if(host!=null){
+                host.PreviewGotKeyboardFocus-=KeepFocus;
+                var window=Window.GetWindow(host);
+                if(window!=null)window.Activated-=FocusLayer;
+                host.Children.Remove(layer);
+            }
             owner.center=null;
-            if(previousFocus!=null)Keyboard.Focus(previousFocus);
+            owner.stickReturning=stickHeld;
+            owner.lastStickInput=stickTime;
+            RestoreFocus();
             if(owner.logger!=null)owner.logger.Info("Luma · centro cerrado");
+        }
+        void RestoreFocus(){
+            if(host==null||!host.IsVisible)return;
+            var original=previousFocus as UIElement;
+            if(original!=null&&original.IsVisible&&original.IsEnabled&&host.IsAncestorOf(original)&&original.Focus())return;
+            // A modal main menu can disappear before the overlay records focus.
+            // Restore the native details action or the selected tile in that case.
+            var details=FindElement(host,"PART_ElemGameDetails") as Control;
+            if(details!=null&&details.IsVisible){
+                var action=FindElement(details,"PART_ButtonContext") as ButtonBase;
+                if(action!=null&&action.IsVisible&&action.IsEnabled&&action.Focus())return;
+            }
+            var library=FindElement(host,"PART_ListGameItems") as ListBox;
+            if(library==null||!library.IsVisible)return;
+            var entry=library.SelectedIndex<0?null:library.ItemContainerGenerator.ContainerFromIndex(library.SelectedIndex) as UIElement;
+            if(entry==null||!entry.Focus())library.Focus();
         }
         void Animate(FrameworkElement target){
             if(!SystemParameters.ClientAreaAnimation)return;
@@ -243,26 +312,99 @@ public sealed partial class LumaCollections {
             offset.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(21,0,length){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}});
             target.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(.35,1,length));
         }
-        void Change(int by){Load((tab+by+TabCount)%TabCount);}
-        void ExtraAction(){if(tab==1)try{ToggleSocial();}catch(Exception ex){Error(ex);}}
+        void FocusLayer(object sender=null,EventArgs args=null){
+            if(sender!=null)stickHeld=false;
+            layer.Dispatcher.BeginInvoke(new Action(delegate{
+                if(!closed&&layer.IsVisible&&!layer.IsKeyboardFocusWithin&&Window.GetWindow(layer)!=null&&Window.GetWindow(layer).IsActive)
+                    Keyboard.Focus(layer);
+            }),DispatcherPriority.Input);
+        }
+        void KeepFocus(object sender,KeyboardFocusChangedEventArgs e){
+            // Keep Playnite's deferred selection restore from giving the covered
+            // library the controller. Only the main host participates, never dialogs.
+            if(closed||!layer.IsVisible||e.NewFocus==layer)return;
+            var child=e.NewFocus as Visual;
+            if(child!=null&&host.IsAncestorOf(child)&&!layer.IsAncestorOf(child)){
+                e.Handled=true;
+                if(!layer.IsKeyboardFocusWithin)FocusLayer();
+            }
+        }
+        internal static int[] SectionTabs(int page,bool install){
+            if(page==1)return new[]{1};
+            if(page>=2&&page<=4)return new[]{2,3,4};
+            return install?new[]{0,5,6}:new[]{0,5};
+        }
+        void Change(int by){
+            var pages=SectionTabs(tab,CanOfferInstall(game));
+            if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
+        }
+        void GoBack(){if(tab!=0||!LeaveAwardDetail())Close();}
+        void ExtraAction(){
+            try{if(tab==1)ToggleSocial();else if(tab==0)RefreshAwards();}
+            catch(Exception ex){Error(ex);}
+        }
         Point? lastPointer;
         void SavePointer(){
             if(layer.IsVisible)lastPointer=Mouse.GetPosition(layer);
         }
-        void ControllerNav(object sender,KeyEventArgs e){
-            SavePointer();
-            string input=Pad(e);
-            if(input=="")return;
-            e.Handled=true;
+        // Playnite 10.67 emits both the controller event and the matching
+        // virtual navigation key. Coalesce only opposite sources in the same
+        // input frame. Repeated directions from a held stick still scroll.
+        internal sealed class InputPair {
+            string previous;
+            bool raw;
+            int stamp;
+            internal bool Accept(string key,bool pad,int now){
+                if(previous==key&&raw!=pad&&unchecked((uint)(now-stamp))<80){
+                    previous=null;return false;
+                }
+                previous=key;raw=pad;stamp=now;return true;
+            }
+        }
+        readonly InputPair inputPair=new InputPair();
+        int stickTime=Environment.TickCount;
+        void ReleaseStick(object sender,KeyEventArgs e){
+            if(Pad(e).StartsWith("RightStick",StringComparison.Ordinal))stickHeld=false;
+        }
+        void Navigate(string input,bool raw){
+            if(closed||!inputPair.Accept(input,raw,Environment.TickCount))return;
             switch(input){
-                case "LeftShoulder": Change(-1);break;
-                case "RightShoulder": Change(1);break;
+                case "Left":Change(-1);break;
+                case "Right":Change(1);break;
+                case "Up":Move(-1);break;
+                case "Down":Move(1);break;
+                case "PageUp":Move(-4);break;
+                case "PageDown":Move(4);break;
+                case "Enter":Invoke(cursor);break;
+            }
+        }
+        void ControllerNav(object sender,KeyEventArgs e){
+            string input=Pad(e);
+            if(closed||input=="")return;
+            SavePointer();
+            e.Handled=true;
+            if(input.StartsWith("RightStick",StringComparison.Ordinal)){
+                int now=Environment.TickCount;
+                if(unchecked((uint)(now-stickTime))>800)stickHeld=false;
+                stickTime=now;
+                if(stickHeld)return;
+            }
+            if(input==acceptKey){Navigate("Enter",true);return;}
+            if(input==cancelKey){GoBack();return;}
+            switch(input){
+                case "LeftShoulder":case "RightStickLeft":Change(-1);break;
+                case "RightShoulder":case "RightStickRight":Change(1);break;
                 case "RightStickUp":Move(-1);break;
                 case "RightStickDown":Move(1);break;
-                case "A":Invoke(cursor);break;
-                case "B":Close();break;
+                case "DPadUp":case "LeftStickUp":Navigate("Up",true);break;
+                case "DPadDown":case "LeftStickDown":Navigate("Down",true);break;
+                case "DPadLeft":case "LeftStickLeft":Navigate("Left",true);break;
+                case "DPadRight":case "LeftStickRight":Navigate("Right",true);break;
+                case "TriggerLeft":Navigate("PageUp",true);break;
+                case "TriggerRight":Navigate("PageDown",true);break;
                 case "X":Cycle();break;
                 case "Y":ExtraAction();break;
+                case "Back":GoBack();break;
             }
         }
         void KeyboardNav(object sender,KeyEventArgs e){
@@ -270,18 +412,18 @@ public sealed partial class LumaCollections {
             if(e.Key==System.Windows.Input.Key.None||Keyboard.Modifiers!=ModifierKeys.None)return;
             e.Handled=true;
             switch(e.Key){
-                case System.Windows.Input.Key.Left: Change(-1);break;
-                case System.Windows.Input.Key.Right: Change(1);break;
-                case System.Windows.Input.Key.Up: Move(-1);break;
-                case System.Windows.Input.Key.Down: Move(1);break;
-                case System.Windows.Input.Key.PageUp: Move(-4);break;
-                case System.Windows.Input.Key.PageDown: Move(4);break;
+                case System.Windows.Input.Key.Left:Navigate("Left",false);break;
+                case System.Windows.Input.Key.Right:Navigate("Right",false);break;
+                case System.Windows.Input.Key.Up:Navigate("Up",false);break;
+                case System.Windows.Input.Key.Down:Navigate("Down",false);break;
+                case System.Windows.Input.Key.PageUp:Navigate("PageUp",false);break;
+                case System.Windows.Input.Key.PageDown:Navigate("PageDown",false);break;
                 case System.Windows.Input.Key.Home: Move(-actions.Count);break;
                 case System.Windows.Input.Key.End: Move(actions.Count);break;
                 case System.Windows.Input.Key.Y:if(!e.IsRepeat)ExtraAction();break;
                 case System.Windows.Input.Key.X:if(!e.IsRepeat)Cycle();break;
-                case System.Windows.Input.Key.Escape:case System.Windows.Input.Key.Back:Close();break;
-                case System.Windows.Input.Key.Enter:case System.Windows.Input.Key.Space:if(!e.IsRepeat)Invoke(cursor);break;
+                case System.Windows.Input.Key.Escape:case System.Windows.Input.Key.Back:GoBack();break;
+                case System.Windows.Input.Key.Enter:case System.Windows.Input.Key.Space:if(!e.IsRepeat)Navigate("Enter",false);break;
             }
         }
         void Invoke(int index){
@@ -298,6 +440,7 @@ public sealed partial class LumaCollections {
                 b.BorderBrush=B(i==cursor?accent:"#28476681");
                 b.Background=i==cursor?Blend("#254555","#18273D"):B("#B3101C2C");
             }
+            if(tab==0)DescribeAward();
             if(tab==4)DescribeDeal();
             if(tab==6)DescribeInstall();
             actions[cursor].Item1.BringIntoView();
@@ -403,10 +546,21 @@ public sealed partial class LumaCollections {
             if(pending!=null){pending.Cancel();pending.Dispose();}
             pending=new CancellationTokenSource();var ct=pending.Token;
             stage.Children.Clear();tabs.Children.Clear();actions.Clear();
-            for(int i=0;i<TabCount;i++){
+            var pages=SectionTabs(tab,CanOfferInstall(game));
+            section.Text=tab==1?"  /    Comunidad":tab>=2&&tab<=4?"  /    Tienda":"  /    Centro del juego";
+            prev.Visibility=nextButton.Visibility=pages.Length>1?Visibility.Visible:Visibility.Hidden;
+            controls.Text="↑ ↓    Recorrer      "+(tab==1?"LT / RT    Página":"LB / RB    Sección")+"      "+acceptKey+"    Elegir      "+cancelKey+"    Volver";
+            if(tab==1){
+                var filter=Box(T("X    Filtrar partidas",26,Mint,true),B("#D2183443"),17,28,15);
+                Click(filter,Cycle);tabs.Children.Add(filter);
+                var alerts=Box(T("Y    Cambiar avisos",26,White,true),B("#D11B2A3D"),17,28,15);
+                alerts.Margin=new Thickness(18,0,0,0);Click(alerts,ExtraAction);tabs.Children.Add(alerts);
+            }
+            foreach(int i in pages){
+                if(tab==1)break;
                 var r=Row();r.Children.Add(Icon(Symbols[i],28,tab==i?Ink:Soft));
                 var txt=T(Titles[i],29,tab==i?Ink:White,true);txt.Margin=new Thickness(16,0,0,0);r.Children.Add(txt);
-                var t=Box(r,tab==i?Blend(accent,"#A5F5FF"):B("#AE1B2A3D"),17,TabCount==7?24:37,17);
+                var t=Box(r,tab==i?Blend(accent,"#A5F5FF"):B("#AE1B2A3D"),17,37,17);
                 t.Margin=new Thickness(0,0,20,0);int page=i;Click(t,()=>Load(page));tabs.Children.Add(t);
             }
             feature=new StackPanel{Margin=new Thickness(40)};

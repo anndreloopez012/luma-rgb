@@ -48,6 +48,10 @@ public sealed partial class LumaCollections {
             var folder=args.Length==1?args[0]:null;
             var parent=new Grid();
             var prefs=new Preferences();
+            var pair=new InputPair();
+            AssertUi(pair.Accept("Up",true,120)&&!pair.Accept("Up",false,132)&&pair.Accept("Up",true,210),"navigation pair");
+            AssertUi(ShortcutTab("RightStickDown",true)==1&&ShortcutTab("RightStickDown",false)==-1&&ShortcutTab("RightStickRight",true)==2&&ShortcutTab("RightStickLeft",true)==5,"shortcuts");
+            AssertUi(SectionTabs(1,true).Length==1&&SectionTabs(2,true).Length==3,"sections");
             SetNoticeMode(prefs,true,false);
             AssertUi(prefs.NotifyOnConnect&&prefs.NotifyOnGameStart&&prefs.NotificationOutputMode==Output.PlayniteOnly,"active alerts");
             SetNoticeMode(prefs,true,true);AssertUi(prefs.NotificationOutputMode==Output.WindowsOnly,"background alerts");
