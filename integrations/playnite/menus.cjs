@@ -13,8 +13,8 @@ module.exports = function menus(read,write){
   function gradient(colors,end='1,.34'){
     return '<LinearGradientBrush StartPoint="0,0" EndPoint="'+end+'">'+colors.map(([c,t])=>'<GradientStop Color="'+c+'" Offset="'+t+'"/>').join('')+'</LinearGradientBrush>';
   }
-  const overlay=gradient([['#FD143341',0],['#FC10213A',.22],['#FD08111B',.51],['#FE0A121F',.85],['#FD0F2033',1]],'.68,.9');
-  const focus=gradient([['#74FFDD',0],['#59F8DC',.38],['#79EAFF',1]]);
+  const overlay=gradient([['#FD10273B',0],['#FB0E1F34',.24],['#FC0C1828',.55],['#FC0B1523',.85],['#FA102238',1]],'.49,1');
+  const focus=gradient([['#B4FFEB',0],['#63F8D9',.52],['#86E5FF',1]]);
   const shade=gradient([['#16515A',0],['#172F50',1]]);
   const rim=gradient([['#9BFFF2',0],['#4DBED2',.65],['#5089FF',1]]);
   const glass=gradient([['#462D5465',0],['#2D314764',.4],['#18212F4B',1]]);
@@ -25,20 +25,26 @@ module.exports = function menus(read,write){
   const soft='Segoe UI Semibold';
   const cyan='#73EDDD',line='#32495B',white='#F0F8FF';
   const replaceStyle=(s,key,fn)=>s.replace(new RegExp('<Style x:Key="'+key+'"[^>]*>[\\s\\S]*?</Style>'),fn);
-  const transition=(axis,offset)=>'<Setter Property="RenderTransform"><Setter.Value><TranslateTransform/></Setter.Value></Setter>'+
+  const transition=(axis,offset,origin=0)=>'<Setter Property="RenderTransform"><Setter.Value><TranslateTransform '+axis+'="'+origin+'"/></Setter.Value></Setter>'+
     '<Style.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard FillBehavior="Stop">'+
     '<DoubleAnimation Storyboard.TargetProperty="Opacity" From=".45" To="1" Duration="0:0:0.125"/>'+
-    '<DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.'+axis+')" From="'+offset+'" To="0" Duration="0:0:0.205" DecelerationRatio=".90"/>'+
+    '<DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.'+axis+')" From="'+(origin+offset)+'" To="'+origin+'" Duration="0:0:0.22" DecelerationRatio=".95"/>'+
     '</Storyboard></BeginStoryboard></EventTrigger></Style.Triggers>';
   const presentation=(prefix)=>'<'+prefix+'.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard FillBehavior="Stop"><DoubleAnimation Storyboard.TargetProperty="Opacity" From=".28" To="1" Duration="0:0:0.17"/></Storyboard></BeginStoryboard></EventTrigger></'+prefix+'.Triggers>';
   function surfaces(s){
     return s.replace(/<Style x:Key="([^"]+Border)" TargetType="Border">([\s\S]*?)<\/Style>/g,(_,key,content)=>{
       const left=['MainMenuBorder','SettingsMenuBorder','HelpMenuBorder'].includes(key),right=key==='NotificationsMenuBorder';
-      const intro=left||right?transition('X',left?-35:35):transition('Y',15);
+      // MainMenuWindow has a fixed 1920 × 1080 logical grid in a Viewbox.
+      // Its native column ends 100 units from the right. Dock the *whole*
+      // drawer to the left, retaining the controller and mouse hit targets.
+      const drawer=key==='MainMenuBorder';
+      const intro=drawer?transition('X',-98,568+100-1920):left||right?transition('X',left?-42:42):transition('Y',17);
       const extra=content.replace(/<Setter Property="(?:CornerRadius|Background)"[^>]*\/>/g,'').replace('Property="Width" Value="400"','Property="Width" Value="535"');
       return '<Style x:Key="'+key+'" TargetType="Border">'+extra+
         brush('Background',overlay)+
-        props({CornerRadius:left||right?'0':'16',BorderThickness:left?'0,0,1,0':right?'1,0,0,0':'1',BorderBrush:'#344E64',SnapsToDevicePixels:'True'})+
+        (drawer?props({Width:'568'})+brush('BorderBrush',gradient([['#5591EFF6',0],['#D56AF7DD',.23],['#705CBDE2',.55],['#2636516D',1]],'0,1')):prop('BorderBrush','#39506A'))+
+        (key==='GameMenuBorder'?props({MaxWidth:'660',Padding:'0,0,0,10'}):'')+
+        props({CornerRadius:left||right?'0':'20',BorderThickness:left?'0,0,1,0':right?'1,0,0,0':'1',SnapsToDevicePixels:'True'})+
         (key==='ItemSelectionFooterBorder'?'':intro)+'</Style>';
     });
   }
@@ -126,12 +132,32 @@ module.exports = function menus(read,write){
     '<Path Data="M185,107 L246,95 267,84 288,92 334,103 388,86 415,69 420,69 V107Z" Fill="#07121F"/>'+
     '</Canvas></Viewbox>';
   const logo='<Viewbox Width="54" Height="42" VerticalAlignment="Center"><Path Data="M0 36L17 0H27L10 36Z M15 36L32 0H42L25 36Z M30 36L47 0H57L40 36Z"><Path.Fill>'+gradient([['#59F8DC',0],['#79EAFF',.64],['#5089FF',1]],'1,.7')+'</Path.Fill></Path></Viewbox>';
-  const header=(text,mark)=>'<Grid Margin="0,0,0,13" ClipToBounds="True" MinHeight="107">'+sky+
-    (text==='Playnite'?'<StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="27,15">'+logo+
-    '<StackPanel VerticalAlignment="Center" Margin="15,0,0,0"><TextBlock FontFamily="Segoe UI Bold" FontSize="28" Foreground="#FAFFFF" Text="L U M A"/>'+
-    '<TextBlock FontFamily="Segoe UI Semibold" FontSize="12" Foreground="#9CBBCE" Text="P L A Y N I T E" Margin="2,0,0,0"/></StackPanel></StackPanel>':
+  // The header is the only insert point above Playnite's native command list.
+  // Use ButtonEx so A, Enter and a click all raise the same Click event.
+  const drawerHeader=`
+    <Grid Width="567" Height="144" Margin="0,0,0,10" ClipToBounds="True">
+      ${sky}
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="30,19,0,0">
+        ${logo}
+        <TextBlock FontFamily="Segoe UI Bold" FontSize="31" Foreground="#FAFFFF" Text="L U M A" Margin="15,0,0,0" VerticalAlignment="Center"/>
+      </StackPanel>
+      <ButtonEx x:Name="LumaFriends" AutomationProperties.Name="Amigos" HorizontalAlignment="Left"
+                VerticalAlignment="Bottom" Margin="20,0,0,14" Padding="19,6" MinHeight="54"
+                Background="#EB1D384F" BorderBrush="#715AC9DF" BorderThickness="1" Foreground="#F3FFFF"
+                Cursor="Hand" FocusVisualStyle="{x:Null}">
+        <ButtonEx.Template>${button('Button',false,true)}</ButtonEx.Template>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE716;" FontSize="24" VerticalAlignment="Center" Margin="0,0,13,0"/>
+          <TextBlock FontFamily="Segoe UI Semibold" Text="Amigos" FontSize="23" VerticalAlignment="Center"/>
+          <TextBlock FontFamily="Segoe UI" Text="{DynamicResource LumaFriendsBadge}" FontSize="20" Opacity=".92" VerticalAlignment="Center" Margin="15,0,0,0"/>
+          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE76C;" FontSize="14" VerticalAlignment="Center" Margin="13,0,0,0"/>
+        </StackPanel>
+      </ButtonEx>
+      <Border VerticalAlignment="Bottom" Height="1" Opacity=".5"><Border.Background>${rim}</Border.Background></Border>
+    </Grid>`;
+  const header=(text,mark)=>text==='Playnite'?drawerHeader:'<Grid Margin="0,0,0,13" ClipToBounds="True" MinHeight="107">'+sky+
     '<Border><Border.Background>'+gradient([['#F607121F',0],['#B907121F',.63],['#3007121F',1]])+'</Border.Background></Border><DockPanel Margin="25,25" VerticalAlignment="Center"><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" FontSize="29" Foreground="#79FCEB" Text="&#x'+mark+';" Margin="0,0,16,0"/>'+
-    '<TextBlock Foreground="White" FontFamily="Segoe UI Semibold" FontSize="29" TextWrapping="Wrap" Text="'+text+'"/></DockPanel>')+
+    '<TextBlock Foreground="White" FontFamily="Segoe UI Semibold" FontSize="29" TextWrapping="Wrap" Text="'+text+'"/></DockPanel>'+
     '<Border VerticalAlignment="Bottom" Height="1" Opacity=".47"><Border.Background>'+rim+'</Border.Background></Border></Grid>';
   const icons={
     Settings:'E713', LibUpdate:'E72C', CancelLibUpdate:'E711', ExitPlaynite:'E8BB', SwithDesktop:'E7F4', RandomGame:'E8B1',
@@ -146,6 +172,7 @@ module.exports = function menus(read,write){
   const templates=s=>s.replace(/<DataTemplate x:Key="(MainMenu|GameMenu|SettingsMenu|HelpMenu)(\w+?)Template">([\s\S]*?)<\/DataTemplate>/g,(all,group,type,body)=>{
     if(type==='Header')return all;
     const key=type.replace(/Button$/,'');
+    const main=group==='MainMenu';
     const value=body.match(/Text="(\{(?:Binding|DynamicResource)[^"]*})"/)?.[1];
     if(!value)return all;
     const accent=['Remove','Uninstall','Shutdow','ExitPlaynite'].includes(key)?'#FFAC9D':
@@ -153,10 +180,12 @@ module.exports = function menus(read,write){
       ['Favories','LibUpdate','Install','Visuals','CustomAction'].includes(key)?'#FFD084':
       ['Extensions','Input','Audio','RandomGame','SetFields'].includes(key)?'#C8B2FF':'#9BD2FF';
     return '<DataTemplate x:Key="'+group+type+'Template"><DockPanel>'+
-      '<Border x:Name="Tile" Width="37" Height="37" CornerRadius="11" Background="#16'+accent.slice(1)+'" Margin="0,0,15,0" VerticalAlignment="Center">'+
+      '<Border x:Name="Tile" Width="38" Height="36" CornerRadius="11" Background="'+(main?'#00':'#15')+accent.slice(1)+'" Margin="0,0,15,0" VerticalAlignment="Center">'+
       '<TextBlock x:Name="Glyph" Text="&#x'+(icons[key]||'E8F1')+';" FontFamily="Segoe MDL2 Assets" Foreground="'+accent+'" FontSize="21" VerticalAlignment="Center" TextAlignment="Center"/></Border>'+
       '<TextBlock DockPanel.Dock="Right" x:Name="Arrow" Text="&#xE76C;" Foreground="#073446" Opacity="0" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="5,0,4,0" VerticalAlignment="Center"/>'+
-      '<TextBlock x:Name="Title" Foreground="#EDF6FF" Text="'+value+'" FontFamily="Segoe UI Semibold" FontSize="22" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>'+
+      (main&&['ExitPlaynite','Shutdow','Help'].includes(key)?'<Border Height="1" VerticalAlignment="Top" DockPanel.Dock="Top" Margin="-49,-14,-6,0" IsHitTestVisible="False"><Border.Background>'+gradient([['#6C84C8DB',0],['#1731738E',1]])+'</Border.Background></Border>':'')+
+      (main?'<Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center">':'')+
+      '<TextBlock x:Name="Title" Foreground="#EDF6FF" Text="'+value+'" FontFamily="Segoe UI Semibold" FontSize="'+(main?'24':'23')+'" TextWrapping="Wrap" VerticalAlignment="Center"/>'+(main?'</Viewbox>':'')+'</DockPanel>'+
       '<DataTemplate.Triggers><DataTrigger Binding="{Binding IsKeyboardFocusWithin,RelativeSource={RelativeSource AncestorType={x:Type Button}}}" Value="True">'+
       '<Setter TargetName="Tile" Property="Background" Value="#20001F2C"/><Setter TargetName="Glyph" Property="Foreground" Value="#05202D"/>'+
       '<Setter TargetName="Title" Property="Foreground" Value="#061B27"/><Setter TargetName="Arrow" Property="Opacity" Value="1"/>'+
@@ -168,9 +197,10 @@ module.exports = function menus(read,write){
     .replace('Property="Margin" Value="0,5,0,5"','Property="Margin" Value="13,2"')
     .replace('<Setter Property="HorizontalContentAlignment" Value="Left" />',props({HorizontalContentAlignment:'Stretch',MinHeight:'51'})+brush('Background',glass)+primary);
   edit('Views/MainMenu',s=>side(s,'Playnite','E7FC')
-    .replace('Property="Padding" Value="10,6"', 'Property="Padding" Value="10,3"')
-    .replace('Property="MinHeight" Value="51"', 'Property="MinHeight" Value="45"')
-    .replace('Property="Margin" Value="13,2"', 'Property="Margin" Value="13,1.5"'));
+    .replace('Property="Padding" Value="10,6"', 'Property="Padding" Value="15,3"')
+    .replace('Property="MinHeight" Value="51"', 'Property="MinHeight" Value="44"')
+    .replace(brush('Background',glass),prop('Background','Transparent'))
+    .replace('Property="Margin" Value="13,2"', 'Property="Margin" Value="16,1"'));
   edit('Views/HelpMenu',s=>side(s,'{DynamicResource LOCMenuHelpTitle}','E897'));
   edit('Views/SettingsMenus',s=>side(s,'{DynamicResource LOCSettingsLabel}','E713')
     .replace('<Style x:Key="SettingsSectionBorder" TargetType="Border">','$&'+props({VerticalAlignment:'Top',Padding:'10,7',MinHeight:'110'}))
@@ -181,8 +211,37 @@ module.exports = function menus(read,write){
   const menuRows=s=>surfaces(s).replaceAll('<Setter Property="Margin" Value="5" />',props({Margin:'9,3',Padding:'13,8',HorizontalContentAlignment:'Stretch'}));
   const caption=s=>s.replaceAll('<Setter Property="Background" Value="#AA000000" />',brush('Background',gradient([['#EA123F50',0],['#F3152A48',.44],['#DF0B1825',1]])))
     .replaceAll('<Setter Property="Padding" Value="15,15,15,15" />',props({FontFamily:soft,Foreground:white,FontSize:'29',Padding:'25,21'}));
-  edit('Views/GameMenu',s=>replaceStyle(caption(menuRows(templates(s))),'GameMenuButton',row=>row.replace('</Style>',primary+brush('Background',glass)+'</Style>')));
-  const voiceSigns=[['Discord','E8F2'],['Controller Manager','E7FC'],['Abrir Discord','E8A7'],
+  // ItemsControlEx owns scrolling. Keep a compact, bounded header visible even
+  // for titles with a very long edition name, and give actions their full width.
+  const actionHeader=`
+    <DataTemplate x:Key="GameMenuHeaderTemplate">
+      <Grid Width="626" Margin="12,12,12,9" ClipToBounds="True" MinHeight="115">
+        <Grid.OpacityMask>
+          <VisualBrush>
+            <VisualBrush.Visual><Border Background="White" Width="626" Height="128" CornerRadius="13"/></VisualBrush.Visual>
+          </VisualBrush>
+        </Grid.OpacityMask>
+        <Grid Height="123" VerticalAlignment="Top" ClipToBounds="True">
+          ${sky}
+          <Image Source="{DynamicResource LumaHero}" Stretch="UniformToFill" VerticalAlignment="Center" Opacity=".78"/>
+        </Grid>
+        <Border><Border.Background>${gradient([['#FD09131F',0],['#D009192C',.48],['#4B0D1E34',1]])}</Border.Background></Border>
+        <StackPanel VerticalAlignment="Center" Margin="22,12">
+          <StackPanel Orientation="Horizontal">
+            ${logo.replace('Width="54" Height="42"','Width="27" Height="20"')}
+            <TextBlock Margin="12,0,0,0" Text="Opciones del juego" FontSize="19" FontFamily="Segoe UI Semibold" Foreground="#99F4E7"/>
+          </StackPanel>
+          <Viewbox MaxHeight="79" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,6,0,0">
+            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxWidth="574" FontSize="31" FontFamily="Segoe UI Bold" Foreground="White"/>
+          </Viewbox>
+        </StackPanel>
+      </Grid>
+    </DataTemplate>`;
+  edit('Views/GameMenu',s=>replaceStyle(caption(menuRows(templates(s))),'GameMenuButton',row=>row.replace('</Style>',primary+prop('Background','#261E3E57')+props({MinHeight:'54'})+'</Style>'))
+    .replace('Property="Width" Value="535"','Property="Width" Value="652"')
+    .replace(/<DataTemplate x:Key="GameMenuHeaderTemplate">[\s\S]*?<\/DataTemplate>/,actionHeader));
+  const voiceSigns=[['Amigos','E716'],['Centro del juego','E7FC'],['Success Story','E735'],
+    ['Discord','E8F2'],['Controller Manager','E7FC'],['Abrir Discord','E8A7'],
     ['Silenciar o activar mi micrófono','E720'],['Desactivar o activar el audio de voz','E7F6']];
   const customSigns=voiceSigns.map(([label,code])=>'<DataTrigger Binding="{Binding Header}" Value="'+label+'">'+
     '<Setter Property="Text" Value="&amp;#x'+code+';"/></DataTrigger>').join('').replaceAll('&amp;#x','&#x');
@@ -193,7 +252,9 @@ module.exports = function menus(read,write){
        '<Grid DockPanel.Dock="Left" Width="34" Margin="0,0,15,0">'+original.replace('Margin="0,0,16,0"','Margin="0"')+
        '<Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/>'+
        '<Style.Triggers><DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Grid.Style>'+sign+'</Grid></Grid>');
-  edit('Views/CustomMenus',s=>replaceStyle(menuRows(s),'ExtensionMenuButton',extensionRow)
+  const shortcuts=s=>['GameClientMenuButton','SoftwareToolMenuButton'].reduce((view,key)=>
+    replaceStyle(view,key,row=>row.replace('</Style>',primary+props({Background:'#38182F4B',MinHeight:'61',FontFamily:soft,FontSize:'24'})+'</Style>')),s);
+  edit('Views/CustomMenus',s=>replaceStyle(shortcuts(menuRows(s)),'ExtensionMenuButton',extensionRow)
     .replaceAll('<StackPanel Orientation="Horizontal">','<DockPanel>').replaceAll('</StackPanel>','</DockPanel>')
     .replaceAll('Width="24"','Width="32"').replaceAll('Margin="0,0,10,0"','Margin="0,0,16,0"')
     .replaceAll('Text="{Binding Name}"','TextWrapping="Wrap" Text="{Binding Name}"')
