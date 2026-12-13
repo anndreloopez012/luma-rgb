@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3" IgnorableNamespaces="uap uap3">
-  <Identity Name="Luma.RGB.Widget" Publisher="CN=LumaLocal" Version="6.1.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="Luma.RGB.Widget" Publisher="CN=LumaLocal" Version="6.2.0.0" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Luma RGB</DisplayName>
     <PublisherDisplayName>Luma</PublisherDisplayName>
