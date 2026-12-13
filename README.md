@@ -1,4 +1,4 @@
-# Luma RGB 5.7
+# Luma RGB 5.7.1
 
 [Guía visual y validación de Windows y Hub 5.7](docs/REVISION-57.md)
 

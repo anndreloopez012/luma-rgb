@@ -13,8 +13,15 @@ static class Checks
     }
 
     [STAThread]
-    public static void Main()
+    public static void Main(string[] args)
     {
+        if(args.Length==1&&args[0]=="--review-shell"){
+            string output=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"review55");
+            System.IO.Directory.CreateDirectory(output);
+            System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
+            Luz.Review57(output);
+            return;
+        }
         Check(Luz.Game("game", @"D:\SteamLibrary\steamapps\common\demo\game.exe", false), "Steam");
         Check(!Luz.Game("launcher", @"D:\Epic\demo\launcher.exe", true), "Launcher");
         Check(!Luz.Game("Discord", "", true), "Discord");

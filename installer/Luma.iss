@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=5.7
+AppVersion=5.7.1
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -15,7 +15,7 @@ WizardSizePercent=115
 SetupIconFile=..\src\Desktop\Luma.ico
 UninstallDisplayIcon={app}\Luma.exe
 OutputDir=..\build
-OutputBaseFilename=Luma-Setup-57
+OutputBaseFilename=Luma-Setup-571
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes

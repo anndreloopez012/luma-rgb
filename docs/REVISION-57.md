@@ -1,5 +1,7 @@
 # Luma 5.7 · Deck, navegación e instalación
 
+La revisión 5.7.1 de Windows declara la escala de pantalla antes de iniciar la interfaz para que títulos, botones y listas usen las mismas medidas. El Hub del teléfono y Xbox Game Bar conservan la versión 5.7.
+
 ## Una sola ventana en Windows
 
 En la barra superior entra en **Periféricos**. Para volver, pulsa **Volver** o Esc. El icono de la bandeja permite reabrir la ventana. Los editores de iluminación, el estudio 3D, Deck, el panel rápido, el acceso móvil, los permisos, las secuencias y el selector con búsqueda comparten la misma ventana. Los cuadros del sistema, como los de archivos, color, seguridad o confirmación siguen siendo independientes.
@@ -24,7 +26,7 @@ Los gráficos de tendencia conservan hasta 18 muestras en memoria. La escala de 
 
 ## Instalar
 
-Ejecuta `Luma-Setup-57.exe` en Windows x64. Abre el Hub desde la ruta `/actualizar` del dispositivo vinculado. No borres el almacenamiento del sitio para actualizar. En una cuadrícula densa puedes deslizar el área de teclas lateralmente.
+Ejecuta `Luma-Setup-571.exe` en Windows x64. Abre el Hub desde la ruta `/actualizar` del dispositivo vinculado. No borres el almacenamiento del sitio para actualizar. En una cuadrícula densa puedes deslizar el área de teclas lateralmente.
 
 El instalador incluye la integración de **Luma RGB** para Xbox Game Bar. El registro es por usuario. Requiere Windows 10 2004 o posterior, Xbox Game Bar y VCLibs 140 x64. Se incluye la dependencia UWP Microsoft.NET.CoreRuntime.2.2 y se verifica su firma antes de instalarla si falta. El panel RGB de Game Bar mantiene sus diez colores y tres modos. El catálogo de datos pertenece a Luma Deck.
 
@@ -38,13 +40,10 @@ El resultado del registro queda en `%LOCALAPPDATA%\LumaPC\GameBar\5.7\estado.txt
 
 ## Pruebas
 
-`scripts\build.ps1 -Test -Widget` valida el formato de las teclas, las 21 lecturas y el rechazo de identificadores no admitidos. `scripts\review-widget.ps1` ejecuta la [prueba aislada de Game Bar](WIDGET-56.md). La prueba de navegación abre la ventana fuera del área visible con un teléfono de ejemplo y verifica la reapertura, el catálogo y la persistencia. Ejecútala con Windows PowerShell en STA desde la raíz del proyecto.
+`scripts\build.ps1 -Test -Widget` valida el formato de las teclas, las 21 lecturas y el rechazo de identificadores no admitidos. `scripts\review-widget.ps1` ejecuta la [prueba aislada de Game Bar](WIDGET-56.md). La prueba de navegación abre la ventana fuera del área visible con un teléfono de ejemplo y verifica la reapertura, el catálogo y la persistencia. Ejecútala desde la raíz del proyecto con el mismo manifiesto de escala que usa Luma.
 
 ```powershell
-$dir = Join-Path $PWD 'build\revision57'
-New-Item -ItemType Directory -Force $dir | Out-Null
-$assembly = [Reflection.Assembly]::LoadFrom("$PWD\build\Checks.exe")
-$assembly.GetType('Luz').GetMethod('Review57').Invoke($null, @($dir))
+.\build\Checks.exe --review-shell
 ```
 
 Las pruebas con un navegador local y datos de ejemplo no cubren la configuración de hardware de terceros, todos los teléfonos físicos o la distribución con un certificado público.

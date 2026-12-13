@@ -22,10 +22,10 @@ try {
     & tar.exe -xf $qr -C build package/dist/jsQR.js package/LICENSE
     if ($LASTEXITCODE) { throw 'Error al extraer jsQR' }
     $web += @('/resource:build\package\dist\jsQR.js,Hub.jsQR.js','/resource:build\package\LICENSE,Hub.jsQR-license.txt')
-    & $csc /nologo /optimize+ @web /target:winexe /win32icon:src\Desktop\Luma.ico /out:build\Luma.exe @refs src\Desktop\*.cs
+    & $csc /nologo /optimize+ @web /target:winexe /win32manifest:src\Desktop\Luma.manifest /win32icon:src\Desktop\Luma.ico /out:build\Luma.exe @refs src\Desktop\*.cs
     if ($LASTEXITCODE) { throw 'Error al compilar el panel' }
     if ($Test) {
-        & $csc /nologo @web /main:Checks /out:build\Checks.exe @refs src\Desktop\*.cs tests\*.cs
+        & $csc /nologo @web /main:Checks /win32manifest:src\Desktop\Luma.manifest /out:build\Checks.exe @refs src\Desktop\*.cs tests\*.cs
         if ($LASTEXITCODE) { throw 'Error al compilar pruebas' }
         & .\build\Checks.exe
         if ($LASTEXITCODE) { throw 'Fallaron las pruebas' }
