@@ -53,7 +53,9 @@
     }
     function render(){
       const term=input.value.trim().toLowerCase();
-      const list=!term?items:engine?engine.search(term).map(m=>m.item):items.filter(x=>x.name.toLowerCase().includes(term));
+      const clean=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      const direct=items.filter(x=>clean(x.name).includes(clean(term)));
+      const list=!term?items:direct.length||!engine?direct:engine.search(term).map(m=>m.item);
       results.replaceChildren();
       let prev='';
       for(const opt of list){

@@ -279,6 +279,9 @@ const Suite=(()=>{
   });
   const tones=['Violeta','Turquesa','Azul','Rosa','Ámbar','Verde','Gris'];
   const icons={
+    keyboard:'M2 5h20v14H2ZM5 9h.3m3 0h.3m3 0h.3m3 0h.3m3 0h.3M5 12h.3m3 0h.3m3 0h.3m3 0h.3m3 0h.3M8 15h8',
+    open:'M3 4h18v13H3ZM8 21h8M12 17v4M9 8l6 3-6 3Z',
+    automation:'M13 2 4 14h7l-1 8 10-13h-8Z',
     mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6',
     mute:'M9 5a3 3 0 0 1 6 0v5M9 9v3a3 3 0 0 0 4 3M5 10v2a7 7 0 0 0 11 6M19 13v-3M12 19v3M3 3l18 18',
     capture:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
@@ -414,20 +417,28 @@ const Suite=(()=>{
   }
   async function editKey(p,i){
     const orig=p.keys[i];
-    const d=sheet('Botón '+(i+1));
+    const d=sheet('Editar tecla '+(i+1));d.classList.add('studio52');
+    const preview=node(d,'div','','preview52');
+    const previewButton=node(preview,'div','','padKey');
     const all=Object.fromEntries(Object.keys(actions).filter(available).map(k=>[k,actions[k][0]]));
     if(orig&&!all[orig.id])all[orig.id]=orig.title;
     node(d,'label','Acción');const picker=select(d,all,'Acción');
     if(orig)picker.value=orig.id;
-    node(d,'label','Nombre');const text=node(d,'input');text.maxLength=60;text.value=orig?.title||picker.selectedOptions[0]?.text||'';
+    node(d,'label','Nombre visible');const text=node(d,'input');text.maxLength=60;text.value=orig?.title||picker.selectedOptions[0]?.text||'';
     picker.onchange=()=>text.value=picker.selectedOptions[0].text.slice(0,60);
     node(d,'label','Color');const palette=node(d,'div','','swatches');let tone=orig?.tone??0;
     tones.forEach((name,n)=>{
       const b=button(palette,'',()=>{tone=n;[...palette.children].forEach((c,j)=>c.setAttribute('aria-pressed',j===n));});
       b.dataset.tone=n;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',n===tone);
     });
-    const extra=node(d,'details'),summary=node(extra,'summary','Icono, gestos y secuencia');
-    node(extra,'label','Emoji o iniciales');const badge=node(extra,'input');badge.maxLength=8;badge.value=orig?.badge||'';
+    const extra=node(d,'details'),summary=node(extra,'summary','Gestos, panel y secuencia');
+    const symbols=node(d,'div','','symbols52');
+    const badge=node(symbols,'input');badge.placeholder='Icono';badge.setAttribute('aria-label','Emoji o iniciales');
+    for(const icon of ['🎮','🎧','⚡','🎥','✦','↺']){
+      const key=button(symbols,icon,()=>{badge.value=icon==='↺'?'':icon;render();});
+      if(icon==='↺')key.setAttribute('aria-label','Recuperar icono de la acción');
+    }
+    d.insertBefore(symbols,extra);badge.maxLength=8;badge.value=orig?.badge||'';
     const choose=(name,val,opts)=>{
       node(extra,'label',name);const b=select(extra,{'':'Ninguno',...opts},name);
       if(val&&!opts[val])b.append(new Option(val,val));
@@ -445,16 +456,44 @@ const Suite=(()=>{
     };
     const add=button(extra,'＋ Añadir paso',()=>addStep(''));
     (orig?.steps||[]).forEach(addStep);
-    button(d,'Aplicar al panel',()=>{
+    const stages=node(preview,'div','','previewMeta52');
+    node(stages,'small','VISTA PREVIA');
+    const place=node(stages,'div','','previewGrid52');
+    place.style.gridTemplateColumns='repeat('+p.cols+',1fr)';
+    const perPage=p.rows*p.cols;
+    const offset=Math.floor(i/perPage)*perPage;
+    for(let n=0;n<perPage;n++){
+      const mark=node(place,'i');mark.dataset.tone=p.keys[offset+n]?.tone??6;
+      mark.classList.toggle('used',!!p.keys[offset+n]);
+      if(offset+n===i)mark.classList.add('marked');
+    }
+    const desc=node(stages,'span');
+    const render=()=>{
+      const k=picker.value;
+      const btn=previewButton;
+      btn.replaceChildren();btn.dataset.tone=tone;
+      if(badge.value.trim()||folder.value)node(btn,'b',badge.value.trim()||'▤');
+      else symbol(btn,k,actions[k]?.[1]||'open');
+      node(btn,'span',text.value.trim()||picker.selectedOptions[0]?.text||'Acción');
+      place.children[i-offset].dataset.tone=tone;
+      const count=1+steps.filter(b=>b.value).length;
+      desc.textContent=folder.value?'Abre '+folder.value:[count===1?'1 acción':count+' pasos',hold.value?'Mantener':'',alternate.value?'Alternar':''].filter(Boolean).join(' · ');
+      if(hold.value||count>1||alternate.value)node(btn,'em',[hold.value?'◷':'',count>1?'×'+count:'',alternate.value?'⇄':''].join(''));
+    };
+    d.addEventListener('input',render);d.addEventListener('change',render);
+    palette.addEventListener('click',render);render();
+    const footer=node(d,'div','','apply52');
+    button(footer,'Aplicar al Deck',()=>{
       if(!picker.value)return;
       p.keys[i]={badge:badge.value.trim(),folder:folder.value,hold:hold.value,alternate:alternate.value,steps:steps.map(b=>b.value).filter(Boolean),id:picker.value,title:(text.value.trim()||picker.selectedOptions[0].text).slice(0,60),tone};d.close();renderDeck();
     },'primary');
     if(orig){
-      button(d,'Mover a otra casilla',()=>{moving=i;d.close();renderDeck();});
-      button(d,'Vaciar',()=>{p.keys[i]=null;d.close();renderDeck();},'danger');
+      const manage=node(d,'div','','manage52');d.insertBefore(manage,footer);
+      button(manage,'Mover',()=>{moving=i;d.close();renderDeck();});
+      button(manage,'Vaciar',()=>{p.keys[i]=null;d.close();renderDeck();},'danger');
     }
     if(can(2)){
-      const hint=node(d,'small','Buscando juegos y aplicaciones…');
+      const hint=node(d,'small','Buscando juegos y aplicaciones…');d.insertBefore(hint,footer);
       try{
         const list=await api('library');
         const g=node(picker,'optgroup');g.label='Juegos y aplicaciones';
@@ -508,7 +547,18 @@ const Suite=(()=>{
           button(row,'Crear para '+profile,()=>{draft=clone(layout);override=profile;draft.panels.push({...clone(p),name:profile});edit=true;padPage=0;renderDeck();});
       }
     }
-    const area=node(body,'div','','deckGrid');
+    if(edit){
+      const undo=node(body,'div','','editTip52');
+      node(undo,'span','Los cambios se aplican al guardar.');
+      button(undo,'Vista previa',()=>{
+        const dialog=sheet(p.name==='home'?'Mi Deck':p.name);dialog.classList.add('fullPreview52');
+        const copy=area.cloneNode(true);
+        for(const tile of copy.children){tile.tabIndex=-1;tile.draggable=false;}
+        copy.inert=true;dialog.append(copy);
+        node(dialog,'small','Vista previa · página '+(padPage+1));
+      });
+    }
+    const area=node(body,'div','','deckGrid');area.classList.toggle('design52',edit);
     area.style.setProperty('--cols',p.cols);area.dataset.cols=p.cols;
     const swap=(a,b)=>{const k=p.keys[a];p.keys[a]=p.keys[b]||null;p.keys[b]=k;moving=-1;renderDeck();};
     for(let j=0;j<count&&padPage*count+j<90;j++){
