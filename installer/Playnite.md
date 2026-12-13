@@ -20,6 +20,8 @@ Si eliges **Usar Playnite al pulsar Consola**, el instalador conecta el botón d
 - El área de empaquetado recibe únicamente los 38 recursos del inventario verificado, el propio inventario, el script de aplicación, la guía y la licencia de Playnite. Las bibliotecas personales, las credenciales y los registros del equipo de compilación quedan fuera.
 - Para volver al aspecto anterior, cambia el tema desde la configuración de Playnite y desactiva el complemento de Luma desde Complementos. Al quitar Luma Hub se conservan los datos, el perfil y las extensiones ya aplicadas en Playnite.
 
+El instalador almacena la pista de fondo en formato diferencial reversible para reducir la descarga. El despliegue restaura el WAV en una ubicación temporal y comprueba su SHA-256 antes de copiarlo. La prueba de empaquetado también introduce un error en una copia aislada y verifica que se rechace.
+
 ## Compilación para distribución
 
 En un equipo de compilación preparado para [Luma Hub](../README.md) y [la integración](../integrations/playnite/README.md), usa PowerShell 7.5 desde la raíz del repositorio. Instala antes Playnite 10.67, Node.js, las herramientas de .NET Framework e Inno Setup 6 con traducción al español. El equipo receptor solo necesita las dependencias de uso.

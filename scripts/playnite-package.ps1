@@ -1,4 +1,4 @@
-﻿# Stage only the precompiled application resources and user-facing documentation.
+# Stage only the precompiled application resources and user-facing documentation.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Source,[Parameter(Mandatory)][string]$BuildDirectory)
 $ErrorActionPreference='Stop'
@@ -66,4 +66,33 @@ foreach($name in $hashes.Keys){
     if((Get-FileHash -Algorithm SHA256 -LiteralPath $dest).Hash -ne $hashes[$name]){throw "SHA-256 incorrecto en $name"}
 }
 foreach($name in $extra){Copy-Item -LiteralPath (Join-Path $sourceDir $name) -Destination $stage}
+# In the installer only, four reversible differences per channel help LZMA
+# compress the long ambient waveform. The original WAV hash is authoritative.
+if(!('LumaAudioPack' -as [type])){
+    Add-Type -TypeDefinition @'
+using System;
+public static class LumaAudioPack {
+    public static void Encode(byte[] b){
+        if(b.Length<48||b.Length>32000000||b.Length%4!=0||BitConverter.ToInt32(b,0)!=0x46464952||
+            BitConverter.ToInt32(b,8)!=0x45564157||BitConverter.ToInt16(b,20)!=1||BitConverter.ToInt16(b,22)!=2||
+            BitConverter.ToInt16(b,34)!=16||BitConverter.ToInt32(b,36)!=0x61746164)throw new ArgumentException();
+        var samples=new short[(b.Length-44)/2];
+        Buffer.BlockCopy(b,44,samples,0,b.Length-44);
+        for(int n=0;n<4;n++)for(int i=samples.Length-1;i>=2;i--)
+            samples[i]=unchecked((short)(samples[i]-samples[i-2]));
+        for(int i=0;i<samples.Length;i++){
+            int s=samples[i];
+            int z=(s<<1)^(s>>15);
+            b[44+i]=(byte)z;b[44+i+samples.Length]=(byte)(z>>8);
+        }
+        b[0]=68;b[1]=80;b[2]=67;b[3]=52;
+    }
+}
+'@
+}
+$sound=Join-Path $stage "bundle\$theme\Audio\background.wav"
+$pcm=[IO.File]::ReadAllBytes($sound)
+[LumaAudioPack]::Encode($pcm)
+[IO.File]::WriteAllBytes([IO.Path]::ChangeExtension($sound,'.dpcm'),$pcm)
+Remove-Item -LiteralPath $sound
 $stage

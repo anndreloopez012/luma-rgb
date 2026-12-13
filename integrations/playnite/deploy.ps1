@@ -26,6 +26,37 @@ function Assert-PlainPath([string]$Name){
         $item=[IO.Path]::GetDirectoryName($item)
     }
 }
+$script:audioTemp=$null
+function Expand-LumaThemeAudio([string]$Encoded){
+    if($script:audioTemp){return $script:audioTemp}
+    Assert-PlainPath $Encoded
+    if((Get-Item -LiteralPath $Encoded).Length -gt 32000000){throw 'Audio demasiado grande.'}
+    if(!('LumaAudioUnpack' -as [type])){
+        Add-Type -TypeDefinition @'
+using System;
+public static class LumaAudioUnpack {
+    public static void Decode(byte[] b){
+        if(b.Length<48||b.Length>32000000||b.Length%4!=0||BitConverter.ToInt32(b,0)!=0x34435044)
+            throw new ArgumentException("Audio no valido.");
+        var samples=new short[(b.Length-44)/2];
+        for(int i=0;i<samples.Length;i++){
+            int z=b[44+i]|(b[44+i+samples.Length]<<8);
+            samples[i]=unchecked((short)((z>>1)^-(z&1)));
+        }
+        for(int n=0;n<4;n++)for(int i=2;i<samples.Length;i++)
+            samples[i]=unchecked((short)(samples[i]+samples[i-2]));
+        Buffer.BlockCopy(samples,0,b,44,b.Length-44);
+        b[0]=82;b[1]=73;b[2]=70;b[3]=70;
+    }
+}
+'@
+    }
+    $data=[IO.File]::ReadAllBytes($Encoded)
+    [LumaAudioUnpack]::Decode($data)
+    $script:audioTemp=[IO.Path]::GetTempFileName()
+    [IO.File]::WriteAllBytes($script:audioTemp,$data)
+    return $script:audioTemp
+}
 function Get-LumaItems{
     $index=@(Get-Content -LiteralPath "$PSScriptRoot\package.sha256")
     if($index.Count -ne 38 -or @(Get-ChildItem -LiteralPath $source -File -Force -Recurse).Count -ne 38){throw 'Faltan recursos.'}
@@ -40,6 +71,9 @@ function Get-LumaItems{
         else{throw 'Ruta de paquete desconocida.'}
         $src=Join-Path $source $rel
         $dest=Join-Path "$homeData\$dir" $rel
+        if($rel -eq "$tid\Audio\background.wav" -and ![IO.File]::Exists($src)){
+            $src=Expand-LumaThemeAudio ([IO.Path]::ChangeExtension($src,".dpcm"))
+        }
         Assert-PlainPath $src
         Assert-PlainPath $dest
         if((Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash -ne $hash){throw 'La huella de un recurso no coincide.'}
@@ -155,6 +189,7 @@ try{
     exit 1
 }
 finally{
+    if($script:audioTemp){[IO.File]::Delete($script:audioTemp)}
     if($Trial -and $trialDir -and (Test-Path -LiteralPath $trialDir)){
         $path=(Resolve-Path -LiteralPath $trialDir).ProviderPath
         if([IO.Path]::GetDirectoryName($path) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and [IO.Path]::GetFileName($path) -match '^LumaProfile-[a-f0-9]{32}$'){
