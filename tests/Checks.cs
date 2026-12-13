@@ -164,6 +164,7 @@ static class Checks
         Luz.VerifyMando61(null);
         Luz.Check62(Check,null);
         TestsRgb62.Review(Check);
+        RgbDiscoveryTests66.Review(Check);
         if(Luz.PadResult61("switch","ABXY")!="BAYX"||Luz.PadResult61("xbox","BAYX")!="BAYX"||
            Luz.PadResult61("switch","BAYX")!="ABXY"||Luz.PadResult61("YBAX","ABXY")!="YBAX"||
            Luz.PadOrder61("YABB"))throw new Exception("Pad layout");

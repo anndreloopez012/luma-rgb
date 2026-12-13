@@ -75,6 +75,7 @@ partial class Luz
     }
     protected override void WndProc(ref Message m)
     {
+        InventoryMessage66(ref m);
         if(m.Msg==0x312)Run51(m.WParam.ToInt32()-5100);
         if(m.Msg==255&&(mouseBound51||keys53))Listen53(m.LParam);
         base.WndProc(ref m);

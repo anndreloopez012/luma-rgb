@@ -26,106 +26,119 @@ partial class Motor : IDisposable
         c.Close();
     }
 
-    public void Open(bool ram = false, int port = 16842)
+    void Connect66(int port)
     {
         c.ReceiveTimeout = 3000;
         c.SendTimeout = 1500;
         c.NoDelay = true;
-        var connection = c.BeginConnect(System.Net.IPAddress.Loopback, ram ? 16843 : port, null, null);
+        var connection = c.BeginConnect(System.Net.IPAddress.Loopback, port, null, null);
         using (var wait = connection.AsyncWaitHandle)
         {
             if (!wait.WaitOne(550))
                 throw new IOException("Tiempo de conexión agotado");
             c.EndConnect(connection);
         }
-
         r = new BinaryReader(c.GetStream());
         w = new BinaryWriter(c.GetStream());
-        int n = total = Count();
-        if (n > 80 || n < 0 || ram && n == 0)
-            throw new IOException();
-        for (int j = 0; j < n; j++)
+    }
+
+    public void Open(bool ram = false, int port = 16842, bool negotiate66 = false)
+    {
+        int endpoint=ram?16843:port;
+        Connect66(endpoint);
+        if(negotiate66||endpoint==16842||endpoint==16843||endpoint==6742){
+            try{Negotiate66();}
+            catch(Changed66){throw;}
+            catch(IOException){
+                // Very old SDK servers ignore a version request. Retry v0
+                // only on a new connection, never downgrade a negotiated list.
+                c.Close();c=new TcpClient();version66=0;
+                Connect66(endpoint);
+            }
+        }
+        int n=total=Count();
+        if(ram&&n==0)throw new IOException();
+        foreach(int id in addresses66)
         {
             int type60;
-            var d = Info(j,out type60);
-            string name = Str(d);
-            for (int k = 0; k < 3; k++)
-                Str(d);
-            string location = Str(d);
-            if (ram && type60 != Memory60) continue;
-            int m = d.ReadUInt16();
-            int activeMode51=d.ReadInt32();
-            bool direct = false,activeDirect=false,manual=false;
-            for (int k = 0; k < m; k++)
-            {
-                string modeName=Str(d);
-                if (modeName == "Direct")
-                    direct = true;
-                d.ReadInt32();
-                int flags=d.ReadInt32();
-                if(k==activeMode51){
-                    activeDirect=modeName=="Direct";
+            using(var d=Info(id,out type60)){
+                if(ram&&type60!=Memory60||!ram&&type60==Memory60&&Luz.SeparateRam51)continue;
+                string name=Str(d);
+                if(version66>=1)Str(d);
+                Str(d);Str(d);
+                string serial=Str(d),location=Str(d);
+                int m=d.ReadUInt16(),activeMode51=d.ReadInt32();
+                bool direct=false,activeDirect=false,manual=false;
+                for(int k=0;k<m;k++){
+                    string modeName;int flags,colorMode;
+                    Mode66(d,out modeName,out flags,out colorMode);
+                    if(modeName=="Direct")direct=true;
+                    if(k==activeMode51){
+                        activeDirect=modeName=="Direct";
+                        manual=ManualMap62(modeName,flags,colorMode);
+                    }
                 }
-                d.ReadBytes(24);
-                int colorMode62=d.ReadInt32();
-                if(k==activeMode51)manual=ManualMap62(modeName,flags,colorMode62);
-                d.ReadBytes(4 * d.ReadUInt16());
-            }
-
-            int z = d.ReadUInt16();
-            for (int k = 0; k < z; k++)
-            {
-                Str(d);
-                d.ReadBytes(16);
-                d.ReadBytes(d.ReadUInt16());
-            }
-
-            int l = d.ReadUInt16();
-            if (!ram && type60 == Memory60 && Luz.SeparateRam51) continue;
-            bool valid=l>0&&l<=512;
-            string deviceKey = port + "-" + name + "-" + l + "-" + Devices.Count(entry => entry.Name == name);
-            var accessory = new Accessory { Id=j,Name=name,Count=l,Key=deviceKey,Direct=direct&&valid,
-                AlreadyDirect=activeDirect,Manual=manual&&!direct&&valid,Port=ram?16843:port,
-                Type60=type60,Location60=location,Mode62=activeMode51 };
-            Devices.Add(accessory);
-            if (!accessory.Direct && !accessory.Manual) continue;
-            accessory.Labels = new string[l];
-            for(int k=0;k<l;k++){
-                string label=Str(d);
-                accessory.Labels[k]=string.IsNullOrWhiteSpace(label)?"LED "+(k+1):label;
-                d.ReadInt32();
-            }
-            if(d.ReadUInt16()!=l) accessory.Manual=accessory.Direct=false;
-            if(accessory.Manual){
-                accessory.Initial=new int[l];
+                int z=d.ReadUInt16();
+                for(int k=0;k<z;k++)Zone66(d);
+                int l=d.ReadUInt16();
+                bool valid=l>0&&l<=512&&!string.IsNullOrWhiteSpace(name);
+                string key=AccessoryKey66(endpoint,name,type60,l,serial,location);
+                var accessory=new Accessory{
+                    Id=id,Name=name,Count=l,Key=key,Direct=direct&&valid,AlreadyDirect=activeDirect,
+                    Manual=manual&&!direct&&valid,Port=endpoint,Type60=type60,Location60=location,Mode62=activeMode51
+                };
+                Devices.Add(accessory);
+                if(!accessory.Direct&&!accessory.Manual)continue;
+                accessory.Labels=new string[l];
                 for(int k=0;k<l;k++){
-                    int packed=d.ReadInt32();
-                    accessory.Initial[k]=((packed&255)<<16)|(packed&65280)|((packed>>16)&255);
+                    string label=Str(d);
+                    accessory.Labels[k]=string.IsNullOrWhiteSpace(label)?"LED "+(k+1):label;
+                    if(version66<6)Skip66(d,4);
+                }
+                if(d.ReadUInt16()!=l){accessory.Manual=accessory.Direct=false;continue;}
+                if(accessory.Manual){
+                    accessory.Initial=new int[l];
+                    for(int k=0;k<l;k++){
+                        int packed=d.ReadInt32();
+                        accessory.Initial[k]=((packed&255)<<16)|(packed&65280)|((packed>>16)&255);
+                    }
+                }else Skip66(d,4*l);
+                if(version66>=5){
+                    int names=d.ReadUInt16();
+                    for(int i=0;i<names;i++)Skip66(d,d.ReadUInt16());
+                    int flags=d.ReadInt32();
+                    // Never take over a hidden, remote or virtual controller.
+                    if((flags&14)!=0)accessory.Direct=accessory.Manual=false;
                 }
             }
         }
+        Disambiguate66();
     }
 
     static string Str(BinaryReader b)
     {
-        return Encoding.UTF8.GetString(b.ReadBytes(b.ReadUInt16())).TrimEnd('\0');
+        int length=b.ReadUInt16();
+        var bytes=b.ReadBytes(length);
+        if(bytes.Length!=length)throw new EndOfStreamException();
+        return Encoding.UTF8.GetString(bytes).TrimEnd('\0');
     }
 
     public int Count()
     {
-        return Packet(0, 0, null).ReadInt32();
+        using(var response=Packet(0,0,null))return ReadAddresses66(response);
     }
 
     public BinaryReader Info(int id,out int type60)
     {
-        var b = Packet(id, 1, null);
+        var b=Packet(id,1,version66>0?BitConverter.GetBytes(version66):null,true);
         b.ReadInt32();
         type60=b.ReadInt32();
         return b;
     }
 
-    BinaryReader Packet(int id, int op, byte[] data)
+    BinaryReader Packet(int id, int op, byte[] data, bool response=false)
     {
+        if(data!=null&&!response&&Pending66)Count();
         w.Write(0x4247524f);
         w.Write(id);
         w.Write(op);
@@ -133,7 +146,7 @@ partial class Motor : IDisposable
         if (data != null)
         {
             w.Write(data);
-            return null;
+            if(!response)return null;
         }
 
         for (int k = 0; k < 5; k++)
@@ -143,7 +156,9 @@ partial class Motor : IDisposable
             int dev = r.ReadInt32(), code = r.ReadInt32(), n = r.ReadInt32();
             if (n < 0 || n > 4000000)
                 throw new IOException();
+            if(code==100)throw new Changed66();
             byte[] body = r.ReadBytes(n);
+            if(body.Length!=n)throw new EndOfStreamException();
             if (code == op && dev == id)
                 return new BinaryReader(new MemoryStream(body));
         }
@@ -517,7 +532,7 @@ partial class Luz : Form
                     throw new IOException();
             }
 
-            if (DateTime.UtcNow.Ticks >= retryRam)
+            if (ram.Pending66 || DateTime.UtcNow.Ticks >= retryRam)
             {
                 if (ram.Count() != ram.total)
                     throw new IOException();
@@ -564,6 +579,7 @@ partial class Luz : Form
             {
                 try
                 {
+                    bool starting66=false;
                     if (Portable && !Process.GetProcessesByName("OpenRGB").Any(p =>
                     {
                         try
@@ -576,13 +592,13 @@ partial class Luz : Form
                         }
                     }))
                     {
-                        try { own = StartMotor(); nextAccessories51=rhythm.ElapsedMilliseconds+30000; } catch { own = null; }
-                        for (int i = 0; own != null && i < 32 && !stop; i++)
-                            Thread.Sleep(250);
+                        try { own = StartMotor(); nextAccessories51=rhythm.ElapsedMilliseconds+1500; } catch { own = null; }
+                        starting66=own!=null;
                     }
 
-                    using (var m = Connect())
+                    using (var m = ConnectAtStartup66(starting66))
                     {
+                        MigrateKeyboard66(m);
                         m.Configure60(false,SeparateRam51,linked);
                         Profiles60(m,false);
                         counts = m.leds.Take(3).ToArray();
@@ -596,9 +612,11 @@ partial class Luz : Form
                         bool lastEnabled = false;
                         while (!stop)
                         {
+                            if(Reconnect66(m))break;
                             if (watch.ElapsedMilliseconds >= check)
                             {
-                                if (m.offline && Portable && watch.ElapsedMilliseconds >= 30000) break;
+                                if (m.offline && Portable && watch.ElapsedMilliseconds >= 8000) break;
+                                if (!m.offline && m.Legacy66 && watch.ElapsedMilliseconds >= 16000) break;
                                 if (!m.offline && m.Count() != m.total)
                                     throw new IOException();
                                 check = watch.ElapsedMilliseconds + 8000;
@@ -661,15 +679,23 @@ partial class Luz : Form
                             else
                                 frame = null;
                             live = frame == null ? normal : frame[0].ToArgb() & 0xffffff;
-                            Push(m, frame);
+                            if(!rescan)Push(m, frame);
                             wake.WaitOne(sync ? 80 : runningEffect > 0 || smart=="music" ? 65 : 430);
                         }
 
                         active = null;
                         runningEffect = 0;
                         identify = -1;
-                        Push(m, null);
+                        if(stop&&!rescan&&!m.Pending66)Push(m, null);
                     }
+                }
+                catch(Motor.Changed66)
+                {
+                    // The list changed while a frame or query was in flight.
+                    // Discard all addresses before another frame can be sent.
+                    DropExtra66();
+                    found=new Motor.Accessory[0];
+                    wake.WaitOne(140);
                 }
                 catch (Exception ex)
                 {
@@ -677,6 +703,7 @@ partial class Luz : Form
                     backend = feed.Backend;
                     audio.Dispose();
                     counts = new int[3];
+                    found = new Motor.Accessory[0];
                     status = "Reconectando con OpenRGB…";
                     try
                     {
@@ -1863,6 +1890,7 @@ partial class Luz : Form
             return;
         }
 
+        StopInventory66();
         StopMacros51();
         stop = true;
         bands.Dispose();
@@ -1895,6 +1923,7 @@ partial class Luz : Form
             Application.ExitThread();
         };
         var h = f.Handle;
+        f.StartInventory66();
         if(args.Length==1 && args[0]=="--equipo")f.BeginInvoke((Action)delegate{f.Devices51();});
         f.StartMacros51();
         if (args.Length == 0)

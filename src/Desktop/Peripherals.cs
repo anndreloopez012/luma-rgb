@@ -119,7 +119,7 @@ partial class Luz
             b.Paint+=(o,e)=>{using(var ft=new Font("Segoe MDL2 Assets",18,GraphicsUnit.Pixel))e.Graphics.DrawString(((char)glyphs[n]).ToString(),ft,Brushes.Lavender,12,12);};
             buttons.Add(b);
         }
-        Btn51(d,"Actualizar",751,24,108,36,()=>{next511=DateTime.MinValue;rescan=true;wake.Set();showPage(page51);});
+        Btn51(d,"Actualizar",751,24,108,36,()=>{RefreshInventory66();RefreshRgb66();showPage(page51);});
         string snapshot54="";
         var poll54=new Timer{Interval=1800};
         poll54.Tick+=delegate{
@@ -137,7 +137,7 @@ partial class Luz
                 return;
             }
             if(page51!=0)return;
-            var current=string.Join("|",found.Select(x=>x.Key+":"+linked.Contains(x.Key)))+"-"+ramLeds;
+            var current=RgbSignature66();
             if(snapshot54.Length>0&&snapshot54!=current)showPage(0);
             snapshot54=current;
         };

@@ -127,15 +127,11 @@ partial class Luz
     void Extras(Motor primary, Color[] frame)
     {
         long time = rhythm.ElapsedMilliseconds;
-        if (rescan || !external && extra != null)
+        if(rescan)return;
+        if (extra != null && (!external||extra.Pending66))
         {
-            if (extra != null)
-                extra.Dispose();
-            extra = null;
-            nextScan = 0;
-            bool updatePrimary=rescan;
-            rescan = false;
-            if(updatePrimary)primary.RescanManual62();
+            if(!external)DropExtra66();
+            else try {extra.Count();}catch{DropExtra66();}
         }
 
         if (time >= nextScan)
@@ -145,7 +141,7 @@ partial class Luz
             {
                 try
                 {
-                    if (extra != null && extra.Count() != extra.total)
+                    if (extra != null && (extra.Legacy66||extra.Count() != extra.total))
                     {
                         extra.Dispose();
                         extra = null;
@@ -165,6 +161,7 @@ partial class Luz
                         extra.Dispose();
                     extra = null;
                     sdkStatus = "Sin servidor";
+                    nextScan=time+3000;
                 }
             }
             else
@@ -188,8 +185,8 @@ partial class Luz
         }
         catch
         {
-            extra.Dispose();
-            extra = null;
+            DropExtra66();
+            found=primary.Devices.ToArray();
             sdkStatus = "Desconectado";
         }
     }
