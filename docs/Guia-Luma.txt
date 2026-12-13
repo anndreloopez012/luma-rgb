@@ -1,4 +1,16 @@
-LUMA RGB 4.2  ·  Guía rápida
+LUMA RGB 5.0  ·  Guía rápida
+
+Teclado digital
+En el teléfono abre Deck → Teclado o Más → Ratón y escritura. Toca Activar, confirma en la PC y selecciona el programa de destino. El control dura cinco minutos. Pulsa Ctrl, Alt, Win o Shift antes de la tecla para formar un atajo. Mayús mantiene las mayúsculas. Para escribir contraseñas usa tu teclado físico. Pulsa Detener al finalizar.
+
+Secuencias
+En Windows abre el editor del Deck, asigna un botón y pulsa Secuencia. En el móvil abre Editar, elige una tecla y despliega Icono, gestos y secuencia. Añade hasta ocho pasos a la acción inicial. Cada toque alterna con la segunda acción si la configuraste. Una pulsación de 580 ms ejecuta el gesto largo. Las pausas incluyen de 250 ms a 2 segundos. Guarda los cambios. Para abrir un subpanel créalo desde Editar, guarda y vincúlalo desde otro botón.
+
+Encendido desde la red local
+Abre Hardware → Encendido remoto en Windows o Más → Energía → Preparar encendido remoto en el móvil. Guarda la ficha antes de suspender el equipo. El teléfono necesita una app Wake-on-LAN. Configura Luma con su MAC, difusión y UDP 9. Prueba en la misma red con Ethernet y suspensión. En iOS usa RemoteBoot WOL con el nombre Luma y en Android abre Wolow. El apagado completo depende de la placa y el firmware.
+
+Equipos nuevos
+En Windows x64 instala Luma Hub con .NET Framework 4.8. Para luces compatibles, ejecuta OpenRGB con servidor SDK local en 6742, abre Hardware y vincula los dispositivos Direct. Los sensores dependen del equipo. Luma conserva perfiles al desinstalar. El widget de Game Bar es opcional y se distribuye por separado.
 
 En el panel principal elige Luces, Monitor, Deck, Juegos o Más. En Windows Ctrl + F busca juegos y Esc cierra la búsqueda. En Luces, la barra inferior ofrece efectos, perfiles, hardware y vista 3D. En Monitor puedes cambiar entre Resumen, Sensores y Sesiones. La gráfica conserva hasta 30 muestras mientras utilizas el panel.
 

@@ -1,4 +1,8 @@
-# Luma RGB 4.2
+# Luma RGB 5.0
+
+[Guía de instalación y novedades](docs/LUMA-5.md) · [Guía rápida](docs/Guia-Luma.txt)
+
+Esta versión incorpora teclado digital, control por gestos y secuencias en Deck, detección de Wake-on-LAN, iconos de instalación PWA y un instalador de Windows por usuario.
 
 El panel principal de Windows reúne **Luces**, **Monitor**, **Deck**, **Juegos** y **Más**. Haz clic en el icono de la bandeja para abrirlo. En Juegos, usa Ctrl + F para buscar y Esc para limpiar la búsqueda. Monitor muestra actividad de CPU y GPU, sensores e historial de sesiones. La biblioteca prioriza los favoritos del primer teléfono vinculado. Deck permite editar cada dispositivo por separado.
 
@@ -51,7 +55,7 @@ La configuración de referencia tiene 86 LED distribuidos en 12 zonas. El mapa 3
 
 ## Empezar
 
-Este repositorio contiene código fuente para desarrollo en Windows x64. Todavía no hay instalador. En Windows PowerShell, desde la raíz del proyecto, ejecuta la compilación y las pruebas sin conectar hardware.
+Este repositorio contiene código fuente para desarrollo en Windows x64. Para generar el instalador usa `scripts/setup.ps1` con Inno Setup 6.7.4. En Windows PowerShell, desde la raíz del proyecto, ejecuta la compilación y las pruebas sin conectar hardware.
 
 ~~~powershell
 .\scripts\build.ps1 -Test

@@ -1079,7 +1079,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 4.2";
+        Text = "Luma Hub 5.0";
         BackColor = C(0x111522);
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -1636,7 +1636,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("4.2", 130, 32, 13, lav, true);
+        Txt("5.0", 130, 32, 13, lav, true);
         Header42();
         Line(817, 20, 817, 42, stroke);
         for (int i = 0; i < 2; i++)

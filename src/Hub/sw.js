@@ -1,5 +1,5 @@
 ﻿'use strict';
-const cacheName='luma-shell-50-4';
+const cacheName='luma-shell-50-5';
 const assets=['/','/app.webmanifest','/hub.css','/deck.css','/hub.js','/suite.js','/connect.js','/jsQR.js','/icon5-180.png','/icon5-192.png','/icon5-512.png','/icon192.png','/icon512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const shell=await caches.open(cacheName);
