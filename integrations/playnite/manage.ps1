@@ -30,6 +30,8 @@ if($trial){
    ShowClock=$false
    HideMouserCursor=$false
    BackgroundVolume=0.5
+   InterfaceVolume=0.5
+   MuteInBackground=$false
    SelectedFilterPreset=[guid]::Empty.ToString()
  }
  ConvertTo-Json $trialConfig | Set-Content "$copy\fullscreenConfig.json" -Encoding utf8
@@ -57,11 +59,11 @@ function Assert-SameFolder ($From,$To) {
  }
 }
 function Assert-Package {
- if(@(Get-Content "$PSScriptRoot\package.sha256").Count -ne 11 -or @(Get-ChildItem -LiteralPath "$PSScriptRoot\bundle" -Recurse -File -Force).Count -ne 11){throw 'Recursos no reconocidos'}
+ if(@(Get-Content "$PSScriptRoot\package.sha256").Count -ne 14 -or @(Get-ChildItem -LiteralPath "$PSScriptRoot\bundle" -Recurse -File -Force).Count -ne 14){throw 'Recursos no reconocidos'}
  if(Get-ChildItem -LiteralPath "$PSScriptRoot\bundle" -Recurse -Force | Where-Object LinkType){throw 'Enlace inesperado'}
  foreach($line in Get-Content "$PSScriptRoot\package.sha256"){
    $sha,$file=$line.Split('|')
-   if($file -notmatch '^(LumaDeck|LumaCollections)_[0-9a-f-]+\\([A-Za-z]+\\)?[A-Za-z]+\.(yaml|dll|xaml)$'){throw 'Ruta de recurso no válida'}
+   if($file -notmatch '^(LumaDeck|LumaCollections)_[0-9a-f-]+\\([A-Za-z]+\\)?[A-Za-z]+\.(yaml|dll|xaml|wav)$'){throw 'Ruta de recurso no válida'}
    if((Get-FileHash -LiteralPath (Join-Path "$PSScriptRoot\bundle" $file)).Hash -ne $sha){throw $file}
  }
 }
@@ -123,7 +125,7 @@ Copy-Item -LiteralPath $cfg,$db -Destination $backup
 [io.file]::WriteAllText($stamp,$backup)
 "Backup · $backup"
 $content=[IO.File]::ReadAllText($cfg)
-$settings=[ordered]@{Theme='"'+$id+'"';Columns='6';HorizontalLayout='true';ShowGameTitles='false';DarkenUninstalledGamesGrid='true';EnableMainBackgroundImage='true';MainBackgroundImageDarkAmount='14.0';MainBackgroundImageBlurAmount='2';EnableGameControllerSupport='true';GuideButtonFocus='false';SmoothScrolling='true';ShowClock='true';HideMouserCursor='false';BackgroundVolume='0.0'}
+$settings=[ordered]@{Theme='"'+$id+'"';Columns='6';HorizontalLayout='true';ShowGameTitles='false';DarkenUninstalledGamesGrid='true';EnableMainBackgroundImage='true';MainBackgroundImageDarkAmount='14.0';MainBackgroundImageBlurAmount='2';EnableGameControllerSupport='true';GuideButtonFocus='false';SmoothScrolling='true';ShowClock='true';HideMouserCursor='false';BackgroundVolume='0.12';InterfaceVolume='0.38';MuteInBackground='true'}
 foreach($property in $settings.Keys){
  $pattern='("'+$property+'"\s*:\s*)("[^"]*"|true|false|[\d.]+)'
  if([regex]::Matches($content,$pattern).Count -ne 1){throw $property}

@@ -19,7 +19,7 @@ if($LASTEXITCODE){throw 'Theme'}
 
 $base=(Resolve-Path -LiteralPath bundle).ProviderPath
 $files=Get-ChildItem -LiteralPath $base -File -Force -Recurse
-if($files.Count -ne 11){throw 'El directorio bundle debe contener únicamente los once recursos generados.'}
+if($files.Count -ne 14){throw 'El paquete no coincide con los recursos previstos.'}
 $files | ForEach-Object {
     (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash+'|'+$_.FullName.Substring($base.Length+1)
 } | Set-Content -LiteralPath "$PSScriptRoot\package.sha256" -Encoding ascii

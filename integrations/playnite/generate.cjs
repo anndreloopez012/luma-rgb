@@ -83,3 +83,4 @@ write(bottom,read(bottom).replace('Margin="20,0,20,0"','Margin="16,0,16,0"').rep
 
 const scroll='DefaultControls/ScrollViewer';
 write(scroll,read(scroll).replace('Orientation="Horizontal"\n                                Grid.Row="1"', 'Orientation="Horizontal" Margin="86,0" Opacity="0.29"\n                                Grid.Row="1"').replace('<Setter Property="LayoutTransform" TargetName="PART_Track">', '<Setter Property="Width" Value="13" TargetName="PART_Track"/><Setter Property="LayoutTransform" TargetName="PART_Track">'));
+require('./sound.cjs')(path.join(dst,'Audio'));

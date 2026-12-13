@@ -17,14 +17,14 @@ $todo=foreach($line in Get-Content "$PSScriptRoot\package.sha256"){
     $sha,$path=$line.Split('|')
     if(!$path.StartsWith("$themeId\")){continue}
     $relative=$path.Substring($themeId.Length+1)
-    if($relative -notmatch '^([A-Za-z]+\\)?([A-Za-z]+\.xaml|theme\.yaml)$'){throw 'Ruta de recurso no válida'}
+    if($relative -notmatch '^([A-Za-z]+\\)?([A-Za-z]+\.xaml|theme\.yaml|(?:navigation|activation|background)\.wav)$'){throw 'Ruta de recurso no válida'}
     if((Get-FileHash -LiteralPath "$from\$relative").Hash -ne $sha){throw $relative}
     $target=Join-Path $dest $relative
     if((Test-Path $target) -and (Get-Item -LiteralPath $target).LinkType){throw $target}
     if((Test-Path (Split-Path $target -Parent)) -and (Get-Item -LiteralPath (Split-Path $target -Parent)).LinkType){throw $target}
     [pscustomobject]@{Relative=$relative;Hash=$sha;Target=$target;Original=(Test-Path $target)}
 }
-if(@($todo).Count -lt 9){throw 'Faltan recursos del tema'}
+if(@($todo).Count -lt 12){throw 'Faltan recursos del tema'}
 $backup=Join-Path $archive ('tema-'+(Get-Date -Format yyyyMMdd-HHmmss)+'-'+[guid]::NewGuid().ToString('N').Substring(0,6))
 [void](New-Item -ItemType Directory -Path $backup -Force)
 Copy-Item -LiteralPath $dest -Destination $backup -Recurse
