@@ -26,7 +26,7 @@ Teléfono
 Abre Control en la barra inferior para usar Ratón, Teclado y Texto. En Ratón desliza sobre el borde derecho para desplazarte. Ajusta la sensibilidad y consulta el tiempo restante. En Deck, Encender aparece si Windows tiene autorizado Wake-on-LAN y el teléfono dispone de permiso de Energía. El botón abre la ficha de activación.
 
 Teclado digital
-En el teléfono abre Deck → Teclado o Más → Ratón y escritura. Toca Activar, confirma en la PC y selecciona el programa de destino. El control dura cinco minutos. Pulsa Ctrl, Alt, Win o Shift antes de la tecla para formar un atajo. Mayús mantiene las mayúsculas. Para escribir contraseñas usa tu teclado físico. Pulsa Detener al finalizar.
+En el teléfono abre Control. Con el permiso Ratón y teclado activo puedes usarlo de inmediato. Revócalo en Conectar móvil → Permisos. Pulsa Ctrl, Alt, Win o Shift antes de la tecla para formar un atajo. Mayús mantiene las mayúsculas. Para escribir contraseñas usa tu teclado físico. Pulsa Detener al finalizar.
 
 Secuencias
 En Windows abre el editor del Deck, asigna un botón y pulsa Secuencia. En el móvil abre Editar, elige una tecla y despliega Icono, gestos y secuencia. Añade hasta ocho pasos a la acción inicial. Cada toque alterna con la segunda acción si la configuraste. Una pulsación de 580 ms ejecuta el gesto largo. Las pausas incluyen de 250 ms a 2 segundos. Guarda los cambios. Para abrir un subpanel créalo desde Editar, guarda y vincúlalo desde otro botón.

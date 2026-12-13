@@ -14,6 +14,9 @@ partial class Luz {
             foreach(var a in art)check(ConsoleLibrary80.Cover(a)!=null,"Cover decoding");
             Console.WriteLine("Local catalog games="+games.Count+" installed="+games.Values.Count(a=>a.installed)+" decoded="+art.Length);
         }
+        check(HubServer.Permission("arm")==0&&HubServer.Permission("mouse")==64&&HubServer.Permission("type")==64,"Direct input requires permission");
+        check(Unicode100("Hola ¡Sí! 🎮").Length==12*2*(IntPtr.Size==8?40:28),"UTF16 typing");
+        check(Unicode100("")==null&&Unicode100("abc\n")==null&&Unicode100(new string('x',301))==null&&Unicode100("\ud800")==null,"Reject malformed text");
         var now=DateTime.UtcNow;
         check(RecentFailure80(now.AddMinutes(-2),now)&&!RecentFailure80(now.AddMinutes(-6),now),"No restart loop");
         const string guid="d6764b3d-4b11-48da-890f-25fb4a03bbcd";

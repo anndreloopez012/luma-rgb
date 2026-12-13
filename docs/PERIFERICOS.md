@@ -20,7 +20,7 @@ Cada macro encadena hasta seis acciones predefinidas. Suelta los modificadores p
 
 ## Control móvil
 
-Abre **Control** en la barra inferior. Autoriza cinco minutos en Windows para el ratón y el teclado. Mueve el dedo en el panel, toca para hacer clic y desliza en el carril derecho para desplazar. Texto solicita confirmación al pegar. Deck ofrece Encender junto a Editar cuando Ethernet está autorizada para despertar la PC y el dispositivo tiene permiso de Energía. Guarda la ficha para consultarla sin conexión. La señal UDP sale de la app Wake-on-LAN del teléfono. Consulta la [guía de conexión](LUMA-5.md).
+Abre **Control** en la barra inferior. En **Conectar móvil → Permisos** autoriza una vez el ratón y el teclado para ese teléfono. Mueve el dedo en el panel, toca para hacer clic y desliza en el carril derecho para desplazar. Texto escribe hasta 300 caracteres directamente en la ventana activa y conserva el portapapeles. Deck ofrece Encender junto a Editar cuando Ethernet está autorizada para despertar la PC y el dispositivo tiene permiso de Energía. Guarda la ficha para consultarla sin conexión. La señal UDP sale de la app Wake-on-LAN del teléfono. Consulta la [guía de conexión](LUMA-5.md).
 
 ## Límites y compilación
 

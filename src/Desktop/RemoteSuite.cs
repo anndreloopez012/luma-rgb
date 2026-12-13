@@ -13,8 +13,8 @@ using Registry = Microsoft.Win32.Registry;
 
 partial class Luz
 {
-    DateTime shutdownAt, mouseEnd, micCheck;
-    string mouseOwner = "", shutdownOwner = "";
+    DateTime shutdownAt, micCheck;
+    string shutdownOwner = "";
     bool inDialog;
     [DllImport("user32.dll")]
     static extern void mouse_event(uint flag, int dx, int dy, int data, UIntPtr extra);
@@ -57,7 +57,7 @@ partial class Luz
                 "Archivos, enlaces, capturas y portapapeles",
                 "Pantalla y copia de ajustes",
                 "Energía y temporizador de apagado",
-                "Ratón y teclado con autorización local",
+                "Ratón y teclado · acceso directo",
                 "Modos, reglas de iluminación y automatizaciones"
             };
             for (int i = 0; i < labels.Length; i++)
@@ -65,7 +65,7 @@ partial class Luz
             f.Controls.Add(list);
             var help = new Label
             {
-                Text = "El control remoto requiere aprobación en la PC y dura 5 minutos. Cierra las aplicaciones sensibles antes de activarlo.",
+                Text = "Este teléfono podrá escribir y hacer clic al conectar. Desmarca Ratón y teclado para retirar el acceso.",
                 Left = 22,
                 Top = 302,
                 Width = 505,
@@ -100,7 +100,6 @@ partial class Luz
                 Process.Start("explorer.exe", "\"" + Shortcuts + "\"");
             };
             f.Controls.Add(folder);
-            mouseEnd = DateTime.MinValue;
             Window53(f);Band56(f,342,32,173,0x66e8e8);Decor55(f,5,18,10,48);Plaque55(f,10,65,529,235,0xa486ff);Plaque55(f,10,304,529,69,0xffbc89);help.Top=312;help.ForeColor=C(0xffd8af);
             if (await Detail57(f,hubDialog) != DialogResult.OK || hub == null)
                 return;
@@ -259,7 +258,7 @@ partial class Luz
         if(action=="events"||action=="cover"){
             var source=hub;
             if(source==null||!source.Granted(id,2))return null;
-            var payload=action=="events"?Json4(new{events=ConsoleLibrary80.Read().events}):Art80(encoded);
+            var payload=action=="events"?Json4(new{events=ConsoleLibrary80.Read().events,stream=Streaming100.Read()}):Art80(encoded);
             return source==hub&&source.Granted(id,2)?payload:null;
         }
         if (action == "inventory"){
@@ -294,15 +293,13 @@ partial class Luz
             inDialog = true;
             try
             {
-                if (action == "health")return Json4(new{version="8.0",checks=Health80()});
+                if (action == "health")return Json4(new{version=Releases80.Current,checks=Health80()});
                 if (action == "pad62")return MobilePad62(value);
                 if (action == "theme62")return MobileLook62(value);
                 if (action == "input52")return InputStudio52(id,value);
                 if (action == "lights52")return Lights52(value,id);
                 if (action == "mouse")
                     return Mouse4(id, value);
-                if (action == "display" || action == "link" || action == "upload" || action == "download")
-                    mouseEnd = DateTime.MinValue;
                 if (action == "library")
                 {
                     LoadLibrary();
@@ -385,29 +382,10 @@ partial class Luz
                     return DisplayOptions("");
                 if (action == "display" && value != "" && Confirm4("¿Aplicar este ajuste en el monitor principal?\n" + value))
                     return DisplayOptions(value);
-                if (action == "arm" || action == "type" || action == "energy" || HubServer.Permission(action) == 8)
-                    mouseEnd = DateTime.MinValue;
-                if (action == "arm")
-                {
-                    if (value == "off")
-                        return "{}";
-                    if (!Confirm4("¿Permitir que el teléfono controle el ratón y el teclado durante cinco minutos? Cierra primero las ventanas sensibles."))
-                        return null;
-                    mouseOwner = id;
-                    mouseEnd = DateTime.UtcNow.AddMinutes(5);
-                    return "{}";
-                }
-
                 if (action == "type")
                 {
-                    if (value.Length == 0 || value.Length > 300 || value.Any(char.IsControl))
-                        return null;
-                    var target = GetForegroundWindow();
-                    if (!Confirm4("¿Pegar este texto en la ventana activa?\n" + value) || target != GetForegroundWindow())
-                        return null;
-                    Clipboard.SetText(value);
-                    Keys4(17, 86);
-                    return "{}";
+                    if(!InputTarget100(id,false))return null;
+                    return Text100(value)?"{}":null;
                 }
 
                 if (action == "energy")
@@ -468,14 +446,7 @@ partial class Luz
 
     string Mouse4(string id, string value)
     {
-        if (value == "status")
-            return Json4(new {seconds = id == mouseOwner ? Math.Max(0,(int)(mouseEnd-DateTime.UtcNow).TotalSeconds) : 0});
-        if (id != mouseOwner || DateTime.UtcNow >= mouseEnd || hubDialog != null)
-            return null;
-        int pid;
-        GetWindowThreadProcessId(GetForegroundWindow(), out pid);
-        if (pid == Process.GetCurrentProcess().Id)
-            return null;
+        if(!InputTarget100(id,value=="left"||value=="middle"||value=="right"||value=="wheelUp"||value=="wheelDown"))return null;
         if (value.StartsWith("key-", StringComparison.Ordinal))
             return Key5(value) ? "{}" : null;
         if (value == "wheelUp" || value == "wheelDown")

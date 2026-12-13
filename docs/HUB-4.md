@@ -42,7 +42,7 @@ El indicador de mando utiliza XInput. Los adaptadores que simulan un mando cable
 
 ### Utilidades · 3.4
 
-- Autoriza el ratón en la PC y cierra el diálogo de vinculación. Desliza para moverlo y toca para hacer clic. Caduca en cinco minutos. Usa **Detener** al terminar. El permiso permite interactuar con ventanas de Windows. Evita usarlo en escritorios sensibles.
+- En la versión 10.0, abre Control con un teléfono vinculado y autorizado para ratón y teclado. Desliza para mover el puntero y toca para hacer clic. Puedes retirar el acceso en Permisos de la PC. El permiso permite interactuar con ventanas de Windows. Evita usarlo en escritorios sensibles.
 - El teclado envía texto de una línea de hasta 300 caracteres. Confirma el contenido en Windows. Usa el portapapeles y Ctrl + V en la ventana activa. El portapapeles compartido y la apertura de enlaces HTTPS requieren aprobación por operación.
 - La sesión QR permite transferir un archivo por vez de hasta 16 MiB. En la PC se elige el archivo de salida o el destino de entrada. Los recibidos llevan extensión .bin. Verifica su origen y contenido antes de restaurar la extensión original. Los enlaces de descarga generados en el navegador duran tres minutos. Las capturas son JPEG del monitor principal y pueden mostrar datos privados.
 - Elige una resolución y frecuencia ofrecida por el controlador. Confirma en la PC durante los siguientes quince segundos. La configuración es temporal. El brillo requiere un monitor compatible con DDC.

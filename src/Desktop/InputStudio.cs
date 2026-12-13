@@ -27,7 +27,6 @@ partial class Luz
         var fields=value.Split(':');
         int id,level;
         if(fields.Length!=3||!int.TryParse(fields[1],out id))return null;
-        mouseEnd=DateTime.MinValue;
         if(fields[0]=="setting"&&int.TryParse(fields[2],out level)&&Setting52(id,level)){
             if(!Confirm4("¿Cambiar el ajuste de Windows para todos los dispositivos?\n"+fields52[id]+" · "+level)
                ||hub==null||!hub.Granted(owner,64))return null;

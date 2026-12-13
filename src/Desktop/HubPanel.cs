@@ -17,10 +17,9 @@ partial class Luz
             return;
         }
 
-        mouseEnd = DateTime.MinValue;
         var f = new Form
         {
-            Text = "Luma Hub 8.0",
+            Text = "Luma Hub 10.0",
             ClientSize = new Size(776, 534),
             StartPosition = FormStartPosition.CenterScreen,
             BackColor = bg,

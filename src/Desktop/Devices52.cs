@@ -75,7 +75,6 @@ partial class Luz
                 if(chosen==null)return null;
                 if(d.Manual){
                     if(rgb<0)return null;
-                    mouseEnd=DateTime.MinValue;
                     if(!Confirm4("¿Enviar un mapa de color a "+d.Name+"? Cambiarán "+chosen.Length+" luces. El dispositivo puede guardarlo en su memoria."))return null;
                     if(hub==null||!hub.Granted(owner,256))return null;
                     var next=(int[])d.Initial.Clone();
@@ -100,6 +99,7 @@ partial class Luz
     static string Sound52(string value)
     {
         var result=new List<object>();
+        var observed=new HashSet<string>(StringComparer.Ordinal);
         string[] p=value.Split(':');
         using(var e=new MMDeviceEnumerator())
         foreach(var flow in new[]{DataFlow.Render,DataFlow.Capture})
@@ -110,6 +110,7 @@ partial class Luz
             try{
                 string id=DeviceId52(dev.ID);
                 if(value!=""&&(p.Length!=3||p[1]!=id))continue;
+                if(!observed.Add(id))continue;
                 var v=dev.AudioEndpointVolume;
                 if(value!=""){
                     int n;
@@ -118,7 +119,14 @@ partial class Luz
                     else if(p[0]=="mute"&&n<=1)v.Mute=n==1;
                     else return null;
                 }
-                var row=new {id=id,name=dev.FriendlyName,primary=dev.ID==main54,kind=Kind54(dev.FriendlyName,flow==DataFlow.Capture),mic=flow==DataFlow.Capture,muted=v.Mute,level=(int)Math.Round(100*v.MasterVolumeLevelScalar)};
+                // Numeric endpoint telemetry only. No audio stream is captured.
+                bool muted=v.Mute;
+                int? peak=null;
+                try{
+                    float sample=dev.AudioMeterInformation.MasterPeakValue;
+                    if(sample>=0&&sample<=1)peak=muted?0:(int)Math.Round(100*sample);
+                }catch{}
+                var row=new {id=id,name=dev.FriendlyName,primary=dev.ID==main54,kind=Kind54(dev.FriendlyName,flow==DataFlow.Capture),mic=flow==DataFlow.Capture,muted=muted,peak=peak,level=(int)Math.Round(100*v.MasterVolumeLevelScalar)};
                 if(value!="")return Json4(row);
                 result.Add(row);
             }catch{if(value!="")return null;}

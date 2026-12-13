@@ -40,7 +40,7 @@ partial class Luz {
         bool ramOk=ramLeds>0;
         int paired=hub==null?0:hub.Devices.Length;
         bool deck=ConsoleReady80(),online=Running80("Discord"),steam=Running80("steam");
-        bool streaming=Running80("Winpollo")||Running80("sunshine")||Running80("Apollo");
+        bool streaming=Streaming100.Read().active||Running80("Winpollo")||Running80("sunshine")||Running80("Apollo");
         var cat=ConsoleLibrary80.Read();
         string libraryText=cat.invalid?"Reabre Playnite para sincronizar":cat.stamp==0?"Abre Playnite para importar":cat.items.Count+" juegos · "+cat.items.Values.Count(x=>x.installed)+" instalados";
         string route=pads.Length==0?"Enciende o conecta un mando":pads.Length+" en línea · "+(padState=="ok"?(pads.Any(p=>p.hidden)?"filtro activo":"entrada física"):"revisar salida");

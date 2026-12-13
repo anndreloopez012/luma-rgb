@@ -13,10 +13,10 @@ partial class Luz
     }
     internal static string Kind54(string name,bool capture){
         string s=Model54(name);
-        if(s.Contains("STEAM STREAMING")||s.Contains("VIRTUAL")||s.Contains("CABLE INPUT")||s.Contains("CABLE OUTPUT"))return "Virtual";
+        if(s.Contains("STEAM STREAMING")||s.Contains("VIRTUAL")||s.Contains("SONAR")||s.Contains("VOICE MEETER")||s.Contains("VOICEMEETER")||s.Contains("CABLE INPUT")||s.Contains("CABLE OUTPUT"))return "Virtual";
         if(capture)return "Micrófono";
         if(s.Contains("NVIDIA")||s.Contains("HDMI")||s.Contains("DISPLAY AUDIO"))return "Pantalla";
-        if(s.Contains("HEAD")||s.Contains("AURIC")||s.Contains("AUDÍF"))return "Auriculares";
+        if(s.Contains("HEAD")||s.Contains("AURIC")||s.Contains("AUDÍF")||s.Contains("AUDIF")||s.Contains("EARBUD")||s.Contains("EARPHON"))return "Auriculares";
         return "Altavoces";
     }
     static void Fill54(Graphics g,int x,int y,int w,int h,int r,Color a,Color b,Color edge){
@@ -129,7 +129,7 @@ partial class Luz
                 string note=kind+(parts[1].Length>0&&parts[1]!=kind?"   /   "+parts[1]:"");
                 int line=Height54(note,w,13,false);
                 int extra=Math.Max(0,head+line-(primary?58:compact?57:47));
-                int h=(primary?208:compact?79:117)+extra;
+                int h=(primary?246:compact?79:117)+extra;
                 var card=Tile54(body,y,h,tone);
                 y+=h+(compact?7:12);
                 if(primary){
@@ -147,11 +147,29 @@ partial class Luz
                     var fader=Fader(card,dev.FriendlyName,primary?x:compact?250:20,fy,primary?384:compact?215:570,(int)Math.Round(100*v.MasterVolumeLevelScalar),tone,n=>v.MasterVolumeLevelScalar=n/100f);
                     var toggle=Btn51(card,"Silenciar",primary?463:compact?480:460,primary?152+extra:compact?(h-38)/2:14,compact?119:134,38,()=>v.Mute=!v.Mute);
                     toggle.AccessibleName="Silenciar o activar "+dev.FriendlyName;
-                    var peak=new Canvas54{Bounds=primary?new Rectangle(x,156+extra,226,30):compact?new Rectangle(257,h-17,151,5):new Rectangle(25,102+extra,564,6),BackColor=Color.Transparent};
+                    var peak=new Canvas54{Bounds=primary?new Rectangle(x,155+extra,179,30):compact?new Rectangle(257,h-17,151,5):new Rectangle(25,102+extra,564,6),BackColor=Color.Transparent};
                     card.Controls.Add(peak);
+                    var meterText=primary?Label51(card,"",x+182,154+extra,70,30,13,true):null;
+                    var steps100=new List<Button>();
+                    if(primary){
+                        meterText.TextAlign=ContentAlignment.MiddleCenter;meterText.BackColor=Color.Transparent;meterText.ForeColor=tone;
+                        foreach(int option in new[]{-5,20,40,60,5}){
+                            int step=option;
+                            string label=step==-5?"−5":step==5?"+5":step+" %";
+                            var b=Btn51(card,label,x+78*steps100.Count,198+extra,72,35,()=>{
+                                try{
+                                    int original=(int)Math.Round(v.MasterVolumeLevelScalar*100);
+                                    int target=Math.Abs(step)==5?Math.Min(100,Math.Max(0,original+step)):step;
+                                    v.MasterVolumeLevelScalar=target/100f;fader.Level=target;
+                                }catch{fader.Enabled=false;}
+                            });
+                            b.AccessibleName=(capture?"Nivel del micrófono ":"Volumen de salida ")+label;
+                            steps100.Add(b);
+                        }
+                    }
                     float level=0;
                     peak.Paint+=(s,e)=>{
-                        int steps=primary?37:compact?26:71;
+                        int steps=primary?29:compact?26:71;
                         for(int i=0;i<steps;i++){
                             int height=primary?4+(int)(18*Math.Abs(Math.Sin(.43*i)*Math.Cos(i*.15))):4;
                             using(var b=new SolidBrush(i<level*steps?tone:C(0x404963)))e.Graphics.FillRectangle(b,i*peak.Width/steps,(peak.Height-height)/2,primary||compact?4:6,height);
@@ -164,16 +182,26 @@ partial class Luz
                             toggle.BackColor=mute?C(0x853e60):C(0x373c58);
                             if(!fader.Capture)fader.Level=(int)Math.Round(100*v.MasterVolumeLevelScalar);
                             float next=0;
-                            try{next=mute?0:dev.AudioMeterInformation.MasterPeakValue;}catch{}
+                            bool signal=true;
+                            try{next=mute?0:dev.AudioMeterInformation.MasterPeakValue;}catch{signal=false;}
+                            if(primary){
+                                string state=mute?"Silencio":signal?"Pico "+(int)Math.Round(next*100)+"%":"Sin dato";
+                                if(meterText.Text!=state)meterText.Text=state;
+                                for(int i=0;i<steps100.Count;i++){
+                                    var step=steps100[i];
+                                    step.Enabled=i==0?fader.Level>0:i==4?fader.Level<100:true;
+                                    step.BackColor=i>=1&&i<=3&&fader.Level==i*20?C(0x5946a4):C(0x303550);
+                                }
+                            }
                             if(Math.Abs(level-next)>.003||next==0&&level!=0){level=next;peak.Invalidate();}
-                        }catch{toggle.Enabled=fader.Enabled=false;toggle.Text="Sin conexión";}
+                        }catch{toggle.Enabled=fader.Enabled=false;toggle.Text="Sin conexión";foreach(var b in steps100)b.Enabled=false;if(meterText!=null)meterText.Text="—";}
                     };
                     ticks.Add(update);update();
                 }catch{Text54(card,"Volumen no disponible",x,h-45,w,14,false,C(0xffc09c));}
             }
         }catch{Text54(body,"No se pudo leer el audio de Windows. Pulsa Actualizar.",12,y,566,14,false,Color.White);y+=50;}
         if(y==0)Text54(body,capture?"Conecta un micrófono y pulsa Actualizar.":"Conecta unos altavoces o audífonos y pulsa Actualizar.",10,30,574,15,true,Color.White);
-        timer.Tick+=(o,e)=>{foreach(var update in ticks)update();};timer.Start();
+        timer.Tick+=(o,e)=>{if(body.Visible&&body.Enabled)foreach(var update in ticks)update();};timer.Start();
         return cleanup;
     }
 }

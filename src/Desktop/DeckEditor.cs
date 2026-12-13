@@ -115,7 +115,6 @@ partial class Luz
         var server = hub;
         var devices = server == null ? new HubServer.Phone[0] : server.Devices;
         devices=devices.Concat(new[]{new HubServer.Phone{Name="Esta PC",Id="local"}}).ToArray();
-        mouseEnd = DateTime.MinValue;
         try
         {
             LoadLibrary();

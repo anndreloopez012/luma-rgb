@@ -293,7 +293,6 @@ internal sealed partial class HubServer : IDisposable
                 return 32;
             case "pad62":
             case "input52":
-            case "arm":
             case "mouse":
             case "type":
                 return 64;
@@ -394,8 +393,8 @@ internal sealed partial class HubServer : IDisposable
                 // Match only known navigation links and versioned public assets.
                 if (path == "/actualizar" || System.Text.RegularExpressions.Regex.IsMatch(path, @"^/\?tab=[0-8]$"))
                     path = "/";
-                if (path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal) || path.EndsWith("?v=540", StringComparison.Ordinal) || path.EndsWith("?v=550", StringComparison.Ordinal) || path.EndsWith("?v=560", StringComparison.Ordinal) || path.EndsWith("?v=570", StringComparison.Ordinal) || path.EndsWith("?v=580", StringComparison.Ordinal) || path.EndsWith("?v=590", StringComparison.Ordinal) || path.EndsWith("?v=591", StringComparison.Ordinal) || path.EndsWith("?v=800", StringComparison.Ordinal) || path.EndsWith("?v=670", StringComparison.Ordinal) || path.EndsWith("?v=660", StringComparison.Ordinal) || path.EndsWith("?v=650", StringComparison.Ordinal) || path.EndsWith("?v=640", StringComparison.Ordinal) || path.EndsWith("?v=630", StringComparison.Ordinal) || path.EndsWith("?v=620", StringComparison.Ordinal) || path.EndsWith("?v=600", StringComparison.Ordinal))
-                    path = path.Substring(0, path.Length - 6);
+                if (path.EndsWith("?v=1000", StringComparison.Ordinal) || path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal) || path.EndsWith("?v=540", StringComparison.Ordinal) || path.EndsWith("?v=550", StringComparison.Ordinal) || path.EndsWith("?v=560", StringComparison.Ordinal) || path.EndsWith("?v=570", StringComparison.Ordinal) || path.EndsWith("?v=580", StringComparison.Ordinal) || path.EndsWith("?v=590", StringComparison.Ordinal) || path.EndsWith("?v=591", StringComparison.Ordinal) || path.EndsWith("?v=800", StringComparison.Ordinal) || path.EndsWith("?v=670", StringComparison.Ordinal) || path.EndsWith("?v=660", StringComparison.Ordinal) || path.EndsWith("?v=650", StringComparison.Ordinal) || path.EndsWith("?v=640", StringComparison.Ordinal) || path.EndsWith("?v=630", StringComparison.Ordinal) || path.EndsWith("?v=620", StringComparison.Ordinal) || path.EndsWith("?v=600", StringComparison.Ordinal))
+                    path = path.Substring(0, path.LastIndexOf('?'));
                 string type = null;
                 switch (path)
                 {

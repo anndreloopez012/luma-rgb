@@ -81,13 +81,13 @@ partial class Luz
         var menu=new Panel{Dock=DockStyle.Left,Width=206,BackColor=C(0x171a28)};
         var body=new Panel{Bounds=new Rectangle(228,94,650,d.ClientSize.Height-104),AutoScroll=true};
         d.Controls.Add(menu);d.Controls.Add(body);
-        var title=Label51(d,"",234,22,495,35,23,true);
+        var title=Label51(d,"",234,22,377,35,23,true);
         var caption=Label51(d,"",235,62,610,21,13,false);
         title.BackColor=caption.BackColor=Color.Transparent;
         Mark53(menu,0xe793,22);
         Label51(menu,"Luma",61,21,136,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
-        Label51(menu,"LUMA HUB   /   8.0",24,d.ClientSize.Height-49,170,26,11,false);
+        Label51(menu,"LUMA HUB   /   10.0",24,d.ClientSize.Height-49,170,26,11,false);
         var pages51=new[]{"Iluminación","Salidas de audio","Micrófonos","Ajustes","Botones y teclas","Mi equipo"};
         var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();
@@ -119,6 +119,7 @@ partial class Luz
             b.Paint+=(o,e)=>{using(var ft=new Font("Segoe MDL2 Assets",18,GraphicsUnit.Pixel))e.Graphics.DrawString(((char)glyphs[n]).ToString(),ft,Brushes.Lavender,12,12);};
             buttons.Add(b);
         }
+        Btn51(d,"Catálogo",628,24,111,36,Catalog80);
         Btn51(d,"Actualizar",751,24,108,36,()=>{RefreshInventory66();RefreshRgb66();showPage(page51);});
         string snapshot54="";
         var poll54=new Timer{Interval=850};

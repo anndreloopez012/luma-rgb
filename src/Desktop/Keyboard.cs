@@ -20,6 +20,41 @@ partial class Luz
             || (code >= 44 && code <= 46) || code == 91 || code == 93 || (code >= 96 && code <= 123) || code == 144 || code == 145;
     }
 
+    [DllImport("user32.dll")]
+    static extern IntPtr WindowFromPoint(System.Drawing.Point point);
+    static readonly int self100=System.Diagnostics.Process.GetCurrentProcess().Id;
+    bool InputTarget100(string id,bool pointer)
+    {
+        if(hubDialog!=null||hub==null||!hub.Granted(id,64))return false;
+        int pid;
+        if(GetWindowThreadProcessId(GetForegroundWindow(),out pid)==0||pid==self100)return false;
+        return !pointer||(GetWindowThreadProcessId(WindowFromPoint(System.Windows.Forms.Cursor.Position),out pid)!=0&&pid!=self100);
+    }
+    internal static byte[] Unicode100(string text)
+    {
+        if(String.IsNullOrEmpty(text)||text.Length>300)return null;
+        int size=IntPtr.Size==8?40:28;
+        var events=new byte[size*2*text.Length];
+        for(int k=0;k<text.Length;k++){
+            char ch=text[k];
+            if(Char.IsControl(ch)||(Char.IsHighSurrogate(ch)&&!Char.IsSurrogatePair(text,k))||
+               (Char.IsLowSurrogate(ch)&&(k==0||!Char.IsHighSurrogate(text[k-1]))))return null;
+            for(int j=0;j<2;j++){
+                int at=(2*k+j)*size,scan=at+IntPtr.Size+2;
+                events[at]=1;events[scan]=(byte)ch;events[scan+1]=(byte)(ch>>8);
+                events[scan+2]=(byte)(4+j*2);
+            }
+        }
+        return events;
+    }
+    static bool Text100(string text)
+    {
+        var data=Unicode100(text);
+        if(data==null)return false;
+        uint count=(uint)text.Length*2;
+        return SendInput(count,data,IntPtr.Size==8?40:28)==count;
+    }
+
     static bool Key5(string value)
     {
         int mods, code;
