@@ -14,7 +14,7 @@ public sealed partial class LumaCollections {
         void ToggleSocial(){
             if(tab!=1||closed)return;
             owner.ToggleNotices();FriendsPage();
-            if(owner.notices)owner.ShowBanner("Avisos activados. Verás quién se conecta y qué está jugando.",true);
+            if(owner.notices)owner.ShowBanner("Avisos habilitados para las sesiones vinculadas de Steam Friends.",true);
         }
         string[] visibleFriends=new string[0];
         Plugin PluginFor(string id){
@@ -51,18 +51,26 @@ public sealed partial class LumaCollections {
         void FriendsPage(bool force=true){
             var plugin=PluginFor(FriendsId);
             var settings=ThemeData(plugin,"Settings");
+            owner.BindPresence(settings);
             bool connected=true.Equals(ThemeData(settings,"HasWebLoginSession"));
-            bool stale=true.Equals(ThemeData(settings,"IsStale"));
+            bool busy=true.Equals(ThemeData(settings,"IsWebLoginOperationRunning"));
+            bool blocked=true.Equals(ThemeData(settings,"CompatibilityDisabledByAnikiHelper"));
+            bool loginError=Convert.ToString(ThemeData(settings,"WebLoginState"))=="Error";
             var stamp=ThemeData(settings,"LastUpdateUtc");
-            bool synced=stamp!=null&&!DateTime.MinValue.Equals(stamp);
+            bool synced=stamp is DateTime&&(DateTime)stamp>DateTime.MinValue;
             bool failed=!String.IsNullOrWhiteSpace(Convert.ToString(ThemeData(settings,"LastError")));
+            bool stale=failed||true.Equals(ThemeData(settings,"IsStale"));
             var online=Convert.ToInt32(ThemeData(settings,"OnlineCount"));
             var playing=Convert.ToInt32(ThemeData(settings,"InGameCount"));
             var available=(ThemeData(settings,"Friends") as IEnumerable??new object[0]).Cast<object>()
-                .Where(f=>(string)ThemeData(f,"state")!="offline").Take(15).ToArray();
+                .Where(f=>f!=null&&!String.IsNullOrEmpty(Convert.ToString(ThemeData(f,"state")))&&
+                    Convert.ToString(ThemeData(f,"state"))!="offline").Take(15).ToArray();
+            bool hasList=!blocked&&(synced||online>0||available.Length>0);
+            if(!hasList)playingOnly=false;
             var friends=available.Where(f=>!playingOnly||Convert.ToString(ThemeData(f,"state"))=="ingame"||
                 !String.IsNullOrWhiteSpace(Convert.ToString(ThemeData(f,"game")))).ToArray();
-            string fingerprint=synced+"|"+failed+"|"+connected+"|"+stale+"|"+online+"|"+playing+"|"+
+            string fingerprint=busy+"|"+blocked+"|"+loginError+"|"+(settings!=null)+"|"+(synced?((DateTime)stamp).Ticks:0)+"|"+
+                failed+"|"+connected+"|"+stale+"|"+online+"|"+playing+"|"+
                 String.Join("|",friends.Select(f=>ThemeData(f,"steamid")+" "+ThemeData(f,"name")+" "+ThemeData(f,"state")+" "+ThemeData(f,"game")));
             if(!force&&friendVersion==fingerprint)return;
             var ids=friends.Select(f=>Convert.ToString(ThemeData(f,"steamid"))).ToArray();
@@ -75,16 +83,24 @@ public sealed partial class LumaCollections {
                 }
             }
             visibleFriends=ids;friendVersion=fingerprint;
-            ClearList(playingOnly?"Jugando ahora":"Amigos y plataformas",owner.notices?"Y    Avisos activos":"Y    Avisos silenciados");
+            ClearList(playingOnly?"Jugando ahora":"Amigos y plataformas",!owner.notices?"Y    Avisos silenciados":
+                hasList&&!stale?"Y    Avisos activos":"Y    Avisos en espera");
             timer.Start();
-            if(settings!=null&&connected&&!synced&&friends.Length==0&&online==0){
+            if(settings==null){
+                Info("COMUNIDAD","Tus amigos","Puedes abrir las listas oficiales desde aquí.");
+                Note("Para ver los amigos dentro de Luma, instala o activa Steam Friends Fullscreen en Complementos de Playnite.");
+            }else if(blocked){
+                Info("STEAM","En pausa","Aniki Helper ha desactivado Steam Friends Fullscreen.");
+                Note("Mientras revisas las extensiones, abre la lista en el cliente de Steam.");
+            }else if(!hasList&&(connected||busy)){
                 Info("STEAM",failed?"Revisa Steam":"Conectando…",failed?
                     "No se pudo consultar tu lista. Comprueba tu conexión y la sesión de Steam Friends Fullscreen.":
                     "Estamos esperando la primera actualización de tu lista de amigos.");
                 Note("Mientras tanto puedes abrir la lista en el cliente de Steam.");
-            }else if(settings!=null&&((connected&&synced)||online>0||friends.Length>0)){
+            }else if(hasList){
                 Info(stale?"STEAM  ·  DATOS ANTERIORES":"STEAM",online+" en línea",playing+" jugando ahora");
-                Note("Elige un amigo para abrir su chat en Steam.");
+                if(synced)Note("Última consulta  ·  "+((DateTime)stamp).ToLocalTime().ToString("HH:mm"));
+                if(friends.Length>0)Note("Elige un amigo para abrir su chat en Steam.");
                 if(stale)Note("La lista puede haber cambiado desde la última actualización.");
                 foreach(var friend in friends){
                     var id=Convert.ToString(ThemeData(friend,"steamid"));
@@ -100,17 +116,26 @@ public sealed partial class LumaCollections {
                 }
                 if(friends.Length==0&&!stale)Note(playingOnly?"No hay partidas visibles.":"Sin amigos visibles por ahora.");
             }else{
-                Info("COMUNIDAD","Tus amigos","Vincula Steam para ver quién está en línea y recibir avisos de sus partidas.");
-                Note("En el escritorio pulsa F9. En Opciones de la extensión, abre Genérica → Steam Friends Fullscreen y usa Steam Guard.");
+                Info("STEAM FRIENDS",loginError?"Revisa la sesión":"Falta vincular","La lista de amigos necesita su propia sesión, aparte de la biblioteca de Steam.");
+                Note("En Playnite de escritorio pulsa F9 y abre Genérica → Steam Friends Fullscreen. Conecta con Steam Guard y guarda los cambios.");
             }
-            Item("\uE716","Amigos de Steam","Abre la lista de amigos en el cliente.","Steam",()=>OpenNetwork(0),Blue);
+            Item("\uE716","Amigos de Steam","Consulta la lista y las partidas en el cliente oficial.","Steam",()=>OpenNetwork(0),Blue);
+            if(!blocked&&!busy&&(connected||synced)&&plugin!=null){
+                var refresh=plugin.GetType().GetMethod("ForceRefresh",Type.EmptyTypes);
+                if(refresh!=null)Item("\uE72C","Actualizar estado","Solicita una nueva consulta a Steam Friends.","Steam",()=>{
+                    if(DateTime.UtcNow<owner.nextFriendsRefresh){hint.Text="Espera unos segundos antes de volver a consultar.";return;}
+                    owner.nextFriendsRefresh=DateTime.UtcNow.AddSeconds(15);
+                    refresh.Invoke(plugin,null);
+                    hint.Text="Actualización solicitada · La lista cambiará cuando haya novedades.";
+                },Mint);
+            }
             Item("\uE719","Epic Games","En el iniciador, pulsa el icono de amigos.","Abrir cliente",()=>OpenNetwork(1),White);
             Item("\uE81E","GOG GALAXY","En GALAXY, abre la barra de amigos y chat.","Abrir cliente",()=>OpenNetwork(2),"#D3A1FF");
             Item("\uE7FC","Xbox Social","En Game Bar, elige Widgets → Xbox Social.","Game Bar",()=>OpenNetwork(3),"#9BED9F");
             if(System.IO.Directory.Exists(DiscordRoot))Item("\uE8F2","Discord","Abre el cliente para elegir un canal de voz.","Abrir Discord",()=>owner.Voice(OpenVoice),"#A9B6FF");
             Item("\uE7ED",owner.notices?"Silenciar avisos":"Activar avisos","Conexiones y partidas de Steam.","Y",ToggleSocial,Gold);
-            Item("\uE91C","Probar un aviso","Muestra un ejemplo local sin enviar mensajes.","Vista previa",()=>owner.ShowBanner("Alex está jugando a Portal 2",true));
-            hint.Text=connected&&synced?(playingOnly?"X    Mostrar todos":"X    Solo en partida")+"      ·      Steam se actualiza cada minuto":"La presencia de Epic, GOG y Xbox se consulta en sus clientes.";
+            Item("\uE91C","Probar un aviso","Muestra un ejemplo local sin enviar mensajes.","Vista previa",()=>hint.Text=owner.TestPresence(plugin));
+            hint.Text=hasList?(playingOnly?"X    Mostrar todos":"X    Solo en partida")+"      ·      Steam se consulta cada minuto en la biblioteca":"La presencia de Epic, GOG y Xbox se consulta en sus clientes.";
             Select(previous);
         }
     }

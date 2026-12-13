@@ -16,6 +16,8 @@ public sealed partial class LumaCollections {
     private bool notices=true;
     private bool away;
     private long seenToast;
+    private long previewToken;
+    private DateTime nextFriendsRefresh;
     private Border banner;
     private Grid bannerHost;
     private DispatcherTimer dismiss;
@@ -28,6 +30,8 @@ public sealed partial class LumaCollections {
             r["LumaFriendsBadge"]="";
             r["LOCSteamFriendsToast_Online"]="{0} se conectó";
             r["LOCSteamFriendsToast_GameStart"]="{0} está jugando a {1}";
+            r["LOCSteamFriendsToast_OnlineShort"]="Se conectó · {0}";
+            r["LOCSteamFriendsToast_GameStartShort"]="Está jugando a {0}";
             r["LOCSteamOnline"]="En línea";
             r["LOCSteamInGame"]="En partida";
             r["LOCSteamAway"]="Ausente";
@@ -36,19 +40,43 @@ public sealed partial class LumaCollections {
             r["LOCSteamOffline"]="Sin conexión";
             var path=Path.Combine(GetPluginUserDataPath(),"avisos.txt");
             notices=!(File.Exists(path)&&new FileInfo(path).Length<12&&File.ReadAllText(path).Trim()=="off");
-            var plugin=api.Addons.Plugins.FirstOrDefault(p=>p.Id==new Guid(GameCenter.FriendsId));
-            steamPresentation=GameCenter.ThemeData(plugin,"Settings");
-            if(steamPresentation==null){logger.Info("Luma · proveedor social no disponible");return;}
-            seenToast=Convert.ToInt64(GameCenter.ThemeData(steamPresentation,"ToastToken"));
-            steamEvents=steamPresentation as INotifyPropertyChanged;
-            if(steamEvents!=null)steamEvents.PropertyChanged+=PresenceChanged;
             away=!app.Windows.OfType<Window>().Any(x=>x.IsActive);
             app.Activated+=EnteredLuma;
             app.Deactivated+=LeftLuma;
-            ConfigureNotices();
-            RefreshBadge();
+            var plugin=api.Addons.Plugins.FirstOrDefault(p=>p.Id==new Guid(GameCenter.FriendsId));
+            BindPresence(GameCenter.ThemeData(plugin,"Settings"));
+            if(steamPresentation==null){logger.Info("Luma · proveedor social no disponible");return;}
             logger.Info("Luma · avisos de Steam "+(notices?"activos":"silenciados"));
         }catch(Exception e){logger.Warn("Luma · avisos "+e.GetType().Name);}
+    }
+    // The add-on can replace its presentation object when closing its settings.
+    private void BindPresence(object presentation){
+        if(ReferenceEquals(steamPresentation,presentation))return;
+        if(steamEvents!=null)steamEvents.PropertyChanged-=PresenceChanged;
+        steamPresentation=presentation;
+        steamEvents=presentation as INotifyPropertyChanged;
+        previewToken=0;
+        seenToast=Convert.ToInt64(GameCenter.ThemeData(presentation,"ToastToken"));
+        if(steamEvents!=null)steamEvents.PropertyChanged+=PresenceChanged;
+        ConfigureNotices();
+        RefreshBadge();
+    }
+    private string TestPresence(object plugin){
+        var test=plugin==null?null:plugin.GetType().GetMethod("DebugTriggerTestNotification",Type.EmptyTypes);
+        if(test==null||steamEvents==null||!notices){
+            ShowBanner("Alex está jugando a Portal 2",true);
+            return "Ejemplo local de Luma · Sin comprobar el servicio de Steam.";
+        }
+        if(away||Convert.ToString(GameCenter.ThemeData(steamPresentation,"NotificationOutputMode"))!="PlayniteOnly")
+            return "Vuelve a Playnite y prueba el aviso de nuevo.";
+        // Version 2 publishes its sample on this dispatcher before returning.
+        // Mark only the exact event token, never the next real notification.
+        long before=Convert.ToInt64(GameCenter.ThemeData(steamPresentation,"ToastToken"));
+        test.Invoke(plugin,null);
+        long after=Convert.ToInt64(GameCenter.ThemeData(steamPresentation,"ToastToken"));
+        if(after==0||after==before)return "Steam Friends no emitió el aviso de prueba.";
+        previewToken=after;
+        return "Prueba del complemento · Las conexiones reales dependen de la sesión.";
     }
     private void StopPresence(){
         if(steamEvents!=null)steamEvents.PropertyChanged-=PresenceChanged;
@@ -81,11 +109,11 @@ public sealed partial class LumaCollections {
         notices=!notices;ConfigureNotices();HideBanner();
     }
     private void PresenceChanged(object sender,PropertyChangedEventArgs e){
-        if(!running||dispatcher.HasShutdownStarted)return;
+        if(!running||dispatcher.HasShutdownStarted||!ReferenceEquals(sender,steamPresentation))return;
         if(e.PropertyName!="ToastToken"&&e.PropertyName!="OnlineCount"&&e.PropertyName!="LastUpdateUtc"&&
             e.PropertyName!="IsStale"&&e.PropertyName!="LastError"&&e.PropertyName!="HasWebLoginSession")return;
         dispatcher.BeginInvoke(new Action(delegate{
-            if(!running||steamPresentation==null)return;
+            if(!running||steamPresentation==null||!ReferenceEquals(sender,steamPresentation))return;
             try{
                 RefreshBadge();
                 var key=Convert.ToInt64(GameCenter.ThemeData(steamPresentation,"ToastToken"));
@@ -93,14 +121,17 @@ public sealed partial class LumaCollections {
                 seenToast=key;
                 if(notices&&!away){
                     string value=Convert.ToString(GameCenter.ThemeData(steamPresentation,"ToastMessage"));
-                    ShowBanner(value,false);
+                    bool sample=key==previewToken;
+                    if(sample)value=value.Replace("FriendName","Alex");
+                    ShowBanner(value,sample);
+                    if(sample&&banner!=null)logger.Info("Luma · aviso de prueba recibido desde Steam Friends");
                 }
             }catch(Exception ex){logger.Warn("Luma · aviso "+ex.GetType().Name);}
         }),DispatcherPriority.Background);
     }
     private void RefreshBadge(){
         var data=steamPresentation;
-        if(data==null||Application.Current==null)return;
+        if(Application.Current==null)return;
         var stamp=GameCenter.ThemeData(data,"LastUpdateUtc");
         bool live=stamp is DateTime&&(DateTime)stamp>DateTime.MinValue&&!true.Equals(GameCenter.ThemeData(data,"IsStale"))&&
             String.IsNullOrWhiteSpace(Convert.ToString(GameCenter.ThemeData(data,"LastError")));
