@@ -11,24 +11,39 @@ partial class Motor
     {
         public string Key, Name;
         public int Id, Count;
-        public bool Direct;
+        public bool Direct, AlreadyDirect, Manual;
+        public int Port;
+        public int[] Initial;
+        public string[] Labels;
+        internal string[] Addresses;
         internal byte[] Last;
     }
 
     public readonly List<Accessory> Devices = new List<Accessory>();
-    public void Link(Accessory device, Color color)
+    public void Link(Accessory device, Color[] colors)
     {
         if (!device.Direct)
             return;
-        var data = PacketColors(device.Count, new[] { color });
-        if (device.Last == null)
+        var data = PacketColors(device.Count, colors);
+        if (device.Last == null && !device.AlreadyDirect)
             Packet(device.Id, 1100, new byte[0]);
-        else if (device.Last.SequenceEqual(data))
+        else if (device.Last != null && device.Last.SequenceEqual(data))
             return;
         Packet(device.Id, 1050, data);
         device.Last = data;
     }
 
+    internal static void SendOnce51(Accessory target, Color[] colors)
+    {
+        using(var fresh=new Motor()){
+            fresh.Open(false,target.Port);
+            var current=fresh.Devices.FirstOrDefault(d=>d.Manual&&d.Key==target.Key&&d.Id==target.Id);
+            if(current==null||current.Count!=colors.Length||!current.Labels.SequenceEqual(target.Labels))
+                throw new IOException("Cambió el dispositivo. Actualiza la lista antes de aplicar.");
+            fresh.Packet(current.Id,1050,PacketColors(current.Count,colors));
+            fresh.Count();
+        }
+    }
     public static byte[] PacketColors(int length, Color[] pixels)
     {
         using (var stream = new MemoryStream())
@@ -54,7 +69,7 @@ partial class Luz
     volatile bool external, rescan;
     volatile Motor.Accessory[] found = new Motor.Accessory[0];
     Motor extra;
-    long nextScan;
+    long nextScan, nextAccessories51;
     volatile string sdkStatus = "Inactivo";
     void Extras(Motor primary, Color[] frame)
     {
@@ -102,6 +117,8 @@ partial class Luz
             found = primary.Devices.Concat(extra == null ? new Motor.Accessory[0] : extra.Devices.ToArray()).ToArray();
         }
 
+        // Allow USB enumeration to settle before sending live frames to new controllers.
+        if(time<nextAccessories51)return;
         Color col = Shade(0, frame);
         foreach (var d in primary.Devices)
             if (d.Direct && linked.Contains(d.Key))

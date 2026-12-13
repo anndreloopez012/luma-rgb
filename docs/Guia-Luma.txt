@@ -1,4 +1,15 @@
-LUMA RGB 5.0  ·  Guía rápida
+LUMA RGB 5.1  ·  Guía rápida
+
+Periféricos
+En la bandeja de Windows abre Luma → Periféricos o entra en Más → Periféricos. En Iluminación vincula el dispositivo compatible, elige seguir el color de Luma o asigna uno propio. Abre Mapa de luces para elegir LED o teclas, pulsa un color y guarda. Heredar elimina la excepción de las luces seleccionadas. Evita controlar la misma luz simultáneamente con otras aplicaciones.
+
+Audífonos incluye todas las salidas activas, incluso HDMI y dispositivos virtuales. Micrófonos controla entradas activas. Cada tarjeta permite ajustar volumen y silencio. Las barras muestran el nivel que informa Windows. Pulsa Actualizar al conectar un dispositivo de sonido. Los ajustes de ratón y teclado son globales y requieren pulsar Aplicar.
+
+Macros
+Elige Ctrl + Alt + F1 hasta F11 o uno de los dos botones laterales. Asigna hasta seis acciones y guarda. Las acciones de teclado se ejecutan al soltar los modificadores. El botón lateral conserva su acción normal. Pulsa Eliminar para liberar el activador. Ninguna macro se asigna de fábrica.
+
+Teléfono
+Abre Control en la barra inferior para usar Ratón, Teclado y Texto. En Ratón desliza sobre el borde derecho para desplazarte. Ajusta la sensibilidad y consulta el tiempo restante. En Deck, Encender aparece si Windows tiene autorizado Wake-on-LAN y el teléfono dispone de permiso de Energía. El botón abre la ficha de activación.
 
 Teclado digital
 En el teléfono abre Deck → Teclado o Más → Ratón y escritura. Toca Activar, confirma en la PC y selecciona el programa de destino. El control dura cinco minutos. Pulsa Ctrl, Alt, Win o Shift antes de la tecla para formar un atajo. Mayús mantiene las mayúsculas. Para escribir contraseñas usa tu teclado físico. Pulsa Detener al finalizar.
@@ -10,7 +21,7 @@ Encendido desde la red local
 Abre Hardware → Encendido remoto en Windows o Más → Energía → Preparar encendido remoto en el móvil. Guarda la ficha antes de suspender el equipo. El teléfono necesita una app Wake-on-LAN. Configura Luma con su MAC, difusión y UDP 9. Prueba en la misma red con Ethernet y suspensión. En iOS usa RemoteBoot WOL con el nombre Luma y en Android abre Wolow. El apagado completo depende de la placa y el firmware.
 
 Equipos nuevos
-En Windows x64 instala Luma Hub con .NET Framework 4.8. Para luces compatibles, ejecuta OpenRGB con servidor SDK local en 6742, abre Hardware y vincula los dispositivos Direct. Los sensores dependen del equipo. Luma conserva perfiles al desinstalar. El widget de Game Bar es opcional y se distribuye por separado.
+En Windows x64 instala Luma Hub con .NET Framework 4.8. El instalador incluye OpenRGB y su código fuente. La detección comienza al abrir Luma. En Periféricos vincula los dispositivos Direct compatibles. Los sensores dependen del equipo. Luma conserva perfiles al desinstalar. El widget de Game Bar es opcional y se distribuye por separado.
 
 En el panel principal elige Luces, Monitor, Deck, Juegos o Más. En Windows Ctrl + F busca juegos y Esc cierra la búsqueda. En Luces, la barra inferior ofrece efectos, perfiles, hardware y vista 3D. En Monitor puedes cambiar entre Resumen, Sensores y Sesiones. La gráfica conserva hasta 30 muestras mientras utilizas el panel.
 

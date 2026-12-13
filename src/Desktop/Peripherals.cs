@@ -38,10 +38,19 @@ partial class Luz
         accents51=data;
         Save();wake.Set();
     }
-    Color DeviceColor51(Motor.Accessory d,Color global)
+    Color[] DeviceColor51(Motor.Accessory d,Color global)
     {
         int color=Option51(d.Key,-1),level=Math.Min(100,Math.Max(0,Option51(d.Key+"#level",100)));
-        return enabled ? Scale(color<0 ? global : Scale(C(color),brightness),level) : Color.Black;
+        if(!enabled)return new[]{Color.Black};
+        var fallback=Scale(color<0?global:Scale(C(color),brightness),level);
+        if(d.Addresses==null)d.Addresses=Enumerable.Range(0,d.Count).Select(i=>LedKey51(d,i)).ToArray();
+        var data=accents51;
+        var result=new Color[d.Count];
+        for(int i=0;i<result.Length;i++){
+            int rgb;
+            result[i]=data.TryGetValue(d.Addresses[i],out rgb)?Scale(Scale(C(rgb),brightness),level):fallback;
+        }
+        return result;
     }
     internal static string[] Inputs51()
     {
@@ -144,7 +153,8 @@ partial class Luz
             bool sync=linked.Contains(item.Key);
             var c=Card51(body,y,item.Direct&&sync?161:83);
             Label51(c,item.Name,18,9,425,27,16,true);
-            Label51(c,item.Count+" LED    /    "+(item.Direct?(sync?"Vinculado":"Disponible"):"Solo detección · sin modo Direct"),18,37,425,25,13,false);
+            Label51(c,item.Count+" LED    /    "+(item.Direct?(sync?"Vinculado":"Disponible"):item.Manual?"Color manual · guardado automático":"Solo detección · sin modo Direct"),18,37,425,25,13,false);
+            if(item.Manual)Btn51(c,"Mapa de luces",448,19,149,37,()=>Map51(item));
             if(item.Direct){
                 Btn51(c,sync?"Desvincular":"Vincular",461,19,135,37,()=>{
                     var links=new HashSet<string>(linked);if(!links.Add(item.Key))links.Remove(item.Key);
@@ -158,6 +168,7 @@ partial class Luz
                         using(var picker=new ColorDialog{FullOpen=true,Color=C(rgb<0?normal:rgb)})
                         if(picker.ShowDialog(peripherals51)==DialogResult.OK){Adjust51(item.Key,picker.Color.ToArgb()&0xffffff);refresh51();}
                     });
+                    Btn51(c,"Mapa de luces",422,112,172,35,()=>Map51(item));
                     c.Controls.Add(new Panel{Bounds=new Rectangle(330,112,49,35),BackColor=C(rgb<0?normal:rgb)});
                 }
             }

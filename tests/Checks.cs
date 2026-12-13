@@ -42,6 +42,8 @@ static class Checks
         Check(!Luz.ValidMacro51(1,new[]{"wait500"}),"Solo pausas");
         Check(!Luz.ValidMacro51(1,new[]{"invalid"}),"Acción inválida");
         Check(!Luz.ValidMacro51(2,Enumerable.Repeat("copy",7).ToArray()),"Límite de pasos");
+        Check(Luz.ShortKey51("Key: Left Arrow")=="←","Tecla de dirección");
+        Check(Luz.ShortKey51("Key: W")=="W" && Luz.ShortKey51("Logo")=="Logo","Nombres LED");
         int modifiers, code;
         bool vk;
         Check(Luz.ParseKey("key-0-u241", out modifiers, out code, out vk) && !vk && code==241,"ñ");

@@ -1,4 +1,8 @@
-# Luma RGB 5.0
+# Luma RGB 5.1
+
+[Periféricos, macros y control móvil](docs/PERIFERICOS.md)
+
+Luma incluye el motor de iluminación en el instalador. Al abrir la aplicación comienza la detección. En Windows entra en **Más → Periféricos** para vincular luces, editar mapas de teclas, consultar audio y asignar macros. En el teléfono usa **Control** para el ratón, teclado y texto.
 
 [Guía de instalación y novedades](docs/LUMA-5.md) · [Guía rápida](docs/Guia-Luma.txt)
 
@@ -61,7 +65,7 @@ Este repositorio contiene código fuente para desarrollo en Windows x64. Para ge
 .\scripts\build.ps1 -Test
 ~~~
 
-Para compilar también el widget usa `-Widget`. Antes de ejecutar el panel consulta [compilación y configuración](docs/DESARROLLO.md). OpenRGB se obtiene por separado.
+Para compilar también el widget usa `-Widget`. Antes de ejecutar el panel consulta [compilación y configuración](docs/DESARROLLO.md). El instalador incluye OpenRGB 1.1. Si solo compilas el ejecutable, el servidor SDK externo del puerto 6742 sigue disponible como opción.
 
 ## Documentación
 

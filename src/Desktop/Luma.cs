@@ -75,13 +75,20 @@ partial class Motor : IDisposable
             if (ram && i < 0)
                 continue;
             int m = d.ReadUInt16();
-            d.ReadInt32();
-            bool direct = false;
+            int activeMode51=d.ReadInt32();
+            bool direct = false,activeDirect=false,manual=false;
             for (int k = 0; k < m; k++)
             {
-                if (Str(d) == "Direct")
+                string modeName=Str(d);
+                if (modeName == "Direct")
                     direct = true;
-                d.ReadBytes(36);
+                d.ReadInt32();
+                int flags=d.ReadInt32();
+                if(k==activeMode51){
+                    activeDirect=modeName=="Direct";
+                    manual=modeName=="Custom" && (flags&32)!=0 && (flags&512)!=0;
+                }
+                d.ReadBytes(28);
                 d.ReadBytes(4 * d.ReadUInt16());
             }
 
@@ -98,7 +105,28 @@ partial class Motor : IDisposable
             {
                 bool other = (i < 0 || port == 6742) && direct && l > 0 && l <= 512 && (!Luz.SeparateRam51 || name.IndexOf("DRAM", StringComparison.OrdinalIgnoreCase) < 0);
                 string deviceKey = port + "-" + name + "-" + l + "-" + Devices.Count(entry => entry.Name == name);
-                Devices.Add(new Accessory { Id = j, Name = name, Count = l, Key = deviceKey, Direct = other });
+                var accessory = new Accessory { Id = j, Name = name, Count = l, Key = deviceKey, Direct = other, AlreadyDirect=activeDirect,
+                    Manual = manual && !direct && i<0 && l>0 && l<=512, Port=port };
+                Devices.Add(accessory);
+                if (other || accessory.Manual)
+                {
+                    accessory.Labels = new string[l];
+                    for (int k=0;k<l;k++)
+                    {
+                        string label=Str(d);
+                        accessory.Labels[k]=string.IsNullOrWhiteSpace(label)?"LED "+(k+1):label;
+                        d.ReadInt32();
+                    }
+                    if(d.ReadUInt16()!=l) accessory.Manual=accessory.Direct=false;
+                    if(accessory.Manual){
+                        accessory.Initial=new int[l];
+                        for(int k=0;k<l;k++){
+                            int packed=d.ReadInt32();
+                            accessory.Initial[k]=((packed&255)<<16)|(packed&65280)|((packed>>16)&255);
+                        }
+                    }
+                    continue;
+                }
             }
 
             if (i < 0 || l == 0 || l > 512 || !direct || port == 6742)
@@ -601,7 +629,7 @@ partial class Luz : Form
                         }
                     }))
                     {
-                        try { own = StartMotor(); } catch { own = null; }
+                        try { own = StartMotor(); nextAccessories51=rhythm.ElapsedMilliseconds+30000; } catch { own = null; }
                         for (int i = 0; own != null && i < 32 && !stop; i++)
                             Thread.Sleep(250);
                     }
