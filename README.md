@@ -1,4 +1,4 @@
-# Luma RGB 5.2
+# Luma RGB 5.2.1
 
 [Guía visual de Deck y Periféricos](docs/INTERFAZ-52.md)
 

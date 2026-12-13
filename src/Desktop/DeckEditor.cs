@@ -68,11 +68,12 @@ partial class Luz
         };
         Color tint = item == null ? muted : C(tints[item.tone]);
         using (var shape = Round(2, 2, rect.Width - 5, rect.Height - 5, 14))
-        using (var fill = new System.Drawing.Drawing2D.LinearGradientBrush(rect, cell.BackColor, card, 90f))
+        using (var fill = new System.Drawing.Drawing2D.LinearGradientBrush(rect, item==null?card:Color.FromArgb(48+tint.R/5,43+tint.G/5,62+tint.B/5), C(0x141728), 90f))
         using (var border = new Pen(active || cell.Focused ? tint : C(0x363747), active ? 2 : 1))
         {
             canvas.FillPath(fill, shape);
             canvas.DrawPath(border, shape);
+            if(item!=null)using(var light=new Pen(tint,3))canvas.DrawLine(light,rect.Width/3,4,rect.Width*2/3,4);
         }
 
         var fmt = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
@@ -163,6 +164,7 @@ partial class Luz
                     TextRenderer.DrawText(e.Graphics, c.GetItemText(c.Items[e.Index]), c.Font, e.Bounds, white, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
                 };
                 put(c, x, y, w, 32);
+                Picker52(f,c);
                 return c;
             };
             Func<string, int, int, int, Button> btn = (s, x, y, w) =>
@@ -245,7 +247,15 @@ partial class Luz
             var info = label("Los cambios se aplican al guardar.", 24, 601, 852);
             info.ForeColor = lav;
             int index = 0, page = 0, selected = 0;
-            bool loading = false, dirty = false;
+            bool loading = false, dirty = false, preview=false;
+            Action showDraft=()=>{
+                if(loading||actions.SelectedIndex<0||tones.SelectedIndex<0)return;
+                preview=true;
+                board.Invalidate(true);
+                info.Text="Vista previa de la tecla "+(selected+1)+"   ·   Pulsa Asignar y luego Guardar en el móvil.";
+            };
+            title.TextChanged+=delegate{showDraft();};
+            tones.SelectedIndexChanged+=delegate{showDraft();};
             HubServer.Layout layout = null;
             HubServer.Pad pad = null;
             var colors = new[]
@@ -306,7 +316,12 @@ partial class Luz
                         UseMnemonic = false
                     };
                     cell.FlatAppearance.BorderSize = 0;
-                    cell.Paint += (sender, e) => DeckFace(cell, e.Graphics, key, at == selected);
+                    cell.Paint += (sender, e) =>{
+                        var face=key;
+                        if(at==selected&&preview&&actions.SelectedIndex>=0&&tones.SelectedIndex>=0)
+                            face=new HubServer.PadKey{id=ids[actions.SelectedIndex],title=String.IsNullOrWhiteSpace(title.Text)?actions.Text:title.Text.Trim(),tone=tones.SelectedIndex};
+                        DeckFace(cell,e.Graphics,face,at==selected);
+                    };
                     cell.SetBounds(i % pad.cols * w + 4, i / pad.cols * h + 4, w - 8, h - 8);
                     board.Controls.Add(cell);
                     Point origin = Point.Empty;
@@ -346,6 +361,8 @@ partial class Luz
                 }
 
                 board.ResumeLayout();
+                if(preview&&info.Text.StartsWith("Vista previa"))info.Text=dirty?"Cambios sin guardar":"Elige una tecla para editarla.";
+                preview=false;
                 var current = selected < pad.keys.Count ? pad.keys[selected] : null;
                 actions.SelectedIndex = current == null ? 0 : Array.IndexOf(ids, current.id);
                 title.Text = current == null ? actions.Text : current.title;
@@ -444,7 +461,7 @@ partial class Luz
             actions.SelectedIndexChanged += delegate
             {
                 if (!loading)
-                    title.Text = actions.Text;
+                    {title.Text = actions.Text;showDraft();}
             };
             prev.Click += delegate
             {
@@ -537,6 +554,7 @@ partial class Luz
             {
                 try
                 {
+                    if(preview){info.Text="Pulsa Asignar antes de guardar esta tecla.";return;}
                     int result = server.WriteLayout(devices[index].Id, layout);
                     if (result == 200)
                     {

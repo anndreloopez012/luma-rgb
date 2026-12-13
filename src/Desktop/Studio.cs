@@ -320,6 +320,6 @@ partial class Luz
         Chip("Efectos", 387, 574, 112, EffectsMenu, effect != 0, 0, 33);
         Chip("Perfiles", 508, 574, 112, ProfilesMenu, profiles.Count > 0, 0, 33);
         Chip("Hardware", 629, 574, 134, HardwareMenu, false, 0, 33);
-        Chip("Vista 3D", 772, 574, 121, OpenModel, false, 0, 33);
+        Chip("Panel rápido", 772, 574, 121, OpenPanel, false, 0, 33);
     }
 }

@@ -1118,7 +1118,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 5.2";
+        Text = "Luma Hub 5.2.1";
         BackColor = C(0x111522);
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -1338,7 +1338,7 @@ partial class Luz : Form
         Color edge = C(0x4a4d68), dark = C(0x0b0c15);
         var save = g.Save();
         g.TranslateTransform(75, 175);
-        Glow(117, 235, 338, 76, A(95, c[6]));
+        Glow(117, 220, 338, 64, A(105, c[6]));
         Glow(115, 90, 385, 345, A(65, c[4]));
         using (var m = new Matrix(1, .18f, -.88f, .48f, 0, 0))
         {
@@ -1676,7 +1676,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("5.2", 122, 32, 13, lav, true);
+        Txt("5.2.1", 126, 32, 11, lav, true);
         Header42();
         Line(817, 20, 817, 42, stroke);
         for (int i = 0; i < 2; i++)
@@ -1706,9 +1706,16 @@ partial class Luz : Form
         Glow(200, 278, 343, 396, A(54, cs[4]));
         if (zone < 0)
         {
-            Txt("Mi equipo", 45, 104, 20, white, true);
+            using(var path=Round(23,71,352,480,19))
+            using(var glass=new LinearGradientBrush(new Point(25,80),new Point(389,556),C(0x292446),C(0x101424)))g.FillPath(glass,path);
+            for(int px=39;px<370;px+=14)for(int py=132;py<431;py+=14)Dot(px,py,0.8f,A(49,lav));
+            Glow(138,256,263,282,A(76,cs[4]));
+            Glow(267,299,198,259,A(60,cs[2]));
+            Txt("Mi gabinete", 45, 104, 20, white, true);
+            Box(270,89,87,30,14,C(0x15192b),A(75,lav));
+            Dot(282,104,3,enabled?mint:muted);
             int total = LedTotal51;
-            Txt(total + " LED", 278, 104, 13, muted, true, 78);
+            Txt(total + " LED", 285, 104, 12, white, true, 69);
             Tower(cs);
             int hover = -1;
             Rectangle[] partsPC =
@@ -1739,7 +1746,11 @@ partial class Luz : Form
 
             if (hover >= 0)
                 Txt("Editar  ·  " + zones[hover], 24, 443, 14, lav, true, 350);
-            Line(46, 466, 352, 466, stroke);
+            else {
+                Chip("Editar zonas",42,423,148,()=>Edit(0),false,0xe70f);
+                Chip("Vista 3D",201,423,151,OpenModel,false,0xe7f4);
+            }
+            Line(46, 470, 352, 470, stroke);
             Dot(54, 494, 4, enabled && total > 0 ? mint : muted);
             Txt(status, 68, 493, 16, white, true);
             Txt(enabled ? (mode == 2 ? "Solo en juegos" : mode == 0 && effect > 0 ? "Efecto activo" : modes[mode]) + "   ·   " + (spatial ? "Por regiones" : "Color uniforme") : "Enciende las luces con el interruptor superior", 48, 522, 13, muted);

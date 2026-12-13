@@ -10,7 +10,13 @@ En los selectores puedes escribir parte de un nombre. Las coincidencias directas
 
 ## Periféricos
 
-En la web y la PWA pulsa **Periféricos** en la cabecera o añade `/?tab=6` a la dirección base. En la aplicación de Windows está en **Más → Periféricos** y en el menú de la bandeja. Las ilustraciones interactivas pertenecen al Hub web.
+En la web y la PWA pulsa **Periféricos** en la cabecera o añade `/?tab=6` a la dirección base. En Windows 5.2.1 puedes abrir **Periféricos** en la barra superior, desde Más y desde la bandeja. El Hub web conserva la versión 5.2.
+
+### Windows 5.2.1
+
+En Luces elige una pieza en el gabinete, pulsa **Editar zonas** o abre **Vista 3D**. En **Periféricos → Accesorios RGB** la tira de colores abre cada zona y las miniaturas de dispositivos compatibles llevan al mapa de luces. Son representaciones esquemáticas.
+
+En Deck los selectores abren una ventana con filtro. La tecla seleccionada cambia al editar su texto, acción y color. Usa **Asignar** para incorporar el borrador antes de cambiar de casilla. Pulsa **Guardar en el móvil** para sincronizar. La vista previa se comprobó con un teléfono de prueba.
 
 | Apartado | Uso y límites | Permiso |
 | --- | --- | --- |

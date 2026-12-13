@@ -82,8 +82,8 @@ partial class Luz
         var caption=Label51(d,"",235,62,610,21,13,false);
         Label51(menu,"Luma",24,21,165,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
-        Label51(menu,"LUMA HUB   /   5.2",24,548,170,26,11,false);
-        var pages51=new[]{"Iluminación","Audífonos","Micrófonos","Ratón y teclado","Macros","Mi equipo"};
+        Label51(menu,"LUMA HUB   /   5.2.1",24,548,170,26,11,false);
+        var pages51=new[]{"Accesorios RGB","Audífonos","Micrófonos","Ratón y teclado","Macros","Mi equipo"};
         var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();
         int page51=0;
@@ -144,18 +144,19 @@ partial class Luz
     void Lights51(Control body,Action refresh51)
     {
         int y=0;
-        var head=Card51(body,y,83);
+        var head=Card51(body,y,108);
         Label51(head,"Equipo   ·   "+(counts.Sum()+ramLeds)+" LED en zonas principales",18,10,438,28,17,true);
         Label51(head,"Los perfiles y el mapa de zonas están en Luces.",18,42,420,25,13,false);
         Btn51(head,"Ver zonas",462,23,134,37,()=>{peripherals51.Close();Reveal();Tab42(0);});
-        y+=96;
+        Zones52(head);y+=120;
         foreach(var device in found.Where(v=>v.Direct || !Motor.names.Contains(v.Name))){
             var item=device;
             bool sync=linked.Contains(item.Key);
             var c=Card51(body,y,item.Direct&&sync?161:83);
-            Label51(c,item.Name,18,9,425,27,16,true);
-            Label51(c,item.Count+" LED    /    "+(item.Direct?(sync?"Vinculado":"Disponible"):item.Manual?"Color manual · guardado automático":"Solo detección · sin modo Direct"),18,37,425,25,13,false);
-            if(item.Manual)Btn51(c,"Mapa de luces",448,19,149,37,()=>Map51(item));
+            Accessory52(c,item,sync);
+            Label51(c,item.Name.Replace(" Wireless RGB Mechanical Gaming Keyboard","").Replace(" Wireless Gaming Mouse"," · Ratón inalámbrico"),145,8,297,34,14,true);
+            Label51(c,item.Count+" LED    /    "+(item.Direct?(sync?"Vinculado":"Disponible"):item.Manual?"Color manual · guardado automático":"Solo detección · sin modo Direct"),145,39,297,25,12,false);
+            if(item.Manual)Btn51(c,"Mapa de luces",448,19,149,37,()=>{Map51(item);c.Invalidate(true);});
             if(item.Direct){
                 Btn51(c,sync?"Desvincular":"Vincular",461,19,135,37,()=>{
                     var links=new HashSet<string>(linked);if(!links.Add(item.Key))links.Remove(item.Key);
@@ -163,13 +164,13 @@ partial class Luz
                 });
                 if(sync){
                     int rgb=Option51(item.Key,-1);
-                    Slider51(c,72,0,100,Option51(item.Key+"#level",100),level=>Adjust51(item.Key+"#level",level));
+                    Slider51(c,72,0,100,Option51(item.Key+"#level",100),level=>{Adjust51(item.Key+"#level",level);c.Invalidate(true);});
                     Btn51(c,"Seguir a Luma",18,112,145,35,()=>{Adjust51(item.Key,-1);refresh51();}).BackColor=rgb<0?C(0x594790):C(0x303550);
                     Btn51(c,"Color propio",175,112,140,35,()=>{
                         using(var picker=new ColorDialog{FullOpen=true,Color=C(rgb<0?normal:rgb)})
                         if(picker.ShowDialog(peripherals51)==DialogResult.OK){Adjust51(item.Key,picker.Color.ToArgb()&0xffffff);refresh51();}
                     });
-                    Btn51(c,"Mapa de luces",422,112,172,35,()=>Map51(item));
+                    Btn51(c,"Mapa de luces",422,112,172,35,()=>{Map51(item);c.Invalidate(true);});
                     c.Controls.Add(new Panel{Bounds=new Rectangle(330,112,49,35),BackColor=C(rgb<0?normal:rgb)});
                 }
             }
