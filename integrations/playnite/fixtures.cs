@@ -31,6 +31,12 @@ public static class Fixtures {
    hidden.Hidden=false;
    Check(LumaCollections.Plan(collection,platforms,stores,current).Single().Settings.Platform.Ids.Single()==p3.Id,"new platform");
    Console.WriteLine("OK Luma Deck 9 SDK checks");
+
+   Check(!LumaCollections.CanTarget(IntPtr.Zero,IntPtr.Zero,IntPtr.Zero),"ignore missing window");
+   Check(!LumaCollections.CanTarget(new IntPtr(1),new IntPtr(2),new IntPtr(1)),"avoid wrong foreground");
+   Check(LumaCollections.CanTarget(new IntPtr(1),new IntPtr(1),new IntPtr(1)),"verified voice");
+   Check(LumaCollections.VoiceShortcut("Abrir Discord")==null&&LumaCollections.VoiceShortcut("otro")==null,"voice allowlist");
+   Console.WriteLine("OK Luma Deck 4 voice checks");
    var xboxOne=new Platform("Microsoft Xbox One");
    var xboxSeries=new Platform("Microsoft Xbox Series");
    var platforms2=new[]{p1,p2,p3,xboxOne,xboxSeries};

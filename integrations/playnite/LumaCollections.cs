@@ -10,7 +10,7 @@ using Playnite.SDK.Models;
 using Playnite.SDK.Events;
 using Playnite.SDK.Plugins;
 
-public sealed class LumaCollections : GenericPlugin
+public sealed partial class LumaCollections : GenericPlugin
 {
     public override Guid Id { get { return new Guid("cdb8dca7-f890-4950-bcaf-89f29bf52d39"); } }
     private readonly IPlayniteAPI api;
