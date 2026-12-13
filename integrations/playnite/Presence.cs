@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.IO;
@@ -15,12 +16,45 @@ public sealed partial class LumaCollections {
     private INotifyPropertyChanged steamEvents;
     private bool notices=true;
     private bool away;
-    private long seenToast;
-    private long previewToken;
+    private readonly NoticeQueue pendingNotices=new NoticeQueue();
+    private DispatcherOperation nextBanner;
+    private volatile int noticeGeneration;
     private DateTime nextFriendsRefresh;
     private Border banner;
     private Grid bannerHost;
     private DispatcherTimer dismiss;
+    // Keep just a few short lines in memory. Never store identities, avatars
+    // or messages on disk. Real notifications come exclusively from the provider.
+    private sealed class Notice {
+        public long Token;
+        public string Text;
+        public bool Preview;
+    }
+    private sealed class NoticeQueue {
+        private readonly Queue<Notice> pending=new Queue<Notice>();
+        private long seen;
+        public void Reset(long baseline){pending.Clear();seen=baseline;}
+        public void Clear(){pending.Clear();}
+        public bool Push(long token,string text,bool preview){
+            if(token==0&&!preview||token!=0&&token==seen||String.IsNullOrWhiteSpace(text))return false;
+            if(token!=0)seen=token;
+            text=text.Replace("\r"," ").Replace("\n"," ").Trim();
+            if(text.Length>200)text=text.Substring(0,200)+"…";
+            if(pending.Count>=4)pending.Dequeue();
+            pending.Enqueue(new Notice{Token=token,Text=text,Preview=preview});
+            return true;
+        }
+        public bool MarkPreview(long token){
+            foreach(var item in pending){
+                if(token==0||item.Token!=token)continue;
+                item.Preview=true;
+                item.Text=item.Text.Replace("FriendName","Alex");
+                return true;
+            }
+            return false;
+        }
+        public Notice Pop(){return pending.Count==0?null:pending.Dequeue();}
+    }
     private void StartPresence(){
         if(!artActive||!running||Application.Current==null)return;
         try{
@@ -53,10 +87,10 @@ public sealed partial class LumaCollections {
     private void BindPresence(object presentation){
         if(ReferenceEquals(steamPresentation,presentation))return;
         if(steamEvents!=null)steamEvents.PropertyChanged-=PresenceChanged;
+        HideBanner();
         steamPresentation=presentation;
         steamEvents=presentation as INotifyPropertyChanged;
-        previewToken=0;
-        seenToast=Convert.ToInt64(GameCenter.ThemeData(presentation,"ToastToken"));
+        pendingNotices.Reset(Convert.ToInt64(GameCenter.ThemeData(presentation,"ToastToken")));
         if(steamEvents!=null)steamEvents.PropertyChanged+=PresenceChanged;
         ConfigureNotices();
         RefreshBadge();
@@ -74,16 +108,18 @@ public sealed partial class LumaCollections {
         long before=Convert.ToInt64(GameCenter.ThemeData(steamPresentation,"ToastToken"));
         test.Invoke(plugin,null);
         long after=Convert.ToInt64(GameCenter.ThemeData(steamPresentation,"ToastToken"));
-        if(after==0||after==before)return "Steam Friends no emitió el aviso de prueba.";
-        previewToken=after;
+        if(after==0||after==before||!pendingNotices.MarkPreview(after))return "Steam Friends no emitió el aviso de prueba.";
         return "Prueba del complemento · Las conexiones reales dependen de la sesión.";
     }
     private void StopPresence(){
         if(steamEvents!=null)steamEvents.PropertyChanged-=PresenceChanged;
         steamEvents=null;steamPresentation=null;
         var app=Application.Current;
-        if(app==null||!app.Dispatcher.CheckAccess())return;
-        app.Activated-=EnteredLuma;app.Deactivated-=LeftLuma;
+        if(dispatcher!=null&&!dispatcher.CheckAccess()){
+            if(!dispatcher.HasShutdownStarted)dispatcher.BeginInvoke(new Action(StopPresence));
+            return;
+        }
+        if(app!=null){app.Activated-=EnteredLuma;app.Deactivated-=LeftLuma;}
         HideBanner();
     }
     private void EnteredLuma(object s,EventArgs e){away=false;ConfigureNotices();}
@@ -112,22 +148,28 @@ public sealed partial class LumaCollections {
         if(!running||dispatcher.HasShutdownStarted||!ReferenceEquals(sender,steamPresentation))return;
         if(e.PropertyName!="ToastToken"&&e.PropertyName!="OnlineCount"&&e.PropertyName!="LastUpdateUtc"&&
             e.PropertyName!="IsStale"&&e.PropertyName!="LastError"&&e.PropertyName!="HasWebLoginSession")return;
-        dispatcher.BeginInvoke(new Action(delegate{
-            if(!running||steamPresentation==null||!ReferenceEquals(sender,steamPresentation))return;
-            try{
-                RefreshBadge();
-                var key=Convert.ToInt64(GameCenter.ThemeData(steamPresentation,"ToastToken"));
-                if(key==0||seenToast==key)return;
-                seenToast=key;
-                if(notices&&!away){
-                    string value=Convert.ToString(GameCenter.ThemeData(steamPresentation,"ToastMessage"));
-                    bool sample=key==previewToken;
-                    if(sample)value=value.Replace("FriendName","Alex");
-                    ShowBanner(value,sample);
-                    if(sample&&banner!=null)logger.Info("Luma · aviso de prueba recibido desde Steam Friends");
-                }
-            }catch(Exception ex){logger.Warn("Luma · aviso "+ex.GetType().Name);}
-        }),DispatcherPriority.Background);
+        try{
+            // ToastMessage is overwritten on the next token. Capture this pair
+            // immediately, then wait for the dispatcher before drawing it.
+            if(e.PropertyName=="ToastToken"){
+                if(!notices||away)return;
+                int generation=noticeGeneration;
+                long key=Convert.ToInt64(GameCenter.ThemeData(sender,"ToastToken"));
+                string value=Convert.ToString(GameCenter.ThemeData(sender,"ToastMessage"));
+                if(dispatcher.CheckAccess())ShowBanner(value,false,key);
+                else dispatcher.BeginInvoke(new Action(delegate{
+                    if(generation==noticeGeneration&&ReferenceEquals(sender,steamPresentation))ShowBanner(value,false,key);
+                }),DispatcherPriority.Background);
+                return;
+            }
+            dispatcher.BeginInvoke(new Action(delegate{
+                if(!running||steamPresentation==null||!ReferenceEquals(sender,steamPresentation))return;
+                try{
+                    if(e.PropertyName=="HasWebLoginSession"&&false.Equals(GameCenter.ThemeData(sender,"HasWebLoginSession")))HideBanner();
+                    RefreshBadge();
+                }catch(Exception ex){logger.Warn("Luma · indicador de amigos "+ex.GetType().Name);}
+            }),DispatcherPriority.Background);
+        }catch(Exception ex){logger.Warn("Luma · aviso "+ex.GetType().Name);}
     }
     private void RefreshBadge(){
         var data=steamPresentation;
@@ -141,19 +183,40 @@ public sealed partial class LumaCollections {
         r["LumaFriendsBadge"]=live?n+" en línea":"";
     }
     private void HideBanner(){
-        if(dismiss!=null){dismiss.Stop();dismiss=null;}
+        noticeGeneration++;
+        if(nextBanner!=null){nextBanner.Abort();nextBanner=null;}
+        pendingNotices.Clear();
+        RemoveBanner();
+    }
+    private void RemoveBanner(){
+        if(dismiss!=null){dismiss.Stop();dismiss.Tick-=DismissBanner;dismiss=null;}
         if(bannerHost!=null&&banner!=null)bannerHost.Children.Remove(banner);
         banner=null;bannerHost=null;
     }
-    private void ShowBanner(string text,bool preview){
-        if(String.IsNullOrWhiteSpace(text))return;
-        var parent=ConsoleRoot();
-        if(parent==null)return;
-        HideBanner();
-        banner=GameCenter.BuildBanner(text,preview);
-        bannerHost=parent;parent.Children.Add(banner);
-        dismiss=new DispatcherTimer(DispatcherPriority.Background,dispatcher){Interval=TimeSpan.FromSeconds(5)};
-        dismiss.Tick+=delegate{HideBanner();};dismiss.Start();
+    private void ShowBanner(string text,bool preview,long token=0){
+        if(!running||away||dispatcher.HasShutdownStarted||(!preview&&!notices))return;
+        if(!pendingNotices.Push(token,text,preview)||banner!=null||nextBanner!=null)return;
+        nextBanner=dispatcher.BeginInvoke(new Action(DisplayNextBanner),DispatcherPriority.Background);
+    }
+    private void DismissBanner(object sender,EventArgs args){
+        if(!ReferenceEquals(sender,dismiss))return;
+        RemoveBanner();
+        DisplayNextBanner();
+    }
+    private void DisplayNextBanner(){
+        nextBanner=null;
+        try{
+            var next=pendingNotices.Pop();
+            if(next==null)return;
+            if(!running||away||(!notices&&!next.Preview)){HideBanner();return;}
+            var parent=ConsoleRoot();
+            if(parent==null){HideBanner();return;}
+            banner=GameCenter.BuildBanner(next.Text,next.Preview);
+            bannerHost=parent;parent.Children.Add(banner);
+            if(next.Preview&&next.Token!=0)logger.Info("Luma · aviso de prueba recibido desde Steam Friends");
+            dismiss=new DispatcherTimer(DispatcherPriority.Background,dispatcher){Interval=TimeSpan.FromSeconds(5)};
+            dismiss.Tick+=DismissBanner;dismiss.Start();
+        }catch(Exception ex){HideBanner();logger.Warn("Luma · mostrar aviso "+ex.GetType().Name);}
     }
     internal sealed partial class GameCenter{
         internal static Border BuildBanner(string text,bool preview){

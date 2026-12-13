@@ -56,6 +56,15 @@ public sealed partial class LumaCollections {
             AssertUi(prefs.NotifyOnConnect&&prefs.NotifyOnGameStart&&prefs.NotificationOutputMode==Output.PlayniteOnly,"active alerts");
             SetNoticeMode(prefs,true,true);AssertUi(prefs.NotificationOutputMode==Output.WindowsOnly,"background alerts");
             SetNoticeMode(prefs,false,true);AssertUi(!prefs.NotifyOnConnect&&!prefs.NotifyOnGameStart&&prefs.NotificationOutputMode==Output.Off,"muted");
+            var events=new NoticeQueue();
+            events.Reset(42);
+            AssertUi(!events.Push(42,"Previo",false),"skip existing");
+            AssertUi(events.Push(43,"Uno",false)&&events.Push(44,"Dos",false)&&!events.Push(44,"Dos",false),"no duplicate");
+            AssertUi(events.MarkPreview(44)&&!events.Pop().Preview&&events.Pop().Preview&&events.Pop()==null,"ordered previews");
+            for(int n=45;n<=52;n++)events.Push(n,"Aviso",false);
+            AssertUi(events.Pop().Token==49,"limited queue");
+            events.Clear();
+            AssertUi(events.Pop()==null,"clear on focus loss");
             plugin.notices=true;
             ui.Show(parent,1);ui.Render(folder,"social");
             var alert=BuildBanner("Alex está jugando a Portal 2",true);
