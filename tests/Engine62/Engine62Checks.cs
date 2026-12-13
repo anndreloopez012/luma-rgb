@@ -122,6 +122,9 @@ public partial class Pad
 
     static void OutputRoutes()
     {
+        Assert(NintendoUsage100(new[]{"HID_DEVICE_SYSTEM_GAME","HID_DEVICE_UP:0001_U:0005"},new string[0]),"Windows USBIP hardware ID");
+        Assert(NintendoUsage100(new string[0],new[]{"HID_DEVICE_UP:0001_U:0005"}),"Windows USBIP compatible ID");
+        Assert(!NintendoUsage100(new[]{"HID_DEVICE_SYSTEM_GAME"},new[]{"HID_DEVICE_UP:0001_U:0006"}),"Never mix keyboard and gamepad");
         NintendoRoutes81();
         Assert(Marshal.SizeOf(typeof(Xusb))==12&&Marshal.SizeOf(typeof(Ds4))==63,"native report lengths");
         Assert(Marshal.OffsetOf(typeof(Ds4),"gx").ToInt32()==12&&Marshal.OffsetOf(typeof(Ds4),"timestamp").ToInt32()==9&&

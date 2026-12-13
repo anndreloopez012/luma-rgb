@@ -40,7 +40,7 @@ En **Mando → Salida en Windows**, **Original** mantiene el dispositivo físico
 
 Esta opción está desactivada al instalar y al migrar perfiles antiguos. Requiere un servidor VIIPER compatible, un controlador [usbip-win2](https://github.com/vadimgrn/usbip-win2) firmado y operativo y el aislamiento con HidHide. La instalación de usbip-win2 puede reiniciar concentradores USB. Consulta el aviso del fabricante antes de instalarlo. Luma no instala controladores desde esta pantalla ni cambia la seguridad de Windows.
 
-1. Si ya dispones del servidor, configúralo para escuchar exclusivamente en este equipo. Un ejemplo con la [configuración del servidor](https://github.com/Alia5/VIIPER/blob/v0.10.0/docs/cli/server.md) es el siguiente.
+1. Puedes colocar el ejecutable oficial de Windows x64 de VIIPER v0.10.0 en `%LOCALAPPDATA%\LumaPC\Tools\VIIPER\viiper.exe`. El puente verifica el SHA-256 de esa versión, lo inicia en direcciones locales al solicitar la emulación y lo cierra después de la última salida. Si ya dispones de un servidor independiente, configúralo para escuchar exclusivamente en este equipo. Un ejemplo con la [configuración del servidor](https://github.com/Alia5/VIIPER/blob/v0.10.0/docs/cli/server.md) es el siguiente.
 
     ~~~powershell
     viiper server --usb.addr=127.0.0.1:3241 --api.addr=127.0.0.1:3242
@@ -48,7 +48,7 @@ Esta opción está desactivada al instalar y al migrar perfiles antiguos. Requie
 
 2. En **Salida en Windows → General**, elige **Seguir modo** y activa **Switch 2 Pro virtual · VIIPER**. Selecciona **Nintendo** como modo. En un perfil que use **Original** o **Automática**, la opción permanece inactiva.
 3. Con un mando de otra familia, comprueba **Switch 2 Pro** y **Entrada única**. El Manba en Switch permanece físico. Si falta una dependencia, vuelve al control original. Tras corregir el problema cambia de modo y vuelve a elegir Nintendo para reintentar.
-4. Para desactivarlo, pulsa de nuevo el botón de VIIPER. El proceso externo y el controlador se administran por separado.
+4. Para desactivarlo, pulsa de nuevo el botón de VIIPER. Un servidor iniciado fuera de Luma y el controlador se administran por separado.
 
 El cliente solo usa la dirección de bucle local y la API de VIIPER en el puerto 3242. Antes de crear el bus comprueba que el servidor declare la versión 0.10.0, la única con la que se ha contrastado este protocolo. No envía credenciales ni lecturas de sensores a la red local. Un servidor que requiera autenticación local no se conectará con este cliente. Mantén la protección existente y usa la salida directa si es tu caso.
 
@@ -75,3 +75,9 @@ Para medir un equipo real, cierra la vista **Probar mandos**, deja los juegos ce
 El cliente implementa la [API TCP](https://github.com/Alia5/VIIPER/blob/v0.10.0/docs/api/overview.md) mediante un protocolo independiente. Para v0.10.0, el [tamaño establecido en el código](https://github.com/Alia5/VIIPER/blob/v0.10.0/device/ns2pro/const.go) y el [lector del servidor](https://github.com/Alia5/VIIPER/blob/v0.10.0/device/ns2pro/handler.go) usan **24 bytes** de entrada. La [guía de ns2pro](https://github.com/Alia5/VIIPER/blob/v0.10.0/docs/devices/ns2pro.md) menciona 27. La batería se gestiona como metadato. La respuesta ocupa 34 bytes. Las conversiones de ejes y sensores se contrastaron con [SDL 3.4.22](https://github.com/libsdl-org/SDL/blob/release-3.4.22/src/joystick/hidapi/SDL_hidapi_switch2.c).
 
 VIIPER y usbip-win2 son proyectos externos. Esta integración no incluye sus ejecutables ni sus controladores. Las pruebas con proveedores simulados cubren el formato del protocolo y las transiciones entre modos. La aceptación final requiere un equipo con el controlador firmado, un mando de otra familia, enumeración verificada y una prueba en el juego.
+
+### Validación en el bus de Windows
+
+El ensayo opcional `pwsh -File tests/PhysicalBus100.ps1 -OutsideGames` necesita el puente compilado, el servidor oficial local y el controlador de Windows ya operativo. Cierra los juegos y desconecta cualquier Switch 2 Pro antes de probar. El ensayo crea dos salidas temporales, consulta los informes HID de Windows y requiere exactamente un flanco de pulsación y liberación en cada salida. No instala software ni modifica los perfiles.
+
+En la prueba se leyeron correctamente ambos informes de Windows. En la compilación de SDL 3.4.22 para Windows que probamos, el identificador del joystick fue visible, pero la apertura como gamepad no obtuvo un mapa utilizable. Si el juego no tiene un controlador para Switch 2 Pro, conserva la salida física o elige Xbox o PlayStation. El soporte para Switch 2 Pro en el [código de SDL](https://github.com/libsdl-org/SDL/blob/release-3.4.22/src/joystick/hidapi/SDL_hidapijoystick_c.h) depende de cómo se compila esa biblioteca.

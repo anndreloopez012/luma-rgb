@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Linq;
+using System.Security.Cryptography;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -11,7 +13,7 @@ using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
 // Optional, independent client of the VIIPER v0.10.0 loopback protocol.
-// The server and usbip-win2 are never downloaded, installed or started by this client.
+// No downloads or driver installation. The optional local copy is checked before launch.
 public partial class Pad
 {
     [DllImport("cfgmgr32.dll")] static extern int CM_Get_Child(out uint child,uint node,uint flags);
@@ -41,6 +43,11 @@ public partial class Pad
         return false;
     }
 
+    internal static bool NintendoUsage100(string[] hardware,string[] compatible)
+    {
+        // On 25H2 the HID game usage is in HardwareIds and CompatibleIds is empty.
+        return GameCollection65(hardware.Concat(compatible));
+    }
     static bool NintendoHid81(uint node,int remaining)
     {
         uint child;
@@ -51,7 +58,7 @@ public partial class Pad
             if(CM_Get_Device_IDW(child,id,512,0)==0&&
                id.ToString().StartsWith(@"HID\VID_057E&PID_2069",StringComparison.OrdinalIgnoreCase)&&
                CM_Get_DevNode_Status(out status,out problem,child,0)==0&&(status&8)!=0&&problem==0&&
-               GameCollection65(IdList65(child,3)))return true;
+               NintendoUsage100(IdList65(child,2),IdList65(child,3)))return true;
             if(NintendoHid81(child,remaining-1))return true;
             uint next;
             if(CM_Get_Sibling(out next,child,0)!=0)break;
@@ -142,7 +149,7 @@ public partial class Pad
             try{
                 var attempt=client.BeginConnect(IPAddress.Loopback,3242,null,null);
                 using(var wait=attempt.AsyncWaitHandle){
-                    if(!wait.WaitOne(350))throw new TimeoutException();
+                    if(!wait.WaitOne(1000))throw new TimeoutException();
                     client.EndConnect(attempt);
                 }
                 var bytes=Encoding.ASCII.GetBytes(command+"\0");
@@ -154,7 +161,7 @@ public partial class Pad
         {
             using(var client=Open(command)){
                 // Windows auto-attach can block during enumeration of the new HID.
-                int deadline=command.Contains("/add ")?4500:600;
+                int deadline=command.Contains("/add ")?12000:2200;
                 client.ReceiveTimeout=deadline;
                 var s=client.GetStream();
                 var buffer=new byte[4096];
@@ -182,6 +189,59 @@ public partial class Pad
             if(text.Length==0||text.Length>9)throw new InvalidDataException();
             foreach(char c in text)if(c<'0'||c>'9')throw new InvalidDataException();
             return text;
+        }
+        // A private copy is optional. Never search PATH or start a different release.
+        const string Pinned="E9E534DE9884F1DB265970AD7AE9ACBC972FB7974BAC7D011DDD428DA8FF75BE";
+        static readonly object hostGate=new object();
+        static Process managed;
+        static int users;
+        bool claimed;
+        static bool Listening100(int port){
+            // Some USB/IP sockets survive briefly in TIME_WAIT. Require an actual
+            // listening socket, otherwise switching away and back can skip launch.
+            using(var tcp=new TcpClient(AddressFamily.InterNetwork)){
+                try{
+                    var attempt=tcp.BeginConnect(IPAddress.Loopback,port,null,null);
+                    using(var w=attempt.AsyncWaitHandle){
+                        if(!w.WaitOne(300))return false;
+                        tcp.EndConnect(attempt);
+                        return tcp.Connected;
+                    }
+                }catch(SocketException){return false;}
+            }
+        }
+        void AcquireHost(){
+            lock(hostGate){
+                if(managed!=null&&managed.HasExited){managed.Dispose();managed=null;}
+                if(managed==null){
+                    string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LumaPC","Tools","VIIPER");
+                    string binary=Path.Combine(folder,"viiper.exe");
+                    if(!File.Exists(binary))return;
+                    if(Listening100(3242)||Listening100(3241))return;
+                    using(var identity=System.Security.Principal.WindowsIdentity.GetCurrent())
+                        if(new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))return;
+                    using(var file=File.OpenRead(binary))using(var sha=SHA256.Create()){
+                        if(BitConverter.ToString(sha.ComputeHash(file)).Replace("-","")!=Pinned)return;
+                        managed=Process.Start(new ProcessStartInfo(binary,"server --usb.addr=127.0.0.1:3241 --api.addr=127.0.0.1:3242 --api.auto-attach-local-client=true --api.auto-attach-windows-native=true --update-notify=none --log.level=error"){
+                            WorkingDirectory=folder,UseShellExecute=false,CreateNoWindow=true
+                        });
+                    }
+                }
+                if(!claimed){users++;claimed=true;}
+            }
+            for(int i=0;i<32&&!cancelled();i++){
+                try{if(!String.IsNullOrEmpty(Command("ping")))return;}catch(SocketException){}catch(TimeoutException){}catch(IOException){}
+                Thread.Sleep(80);
+            }
+        }
+        void ReleaseHost(){
+            lock(hostGate){
+                if(!claimed)return;
+                claimed=false;
+                if(--users!=0||managed==null)return;
+                try{if(!managed.HasExited){managed.Kill();managed.WaitForExit(1200);}}
+                catch{}finally{managed.Dispose();managed=null;}
+            }
         }
         internal bool Create()
         {
@@ -218,6 +278,7 @@ public partial class Pad
             if(sony||cancelled())return false;
             using(var service=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\usbip2_ude"))
                 if(service==null)return false;
+            AcquireHost();
             if(!Create()||cancelled())return false;
             socket=Open("bus/"+bus+"/"+device);stream=socket.GetStream();
             NintendoPacket81(new InputFrame(),packet);
@@ -276,6 +337,7 @@ public partial class Pad
             }catch{}
             lock(slots)slots.Remove(slot);
             slot=bus=device=serial="";
+            ReleaseHost();
         }
     }
 }
