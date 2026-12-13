@@ -1,8 +1,18 @@
-# Luma Deck 1.9.0 para Playnite
+# Luma Deck 1.10.0 para Playnite
+
+## Categorías y portadas
+
+En **Menú → Configuración**, pulsa el botón indicado junto a **Categorías** para alternar entre nombres e iconos. La fila se centra automáticamente al cambiar de vista. El complemento guarda la preferencia en `categories.txt` dentro de su carpeta de datos de Playnite y mantiene la selección, el orden y los filtros nativos. Cada portada lleva una cinta independiente con la tienda. Para activar ambas opciones actualiza el tema y el complemento juntos.
+
+Las pruebas de `validate-categories.ps1` se ejecutan como parte de `validate-seal.ps1`. Instancian la barra, las portadas y la cabecera de ajustes en memoria. Comprueban el centrado al alternar vistas, el desplazamiento en una ventana estrecha, los colores y el reciclaje de portadas de distinta procedencia. Con `$env:LUMA_RAIL_PREVIEW='1'` puedes guardar las vistas de prueba en `test/`.
+
+## Varios mandos en Playnite
+
+Cuando Luma publica `mando64.grupo`, Playnite aplica los mapas al grupo de mandos físicos ya abiertos, sin inicializar otra biblioteca de entrada. Cada línea contiene un GUID de modelo SDL de 32 caracteres hexadecimales, un espacio y una permutación de ABXY. Se admiten hasta 16 líneas. El archivo no contiene números de serie. Dos entradas iguales de un mismo modelo comparten el mapa. Ante calibraciones incompatibles se conserva la distribución original de ese modelo. La actualización espera a que se suelten los cuatro botones frontales de todas las unidades afectadas. El complemento omite los mandos virtuales que reconoce y recupera el mapa original al retirar el modelo del grupo. Si falta el archivo se utiliza la selección individual de las versiones anteriores de Luma.
 
 ## Páginas, mandos y diseño
 
-En [Tienda → Páginas](Guia-Playnite.md#páginas-y-visor-con-mando) hay once accesos a catálogos gratuitos y bundles. El visor integrado usa las bibliotecas de Chromium que ya incluye Playnite 10.67. Luma Hub 6.2 comparte los colores de interfaz, las leyendas y la distribución seleccionada de un mando compatible.
+En [Tienda → Páginas](Guia-Playnite.md#páginas-y-visor-con-mando) hay once accesos a catálogos gratuitos y bundles. El visor integrado usa las bibliotecas de Chromium que ya incluye Playnite 10.67. Luma Hub comparte los colores de interfaz, las leyendas y la distribución seleccionada de un mando compatible.
 
 ## Inicio y transición al juego
 
@@ -18,7 +28,7 @@ La cabecera indica cuántos títulos coinciden con la selección. Los botones su
 
 ## Modo consola para Luma Hub
 
-La [guía del instalador opcional](../../installer/Playnite.md) explica cómo preparar el bundle y el primer arranque. Consulta los [controles de instalación desde el sofá](Guia-Playnite.md#instalar-desde-el-mando). La vista de instalación conserva los botones configurados en Playnite. Consulta la disponibilidad por tienda antes de instalar. Para el mando, abre la pantalla Mando en Luma Hub 6.2.
+La [guía del instalador opcional](../../installer/Playnite.md) explica cómo preparar el bundle y el primer arranque. Consulta los [controles de instalación desde el sofá](Guia-Playnite.md#instalar-desde-el-mando). La vista de instalación conserva los botones configurados en Playnite. Consulta la disponibilidad por tienda antes de instalar. Para el mando, abre la pantalla Mando en Luma Hub.
 
 El botón de configuración de Steam Friends solicita los ajustes de Playnite en el escritorio. La solicitud local caduca en dos minutos y se consume una sola vez. No contiene información de la cuenta. Steam Friends mantiene su propia sesión. El aviso de ejemplo verifica la entrega del complemento sin simular una conexión en la lista de amigos.
 

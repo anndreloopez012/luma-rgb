@@ -6,7 +6,7 @@ $label=$dict.SelectSingleNode('//*[local-name()="TextBlock" and @Text="{Binding 
 $labels=@('Installed','Recently Played','Favorites','Steam','Epic','GOG','Xbox Game Pass','PC','Nintendo Switch','PlayStation 2','All','Most Played')
 $width=0
 foreach($v in $labels) {
-    $over=$dict.SelectSingleNode('//*[local-name()="DataTrigger" and @Value="'+$v+'"]/*[local-name()="Setter"]')
+    $over=$dict.SelectSingleNode('//*[local-name()="DataTrigger" and @Value="'+$v+'"]/*[local-name()="Setter" and @TargetName="label"]')
     $txt=New-Object System.Windows.Controls.TextBlock
     $txt.FontFamily=$label.FontFamily
     $txt.FontSize=$label.FontSize

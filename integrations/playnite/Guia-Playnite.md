@@ -4,6 +4,8 @@
 
 **Luma → Mando** permite calibrar el mando seleccionado y guardar una distribución general o por juego. **Win + G → Luma RGB** permite cambiarla temporalmente. **Auto** vuelve al perfil guardado.
 
+Con el puente de grupo de Luma, el modo que elijas se aplica a los mandos físicos compatibles conectados. Suelta los botones frontales de todos los mandos para completar el cambio. La calibración sigue siendo individual. Si dos unidades del mismo modelo necesitan órdenes distintos, Playnite conserva para ese modelo su mapa original porque SDL comparte la distribución. En ese caso revisa las calibraciones de ambas unidades en Luma.
+
 La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la misma fila de portadas. El número de la cabecera cuenta solo los resultados visibles. El fondo y el resumen cambian al mover la selección. Las tarjetas sin instalar llevan una flecha de descarga y las favoritas muestran un corazón.
 
 | Control en la pantalla principal | Acción |
@@ -23,15 +25,25 @@ La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la
 
 Las letras corresponden al esquema de Playnite. El mando físico puede llevar otras etiquetas. Si se configura el intercambio de acciones de inicio y detalles, se invierten A y X.
 
+## Categorías y cintas de las tiendas
+
+1. Abre **Back → Configuración**. En la cabecera pulsa **Y**, el símbolo equivalente de tu mando o la opción **Categorías** con el ratón.
+2. Elige **Nombres** para leer los títulos de las categorías o **Iconos** para ver sus símbolos. Cada pulsación alterna la vista y guarda la preferencia. Al volver con **B** se conserva el juego seleccionado.
+3. También puedes abrir **Amigos → Configuración → Categorías de la biblioteca** y pulsar **A**. Para consultar los nombres mientras usas iconos, pulsa la palanca izquierda.
+
+La fila se centra si todas las categorías caben. Cuando hay más colecciones, avanza con los botones superiores para ver las siguientes. Las categorías personalizadas que no tengan icono propio se representan con una carpeta.
+
+La cinta en la parte superior de cada caja identifica la biblioteca de origen. Steam usa azul, Xbox verde, GOG violeta y Epic grafito. Se conserva el nombre de las bibliotecas personalizadas y aparece **Local** si falta la procedencia. El indicador de favoritos, la descarga y los logros se muestran por separado.
+
 ## De la biblioteca al juego
 
-En la versión 1.9.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.10.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.9.0
+## Aspecto y controles de la versión 1.10.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 

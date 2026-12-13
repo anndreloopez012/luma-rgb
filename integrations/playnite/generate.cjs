@@ -37,9 +37,9 @@ config=config.replace('>300</sys:Double>', '>320</sys:Double>')
   .replace('Value="{DynamicResource FontTitilliumWeb}"','Value="Segoe UI"')
   .replace('x:Key="FontSizeSmall">18','x:Key="FontSizeSmall">20')
   .replace('x:Key="FontSize">22','x:Key="FontSize">24');
-config=config.replace('</ResourceDictionary>', '<Color x:Key="LumaGlow62">#60E6BA</Color><Color x:Key="LumaShine62">#B7A9FF</Color><SolidColorBrush x:Key="LumaAccent62" Color="#B7A9FF"/><SolidColorBrush x:Key="LumaSecondary62" Color="#60E6BA"/><SolidColorBrush x:Key="LumaGround62" Color="#101117"/></ResourceDictionary>');
+config=config.replace('</ResourceDictionary>', '<sys:String x:Key="LumaCategoryMode">Nombres</sys:String><Color x:Key="LumaGlow62">#60E6BA</Color><Color x:Key="LumaShine62">#B7A9FF</Color><SolidColorBrush x:Key="LumaAccent62" Color="#B7A9FF"/><SolidColorBrush x:Key="LumaSecondary62" Color="#60E6BA"/><SolidColorBrush x:Key="LumaGround62" Color="#101117"/></ResourceDictionary>');
 write('Constants',config);
-fs.writeFileSync(path.join(dst,'theme.yaml'), 'Id: '+theme+'\nName: Luma Deck\nAuthor: Luma\nVersion: 1.9.0\nMode: Fullscreen\nThemeApiVersion: 2.0.0\n');
+fs.writeFileSync(path.join(dst,'theme.yaml'), 'Id: '+theme+'\nName: Luma Deck\nAuthor: Luma\nVersion: 1.10.0\nMode: Fullscreen\nThemeApiVersion: 2.0.0\n');
 const orig=read('Views/Main');
 const status=extract(orig,/<ContentControl x:Name="PART_ElemBatteryStatus"[\s\S]+?<\/ButtonEx>\s*<\/Grid>/).replace(/<Image RenderOptions.BitmapScalingMode="Fant" Margin="2"[\s\S]+?\/>/,'<TextBlock FontSize="28" Foreground="#F3F8FF" FontFamily="Segoe MDL2 Assets" Text="&#xE700;" VerticalAlignment="Center" HorizontalAlignment="Center"/>')
 .replace('x:Name="PART_TextClock"','x:Name="PART_TextClock" FontSize="26" FontWeight="SemiBold"')
@@ -59,8 +59,12 @@ write("Views/Main",main);
 const selector='CustomControls/FilterPresetSelector';
 let strip=read(selector);
 const translations=Object.entries({"All":"Todos","Favorites":"Favoritos","Recently Played":"Recientes","Most Played":"Más jugados","Installed":"Instalados","Microsoft Xbox One":"Xbox One","Microsoft Xbox Series":"Xbox Series","Microsoft Xbox Series X|S":"Xbox Series","Microsoft Xbox Series X/S":"Xbox Series"}).map(([from,to])=>'<DataTrigger Binding="{Binding Name}" Value="'+from+'"><Setter TargetName="label" Property="Text" Value="'+to+'"/></DataTrigger>').join('\n');
-const rail=fs.readFileSync('rail.xml','utf8').replace('@intl',translations);
+const rail=fs.readFileSync('rail.xml','utf8').replace('@intl',translations).replace('@names',require('./categories.cjs').tabs).replace('@fallback',require('./categories.cjs').fallback);
 strip=strip.slice(0,strip.indexOf('<Border'))+rail+strip.slice(strip.indexOf('</ControlTemplate>'));
+strip=strip.replace('<StackPanel Orientation="Horizontal" />','<StackPanel Orientation="Horizontal" HorizontalAlignment="Center"/>')
+ .replace('<ItemsPresenter />','<Grid><ItemsPresenter HorizontalAlignment="Center"/></Grid>')
+ .replace('CanContentScroll="True"', 'CanContentScroll="False"')
+ .replace('<Setter Property="FocusVisualStyle"', '<Setter Property="AutomationProperties.Name" Value="{Binding Name}"/><Setter Property="FocusVisualStyle"');
 write(selector,strip);
 require('./cinema.cjs').cards(read,write);
 require('./detail.cjs')(read,write);

@@ -94,11 +94,13 @@ module.exports.cards=function cards(read,write) {
                     </ControlTemplate.Triggers>
                 `;
  write(item,style.slice(0,style.indexOf('<ControlTemplate.Resources>'))+design.trimStart()+style.slice(style.indexOf('</ControlTemplate>')));
+ const identities=require('./categories.cjs');
  const badge=fs.readFileSync('badge.xml','utf8');
  const cover=read(tile)
-    .replace('<Grid>','<Grid ClipToBounds="True" Background="#0D1D2A">')
+    .replace('<Grid>', '<Grid ClipToBounds="True" Background="#0D1D2A"><Grid.RowDefinitions><RowDefinition Height="11*"/><RowDefinition Height="89*"/></Grid.RowDefinitions>'+identities.ribbon+'<Grid Grid.Row="1" ClipToBounds="True">')
     .replace('#AA000000','#29081724')
     .replace(/<TextBlock Text="\{Binding DisplayName\}"[\s\S]+?\/>/,()=>badge)
+    .replace(/<\/Grid>\s*<ControlTemplate\.Triggers>/,'</Grid></Grid><ControlTemplate.Triggers>')
     .replace(/<ControlTemplate\.Triggers>\s*<MultiDataTrigger>/,`<ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding IsInstalled}" Value="False">
                             <Setter TargetName="download" Property="Visibility" Value="Visible"/>
@@ -106,16 +108,11 @@ module.exports.cards=function cards(read,write) {
                         <DataTrigger Binding="{Binding Favorite}" Value="True">
                             <Setter TargetName="heart" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem},Path=IsSelected}" Value="True">
-                            <Setter TargetName="origin" Property="Visibility" Value="Visible"/>
-                        </DataTrigger>
+                        ${identities.ribbonRules}
                         <DataTrigger Binding="{Binding CoverImage}" Value="{x:Null}">
                             <Setter TargetName="emptyCover" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="missing" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
-                        <Trigger SourceName="missing" Property="Visibility" Value="Visible">
-                            <Setter TargetName="origin" Property="Visibility" Value="Collapsed"/>
-                        </Trigger>
                         <MultiDataTrigger>`);
  if(!cover.includes('<ControlTemplate.Triggers>') || cover.indexOf('TargetName="download"')<cover.indexOf('<ControlTemplate.Triggers>')) throw Error('Invalid card trigger scope');
  write(tile,cover);

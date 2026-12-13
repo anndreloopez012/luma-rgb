@@ -33,6 +33,7 @@ public sealed partial class LumaCollections {
             new RoutedEventHandler(HandleLumaClick),true);
         EventManager.RegisterClassHandler(typeof(Control),Keyboard.GotKeyboardFocusEvent,
             new KeyboardFocusChangedEventHandler(HandleLumaFocus),true);
+        StartCategories();
         BindDetails();
         StartBootScene();
         StartManba();
@@ -51,6 +52,7 @@ public sealed partial class LumaCollections {
     private void HandleLumaClick(object sender,RoutedEventArgs e){
         var button=sender as ButtonBase;
         if(!running||!artActive||button==null)return;
+        if(button.Name=="LumaCategorySwitch"){e.Handled=true;ToggleCategory();return;}
         int section;
         switch(button.Name.Replace("LumaRail","Luma")){
             case "LumaCenter":case "LumaAwards":section=0;break;

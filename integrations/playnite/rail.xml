@@ -1,14 +1,23 @@
-<Grid Background="{TemplateBinding Background}" Height="80">
+<Grid x:Name="railMode" Tag="{DynamicResource LumaCategoryMode}" Background="{TemplateBinding Background}" Height="80">
   <Border x:Name="selection" Opacity="0" CornerRadius="13" Margin="3,11"/>
   <TextBlock x:Name="label" Foreground="{TemplateBinding Foreground}" FontFamily="Segoe UI" FontSize="23"
      FontWeight="SemiBold" Text="{Binding Name}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="15,0"/>
-  <Border x:Name="accent" VerticalAlignment="Bottom" Height="4" Margin="18,0" Background="#5CFFE0" Visibility="Hidden" CornerRadius="2" RenderTransformOrigin=".5,.5">
+  <Grid x:Name="pictogram" Width="80" Height="60" Visibility="Collapsed" ToolTip="{Binding Text,ElementName=label}" RenderTransformOrigin=".5,.5">
+   <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
+   <Path x:Name="symbol" Height="30" Width="30" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{TemplateBinding Foreground}" Stretch="Uniform" Data="@fallback"/>
+  </Grid>
+  <Border x:Name="accent" VerticalAlignment="Bottom" Height="4" Margin="18,0" Background="{DynamicResource LumaSecondary62}" Visibility="Hidden" CornerRadius="2" RenderTransformOrigin=".5,.5">
    <Border.RenderTransform><ScaleTransform ScaleX="1"/></Border.RenderTransform>
    <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="0" Color="#36F6DD" Opacity="0.78"/></Border.Effect>
   </Border>
  </Grid>
  <ControlTemplate.Triggers>
    @intl
+   @names
+   <Trigger SourceName="railMode" Property="Tag" Value="Iconos">
+     <Setter TargetName="label" Property="Visibility" Value="Collapsed"/>
+     <Setter TargetName="pictogram" Property="Visibility" Value="Visible"/>
+   </Trigger>
    <Trigger Property="IsMouseOver" Value="True">
      <Setter Property="Cursor" Value="Hand"/><Setter TargetName="selection" Property="Background" Value="#20DDF4FF"/>
      <Setter TargetName="selection" Property="Opacity" Value="1"/><Setter Property="Foreground" Value="#F2FAFF"/>
@@ -22,8 +31,10 @@
      <Setter TargetName="label" Property="FontWeight" Value="Bold"/>
      <Setter TargetName="selection" Property="Opacity" Value="1"/>
      <Setter TargetName="selection" Property="Background" Value="#2639EDCF"/>
-     <Setter Property="Foreground" Value="#7DFFE5"/>
+     <Setter Property="Foreground" Value="{DynamicResource LumaSecondary62}"/>
      <Trigger.EnterActions><BeginStoryboard><Storyboard FillBehavior="Stop">
+      <DoubleAnimation Storyboard.TargetName="pictogram" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From=".84" To="1" DecelerationRatio=".86" Duration="0:0:0.18"/>
+      <DoubleAnimation Storyboard.TargetName="pictogram" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From=".84" To="1" DecelerationRatio=".86" Duration="0:0:0.18"/>
       <DoubleAnimation Storyboard.TargetName="accent" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From=".06" To="1" DecelerationRatio=".88" Duration="0:0:0.235"/>
      </Storyboard></BeginStoryboard></Trigger.EnterActions>
    </Trigger>

@@ -204,7 +204,28 @@ module.exports = function menus(read,write){
     .replace(brush('Background',glass),prop('Background','Transparent'))
     .replace('Property="Margin" Value="13,2"', 'Property="Margin" Value="16,1"'));
   edit('Views/HelpMenu',s=>side(s,'{DynamicResource LOCMenuHelpTitle}','E897'));
+  const categorySwitch=`<Button x:Name="LumaCategorySwitch" Tag="{DynamicResource LumaCategoryMode}"
+    Cursor="Hand" Focusable="False" IsTabStop="False" VerticalAlignment="Bottom" Margin="22,0,22,10"
+    AutomationProperties.Name="Alternar categorías entre nombres e iconos">
+   <Button.Template><ControlTemplate TargetType="Button">
+    <Border x:Name="Panel" CornerRadius="11" Height="46" Padding="14,4" Background="#CF17314B" BorderBrush="#666BF4D7" BorderThickness="1">
+     <DockPanel LastChildFill="True">
+      <ContentControl DockPanel.Dock="Left" ContentTemplate="{DynamicResource ButtonPromptY}" VerticalAlignment="Center" Height="27" Focusable="False" Margin="0,0,12,0" Foreground="#FFDD89" FontWeight="Bold" FontSize="20" Content="Y"/>
+      <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource LumaSecondary62}" Text="{DynamicResource LumaCategoryMode}" VerticalAlignment="Center" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="21"/>
+      <TextBlock Text="Categorías" FontFamily="Segoe UI" FontSize="21" Foreground="#FFF4FAFF" VerticalAlignment="Center"/>
+     </DockPanel>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Panel" Property="Background" Value="#FF225071"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Panel" Property="Opacity" Value=".78"/></Trigger>
+     <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="Panel" Property="Visibility" Value="Collapsed"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Button.Template>
+  </Button>`;
   edit('Views/SettingsMenus',s=>side(s,'{DynamicResource LOCSettingsLabel}','E713')
+    .replace('MinHeight="107"', 'MinHeight="124"')
+    .replace('Margin="25,25" VerticalAlignment="Center"', 'Margin="25,11,20,62" VerticalAlignment="Center"')
+    .replace('Text="{DynamicResource LOCSettingsLabel}"/></DockPanel>', '$&'+categorySwitch)
     .replace('<Style x:Key="SettingsSectionBorder" TargetType="Border">','$&'+props({VerticalAlignment:'Top',Padding:'10,7',MinHeight:'110'}))
     .replace(/<ControlTemplate TargetType="CheckBox">[\s\S]*?<\/ControlTemplate>/,tick(true))
     .replace('<Style x:Key="SettingsSectionCheckbox" TargetType="CheckBoxEx">','$&'+props({Padding:'10,7',Cursor:'Hand'}))

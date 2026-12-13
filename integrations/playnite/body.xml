@@ -179,8 +179,8 @@
     </TextBlock>
    </Grid>
   </Grid>
-  <Grid Grid.Row="1" Margin="73,0,72,0">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+  <Grid Grid.Row="1" Margin="72,0,72,0">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="84"/><ColumnDefinition Width="*"/><ColumnDefinition Width="84"/></Grid.ColumnDefinitions>
    <Border Margin="0,0,20,0">@hintLB</Border>
    <FilterPresetSelector x:Name="PART_FilterPresetSelector" Grid.Column="1"/>
    <Border Grid.Column="2" Margin="20,0,0,0">@hintRB</Border>

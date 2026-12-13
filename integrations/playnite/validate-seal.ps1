@@ -55,3 +55,5 @@ foreach($name in 'download','origin','LumaCardAwards','heart','emptyCover','miss
     if(!$layout.FindName($name)){throw "Missing child $name"}
 }
 'PASS instantiated game item template'
+
+. "$PSScriptRoot\validate-categories.ps1"

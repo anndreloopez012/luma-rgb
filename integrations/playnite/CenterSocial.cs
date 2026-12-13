@@ -209,7 +209,7 @@ public sealed partial class LumaCollections {
         }
         void SocialSettings(Plugin plugin,object settings,bool blocked,bool busy,bool connected,bool error,bool hasList){
             bool ready=settings!=null&&!blocked&&!error&&hasList;
-            ClearList("Cuenta y avisos",!owner.notices?"Y    Avisos silenciados":ready?"Y    Avisos activos":"Y    Avisos en espera");
+            ClearList("Preferencias",!owner.notices?"Y    Avisos silenciados":ready?"Y    Avisos activos":"Y    Avisos en espera");
             string state=settings==null?"Sin extensión":blocked?"En pausa":busy?"Conectando…":error?"Revisar sesión":
                 hasList?"Sincronizado":connected?"Vinculado":"Sin vincular";
             Info("STEAM FRIENDS",state,settings==null?"Instala Steam Friends Fullscreen en Complementos de Playnite.":
@@ -224,6 +224,13 @@ public sealed partial class LumaCollections {
                     "Al guardar tu cuenta vinculada volverás a Conectados.",
                     error?"Revisar sesión":connected?"Escritorio":"Vincular",()=>owner.SwitchSocialMode(true),Mint);
             }
+            SocialItem("categories","\uE80A","Categorías de la biblioteca",
+                "Alterna entre nombres e iconos con el mando.",owner.categoryMode,delegate{
+                    if(!owner.ToggleCategory()){Hint62="No se pudo guardar el ajuste.";return;}
+                    friendVersion=null;
+                    FriendsPage(false);
+                    Hint62="Categorías   ·   "+owner.categoryMode+"    ·    Pulsa B para volver";
+                },Mint);
             ManbaRow();
             SocialItem("toggle","\uE7ED",owner.notices?"Silenciar avisos":"Activar avisos","Conexiones y partidas de Steam.","Y",ToggleSocial,Gold);
             SocialItem("test","\uE91C","Probar un aviso","Muestra un ejemplo local sin enviar mensajes.","Vista previa",()=>Hint62=owner.TestPresence(plugin));

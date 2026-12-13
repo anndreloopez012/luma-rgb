@@ -26,24 +26,6 @@
 </Border>
 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="9,0,9,9" IsHitTestVisible="False">
  <StackPanel Orientation="Horizontal">
-<Border x:Name="origin" Visibility="Collapsed" CornerRadius="9" Padding="10,5" Margin="0,0,6,0" Background="#F10B1926" BorderBrush="#35DBF7FF" BorderThickness="1">
- <Viewbox StretchDirection="DownOnly">
-  <StackPanel Orientation="Horizontal">
-   <Ellipse Width="9" Height="9" Margin="0,2,9,0">
-    <Ellipse.Style><Style TargetType="Ellipse">
-     <Setter Property="Fill" Value="#6CFFE0"/>
-     <Style.Triggers>
-      <DataTrigger Binding="{Binding Library}" Value="Steam"><Setter Property="Fill" Value="#76CDFD"/></DataTrigger>
-      <DataTrigger Binding="{Binding Library}" Value="Xbox"><Setter Property="Fill" Value="#9BEC86"/></DataTrigger>
-      <DataTrigger Binding="{Binding Library}" Value="GOG"><Setter Property="Fill" Value="#CFABFF"/></DataTrigger>
-      <DataTrigger Binding="{Binding Library}" Value="Epic"><Setter Property="Fill" Value="#FFB588"/></DataTrigger>
-     </Style.Triggers>
-    </Style></Ellipse.Style>
-   </Ellipse>
-   <TextBlock FontSize="19" FontWeight="SemiBold" Foreground="#F0FEFF" Text="{Binding Library, FallbackValue=PC, TargetNullValue=PC}"/>
-  </StackPanel>
- </Viewbox>
-</Border>
   <Border x:Name="cup" CornerRadius="9" Padding="9,5" BorderThickness="1" BorderBrush="#91FAD199" Background="#F40C1828">
    <Border.Style>
     <Style TargetType="Border">

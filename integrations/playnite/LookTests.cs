@@ -22,6 +22,18 @@ internal static class LookTests {
                 byte[] arr=new byte[72*40*4];image.CopyPixels(arr,72*4,0);if(Array.TrueForAll(arr,b=>b==0))throw new Exception("vacío");
             }
         }
+        var path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"categories-"+Guid.NewGuid().ToString("N")+".txt");
+        try{
+            if(LumaCollections.CategoryPreference.Load(path)!="Nombres")throw new Exception("Predeterminado");
+            foreach(var mode in new[]{"Iconos","Nombres","Iconos"}){
+                if(!LumaCollections.CategoryPreference.Save(path,mode) || LumaCollections.CategoryPreference.Load(path)!=mode)
+                    throw new Exception("Guardar y recuperar categorías");
+            }
+            if(LumaCollections.CategoryPreference.Save(path,"other"))throw new Exception("Preferencia inválida");
+            File.WriteAllText(path,"?");
+            if(LumaCollections.CategoryPreference.Load(path)!="Nombres")throw new Exception("Recuperar nombres");
+        }finally{if(File.Exists(path))File.Delete(path);}
+        Console.WriteLine("PASS Categorías · lectura, cambios, persistencia y recuperación");
         Console.WriteLine("PASS Look62 · 33 símbolos, recursos WPF y texto");
     }
 }
