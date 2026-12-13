@@ -11,6 +11,9 @@ partial class Motor
     {
         public string Key, Name;
         public int Id, Count;
+        internal int Type60=-1;
+        internal string Location60;
+        internal bool Zoned60;
         public bool Direct, AlreadyDirect, Manual;
         public int Port;
         public int[] Initial;
@@ -169,7 +172,7 @@ partial class Luz
         });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Luces detectadas  ·  " + LedTotal51 + " LED de referencia").Enabled = false;
-        foreach (var family54 in Groups54(found))
+        foreach (var family54 in Groups54(found.Where(x=>!x.Zoned60)))
         {
             if(family54.Count()>1){
                 menu.Items.Add(Friendly54(family54.First().Name)+"   ·   "+family54.Count()+" canales",null,delegate{Devices51();});

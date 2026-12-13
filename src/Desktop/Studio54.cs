@@ -77,7 +77,7 @@ partial class Luz
     }
     void Lights51(Control body,Action refresh51,Action openMap)
     {
-        var groups=Groups54(found.Where(v=>v.Direct||v.Manual||!Motor.names.Contains(v.Name))).ToArray();
+        var groups=Groups54(found.Where(v=>!v.Zoned60)).ToArray();
         var head=Tile54(body,0,98,C(0x957fff));
         Text54(head,"ZONAS DEL EQUIPO",18,10,190,11,true,C(0xbbb3ff));
         Text54(head,(counts.Sum()+ramLeds)+" LED",17,29,149,22,true,Color.White);

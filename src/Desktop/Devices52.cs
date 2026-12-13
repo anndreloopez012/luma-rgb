@@ -25,9 +25,9 @@ partial class Luz
     static string DeviceId52(string s){return HubIdentity.Hash(s).Substring(0,24);}
     bool Present52(int i)
     {
-        if(i>=8){var r=ram;return r!=null&&r.leds[i-8]>0;}
+        if(i>=8)return memoryCounts60[i-8]>0;
         int n=counts[group[i]];
-        return n>0&&Zone(group[i],n-1)>=i;
+        return n>0&&Motor.Zone60(group[i],n-1,n,false)>=i;
     }
     string Lights52(string value,string owner)
     {
@@ -38,7 +38,7 @@ partial class Luz
                 id=i,category=group[i],name=zones[i],level=gain[i],color=custom[group[i]]>=0?custom[group[i]]:tint[i],
                 regional=map[i],off=custom[group[i]]==-2,grouped=custom[group[i]]!=-1
             }).ToArray();
-            var extras=list.Select(d=>new {id=DeviceId52(d.Key),name=d.Name,manual=d.Manual,
+            var extras=list.Select(d=>new {id=DeviceId52(d.Key),name=d.Name,kind=d.Type60,manual=d.Manual,
                 paired=d.Manual||linked.Contains(d.Key),color=Option51(d.Key,-1),level=Option51(d.Key+"#level",100),
                 labels=d.Labels.Select(ShortKey51).ToArray(),
                 colors=d.Manual?d.Initial:Enumerable.Range(0,d.Count).Select(i=>Option51(LedKey51(d,i),-1)).ToArray()}).ToArray();

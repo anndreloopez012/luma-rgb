@@ -43,6 +43,10 @@ partial class Luz
         row53(7,"Num / * − + 7 8 9 4 5 6 1 2 3 0 .","144 111 106 109 107 103 104 105 100 101 102 97 98 99 96 110");
         foreach(var t in a.Where(x=>x.row==7))t.title="Ctrl + Alt + Num · "+t.label;
         row53(8,"Silencio Vol− Vol+ Anterior Pausa▶ Siguiente","173 174 175 177 179 176");
+        foreach(var item in a.Where(v=>v.row>=1&&v.row<=4)){
+            item.label=KeyLegend60(item.vk,item.label);
+            item.title="Ctrl + Alt + "+item.label;
+        }
         for(int i=1;i<=11;i++)a.Add(new Trigger53{row=9,label="F"+i,vk=111+i,direct=true,title="F"+i+" · directa",hint="Reemplaza la función normal mientras Luma esté abierta. Elimina la asignación para recuperarla."});
         return a.ToArray();
     }

@@ -20,7 +20,7 @@ partial class Luz
             using(var shadow=new SolidBrush(C(0x292d47)))
             using(var ink=new SolidBrush(tone))
             {
-                if(kind.Contains("mouse")||kind.Contains("ratón")){
+                if(item.Type60==Motor.Mouse60||kind.Contains("mouse")||kind.Contains("ratón")){
                     canvas.TranslateTransform(59,29);
                     canvas.RotateTransform(17);
                     using(var shell=Round(-17,-25,34,50,16)){
@@ -31,7 +31,7 @@ partial class Luz
                     canvas.DrawLine(Pens.Black,0,-24,0,-6);
                     canvas.FillRectangle(ink,-2,-18,4,10);
                     canvas.DrawArc(glow,-5,5,10,10,40,280);
-                }else if(kind.Contains("keyboard")||kind.Contains("teclado")){
+                }else if(item.Type60==Motor.Keyboard60||kind.Contains("keyboard")||kind.Contains("teclado")){
                     using(var shell=Round(4,7,110,45,6)){
                         canvas.FillPath(shadow,shell);
                         canvas.DrawPath(glow,shell);
@@ -41,7 +41,7 @@ partial class Luz
                         int led=Option51(LedKey51(item,i),-1);
                         using(var brush=new SolidBrush(led<0?tone:C(led)))canvas.FillRectangle(brush,x,y,4,4);
                     }
-                }else if(kind.Contains("head")||kind.Contains("audio")){
+                }else if(item.Type60==8||kind.Contains("head")||kind.Contains("audio")){
                     canvas.DrawArc(glow,38,8,42,48,165,210);
                     canvas.FillRectangle(ink,37,30,10,19);
                     canvas.FillRectangle(ink,71,30,10,19);
@@ -62,6 +62,7 @@ partial class Luz
         for(int j=0;j<12;j++){
             int index=j;
             var b=Btn51(head,"",17+j*49,71,44,22,()=>{peripherals51.Close();Reveal();Edit(index);});
+            b.Enabled=Present52(j);
             b.AccessibleName=zones[j];
             hints.SetToolTip(b,zones[j]);
             b.BackColor=ZoneColor(j);

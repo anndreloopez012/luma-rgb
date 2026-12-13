@@ -58,11 +58,11 @@ partial class Luz
         }
         var result=new List<Item511>();
         foreach(var d in found){
-            bool zoned=Motor.names.Contains(d.Name)&&d.Port==16842;
+            bool zoned=d.Zoned60;
             string kind=zoned?"Zonas de Luma":d.Direct?(linked.Contains(d.Key)?"Sincronizado":"Vinculable en PC"):d.Manual?"Color manual en PC":"Solo detección";
             result.Add(new Item511{group="Iluminación",name=d.Name,detail=d.Count+" LED · "+kind});
         }
-        if(ramLeds>0)result.Add(new Item511{group="Iluminación",name="Memoria RAM",detail=ramLeds+" LED · Zonas de Luma"});
+        if(SeparateRam51&&ramLeds>0)result.Add(new Item511{group="Iluminación",name="Memoria RAM",detail=ramLeds+" LED · Zonas de Luma"});
         result.AddRange(current);
         if(includeAudio)try{
             using(var audio=new MMDeviceEnumerator())

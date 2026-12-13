@@ -18,8 +18,9 @@ partial class Luz
                 int n;
                 return new {id=i,title=fields52[i],min=lo52[i],max=hi52[i],available=ReadSetting51(get52[i],0,out n,0),value=n};
             }).ToArray();
-            return Json4(new {receiver=receiver53!=0,settings=values,actions=Steps51,bindings=Triggers51.Select((title,index)=>new{
-                title=title,label=Map53[index].label,row=Map53[index].row,hint=Map53[index].hint,index=index,active=armed51.Contains(index),
+            bool g604=G60460;
+            return Json4(new {receiver=receiver53!=0,mouseProfile=g604?"g604":"hid",keyboard=Keyboard60(),settings=values,actions=Steps51,bindings=Triggers51.Select((title,index)=>new{
+                title=MouseTitle60(index,g604),label=MouseLabel60(index,g604),row=Map53[index].row,hint=Map53[index].hint,index=index,active=armed51.Contains(index),
                 steps=bindings51.ContainsKey(index)?bindings51[index]:new string[0]
             }).ToArray()});
         }
@@ -38,8 +39,8 @@ partial class Luz
         bool remove=fields[2]=="remove";
         string[] steps=fields[2].Split(',');
         if(!remove&&!ValidMacro51(id,steps))return null;
-        if(!remove&&id>=20&&id<=22&&receiver53==0)return null;
-        string prompt=remove?"¿Eliminar la macro de "+Triggers51[id]+"?":"¿Guardar esta macro global en "+Triggers51[id]+"?\n"+string.Join(" → ",steps.Select(s=>Steps51[s]));
+        if(!remove&&id>=20&&id<=25&&(!G60460||id<=22&&receiver53==0))return null;
+        string prompt=remove?"¿Eliminar la macro de "+MouseTitle60(id,G60460)+"?":"¿Guardar esta macro global en "+MouseTitle60(id,G60460)+"?\n"+string.Join(" → ",steps.Select(s=>Steps51[s]));
         if(!remove)prompt+="\n"+Map53[id].hint;
         if(!Confirm4(prompt)||hub==null||!hub.Granted(owner,64))return null;
         string[] old;

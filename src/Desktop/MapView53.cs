@@ -10,7 +10,7 @@ partial class Luz
 {
     static readonly int[] MouseX53={420,475,84,182,133,133,133,85,181,365,420,475,27,27,365};
     static readonly int[] MouseY53={139,139,60,60,99,61,137,99,99,101,101,101,99,137,139};
-    static void MouseBody53(object sender,PaintEventArgs e)
+    static void MouseBody53(PaintEventArgs e,bool g604)
     {
         var g=e.Graphics;
         g.SmoothingMode=SmoothingMode.AntiAlias;
@@ -36,8 +36,16 @@ partial class Luz
                 }
                 for(int i=0;i<4;i++)g.DrawArc(grip,86+i*6,133,128-i*12,79,109,51);
             }
-            Title54(g,"G604   /   PERFIL IZQUIERDO",new Rectangle(290,46,282,23),11,C(0xb2bdda));
-            Title54(g,"PULGAR",new Rectangle(392,174,100,20),11,C(0xb2bdda),true);
+            Title54(g,g604?"G604   /   PERFIL IZQUIERDO":"HID   /   BOTONES LATERALES",new Rectangle(290,46,282,23),11,C(0xb2bdda));
+            Title54(g,g604?"PULGAR":"SI EL RATÓN LOS ADMITE",new Rectangle(322,173,232,20),11,C(0xb2bdda),true);
+            if(!g604){
+                using(var p=new Pen(A(184,C(0xa7b7d8)),1.4f)){
+                    g.DrawArc(p,136,180,32,23,20,118);
+                    g.DrawLine(p,139,155,128,157);
+                    g.DrawLine(p,166,155,177,157);
+                }
+                Title54(g,"CTRL + ALT",new Rectangle(11,186,95,22),11,C(0x9feee0),true);
+            }
             using(var neon=new Pen(C(0x54e1dc),3)){
                 g.DrawArc(neon,140,176,24,24,35,283);
                 g.DrawBezier(neon,303,175,380,203,516,198,566,175);
@@ -70,6 +78,8 @@ partial class Luz
     {
         var canvas=Tile54(body,0,230,C(0x8e74ff));
         var editor=Tile54(body,239,271,C(0x68dacf));
+        bool g604=G60460;
+        PaintEventHandler mouseDiagram60=(sender,e)=>MouseBody53(e,g604);
         int current=11;
         bool draft=false,loading=false;
         var keys=new Dictionary<int,Button>();
@@ -104,9 +114,9 @@ partial class Luz
             for(int i=0;i<steps58.Count;i++)foreach(var control in steps58[i])control.Visible=i<=last+1;
             foreach(var shortcut in suggestions)shortcut.Visible=last<0;
             remove58.Enabled=bindings51.ContainsKey(current);
-            save58.Enabled=actions.Length>0;
-            reset58.Visible=current<11||current>25;
-            identify58.Visible=current>=11&&current<=25;
+            save58.Enabled=actions.Length>0&&(g604||current<20||current>25);
+            reset58.Visible=!g604||current<11||current>25;
+            identify58.Visible=g604&&current>=11&&current<=25;
             if(!loading){draft=true;summary.Text="●   Sin guardar";summary.ForeColor=C(0xffce90);}
         };
         for(int i=0;i<6;i++){
@@ -120,7 +130,7 @@ partial class Luz
         Action refresh=()=>{
             loading=true;
             var spec=Map53[current];
-            title.Text=spec.title;hint.Text=spec.hint;
+            title.Text=MouseTitle60(current,g604);hint.Text=spec.hint;
             string[] steps;
             if(!bindings51.TryGetValue(current,out steps))steps=new string[0];
             summary.Text=armed51.Contains(current)?"●   Activa":steps.Length>0?"En conflicto":"Sin asignar";
@@ -130,14 +140,21 @@ partial class Luz
                 pair.Value.FlatAppearance.BorderSize=pair.Key==current?1:0;
             }
             for(int i=0;i<6;i++)picks[i].SelectedIndex=i<steps.Length?Array.IndexOf(ids,steps[i]):0;
-            repaint();draft=loading=false;
+            repaint();
+            if(current>=20&&current<=25&&!g604){
+                hint.Text="G604 sin detectar. Puedes quitar la asignación anterior o volver a conectar el ratón.";
+                save58.Enabled=false;
+            }else if(spec.row>=1&&spec.row<=5){
+                hint.Text=Keyboard60()+"   ·   La tecla sola conserva su función. El atajo se aplica a todos los teclados.";
+            }
+            draft=loading=false;
         };
         Func<bool> leave=()=>!draft||MessageBox.Show(body.FindForm(),"¿Descartar esta edición?","Luma",MessageBoxButtons.YesNo)==DialogResult.Yes;
         Action<int,int,int,int,int> add=(id,x,y,w,h)=>{
-            var b=Btn51(canvas,Map53[id].label,x,y,w,h,()=>{if(id!=current&&leave()){current=id;refresh();}});
+            var b=Btn51(canvas,MouseLabel60(id,g604),x,y,w,h,()=>{if(id!=current&&leave()){current=id;refresh();}});
             b.Font=new Font("Segoe UI",w<40?11:13,FontStyle.Bold,GraphicsUnit.Pixel);
-            b.AccessibleName=Map53[id].title;keys[id]=b;
-            Info57(b,()=>Map53[id].title);
+            b.AccessibleName=MouseTitle60(id,g604);keys[id]=b;
+            Info57(b,()=>MouseTitle60(id,g604));
             b.UseMnemonic=false;
             b.Paint+=(s,e)=>{
                 var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
@@ -150,7 +167,7 @@ partial class Luz
                     g.FillPath(fill,shape);g.DrawPath(outline,shape);
                     if(assigned)using(var led=new SolidBrush(mint))g.FillEllipse(led,w-9,4,4,4);
                 }
-                Title54(g,Map53[id].label,new Rectangle(2,0,w-4,h-3),w<40?11:13,chosen?Color.White:C(0xe7edff),true);
+                Title54(g,MouseLabel60(id,g604),new Rectangle(2,0,w-4,h-3),w<40?11:13,chosen?Color.White:C(0xe7edff),true);
                 if(b.Focused&&SystemInformation.MenuAccessKeysUnderlined)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(b.ClientRectangle,-3,-3));
             };
         };
@@ -158,7 +175,7 @@ partial class Luz
         page=n=>{
             if(!leave())return;
             canvas.SuspendLayout();
-            canvas.Paint-=MouseBody53;
+            canvas.Paint-=mouseDiagram60;
             foreach(Control c in canvas.Controls.Cast<Control>().ToArray())if(c!=badge)c.Dispose();
             keys.Clear();
             var labels=new[]{"Ratón","Teclado","Num y más","F directa"};
@@ -166,10 +183,17 @@ partial class Luz
                 int j=i;
                 Btn51(canvas,labels[i],10+i*99,7,94,32,()=>page(j)).BackColor=n==i?C(0x63509e):C(0x26293e);
             }
-            badge.Text=n==0?(receiver53>0?"●   LIGHTSPEED":"Identifica el receptor"):n==3?"Una pulsación":"Ctrl + Alt + tecla";
+            badge.Text=n==0?(g604?(receiver53>0?"●   LIGHTSPEED":"Identifica el receptor"):"●   Ratón de Windows"):n==3?"Una pulsación":"Ctrl + Alt + tecla";
+            if(n==1||n==2)hint.AccessibleDescription=Keyboard60();
             if(n==0){
-                canvas.Paint+=MouseBody53;
-                for(int j=0;j<15;j++)add(j+11,MouseX53[j],MouseY53[j],j>=9?50:41,32);
+                canvas.Paint+=mouseDiagram60;
+                if(!g604){
+                    add(11,365,117,70,40);add(12,440,117,70,40);
+                    // Keep old assignments removable when the mouse is disconnected.
+                    foreach(int id in Enumerable.Range(20,6).Where(bindings51.ContainsKey))
+                        add(id,260+(id-20)*55,198,52,27);
+                }
+                for(int j=g604?0:2;j<(g604?15:9);j++)add(j+11,MouseX53[j],MouseY53[j],j>=9?50:41,32);
             }else if(n==2){
                 for(int r=6;r<=8;r++){
                     int q=0;
@@ -207,6 +231,7 @@ partial class Luz
             if(detected53!=null)return;
             var value=selected();
             if(!remove&&!ValidMacro51(current,value)){summary.Text="Elige una acción";return;}
+            if(current>=20&&current<=25&&!remove&&!G60460){badge.Text="Reconecta G604";return;}
             if(current>=20&&current<=22&&receiver53==0&&!remove){badge.Text="Pulsa Identificar";return;}
             string[] old;
             bool had=bindings51.TryGetValue(current,out old);

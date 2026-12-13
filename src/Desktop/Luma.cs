@@ -18,27 +18,9 @@ partial class Motor : IDisposable
     public TcpClient c = new TcpClient();
     BinaryReader r;
     BinaryWriter w;
-    public static string[] names =
-    {
-        "MSI GeForce RTX 4070 Gaming X Trio",
-        "NZXT Kraken X3 Series",
-        "NZXT Smart Device V2"
-    };
     public int total;
     public bool offline;
-    public int[] ids =
-    {
-        -1,
-        -1,
-        -1,
-        -1
-    }, leds = new int[4], last =
-    {
-        -1,
-        -1,
-        -1,
-        -1
-    };
+    public int[] ids = Enumerable.Repeat(-1,7).ToArray(), leds = new int[7];
     public void Dispose()
     {
         c.Close();
@@ -64,16 +46,13 @@ partial class Motor : IDisposable
             throw new IOException();
         for (int j = 0; j < n; j++)
         {
-            var d = Info(j);
+            int type60;
+            var d = Info(j,out type60);
             string name = Str(d);
-            int i = Array.IndexOf(names, name);
             for (int k = 0; k < 3; k++)
                 Str(d);
             string location = Str(d);
-            if (ram)
-                i = Array.FindIndex(new[] { "0x5A", "0x5B", "0x70", "0x71" }, tag => location.EndsWith(tag, StringComparison.OrdinalIgnoreCase));
-            if (ram && i < 0)
-                continue;
+            if (ram && type60 != Memory60) continue;
             int m = d.ReadUInt16();
             int activeMode51=d.ReadInt32();
             bool direct = false,activeDirect=false,manual=false;
@@ -101,46 +80,28 @@ partial class Motor : IDisposable
             }
 
             int l = d.ReadUInt16();
-            if (!ram)
-            {
-                bool other = (i < 0 || port == 6742) && direct && l > 0 && l <= 512 && (!Luz.SeparateRam51 || name.IndexOf("DRAM", StringComparison.OrdinalIgnoreCase) < 0);
-                string deviceKey = port + "-" + name + "-" + l + "-" + Devices.Count(entry => entry.Name == name);
-                var accessory = new Accessory { Id = j, Name = name, Count = l, Key = deviceKey, Direct = other, AlreadyDirect=activeDirect,
-                    Manual = manual && !direct && i<0 && l>0 && l<=512, Port=port };
-                Devices.Add(accessory);
-                if (other || accessory.Manual)
-                {
-                    accessory.Labels = new string[l];
-                    for (int k=0;k<l;k++)
-                    {
-                        string label=Str(d);
-                        accessory.Labels[k]=string.IsNullOrWhiteSpace(label)?"LED "+(k+1):label;
-                        d.ReadInt32();
-                    }
-                    if(d.ReadUInt16()!=l) accessory.Manual=accessory.Direct=false;
-                    if(accessory.Manual){
-                        accessory.Initial=new int[l];
-                        for(int k=0;k<l;k++){
-                            int packed=d.ReadInt32();
-                            accessory.Initial[k]=((packed&255)<<16)|(packed&65280)|((packed>>16)&255);
-                        }
-                    }
-                    continue;
-                }
-            }
-
-            if (i < 0 || l == 0 || l > 512 || !direct || port == 6742)
-                continue;
-            for (int k = 0; k < l; k++)
-            {
-                Str(d);
+            if (!ram && type60 == Memory60 && Luz.SeparateRam51) continue;
+            bool valid=l>0&&l<=512;
+            string deviceKey = port + "-" + name + "-" + l + "-" + Devices.Count(entry => entry.Name == name);
+            var accessory = new Accessory { Id=j,Name=name,Count=l,Key=deviceKey,Direct=direct&&valid,
+                AlreadyDirect=activeDirect,Manual=manual&&!direct&&valid,Port=ram?16843:port,
+                Type60=type60,Location60=location };
+            Devices.Add(accessory);
+            if (!accessory.Direct && !accessory.Manual) continue;
+            accessory.Labels = new string[l];
+            for(int k=0;k<l;k++){
+                string label=Str(d);
+                accessory.Labels[k]=string.IsNullOrWhiteSpace(label)?"LED "+(k+1):label;
                 d.ReadInt32();
             }
-
-            if (d.ReadUInt16() != l)
-                continue;
-            ids[i] = j;
-            leds[i] = l;
+            if(d.ReadUInt16()!=l) accessory.Manual=accessory.Direct=false;
+            if(accessory.Manual){
+                accessory.Initial=new int[l];
+                for(int k=0;k<l;k++){
+                    int packed=d.ReadInt32();
+                    accessory.Initial[k]=((packed&255)<<16)|(packed&65280)|((packed>>16)&255);
+                }
+            }
         }
     }
 
@@ -154,10 +115,11 @@ partial class Motor : IDisposable
         return Packet(0, 0, null).ReadInt32();
     }
 
-    public BinaryReader Info(int id)
+    public BinaryReader Info(int id,out int type60)
     {
         var b = Packet(id, 1, null);
-        b.ReadInt64();
+        b.ReadInt32();
+        type60=b.ReadInt32();
         return b;
     }
 
@@ -188,15 +150,15 @@ partial class Motor : IDisposable
         throw new IOException();
     }
 
-    byte[][] history = new byte[4][];
+    byte[][] history = new byte[7][];
     public void Set(int i, params Color[] pixels)
     {
         if (ids[i] < 0 || pixels.Length == 0)
             return;
         byte[] data = PacketColors(leds[i], pixels);
-        if (history[i] == null)
+        if (history[i] == null && !Slots60[i].AlreadyDirect)
             Packet(ids[i], 1100, new byte[0]);
-        else if (history[i].SequenceEqual(data))
+        else if (history[i]!=null && history[i].SequenceEqual(data))
             return;
         Packet(ids[i], 1050, data);
         history[i] = data;
@@ -237,21 +199,7 @@ partial class Luz : Form
         return Color.FromArgb((a.R * 3 + b.R * 2) / 5, (a.G * 3 + b.G * 2) / 5, (a.B * 3 + b.B * 2) / 5);
     }
 
-    static string[] zones =
-    {
-        "RTX 4070",
-        "Kraken · LED 1–8",
-        "Kraken · LED 9–16",
-        "Kraken · LED 17–24",
-        "Kraken · Aro",
-        "Kraken · Logotipo",
-        "Gabinete · LED 1–10",
-        "Gabinete · LED 11–16",
-        "Corsair · 5A",
-        "Corsair · 5B",
-        "TEAMGROUP · 70",
-        "TEAMGROUP · 71"
-    };
+    static volatile string[] zones = ZoneNames60();
     static int[] group =
     {
         0,
@@ -297,11 +245,6 @@ partial class Luz : Form
     volatile int identify = -1;
     volatile bool spatial = true;
     volatile string[] more = new string[0];
-    static int Zone(int device, int led)
-    {
-        return device == 0 ? 0 : device == 1 ? (led < 24 ? 1 + led / 8 : led < 32 ? 4 : 5) : device == 2 ? (led < 10 ? 6 : 7) : device + 5;
-    }
-
     Color Shade(int z, Color[] frame)
     {
         var scene = active;
@@ -331,12 +274,14 @@ partial class Luz : Form
         for (int i = 0; i < 3; i++)
         {
             Color[] pixels = new Color[m.leds[i]];
+            bool special=m.Special60(i);
             for (int k = 0; k < pixels.Length; k++)
-                pixels[k] = Shade(Zone(i, k), frame);
+                pixels[k] = Shade(Motor.Zone60(i,k,pixels.Length,special), frame);
             m.Set(i, pixels);
         }
 
-        if (!m.offline) Memory(frame);
+        if (!m.offline && SeparateRam51) Memory(frame);
+        else if(!SeparateRam51)for(int i=3;i<7;i++)if(m.leds[i]>0)m.Set(i,Shade(i+5,frame));
         Extras(m, frame);
     }
 
@@ -565,7 +510,8 @@ partial class Luz : Form
                     return;
                 ram = new Motor();
                 ram.Open(true);
-                ramLeds = ram.leds.Sum();
+                ram.Configure60(true,true,new string[0]);
+                Profiles60(ram,true);
                 if (ramLeds == 0)
                     throw new IOException();
             }
@@ -578,14 +524,14 @@ partial class Luz : Form
             }
 
             for (int k = 0; k < 4; k++)
-                ram.Set(k, Shade(k + 8, frame));
+                ram.Set(k+3, Shade(k + 8, frame));
         }
         catch
         {
             if (ram != null)
                 ram.Dispose();
             ram = null;
-            ramLeds = 0;
+            Profiles60(null,true);
             retryRam = DateTime.UtcNow.AddSeconds(6).Ticks;
         }
     }
@@ -636,7 +582,9 @@ partial class Luz : Form
 
                     using (var m = Connect())
                     {
-                        counts = m.leds;
+                        m.Configure60(false,SeparateRam51,linked);
+                        Profiles60(m,false);
+                        counts = m.leds.Take(3).ToArray();
                         nextScan = 0;
                         var watch = Stopwatch.StartNew();
                         long next = 0, check = 0;
@@ -786,13 +734,7 @@ partial class Luz : Form
         "Gabinete",
         "Memoria RAM"
     };
-    static string[] model =
-    {
-        "MSI RTX 4070",
-        "NZXT Kraken X3",
-        "NZXT Smart Device V2",
-        "Corsair + TEAMGROUP"
-    };
+    readonly string[] model = new string[4];
     const string key = @"Software\LumaPC";
     NotifyIcon tray;
     Thread thread;
@@ -1396,12 +1338,12 @@ partial class Luz : Form
             Dot(80, 62, 22, dark);
             Ring(80, 62, 19, c[4], 3);
             Ring(80, 62, 15, A(125, c[4]), 1);
-            Txt(counts[1] > 0 ? "NZXT" : "AIO", 62, 62, 9, c[5], true, 36);
+            Txt("AIO", 62, 62, 9, c[5], true, 36);
             Box(10, 104, 148, 32, 3, C(0x303246), edge);
             Box(14, 109, 139, 21, 2, C(0x151725));
             for (int i = 0; i < 7; i++)
                 Line(21 + 4 * i, 113, 18 + 4 * i, 126, edge);
-            Txt(counts[0] > 0 ? "GEFORCE RTX" : "GPU", 58, 119, 9, white, true);
+            Txt("GPU", 58, 119, 9, white, true);
             Line(126, 116, 146, 116, c[0], 3);
             Glow(95, 134, 168, 33, A(127, c[0]));
             Line(20, 133, 143, 133, c[0], 3);
@@ -1467,6 +1409,10 @@ partial class Luz : Form
     {
         EndSearch42();
         desktopTab = 0;
+        if(i>=0&&i<12&&!Present52(i)){
+            int step=(zone+11)%12==i?-1:1;
+            for(int n=0;n<12&&!Present52(i);n++)i=(i+step+12)%12;
+        }
         zone = i;
         focus = -1;
         identify = -1;
@@ -1604,7 +1550,7 @@ partial class Luz : Form
             Box(406, y, 486, 43, 10, over || menu ? C(0x272a3b) : card, over ? stroke : Color.Transparent);
             Ico(new[] { 0xe950, 0xe9ca, 0xe977, 0xe964 }[i], 431, y + 22, 19, lav);
             Txt(groups[i], 454, y + 21, 14, white, true);
-            Txt(n > 0 ? model[i] : "Sin vincular", 595, y + 21, 13, muted);
+            Txt(n > 0 ? model[i] : "Sin vincular", 595, y + 21, 13, muted,false,154);
             if (n == 0)
                 Txt(i == 3 ? "Activar RAM" : "Sin conexión", 745, y + 21, 13, lav, true);
             else
@@ -1673,7 +1619,7 @@ partial class Luz : Form
 
     Color ZoneColor(int i)
     {
-        return (group[i] == 3 ? ramLeds : counts[group[i]]) == 0 ? stroke : Shade(i, preview);
+        return Present52(i) ? Shade(i, preview) : stroke;
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -1755,6 +1701,7 @@ partial class Luz : Form
             for (int j = 11; j >= 0; j--)
             {
                 int k = j;
+                if(!Present52(j))continue;
                 var r = partsPC[j];
                 if (Hit(r.X, r.Y, r.Width, r.Height, () => Edit(k)) && hover < 0)
                 {
@@ -1781,12 +1728,12 @@ partial class Luz : Form
             for (int i = 0; i < 12; i++)
             {
                 int k = i, y = 131 + i * 34;
-                bool hi = Hit(35, y, 328, 33, () => Edit(k));
+                bool hi = Present52(i) && Hit(35, y, 328, 33, () => Edit(k));
                 if (i == zone || hi)
                     Box(35, y, 328, 32, 8, i == zone ? C(0x403567) : stroke);
                 Dot(54, y + 16, 6, cs[i]);
                 Ring(54, y + 16, 6, A(50, white), 1);
-                Txt(zones[i], 73, y + 16, 14, i == zone || hi ? white : C(0xc1bfd5), true);
+                Txt(zones[i], 73, y + 16, 14, !Present52(i)?muted:i == zone || hi ? white : C(0xc1bfd5), true,257);
                 if (i == zone)
                     Ico(0xe76c, 340, y + 16, 12, white);
             }

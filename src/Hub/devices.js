@@ -6,11 +6,11 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     const doc=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 222" aria-hidden="true">'+art+'</svg>','image/svg+xml');
     if(doc.documentElement.localName==='svg')p.append(document.importNode(doc.documentElement,true));
   };
-  const tower=p=>{
+  const tower=(p,parts)=>{
     const mounts=[[-27,-27],[27,-27],[-27,27],[27,27]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.1" fill="#101525" stroke="#98a5c1" stroke-width=".8"/>').join('');
     const blades=Array.from({length:9},(_,i)=>'<path transform="rotate('+i*40+')" d="M-3 -6 Q-14 -17 -6 -24 Q8 -26 13 -20 Q2 -17 4 -6Z" fill="currentColor" opacity=".38" stroke="currentColor" stroke-width=".5"/>').join('');
     const fan=(x,y,z,r)=>'<g data-z="'+z+'" transform="translate('+x+' '+y+') scale('+r+')"><rect x="-32" y="-32" width="64" height="64" rx="8" fill="#111827" stroke="#444c65"/><circle r="29" stroke="currentColor" stroke-width="6" opacity=".7" fill="none" filter="url(#glow52)"/><circle r="28" stroke="currentColor" stroke-width="3.2" fill="#101227"/><circle r="25" stroke="white" stroke-width=".7" opacity=".85" fill="none"/>'+mounts+'<g class="rotor52">'+blades+'</g><circle r="8" fill="#191e2e" stroke="#424e69"/><circle r="5" fill="currentColor" opacity=".45"/></g>';
-    const ram=Array.from({length:4},(_,i)=>'<g data-z="'+(8+i)+'" transform="translate('+(111+i*8)+' 35)"><rect width="6" height="63" rx="2" fill="#373856"/><path d="M3 3V58" stroke="currentColor" stroke-width="4"/><path d="M3 5V47" stroke="#fff" stroke-width=".9"/></g>').join('');
+    const ram=parts.filter(d=>d.id>=8&&d.id<12).map(({id})=>'<g data-z="'+id+'" transform="translate('+(111+(id-8)*8)+' 35)"><rect width="6" height="63" rx="2" fill="#373856"/><path d="M3 3V58" stroke="currentColor" stroke-width="4"/><path d="M3 5V47" stroke="#fff" stroke-width=".9"/></g>').join('');
     const fins=Array.from({length:27},(_,i)=>'<path d="M'+(8+i*5)+' 3v10" stroke="#5f6680" stroke-width="1.5"/>').join('');
     svg(p,`
       <defs>
@@ -122,10 +122,14 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     if(!parts.length){note(area,'Sin zonas de gabinete detectadas. Revisa Accesorios o actualiza cuando termine la detección.');return;}
     const z=parts.find(x=>x.id===part)||parts[0];part=z.id;
     const [hero,form]=form52();
-    const figure=node(hero,'div','','tower52');tower(figure);
+    const figure=node(hero,'div','','tower52');tower(figure,parts);
     for(const target of figure.querySelectorAll('[data-z]')){
       const item=parts.find(x=>x.id===Number(target.dataset.z));
-      if(!item)continue;
+      if(!item){
+        target.style.pointerEvents='none';
+        target.querySelectorAll('.rotor52').forEach(f=>f.style.animation='none');
+        continue;
+      }
       target.style.cursor='pointer';
       const surface=target.closest('svg');surface.removeAttribute('aria-hidden');
       target.setAttribute('role','button');target.setAttribute('tabindex','0');
@@ -149,7 +153,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     node(form,'label','Zona de iluminación');
     picker(form,Object.fromEntries(parts.map(a=>[a.id,a.name])),z.id,'Zona de iluminación',id=>{part=Number(id);cabinet(data);});
     const quick=node(form,'div','','zones52');
-    ['GPU','Líquida','Ventiladores','RAM'].forEach((name,i)=>{
+    ['GPU','Refrigeración','Gabinete','RAM'].forEach((name,i)=>{
       const group=parts.filter(a=>a.category===i);
       if(!group.length)return;
       const key=button(quick,name,()=>{if(leave()){dirty=false;part=group[(group.indexOf(z)+1)%group.length].id;cabinet(data);}});
@@ -185,7 +189,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     const devices=data.extras;
     if(!devices.length){note(area,'No se detectaron accesorios modificables. Consulta Inventario para ver otros dispositivos.');return;}
     if(unit>=devices.length)unit=0;
-    const d=devices[unit],isMouse=/mouse|ratón/i.test(d.name);
+    const d=devices[unit],isMouse=d.kind===6||/mouse|ratón/i.test(d.name);
     const [hero,form]=form52();
     const choose=node(hero,'div','','chooser52');
     const names=new Map();
@@ -201,7 +205,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     const colors=d.colors.slice(),chosen=new Set(),keys=[];
     let level=d.level,color=d.color,base=!d.manual;
     if(isMouse)mouse(picture);
-    const isKeyboard=['W','A','S','D'].every(l=>d.labels.includes(l));
+    const isKeyboard=d.kind===5||['W','A','S','D'].every(l=>d.labels.includes(l));
     if((isMouse||isKeyboard)&&can(64))button(hero,isMouse?'Configurar botones  ›':'Configurar teclas  ›',()=>{if(!leave())return;trigger=isMouse?11:0;load(5,true);},'jump53');
     const keyboard=node(picture,'div','',isKeyboard?'keyboard52':'leds52');
     if(isMouse&&d.labels.length===1)keyboard.hidden=true;
@@ -443,6 +447,10 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       form.append(msg);note(hero,'Ajustes globales de Windows. La velocidad del puntero es independiente del DPI del sensor.');
       show(choice);return;
     }
+    const g604=data.mouseProfile==='g604'||(!data.mouseProfile&&data.receiver);
+    const specific=k=>k.index>=20&&k.index<=25;
+    const visible=data.bindings.filter(k=>g604||!specific(k)||k.steps?.length);
+    if(!visible.some(k=>k.index===trigger))trigger=11;
     const active=data.bindings[trigger];
     if(!active||!active.label){note(hero,'Actualiza Luma en Windows para editar las asignaciones.');return;}
     const group=x=>x.row<0?0:x.row<6?1:x.row<9?2:3;
@@ -464,6 +472,10 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       b.classList.toggle('assigned53',k.active);
       return b;
     }
+    const profile=node(hero,'div','','legend52');
+    node(profile,'span',mode===0?'RATÓN':'TECLADO');
+    const model=node(profile,'b',mode===0?(g604?'Logitech G604':'HID · Windows'):(data.keyboard||'Windows'));
+    model.style.whiteSpace='normal';model.style.overflowWrap='anywhere';
     const stage=node(hero,'div','','stage53');
     if(mode===0){
       stage.classList.add('mouse58');
@@ -476,7 +488,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       <path d="M159 79h30M159 87h30M159 95h30M159 103h30" stroke="#a1adc7"/>
       <path d="M192 179a15 15 0 1 0 0 14" stroke="#80f0d9" stroke-width="4" fill="none"/>`);
       const over=node(top,'div','','over53');
-      [[13,0,0],[14,2,0],[15,1,1],[16,1,0],[17,1,2],[18,0,1],[19,2,1],[23,-1,0],[24,-1,1]].forEach(([i,x,y])=>{
+      [[13,0,0],[14,2,0],[15,1,1],[16,1,0],[17,1,2],[18,0,1],[19,2,1],[23,-1,0],[24,-1,1]].filter(([i])=>g604||i<20).forEach(([i,x,y])=>{
         const b=key53(over,data.bindings[i]);b.style.gridColumn=String(x+2);b.style.gridRow=String(y+1);
       });
       const side=node(stage,'div','','side53');
@@ -485,8 +497,14 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       <path d="M21 155C115 186 292 175 329 153" stroke="#66efda" stroke-width="3" fill="none"/>
       <path d="M51 106Q166 35 289 70 M33 142l19-27M41 143l19-27M49 144l19-27M291 142l19-27M299 143l19-27" stroke="#7d8daa" opacity=".5" fill="none"/>`);
       const thumb=node(side,'div','','thumb58');
-      for(const id of [20,21,22,25,11,12])key53(thumb,data.bindings[id]);
-      node(stage,'small','G604   ·   Vista superior y botones del pulgar');
+      if(!g604)thumb.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+      for(const id of (g604?[20,21,22,25,11,12]:[11,12]))key53(thumb,data.bindings[id]);
+      node(stage,'small',g604?'Vista superior y botones del pulgar':'X1 y X2 requieren un ratón con controles laterales.');
+      if(!g604&&visible.some(specific)){
+        const archived=node(stage,'div','','quick58');
+        visible.filter(specific).forEach(k=>key53(archived,k));
+        node(stage,'small','Asignaciones guardadas de tu G604');
+      }
     }else{
       const board=node(stage,'div','','board53');
       board.dataset.mode=mode;
@@ -522,11 +540,13 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     node(recap,'strong',active.title);
     node(recap,'span',active.active?'Activa':active.steps.length?'Revisar':'Libre');
     note(hero,active.hint);
-    const needs=trigger>=20&&trigger<=22&&!data.receiver;
+    const archived=!g604&&specific(active);
+    const needs=!archived&&trigger>=20&&trigger<=22&&!data.receiver;
+    if(archived)note(hero,'G604 sin detectar. Vuelve a conectarlo para editar o elimina la asignación guardada.');
     if(needs)note(hero,'En Windows abre Periféricos → Botones y teclas → Identificar y pulsa la rueda del G604.');
     const flow=node(hero,'div','','flow52');
     node(form,'label','Buscar botón o tecla');
-    picker(form,data.bindings.map(b=>b.title),trigger,'Activador',v=>{trigger=Number(v);inputs(data,true);});
+    picker(form,Object.fromEntries(visible.map(b=>[b.index,b.title])),trigger,'Activador',v=>{trigger=Number(v);inputs(data,true);});
     const picks=node(form,'div'),buttons=[];
     const quick=node(form,'div','','quick58');
     for(const [id,label] of [['mic','Micrófono'],['play','Play / pausa'],['switch','Cambiar app'],['shot','Captura']]){
@@ -538,7 +558,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       const chosen=actions();
       chosen.forEach((s,i)=>node(flow,'span',(i+1)+'  ·  '+data.actions[s]));
       quick.hidden=!!chosen.length;
-      save.disabled=needs||!chosen.some(s=>!s.startsWith('wait'));
+      save.disabled=archived||needs||!chosen.some(s=>!s.startsWith('wait'));
       add.hidden=buttons.length>=6;
     };
     const step=s=>{

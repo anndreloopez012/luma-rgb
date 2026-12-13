@@ -93,12 +93,12 @@ static class Checks
         Check(!HubServer.Valid(deck5),"Pausa desconocida");
         k5.steps=Enumerable.Repeat("play",9).ToArray();
         Check(!HubServer.Valid(deck5),"Límite de secuencia");
-        var zone = typeof(Luz).GetMethod("Zone", BindingFlags.NonPublic | BindingFlags.Static);
+        Hardware60.Review(Check);
         int[] lengths = { 1, 33, 16, 10, 10, 8, 8 };
         int[] actual = new int[12];
         for (int i = 0; i < lengths.Length; i++)
             for (int j = 0; j < lengths[i]; j++)
-                actual[(int)zone.Invoke(null, new object[] { i, j })]++;
+                actual[Motor.Zone60(i,j,lengths[i],true)]++;
         Check(actual.SequenceEqual(new[] { 1, 8, 8, 8, 8, 1, 10, 6, 10, 10, 8, 8 }), "Mapa de 86 LED");
         var scene = new Luz.Scene {
             Hue=0x123456, Level=86, Speed=150, Effect=5, Spatial=true,
