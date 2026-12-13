@@ -295,6 +295,7 @@ const Suite=(()=>{
         chartSamples.push([s.cpu,s.gpu]);if(chartSamples.length>30)chartSamples.shift();
       }
       if(page===1)draw();
+      if(page===2)updateTiles57();
       if(page===2&&different&&!edit){override='';padPage=0;renderDeck();}
       if(el('padState'))el('padState').textContent=s.pad||'Buscando mando…';
     }catch{}finally{reading=false;}
@@ -456,6 +457,32 @@ const Suite=(()=>{
     tile.onpointerup=tile.onpointercancel=tile.onpointerleave=()=>clearTimeout(timer);
     tile.addEventListener('click',e=>{if(suppress&&!tile.long5){e.stopImmediatePropagation();suppress=false;}},true);
   }
+  const indicators57={
+    cpu:'CPU',gpu:'GPU',ram:'RAM',vram:'VRAM',fps:'FPS',low:'1 % low',gpuTemp:'Temp. GPU',cpuTemp:'Temp. CPU',
+    watts:'Potencia GPU',fan:'Ventilador GPU',down:'Descarga',up:'Subida',time:'Sesión'
+  };
+  function live57(tile,id){
+    tile.dataset.metric=id;
+    const number=node(tile,'strong','—','value57');
+    const meter=node(tile,'i','','track57');
+    meter.setAttribute('aria-hidden','true');
+    read57(tile,number,meter);
+  }
+  function read57(tile,number,bar){
+    const id=tile.dataset.metric, permitted=can(1);
+    const value=permitted?stats[id]:null;
+    const unit=id==='time'||id==='fps'||id==='low'?'':metrics[id]?.[1]||'';
+    const label=!permitted?'Sin acceso':value==null||value===''?'—':String(value)+unit;
+    if(number.textContent!==label)number.textContent=label;
+    const cap=['cpu','gpu','fan'].includes(id)?100:stats[id+'Max'];
+    bar.hidden=!cap||value==null;
+    if(!bar.hidden)bar.style.setProperty('--amount',Math.min(100,Math.max(0,Number(value)*100/cap))+'%');
+    const desc=tile.querySelector('span')?.textContent||indicators57[id];
+    tile.setAttribute('aria-label',desc+' · '+label);
+  }
+  function updateTiles57(){
+    document.querySelectorAll('.padKey[data-metric]').forEach(tile=>read57(tile,tile.querySelector('.value57'),tile.querySelector('.track57')));
+  }
   async function editKey(p,i){
     const orig=p.keys[i];
     const d=sheet('Editar tecla '+(i+1));d.classList.add('studio52');
@@ -463,10 +490,18 @@ const Suite=(()=>{
     const previewButton=node(preview,'div','','padKey');
     const all=Object.fromEntries(Object.keys(actions).filter(available).map(k=>[k,actions[k][0]]));
     if(orig&&!all[orig.id])all[orig.id]=orig.title;
-    node(d,'label','Acción');const picker=select(d,all,'Acción');
+    node(d,'label','Mostrar en la tecla');
+    const display=select(d,{'':'Icono de la acción',...Object.fromEntries(Object.entries(indicators57).map(([k,v])=>[k,'Widget · '+v]))},'Icono o widget');
+    display.value=orig?.metric||'';
+    if(!can(1))node(d,'small','Para ver los datos activa Estadísticas en los permisos del teléfono.');
+    node(d,'label','Al pulsar');const picker=select(d,all,'Acción');
     if(orig)picker.value=orig.id;
     node(d,'label','Nombre visible');const text=node(d,'input');text.maxLength=60;text.value=orig?.title||picker.selectedOptions[0]?.text||'';
-    picker.onchange=()=>text.value=picker.selectedOptions[0].text.slice(0,60);
+    picker.onchange=()=>{if(!display.value)text.value=picker.selectedOptions[0].text.slice(0,60);};
+    display.onchange=()=>{
+      if(display.value&&!orig&&all.monitor)picker.value='monitor';
+      text.value=indicators57[display.value]||picker.selectedOptions[0]?.text.slice(0,60)||'';
+    };
     node(d,'label','Color');const palette=node(d,'div','','swatches');let tone=orig?.tone??0;
     tones.forEach((name,n)=>{
       const b=button(palette,'',()=>{tone=n;[...palette.children].forEach((c,j)=>c.setAttribute('aria-pressed',j===n));});
@@ -513,7 +548,9 @@ const Suite=(()=>{
       const k=picker.value;
       const btn=previewButton;
       btn.replaceChildren();btn.dataset.tone=tone;
-      if(badge.value.trim()||folder.value)node(btn,'b',badge.value.trim()||'▤');
+      delete btn.dataset.metric;symbols.hidden=!!display.value;
+      if(display.value)live57(btn,display.value);
+      else if(badge.value.trim()||folder.value)node(btn,'b',badge.value.trim()||'▤');
       else symbol(btn,k,actions[k]?.[1]||'open');
       node(btn,'span',text.value.trim()||picker.selectedOptions[0]?.text||'Acción');
       place.children[i-offset].dataset.tone=tone;
@@ -526,7 +563,7 @@ const Suite=(()=>{
     const footer=node(d,'div','','apply52');
     button(footer,'Aplicar al Deck',()=>{
       if(!picker.value)return;
-      p.keys[i]={badge:badge.value.trim(),folder:folder.value,hold:hold.value,alternate:alternate.value,steps:steps.map(b=>b.value).filter(Boolean),id:picker.value,title:(text.value.trim()||picker.selectedOptions[0].text).slice(0,60),tone};d.close();renderDeck();
+      p.keys[i]={metric:display.value,badge:badge.value.trim(),folder:folder.value,hold:hold.value,alternate:alternate.value,steps:steps.map(b=>b.value).filter(Boolean),id:picker.value,title:(text.value.trim()||picker.selectedOptions[0].text).slice(0,60),tone};d.close();renderDeck();
     },'primary');
     if(orig){
       const manage=node(d,'div','','manage52');d.insertBefore(manage,footer);
@@ -601,6 +638,10 @@ const Suite=(()=>{
     }
     const area=node(body,'div','','deckGrid');area.classList.toggle('design52',edit);
     area.style.setProperty('--cols',p.cols);area.dataset.cols=p.cols;
+    if(p.cols>=4){
+      const hint=node(body,'small','Desliza la cuadrícula para ver todas las columnas.','pan57 cols'+p.cols);
+      area.before(hint);
+    }
     const swap=(a,b)=>{const k=p.keys[a];p.keys[a]=p.keys[b]||null;p.keys[b]=k;moving=-1;renderDeck();};
     for(let j=0;j<count&&padPage*count+j<90;j++){
       const i=padPage*count+j,k=p.keys[i],a=k&&(actions[k.id]||['Juego','open',k.id.slice(3),2]);
@@ -614,13 +655,14 @@ const Suite=(()=>{
       tile.setAttribute('aria-label',k?.title||'Añadir botón '+(i+1));
       tile.classList.toggle('empty',!k);tile.classList.toggle('moving',moving===i);
       if(k){
-        if(k.badge||k.folder)node(tile,'b',k.badge||'▤');else symbol(tile,k.id,a[1]);
+        if(Object.prototype.hasOwnProperty.call(indicators57,k.metric))live57(tile,k.metric);
+        else if(k.badge||k.folder)node(tile,'b',k.badge||'▤');else symbol(tile,k.id,a[1]);
         node(tile,'span',k.title);
         if(!edit&&k.hold)gestures5(tile,k);
         if(k.hold||k.steps?.length||k.alternate)node(tile,'em',[k.hold?'◷':'',k.steps?.length?'×'+(k.steps.length+1):'',k.alternate?'⇄':''].join(''));
         tile.classList.toggle('flipped',flipped.has(slot));
         tile.classList.toggle('restricted',!available(k.id));
-        tile.title=k.title;
+        tile.title=k.title+(k.metric?' · '+(a[0]||''):'');
       }else node(tile,'span','＋');
       if(edit){
         tile.draggable=!!k;
@@ -638,6 +680,7 @@ const Suite=(()=>{
       let x=0,y=0;
       area.ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY;};
       area.ontouchend=e=>{
+        if(area.scrollWidth>area.clientWidth+2)return;
         const dx=e.changedTouches[0].clientX-x;
         if(Math.abs(dx)>65&&Math.abs(e.changedTouches[0].clientY-y)<35){
           if(e.cancelable)e.preventDefault();

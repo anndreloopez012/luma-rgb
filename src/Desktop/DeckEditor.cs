@@ -83,7 +83,12 @@ partial class Luz
             return;
         }
 
-        using (var glyph = new Font("Segoe MDL2 Assets", rect.Height < 75 ? 16 : 21, FontStyle.Regular, GraphicsUnit.Pixel))
+        if(!string.IsNullOrEmpty(item.metric)&&Units57.ContainsKey(item.metric)){
+            Readout57(canvas,rect,item,tint);return;
+        }
+        if(!string.IsNullOrWhiteSpace(item.badge))
+            Title54(canvas,item.badge,new Rectangle(5,6,rect.Width-10,rect.Height/2-6),18,tint,true);
+        else using (var glyph = new Font("Segoe MDL2 Assets", rect.Height < 75 ? 16 : 21, FontStyle.Regular, GraphicsUnit.Pixel))
         {
             TextRenderer.DrawText(canvas, ((char)DeckGlyph(item.id)).ToString(), glyph, new Rectangle(0, 4, rect.Width, rect.Height - 28), tint, fmt);
         }
@@ -114,7 +119,7 @@ partial class Luz
         using (var f = new Form
         {
             Text = "Luma Deck · Editor",
-            ClientSize = new Size(900, 646),
+            ClientSize = new Size(900, 600),
             StartPosition = FormStartPosition.CenterScreen,
             BackColor = bg,
             ForeColor = white,
@@ -203,15 +208,24 @@ partial class Luz
             {
                 BackColor = bg
             };
-            put(board, 20, 137, 530, 420);
-            label("ACCIÓN", 574, 127, 290);
-            var actions = combo(574, 159, 306);
+            put(board, 18, 128, 530, 412);
+            var tabKey=btn("Tecla 01",574,138,147);
+            var tabFav=btn("Favoritos",729,138,151);
+            int startKey=f.Controls.Count;
+            label("MOSTRAR EN LA TECLA",574,184,306);
+            var display=combo(574,215,306);
+            display.Name="Widget57";
+            var signals=new[]{""}.Concat(HubServer.Indicators57.Keys).ToArray();
+            display.Items.Add("Icono de la acción");
+            foreach(string token in signals.Skip(1))display.Items.Add("Widget  ·  "+HubServer.Indicators57[token]);
+            label("AL PULSAR", 574, 251, 306);
+            var actions = combo(574, 282, 306);
             var catalog = new Dictionary<string, string>(HubServer.Commands);
             foreach (var app in library)
                 catalog["app" + app.id] = app.name;
             string[] ids = catalog.Keys.OrderBy(k => catalog[k]).ToArray();
             actions.Items.AddRange(ids.Select(x => catalog[x]).ToArray());
-            label("TEXTO DEL BOTÓN", 574, 195, 300);
+            label("NOMBRE VISIBLE", 574, 317, 300);
             var title = new TextBox
             {
                 MaxLength = 60,
@@ -219,14 +233,17 @@ partial class Luz
                 ForeColor = white,
                 BorderStyle = BorderStyle.FixedSingle
             };
-            put(title, 574, 229, 306, 29);
-            var tones = combo(574, 268, 306);
+            put(title, 574, 348, 306, 29);
+            label("COLOR",574,382,306);
+            var tones = combo(574, 414, 306);
             tones.Items.AddRange(new[] { "Violeta", "Turquesa", "Azul", "Rosa", "Ámbar", "Verde", "Gris" });
-            var clear = btn("Vaciar", 574, 309, 78);
-            var more = btn("Secuencia", 660, 309, 112);
-            var apply = btn("Asignar", 780, 309, 100);
+            var clear = btn("Vaciar", 574, 480, 78);
+            var more = btn("Secuencia", 660, 480, 112);
+            var apply = btn("Asignar", 780, 480, 100);
             apply.BackColor = accent;
-            label("FAVORITOS · ORDEN", 574, 356, 304);
+            var keyControls=f.Controls.Cast<Control>().Skip(startKey).Where(c=>!(c is ComboBox)).ToArray();
+            int startFav=f.Controls.Count;
+            label("ORDEN EN LA BIBLIOTECA",574,187,305);
             var favorites = new ListBox
             {
                 BackColor = card,
@@ -234,17 +251,23 @@ partial class Luz
                 IntegralHeight = false,
                 BorderStyle = BorderStyle.None
             };
-            put(favorites, 574, 390, 306, 111);
-            var up = btn("↑", 574, 511, 51);
-            var down = btn("↓", 632, 511, 51);
-            var add = btn("Añadir", 690, 511, 88);
-            var drop = btn("Quitar", 785, 511, 95);
-            var apps = combo(574, 556, 306);
+            put(favorites, 574, 222, 306, 178);
+            var up = btn("↑", 574, 410, 51);
+            var down = btn("↓", 632, 410, 51);
+            var add = btn("Añadir", 690, 410, 88);
+            var drop = btn("Quitar", 785, 410, 95);
+            var apps = combo(574, 476, 306);
             apps.Items.AddRange(library.Select(x => x.name).ToArray());
             if (apps.Items.Count > 0)
                 apps.SelectedIndex = 0;
-            label("Elige una casilla y asigna una acción. Arrastra para intercambiar.", 24, 562, 530);
-            var info = label("Los cambios se aplican al guardar.", 24, 601, 852);
+            var favControls=f.Controls.Cast<Control>().Skip(startFav).Where(c=>!(c is ComboBox)).ToArray();
+            Action<bool> side=fav=>{
+                foreach(var c in keyControls)c.Visible=!fav;
+                foreach(var c in favControls)c.Visible=fav;
+                tabKey.BackColor=fav?card:accent;tabFav.BackColor=fav?accent:card;
+            };
+            tabKey.Click+=delegate{side(false);};tabFav.Click+=delegate{side(true);};side(false);
+            var info = label("Elige una tecla para personalizarla o arrástrala para moverla.", 24, 553, 852);
             info.ForeColor = lav;
             int index = 0, page = 0, selected = 0;
             bool loading = false, dirty = false, preview=false;
@@ -253,6 +276,15 @@ partial class Luz
                 preview=true;
                 board.Invalidate(true);
                 info.Text="Vista previa de la tecla "+(selected+1)+"   ·   Pulsa Asignar y luego Guardar en el móvil.";
+            };
+            Func<string> metric57=()=>display.SelectedIndex>0?signals[display.SelectedIndex]:"";
+            display.SelectedIndexChanged+=delegate{
+                if(loading)return;
+                if(display.SelectedIndex>0){
+                    if(actions.SelectedIndex<0)actions.SelectedIndex=Array.IndexOf(ids,"monitor");
+                    title.Text=HubServer.Indicators57[metric57()];
+                }else title.Text=actions.Text;
+                showDraft();
             };
             title.TextChanged+=delegate{showDraft();};
             tones.SelectedIndexChanged+=delegate{showDraft();};
@@ -319,7 +351,7 @@ partial class Luz
                     cell.Paint += (sender, e) =>{
                         var face=key;
                         if(at==selected&&preview&&actions.SelectedIndex>=0&&tones.SelectedIndex>=0)
-                            face=new HubServer.PadKey{id=ids[actions.SelectedIndex],title=String.IsNullOrWhiteSpace(title.Text)?actions.Text:title.Text.Trim(),tone=tones.SelectedIndex};
+                            face=new HubServer.PadKey{metric=metric57(),id=ids[actions.SelectedIndex],title=String.IsNullOrWhiteSpace(title.Text)?actions.Text:title.Text.Trim(),tone=tones.SelectedIndex};
                         DeckFace(cell,e.Graphics,face,at==selected);
                     };
                     cell.SetBounds(i % pad.cols * w + 4, i / pad.cols * h + 4, w - 8, h - 8);
@@ -349,13 +381,13 @@ partial class Luz
                         var tmp = pad.keys[src];
                         pad.keys[src] = pad.keys[at];
                         pad.keys[at] = tmp;
-                        selected = at;
+                        side(false);selected = at;
                         changed();
                         render();
                     };
                     cell.Click += delegate
                     {
-                        selected = at;
+                        side(false);selected = at;
                         render();
                     };
                 }
@@ -364,7 +396,9 @@ partial class Luz
                 if(preview&&info.Text.StartsWith("Vista previa"))info.Text=dirty?"Cambios sin guardar":"Elige una tecla para editarla.";
                 preview=false;
                 var current = selected < pad.keys.Count ? pad.keys[selected] : null;
-                actions.SelectedIndex = current == null ? 0 : Array.IndexOf(ids, current.id);
+                tabKey.Text="Tecla "+(selected+1).ToString("00");
+                display.SelectedIndex=current==null?0:Math.Max(0,Array.IndexOf(signals,current.metric));
+                actions.SelectedIndex = current == null ? Array.IndexOf(ids,"monitor") : Array.IndexOf(ids, current.id);
                 title.Text = current == null ? actions.Text : current.title;
                 tones.SelectedIndex = current == null ? 0 : current.tone;
                 loading = false;
@@ -388,7 +422,7 @@ partial class Luz
                 dirty = false;
                 render();
             };
-            Func<bool> discard = () => !dirty || MessageBox.Show(f, "¿Descartar los cambios sin guardar?", "Luma Deck", MessageBoxButtons.YesNo) == DialogResult.Yes;
+            Func<bool> discard = () => (!dirty&&!preview) || MessageBox.Show(f, "¿Descartar los cambios sin guardar?", "Luma Deck", MessageBoxButtons.YesNo) == DialogResult.Yes;
             phone.SelectedIndexChanged += delegate
             {
                 if (loading || phone.SelectedIndex == index)
@@ -461,7 +495,7 @@ partial class Luz
             actions.SelectedIndexChanged += delegate
             {
                 if (!loading)
-                    {title.Text = actions.Text;showDraft();}
+                    {if(display.SelectedIndex<=0)title.Text = actions.Text;showDraft();}
             };
             prev.Click += delegate
             {
@@ -482,7 +516,7 @@ partial class Luz
                 var old = pad.keys[selected];
                 pad.keys[selected] = new HubServer.PadKey
                 {
-                    id = ids[actions.SelectedIndex],
+                    metric=metric57(),id = ids[actions.SelectedIndex],
                     title = title.Text.Trim() == "" ? actions.Text.Substring(0, Math.Min(60, actions.Text.Length)) : title.Text.Trim(),
                     tone = tones.SelectedIndex,
                     badge = old == null ? null : old.badge,
@@ -583,9 +617,16 @@ partial class Luz
                     e.Cancel = true;
             };
             load();
-            Window53(f);Band56(f,209,32,34,0x8dccff);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,230,0xab93ff);Plaque55(f,560,356,333,240,0x72d6ff);List55(favorites,6,37);
+            Window53(f);Band56(f,209,32,34,0x8dccff);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,414,0xab93ff);List55(favorites,6,44);
+            using(var pulse57=new Timer{Interval=1700}){
+                pulse57.Tick+=delegate{
+                    if(!f.Visible||pad==null||(!preview&&!pad.keys.Any(k=>k!=null&&!string.IsNullOrEmpty(k.metric))))return;
+                    Update42();board.Invalidate(true);
+                };
+                pulse57.Start();
             if (layout != null)
                 if(standalone57)f.ShowDialog();else await Page57(f,2);
+            }
         }
     }
 }

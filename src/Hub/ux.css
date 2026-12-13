@@ -422,3 +422,37 @@ header .device511[aria-pressed=true]{border-color:#89e6db;background:#244449;col
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* Deck 5.7: keep a tile's readout independent of its tap action. */
+#deckBody .deckGrid{gap:clamp(6px,2vw,13px);padding-block:5px;align-items:stretch}
+#deckBody .padKey,.fullPreview52 .padKey,.studio52 .preview52 .padKey{
+  aspect-ratio:auto;min-height:94px;height:auto;min-width:0;overflow-wrap:anywhere;
+  background:radial-gradient(ellipse at 50% -25%,var(--base),transparent 94%),linear-gradient(145deg,#24263a,#131523);
+  border:1px solid #b7c1ee31;box-shadow:inset 0 1px #ffffff15,0 3px 0 #090c17,0 6px 14px #06071347
+}
+#deckBody .padKey.empty{background:#1b1d2c;border:1px dashed #616886;box-shadow:none}
+#deckBody .padKey>span,.sheet .padKey>span{display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere;-webkit-line-clamp:unset;line-height:1.25}
+#deckBody .padKey[data-metric],.sheet .padKey[data-metric]{gap:6px;position:relative;padding:14px 4px}
+.padKey .value57{font-size:clamp(17px,5vw,27px);letter-spacing:-.6px;font-variant-numeric:tabular-nums;line-height:1.1;max-width:100%;overflow-wrap:anywhere}
+.padKey .track57{position:absolute;inset:auto 13% 9px;height:3px;border-radius:3px;overflow:hidden;background:#cad5ff20}
+.padKey .track57:before{display:block;content:"";height:100%;width:var(--amount);background:linear-gradient(90deg,#b597ff,#68f3da);border-radius:3px}
+.studio52 .symbols52[hidden]{display:none}
+#deckBody .deckGrid[data-cols="5"]{gap:5px}
+#deckBody .deckGrid[data-cols="5"] .padKey{font-size:11px;padding-inline:2px}
+.deckGrid[data-cols="5"] .value57,.deckGrid[data-cols="4"] .value57{font-size:clamp(13px,3.5vw,21px)}
+@media(min-width:700px){#deckBody .padKey{min-height:116px}}
+@media(prefers-reduced-motion:no-preference){.padKey .track57:before{transition:width .32s ease-out}}
+
+.pan57{display:none}
+@media(max-width:478px){
+ .deckGrid[data-cols="5"],.deckGrid[data-cols="4"]{
+   grid-template-columns:repeat(var(--cols),minmax(78px,1fr));overflow-x:auto;scroll-snap-type:x proximity;
+   overscroll-behavior-inline:contain;touch-action:pan-x pan-y;scrollbar-width:thin;padding-bottom:9px;max-width:100%
+ }
+ .deckGrid .padKey{scroll-snap-align:start}
+ #deckBody,.fullPreview52{min-width:0;max-width:100%}
+ .pan57.cols5{display:block;margin:6px 0 10px;line-height:1.4}
+}
+@media(max-width:375px){.pan57.cols4{display:block;margin:6px 0 10px;line-height:1.4}}
+#controls #suite,#controls #deckBody,.deckGrid{min-width:0}
+.deckGrid{contain:inline-size;width:100%}

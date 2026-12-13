@@ -13,6 +13,7 @@ internal sealed partial class HubServer
         public string id { get; set; }
         public string title { get; set; }
         public int tone { get; set; }
+        public string metric { get; set; }
         public string badge { get; set; }
         public string hold { get; set; }
         public string alternate { get; set; }
@@ -265,7 +266,7 @@ internal sealed partial class HubServer
                     (k.steps != null && (k.steps.Length > 8 || !k.steps.All(Step5))) ||
                     (!string.IsNullOrEmpty(k.folder) && (k.folder == p.name || !x.panels.Any(v => v != null && v.name == k.folder))))
                     return false;
-                if (!Command5(k.id) || k.title == null || k.title.Length > 60 || k.title.Any(char.IsControl) || k.tone < 0 || k.tone > 6)
+                if ((!string.IsNullOrEmpty(k.metric)&&!Indicators57.ContainsKey(k.metric)) || !Command5(k.id) || k.title == null || k.title.Length > 60 || k.title.Any(char.IsControl) || k.tone < 0 || k.tone > 6)
                     return false;
             }
         }

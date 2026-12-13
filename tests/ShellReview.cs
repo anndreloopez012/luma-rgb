@@ -46,11 +46,23 @@ partial class Luz{
             }
             click(394);expect(2);snap("edit57");
             var deck=app.Front57.View;
+            var grid57=deck.Controls.OfType<Panel>().First(c=>c.Controls.Count>=12);
+            var selector=deck.Controls.OfType<ComboBox>().First(c=>c.Name=="Widget57");
+            foreach(int pos in new[]{0,1,2}){
+                ((Button)grid57.Controls[pos]).PerformClick();
+                selector.SelectedIndex=new[]{1,7,5}[pos];
+                deck.Controls.OfType<Button>().First(b=>b.Text=="Asignar").PerformClick();
+            }
+            snap("widgets57");
+            deck.Controls.OfType<Button>().First(b=>b.Text=="Favoritos").PerformClick();snap("fav57");
+            deck.Controls.OfType<Button>().First(b=>b.Text.StartsWith("Tecla ")).PerformClick();
             deck.Controls.OfType<Button>().First(b=>b.Text=="Secuencia").PerformClick();snap("seq57");
             if(app.layers57.Count!=2)throw new Exception("sequence");
             app.Front57.View.Controls.OfType<Button>().First(b=>b.Text=="Aplicar").PerformClick();
             expect(2); // discard prompt is not part of this fixture
             deck.Controls.OfType<Button>().First(b=>b.Text=="Guardar en el móvil").PerformClick();
+            var saved57=server.ReadLayout("demo").panels[0].keys;
+            if(saved57[0].metric!="cpu"||saved57[1].metric!="gpuTemp"||saved57[2].metric!="fps"||saved57[0].id!="mic")throw new Exception("Widget roundtrip");
             click(684);expect(5);click(293);expect(1);
             app.ShowHub();expect(7);snap("pair57");
             app.ConfigurePhone(server.Devices[0]);snap("permissions57");

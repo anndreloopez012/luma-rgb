@@ -74,6 +74,10 @@ static class Checks
         k5.alternate="mic";
         k5.hold="play";
         Check(HubServer.Valid(deck5),"Secuencia");
+        foreach(string idle in HubServer.Indicators57.Keys){
+            k5.metric=idle;Check(HubServer.Valid(deck5),"Widget "+idle);
+        }
+        k5.metric="fake";Check(!HubServer.Valid(deck5),"Widget desconocido");k5.metric=null;
         k5.folder="home";
         Check(!HubServer.Valid(deck5),"Autorreferencia");
         k5.folder="Juego";
