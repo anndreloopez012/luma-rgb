@@ -65,7 +65,7 @@ partial class Luz
     string RemoteCommand(string action, string value)
     {
         if (action == "state")
-            return new JavaScriptSerializer().Serialize(new { on = enabled, color = normal, mode = mode, brightness = brightness, effect = effect, activeEffect = runningEffect, game = playing, signal = smart, preset = preset, leds = LedTotal51, backend = backend });
+            return new JavaScriptSerializer().Serialize(new { on = enabled, color = normal, mode = mode, brightness = brightness, effect = effect, activeEffect = runningEffect, game = playing, signal = smart, preset = preset, leds = LedTotal51, backend = backend, consoleName=ConsoleName });
         if (!ValidControl(action, value) || !IsHandleCreated || stop)
             return "invalid";
         BeginInvoke((Action)delegate

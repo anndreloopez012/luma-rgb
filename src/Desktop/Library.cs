@@ -107,12 +107,20 @@ partial class Luz
         library.Add(new Shortcut { id = id ?? HubIdentity.Hash(path).Substring(0, 16), name = title, source = source, target = path });
     }
 
+    internal static readonly string PlaynitePath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Playnite\Playnite.FullscreenApp.exe");
+    internal static string ConsoleNameFor(string selected,bool installed){
+        return installed&&String.Equals(selected,"Playnite",StringComparison.OrdinalIgnoreCase)?"Playnite":"Winhanced";
+    }
+    internal static readonly string ConsoleName=ConsoleNameFor(
+        Registry.GetValue(@"HKEY_CURRENT_USER\Software\LumaPC","ConsoleFrontEnd","") as string,File.Exists(PlaynitePath));
+
     void LoadLibrary()
     {
         library.Clear();
         AddApp("Xbox", "Aplicaciones", @"shell:AppsFolder\Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App", "xbox");
         string win = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Winhanced\Winhanced.exe");
-        AddApp("Winhanced", "Aplicaciones", File.Exists(win) ? win : @"shell:AppsFolder\Winhanced_2wdva71107yvr!App", "console");
+        string consoleTarget=ConsoleName=="Playnite"?PlaynitePath:File.Exists(win)?win:@"shell:AppsFolder\Winhanced_2wdva71107yvr!App";
+        AddApp(ConsoleName,"Aplicaciones",consoleTarget,"console");
         AddApp("Steam", "Aplicaciones", "steam://open/games", "steam");
         using (var spotify = Registry.ClassesRoot.OpenSubKey("spotify"))
             AddApp("Spotify", "Aplicaciones", spotify == null ? "https://open.spotify.com/" : "spotify:", "spotify");
@@ -173,6 +181,13 @@ partial class Luz
         var app = library.Find(x => x.id == id);
         if (app == null)
             return false;
+        if(app.id=="console"&&app.target==PlaynitePath){
+            if(!File.Exists(PlaynitePath))return false;
+            Process.Start(new ProcessStartInfo(PlaynitePath,"--startfullscreen --hidesplashscreen"){
+                WorkingDirectory=Path.GetDirectoryName(PlaynitePath),UseShellExecute=true
+            });
+            return true;
+        }
         if (app.target.StartsWith("shell:"))
             Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), app.target);
         else

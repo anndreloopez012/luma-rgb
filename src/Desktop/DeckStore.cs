@@ -98,7 +98,7 @@ internal sealed partial class HubServer
         },
         {
             "console",
-            "Winhanced"
+            Luz.ConsoleName
         },
         {
             "xbox",
@@ -295,7 +295,12 @@ internal sealed partial class HubServer
                     }
                 };
             var js = new JavaScriptSerializer();
-            return js.Deserialize<Layout>(js.Serialize(phone.Grid));
+            var layout=js.Deserialize<Layout>(js.Serialize(phone.Grid));
+            foreach(var panel in layout.panels)
+                foreach(var k in panel.keys)
+                    if(k!=null&&k.id=="console"&&String.IsNullOrEmpty(k.metric)&&(k.title=="Winhanced"||k.title=="Playnite"))
+                        k.title=Luz.ConsoleName;
+            return layout;
         }
     }
 

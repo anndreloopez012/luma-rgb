@@ -145,6 +145,10 @@ static class Checks
         Check(HubServer.Arrange58(full58,0,0,first58)==null&&HubServer.Fits58(full58),"Conservar si no hay espacio");
         first58.tall=-1;
         Check(HubServer.Slots58(deck58,7,first58)==null,"Rechazar tamaño negativo");
+        Check(Luz.ConsoleNameFor("Playnite",true)=="Playnite","Playnite seleccionado");
+        Check(Luz.ConsoleNameFor("Playnite",false)=="Winhanced","Respaldo sin Playnite");
+        Check(Luz.ConsoleNameFor("otro",true)=="Winhanced","No permitir destinos arbitrarios");
+        Check(HubServer.DefaultPad("home").keys[4].title==Luz.ConsoleName,"Acceso de consola del Deck");
         HubChecks.Run(Check);
         Luz.CheckViews(Check);
         Console.WriteLine("{0} pruebas correctas", count);

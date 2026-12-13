@@ -1070,7 +1070,7 @@ const Suite=(()=>{
     else toast('Modo '+presets[k]+' activado');
   }
   function modes4(){
-    const card=section('Modos inteligentes','El modo nocturno ajusta el volumen al 15 %. Consola abre Winhanced.');
+    const card=section('Modos inteligentes','El modo nocturno ajusta el volumen al 15 %. Consola abre '+actions.console[0]+'.');
     const box=grid(card);box.classList.add('modes55');
     Object.entries(presets).forEach(([id,name],i)=>mark55(button(box,name,async()=>{await run('automation',id);afterMode(id);}),[6,2,4,1,7,0,8][i]));
     const signal=section('Luz reactiva','Temporales. Elige Normal para detener la reacción.');
@@ -1083,7 +1083,7 @@ const Suite=(()=>{
   function games(){
     const title=node(view,'div','','row wide');title.classList.add('library55');mark55(title,6);
     node(title,'h2','Juegos','heading42');
-    button(title,'Winhanced',()=>run('open','console'),'primary');
+    button(title,actions.console[0],()=>run('open','console'),'primary');
     const card=node(view,'section','','wide games42');
     const row=node(card,'div','','row');
     const search=node(row,'input');search.type='search';search.placeholder='Buscar juego o aplicación';search.setAttribute('aria-label',search.placeholder);
@@ -1423,6 +1423,7 @@ const Suite=(()=>{
   },update(s){
     hardware511.hidden=false;
     online=s;
+    actions.console[0]=s.consoleName==='Playnite'?'Playnite':'Winhanced';
     if(page===2)updateTiles57();
     if(access!==s.access){
       if(!(s.access&1)){stats={};trends57.clear();chartSamples.length=0;}
