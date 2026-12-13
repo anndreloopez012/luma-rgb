@@ -1,4 +1,4 @@
-# Luma Deck para Playnite
+# Luma Deck 1.3 para Playnite
 
 Tema opcional de pantalla completa y complemento de colecciones. El tema aprovecha los controles de Playnite para mantener la navegación por mando, la búsqueda, las fichas y las acciones de los juegos.
 
@@ -6,7 +6,7 @@ La cabecera indica cuántos títulos coinciden con la selección. Los botones su
 
 ## Requisitos
 
-- Windows x64 con PowerShell 7, Windows PowerShell 5.1 y .NET Framework 4.8, incluidas las herramientas de compilación de C# y WPF de 32 bits.
+- Windows x64 con PowerShell 7.5 o posterior, Windows PowerShell 5.1 y .NET Framework 4.8, incluidas las herramientas de compilación de C# y WPF de 32 bits.
 - Playnite 10.67 instalado por usuario en `%LOCALAPPDATA%\Playnite`, con datos en `%APPDATA%\Playnite`. Abre la biblioteca y la pantalla completa al menos una vez para crear los archivos de configuración. Se comprueba la existencia de la base de colecciones. Una instalación portátil o con biblioteca en otra ruta necesita adaptación.
 - Node.js para generar el tema. El generador solo usa módulos del propio Node. No descarga dependencias.
 
@@ -25,8 +25,9 @@ El primer comando compila el complemento y genera el tema, junto con un inventar
 
 - Nueve comprobaciones de colecciones con ejemplos del SDK. Incluyen instalación, tiendas, plataformas con y sin juegos, títulos ocultos y sincronizaciones sucesivas.
 - Siete comprobaciones del orden, migración de Xbox, conservación de filtros personalizados y estabilidad entre sincronizaciones.
-- Carga de los ocho diccionarios XAML, validación de los estilos de WPF y comprobación de los controles obligatorios.
+- Carga de 32 diccionarios XAML para las 14 vistas de pantalla completa y sus controles, validación de los estilos de WPF y comprobación de los controles obligatorios.
 - Medición de doce rótulos representativos con la fuente del tema. La tira conserva el desplazamiento horizontal para colecciones adicionales.
+- Cuatro pruebas de los atajos de voz y del foco. Las pruebas de arte crean una caché local simulada, comprueban el contraste y descartan las respuestas de selecciones anteriores.
 - Ensayo de instalación, reversión de la configuración simulada y actualización exclusiva del tema.
 
 No continúes si falla alguna prueba. Las carpetas generadas son locales. Compila de nuevo después de cambiar de versión de Playnite, ya que su estructura de controles puede variar.
@@ -39,7 +40,7 @@ Cierra Playnite desde su menú, espera a que finalice la importación y ejecuta 
 .\manage.ps1 -Action Install
 ```
 
-Este comando guarda una copia local de la configuración de pantalla completa y de los filtros en `%LOCALAPPDATA%\LumaConsole\Playnite-6`. Instala el tema y el complemento en las carpetas del usuario. Activa el carrusel horizontal, el reloj, la navegación con mando, el fondo de la ficha y la carga de carátulas. Silencia la música ambiental del tema y conserva la disponibilidad del botón guía para Windows.
+Este comando guarda una copia local de la configuración de pantalla completa y de los filtros en `%LOCALAPPDATA%\LumaConsole\Playnite-6`. Instala el tema y el complemento en las carpetas del usuario. Activa el carrusel horizontal, el reloj, la navegación con mando, el fondo de la ficha y la carga de carátulas. Configura ocho columnas, volumen ambiental al 12 %, efectos al 38 % y silencio en segundo plano. Conserva la disponibilidad del botón guía para Windows.
 
 Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca, verifica los recursos y el registro del complemento.
 
@@ -50,6 +51,48 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 Comprueba que el registro contiene `Luma Deck 6.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Instalados cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
+
+## Actualizar desde una versión anterior
+
+Con el resultado de la compilación ya probado, cierra Playnite, espera a que termine la sincronización y ejecuta en PowerShell 7.5 o posterior.
+
+~~~powershell
+.\collections-update.ps1
+.\theme-only.ps1
+.\cinema-layout.ps1
+.\cinema-layout.ps1 -Apply
+~~~
+
+El último comando ajusta la fila a ocho columnas, quita el desenfoque general y deja el oscurecimiento en 3. Respeta los ajustes de sonido de la instalación anterior. El tema y el complemento se pueden actualizar de forma independiente. Para ver el arte local de Steam se necesitan ambos. Si falta el complemento se conserva el título de texto. Las copias anteriores se guardan por separado en las carpetas con prefijo «orden», «tema» y «cine» dentro de %LOCALAPPDATA%\LumaConsole\Playnite-6.
+
+## Arte, sonido y privacidad
+
+- SteamArt.cs recibe la selección mediante el SDK y solo acepta identificadores numéricos del complemento oficial de Steam. Espera 105 ms para evitar trabajo cuando se recorren muchos títulos. Decodifica en segundo plano los archivos library_hero.jpg y logo.png de la caché local, limita dimensiones y descarta resultados antiguos. El contraste del logotipo se calcula sin modificar los originales. La búsqueda de este arte funciona sin red.
+- Si faltan imágenes, el tema reutiliza los metadatos de Playnite o dibuja un paisaje vectorial. La búsqueda de arte adicional no sustituye portadas ya guardadas. Los títulos sin logotipo usan texto.
+- sound.cjs sintetiza localmente tres pistas estéreo. La navegación dura 91 ms, la confirmación 286 ms y la música en bucle 96 segundos. Los controles de audio pertenecen a Playnite.
+- Social.cs usa los [atajos del cliente de Discord](https://support.discord.com/hc/en-us/articles/225977308--Windows-Discord-Hotkeys) tras verificar la ventana activa. No lee conversaciones ni usa credenciales. Los controles de audio alternan el estado de Discord. Los atajos personalizados del usuario pueden cambiar el resultado.
+- El estado público del juego es una función [nativa de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/Playnite/DiscordManager.cs). Solo se activa desde el perfil opcional si eliges explícitamente el parámetro de presencia. La visibilidad efectiva depende de la cuenta y de los ajustes de Discord.
+
+## Complementos opcionales
+
+Las bibliotecas de Steam, Epic, GOG y Xbox se configuran desde el catálogo de Playnite. Cada usuario inicia sesión en las tiendas que utiliza. IGDB y las tiendas aportan información de los juegos. El paquete del tema no incluye sesiones ni archivos de otros autores.
+
+El perfil opcional instala dos complementos adicionales en la instalación estándar de Playnite. Usa los archivos exactos de [Controller Manager 1.0.43](https://github.com/Naerian/playnite-nx-session-controller-manager/releases/tag/v1.0.43) y [Universal Steam Metadata 2.26](https://playnite.link/download/extensions/manifests/Universal_Steam_Metadata.yaml). Guarda ambos paquetes .pext en una carpeta sin descomprimirlos. Revisa la procedencia de los paquetes antes de instalarlos. El script comprueba versiones y huellas SHA-256. La huella de Universal Steam Metadata se calculó a partir de la descarga del catálogo y no es una firma independiente del autor.
+
+~~~powershell
+# Validar los paquetes y la configuración, sin modificar Playnite
+.\console-profile.ps1 -Packages .\paquetes
+
+# Con Playnite cerrado, elige SOLO una de estas dos variantes
+# Conservar el ajuste de privacidad actual
+.\console-profile.ps1 -Packages .\paquetes -Apply
+# Activar el envío del título del juego a Discord
+.\console-profile.ps1 -Packages .\paquetes -Apply -ShareDiscord
+~~~
+
+El perfil comprueba que ambos complementos sean nuevos. Si ya existe uno de ellos, conserva la instalación y se detiene. En ese caso se pueden configurar desde Playnite. Se habilitan avisos de conexión y batería en pantalla completa y se desactivan la pausa automática, el seguimiento de sesiones y los sonidos de esos avisos. Se añade Steam como última opción de metadatos para portada, fondo e icono. Al pedir nuevos metadatos, este proveedor puede buscar por nombre en Steam. El perfil no inicia una descarga masiva ni garantiza que todos los juegos tengan imágenes.
+
+Para deshacer solo el perfil, desactiva los complementos desde el modo escritorio y elimina Universal Steam Metadata de las tres prioridades. Revisa también la presencia en Discord y los dos niveles de audio. La carpeta «perfil» de la copia local contiene los ajustes anteriores. Restaurar archivos completos anula cambios posteriores. No publiques los archivos de configuración ni las copias. El comando de reversión del tema no desinstala complementos externos.
 
 ## Orden y actualizaciones
 

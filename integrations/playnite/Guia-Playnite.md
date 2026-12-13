@@ -17,6 +17,21 @@ La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la
 
 Las letras corresponden al esquema de Playnite. El mando físico puede llevar otras etiquetas. Si se configura el intercambio de acciones de inicio y detalles, se invierten A y X.
 
+## Aspecto y controles de la versión 1.3
+
+El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
+
+- En **Menú → Configuración → Audio** puedes regular el ambiente y los efectos por separado. El perfil inicial deja el ambiente al 12 % y la interfaz al 38 %. Playnite se silencia en segundo plano. Para conservar solo los efectos, baja el volumen de fondo a cero.
+- El complemento utiliza el panorama y el logotipo de la caché local de Steam cuando reconoce el identificador del juego. En el resto de la biblioteca muestra la información de Playnite. Para las fichas sin imágenes hay un paisaje ilustrado y una carátula alternativa con el nombre. Las imágenes de tu biblioteca se conservan.
+- El perfil opcional de Controller Manager muestra avisos en pantalla completa. El nivel de batería depende del mando y del modo de conexión. Una desconexión no fuerza la pausa del juego.
+- Para abrir una tienda, usa **Menú → Abrir Cliente de Tercero**. Las compras, avisos de seguridad y autorizaciones dependen de cada cliente. Es posible que sus ventanas pidan ratón o teclado.
+
+## Discord
+
+En **Menú → Extensiones → Discord** puedes abrir la aplicación, silenciar o activar tu micrófono y desactivar o activar el audio de voz. También se puede llegar desde las opciones de un juego. Abre primero el cliente estable de Discord para Windows y deja una única ventana. Si Discord está en la bandeja, utiliza **Abrir Discord**. La integración comprueba el foco antes de enviar los atajos predeterminados. El estado real del micrófono y del audio aparece en Discord.
+
+La opción de presencia de Playnite envía el nombre del juego en ejecución a Discord. Para mantenerlo privado, desactiva la presencia de Discord en los ajustes de Playnite o deshabilita la publicación de actividad en Discord. El acceso a los controles de voz sigue disponible.
+
 ## Tiendas y plataformas
 
 - **Instalados** muestra los juegos que Playnite reconoce como instalados y prioriza los usados recientemente. La biblioteca guarda la última colección elegida. Para consultar el catálogo completo regresa a **Todos**.
