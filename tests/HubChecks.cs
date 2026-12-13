@@ -112,9 +112,13 @@ static class HubChecks
                 check(Query(ip,pin,"/lights52").StartsWith("HTTP/1.1 403"),"Luces sin sesión");
                 check(Query(ip,pin,"/sound52",cookie).StartsWith("HTTP/1.1 403"),"Audio sin permiso");
                 check(Query(ip,pin,"/input52",cookie).StartsWith("HTTP/1.1 403"),"Entrada sin permiso");
+                check(Query(ip,pin,"/mouse",cookie,"1,1").StartsWith("HTTP/1.1 403"),"Mouse without permission denied");
                 server.SetAccess(id,64);
+                check(Query(ip,pin,"/mouse",cookie,"1,1").StartsWith("HTTP/1.1 200"),"Direct mouse");
+                check(Query(ip,pin,"/type",cookie,"hola").StartsWith("HTTP/1.1 200"),"Direct keyboard");
                 check(Query(ip,pin,"/input52",cookie).StartsWith("HTTP/1.1 200"),"Entrada con permiso");
                 server.SetAccess(id,4);
+                check(Query(ip,pin,"/type",cookie,"hola").StartsWith("HTTP/1.1 403"),"Keyboard revoked");
                 check(Query(ip,pin,"/sound52",cookie).StartsWith("HTTP/1.1 200"),"Audio con permiso");
                 server.SetAccess(id, 1);
                 check(Query(ip,pin,"/inventory",cookie).StartsWith("HTTP/1.1 200"),"Inventario con permiso");

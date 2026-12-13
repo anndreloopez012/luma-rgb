@@ -214,6 +214,11 @@ partial class Luz
         {
         }
 
+        if(!v.ContainsKey("gpu")&&now>=gpuRetry100){
+            var usage=Compatibility100.WindowsGpu();
+            if(usage.HasValue){v["gpu"]=usage.Value;v["gpuSource"]="Windows";}
+            else gpuRetry100=now.AddMinutes(2);
+        }
         long down = 0, up = 0;
         foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
         {

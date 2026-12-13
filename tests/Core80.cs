@@ -17,6 +17,14 @@ partial class Luz {
         check(HubServer.Permission("arm")==0&&HubServer.Permission("mouse")==64&&HubServer.Permission("type")==64,"Direct input requires permission");
         check(Unicode100("Hola ¡Sí! 🎮").Length==12*2*(IntPtr.Size==8?40:28),"UTF16 typing");
         check(Unicode100("")==null&&Unicode100("abc\n")==null&&Unicode100(new string('x',301))==null&&Unicode100("\ud800")==null,"Reject malformed text");
+        foreach(var pair in new[]{"Intel Arc|Intel","GeForce|NVIDIA","Ryzen|AMD","Radeon|AMD","Logitech G|Logitech","USB|Otro"}){
+            var fields=pair.Split('|');check(Compatibility100.Brand(fields[0])==fields[1],"Hardware "+fields[1]);
+        }
+        var gpu=new Dictionary<string,int>{{"pid_1_luid_0_eng0",22},{"pid_2_luid_0_eng0",21},{"pid_2_luid_1_eng0",33},{"bad",99}};
+        check(Compatibility100.Peak(gpu)==43,"Peak by engine and adapter");
+        check(!Compatibility100.Peak(new Dictionary<string,int>()).HasValue,"Unavailable GPU omitted");
+        string report=Summary100(new[]{new Item511{group="Audio",name="private-serial Logitech",detail="sensitive"}},new[]{"private-route","ps"},20);
+        check(!report.Contains("private")&&!report.Contains("sensitive")&&report.Contains("Logitech"),"Report allows known labels only");
         var now=DateTime.UtcNow;
         check(RecentFailure80(now.AddMinutes(-2),now)&&!RecentFailure80(now.AddMinutes(-6),now),"No restart loop");
         const string guid="d6764b3d-4b11-48da-890f-25fb4a03bbcd";

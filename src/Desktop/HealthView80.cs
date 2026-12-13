@@ -9,6 +9,7 @@ partial class Luz {
         bool scanning=refresh80>now;
         Color amber=C(0xffc781),sky=C(0x7ad8ff),tone=issues>0?amber:mint;
         Heading56("Diagnóstico",1,232,152,sky);
+        Chip(exporting100?"Leyendo…":"Informe",334,78,132,Export100,false,0xe896);
         Chip("Analizar",475,78,126,()=>Scan80(false),false,0xe72c);
         Chip("Mantenimiento",611,78,176,Maintenance80,true,0xe713);
         Chip("Volver",797,78,95,()=>Navigate57(4),false,0xe72b);
