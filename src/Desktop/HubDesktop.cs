@@ -411,7 +411,7 @@ partial class Luz
             clock.Start();
             try
             {
-                Window53(f);Decor55(f,5,18,13,54);
+                Window53(f);Band56(f,324,34,184,0x8cf1e1);Decor55(f,5,18,13,54);
                 Plaque55(f,12,80,285,426,0x9f8bff);
                 Plaque55(f,301,80,450,209,0x74eedb);
                 Plaque55(f,301,295,450,211,0xb4a1ff);

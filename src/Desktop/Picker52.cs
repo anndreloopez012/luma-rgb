@@ -43,7 +43,7 @@ partial class Luz
                     list.SelectedIndex=Math.Max(0,Math.Min(list.Items.Count-1,list.SelectedIndex+(e.KeyCode==Keys.Down?1:-1)));e.SuppressKeyPress=true;
                 }};
                 list.DoubleClick+=delegate{choose();};
-                Window53(dialog);filter();dialog.ShowDialog(owner.FindForm());
+                Window53(dialog);Band56(dialog,233,22,170,0x8cc4ff);filter();dialog.ShowDialog(owner.FindForm());
             }
         });
         button.BackColor=C(0x262a40);button.TextAlign=ContentAlignment.MiddleLeft;button.AutoEllipsis=true;

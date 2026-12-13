@@ -582,7 +582,7 @@ partial class Luz
                     e.Cancel = true;
             };
             load();
-            Window53(f);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,230,0xab93ff);Plaque55(f,560,356,333,240,0x72d6ff);List55(favorites,6,37);
+            Window53(f);Band56(f,209,32,34,0x8dccff);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,230,0xab93ff);Plaque55(f,560,356,333,240,0x72d6ff);List55(favorites,6,37);
             if (layout != null)
                 f.ShowDialog();
         }

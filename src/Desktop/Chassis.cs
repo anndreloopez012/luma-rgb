@@ -125,6 +125,7 @@ sealed class Chassis : Window
         MinWidth = 740;
         MinHeight = 510;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        SourceInitialized+=delegate{Luz.Caption56(new WindowInteropHelper(this).Handle);};
         Background = Ink(0x101117);
         ShowInTaskbar = false;
         var layout = new DockPanel
@@ -140,6 +141,16 @@ sealed class Chassis : Window
         DockPanel.SetDock(scroll55,Dock.Right);
         layout.Children.Add(scroll55);
         side.Children.Add(new TextBlock{Text="Estudio 3D",Foreground=Ink(0xc5baff),FontSize=22,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,6)});
+        var badge56=new Canvas{Height=24,Margin=new Thickness(0,0,0,6)};
+        for(int j=0;j<6;j++){
+            var wave=new System.Windows.Shapes.Polyline{Stroke=new LinearGradientBrush(Ink(0x986bff).Color,Ink(0x6ff2e0).Color,0),Opacity=1-Math.Abs(j-3)*0.24,StrokeThickness=1.2};
+            for(int i=0;i<=64;i++){
+                double t=i/64.0;
+                wave.Points.Add(new Point(t*197,12+Math.Sin(t*Math.PI)*(5*Math.Sin(9*t+j*0.44)+(j-3)*1.8)));
+            }
+            badge56.Children.Add(wave);
+        }
+        side.Children.Add(badge56);
         side.Children.Add(Note("Arrastra para girar. Usa la rueda para acercarte y elige una zona de luz.", 14));
         selector.ItemsSource = names;
         selector.SelectedIndex = 0;

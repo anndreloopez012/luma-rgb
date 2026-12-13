@@ -101,7 +101,7 @@ partial class Luz
             };
             f.Controls.Add(folder);
             mouseEnd = DateTime.MinValue;
-            Window53(f);Decor55(f,5,18,10,48);Plaque55(f,10,65,529,235,0xa486ff);Plaque55(f,10,304,529,69,0xffbc89);help.Top=312;help.ForeColor=C(0xffd8af);
+            Window53(f);Band56(f,342,32,173,0x66e8e8);Decor55(f,5,18,10,48);Plaque55(f,10,65,529,235,0xa486ff);Plaque55(f,10,304,529,69,0xffbc89);help.Top=312;help.ForeColor=C(0xffd8af);
             if (f.ShowDialog(hubDialog) != DialogResult.OK || hub == null)
                 return;
             int flags = 0;

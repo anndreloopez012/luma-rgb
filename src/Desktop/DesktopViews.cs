@@ -88,6 +88,7 @@ partial class Luz
 
         EndSearch42();
         desktopTab = tab;
+        Enter56();
         focus = -1;
         zone = identify = dragY = -1;
         wake.Set();
@@ -234,7 +235,7 @@ partial class Luz
 
     void Monitor42()
     {
-        Txt("Rendimiento", 27, 96, 24, white, true);
+        Heading56("Rendimiento",0,258,219,mint);
         string[] tabs =
         {
             "Resumen",
@@ -247,6 +248,7 @@ partial class Luz
             Chip(tabs[i], 525 + i * 125, 78, 118, () =>
             {
                 metricsPage = n;
+                Enter56();
                 Render();
             }, metricsPage == n);
         }
@@ -370,19 +372,8 @@ partial class Luz
             Txt((100 - 25 * j) + "%", 40, y, 12, muted);
         }
 
-        for (int j = 0; j < 2; j++)
-        {
-            for (int i = 1; i < curves.Count; i++)
-            {
-                double a = curves[i - 1][j], b = curves[i][j];
-                if (a < 0 || b < 0)
-                    continue;
-                float step = 454f / (curves.Count - 1);
-                float x = 85 + i * step;
-                Line(x - step, 486 - (float)a * 1.6f, x, 486 - (float)b * 1.6f, j == 0 ? lav : mint, 2.5f);
-            }
-        }
-
+        Curve56(0,lav);
+        Curve56(1,mint);
         Txt(curves.Count < 2 ? "Recogiendo muestras…" : "Últimas " + curves.Count + " muestras", 45, 515, 13, muted);
         Txt("Ahora", 493, 515, 13, muted);
         Surface53(578,255,315,285,mint,false);
@@ -414,7 +405,7 @@ partial class Luz
 
     void Library42()
     {
-        Txt("Biblioteca", 27, 95, 24, white, true);
+        Heading56("Biblioteca",6,209,117,C(0x76d6ff));
         if (findGame != null && findGame.Visible)
         {
             Box(351, 77, 372, 38, 10, card, lav);
@@ -487,7 +478,7 @@ partial class Luz
 
     void Tools42()
     {
-        Txt("Modos y herramientas", 27, 96, 24, white, true);
+        Heading56("Modos y herramientas",2,360,240,C(0xfca7d3));
         string[] modes42 =
         {
             "Gaming",

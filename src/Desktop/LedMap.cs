@@ -49,6 +49,7 @@ partial class Luz
             StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,Icon=Icon})
         using(var hint=new ToolTip())
         {
+            Trim56(dialog);dialog.ControlAdded+=(s,e)=>{if(e.Control is Label)e.Control.BackColor=Color.Transparent;};
             var chosen=new HashSet<int>();
             var colors=device.Manual?(int[])device.Initial.Clone():Enumerable.Range(0,device.Count).Select(i=>Option51(LedKey51(device,i),-1)).ToArray();
             var labels=device.Labels.Select(ShortKey51).ToArray();

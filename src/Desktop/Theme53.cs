@@ -25,7 +25,7 @@ partial class Luz
     static void Soft53(Button b){
         b.FlatStyle=FlatStyle.Flat;
         b.FlatAppearance.BorderSize=0;
-        b.FlatAppearance.MouseOverBackColor=C(0x514576);
+        b.FlatAppearance.MouseOverBackColor=C(0x524883);
         b.FlatAppearance.MouseDownBackColor=C(0x6853bc);
         b.Cursor=Cursors.Hand;
         Radius53(b,10);
@@ -41,6 +41,7 @@ partial class Luz
         };
     }
     static void Window53(Form f){
+        Trim56(f);
         f.BackColor=C(0x101320);
         f.ForeColor=C(0xf3f3ff);
         foreach(var c in f.Controls.Cast<Control>().ToArray()){

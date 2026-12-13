@@ -76,11 +76,13 @@ partial class Luz
         if(peripherals51!=null&&!peripherals51.IsDisposed){peripherals51.Activate();return;}
         var d=peripherals51=new Form {Text="Luma   ·   Periféricos",BackColor=C(0x10121d),ForeColor=Color.White,ClientSize=new Size(884,Math.Min(788,Math.Max(538,Screen.PrimaryScreen.WorkingArea.Height-52))),
             StartPosition=FormStartPosition.CenterScreen,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle,AutoScaleMode=AutoScaleMode.None,Icon=Icon};
+        Trim56(d);
         var menu=new Panel{Dock=DockStyle.Left,Width=206,BackColor=C(0x171a28)};
         var body=new Panel{Bounds=new Rectangle(228,94,650,d.ClientSize.Height-104),AutoScroll=true};
         d.Controls.Add(menu);d.Controls.Add(body);
         var title=Label51(d,"",234,22,495,35,23,true);
         var caption=Label51(d,"",235,62,610,21,13,false);
+        title.BackColor=caption.BackColor=Color.Transparent;
         Mark53(menu,0xe793,22);
         Label51(menu,"Luma",61,21,136,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
@@ -90,10 +92,12 @@ partial class Luz
         var buttons=new List<Button>();
         var stripe=new Panel{BackColor=C(0x87e9df),Size=new Size(4,30)};menu.Controls.Add(stripe);
         int page51=0;string audioSnapshot54="";
+        menu.Paint+=(o,e)=>Ribbon56(e.Graphics,18,97,164,24,C(normal),C(hues55[page51]),page51*0.48);
         Action cleanup=null;
         Action<int> showPage=null;
         showPage=i=>{
             page51=i;audioSnapshot54="";
+            stripe.BackColor=C(hues55[i]);menu.Invalidate(new Rectangle(10,83,184,28));
             stripe.Location=new Point(4,120+i*56);
             if(cleanup!=null){cleanup();cleanup=null;}
             body.AutoScrollPosition=Point.Empty;

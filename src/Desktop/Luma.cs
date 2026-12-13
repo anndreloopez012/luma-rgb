@@ -1439,6 +1439,10 @@ partial class Luz : Form
     {
         bool hot = Hit(x, y, w, height, act);
         Box(x, y, w, height, 10, sel ? (hot ? C(0x825ef4) : accent) : hot ? C(0x323548) : card, sel ? C(0x9379fc) : hot ? lav : stroke);
+        if(sel){
+            using(var path56=Round(x+1,y+1,w-2,height-2,9))
+            using(var shine56=new LinearGradientBrush(new Rectangle(x,y,w,height),A(33,white),A(56,C(0x261481)),27f))g.FillPath(shine56,path56);
+        }
         if (icon != 0)
             Ico(icon, x + 21, y + height / 2, 16, sel ? white : lav);
         Txt(text, x + (icon != 0 ? 21 : 0), y + height / 2, 14, sel || hot ? white : C(0xd1d2e2), true, w - (icon != 0 ? 21 : 0));
@@ -1678,6 +1682,8 @@ partial class Luz : Form
         Txt("Luma", 66, 30, 23, white, true);
         Txt("5.5", 126, 32, 11, lav, true);
         Header42();
+        using(var edge56=new LinearGradientBrush(new Point(22,55),new Point(900,55),A(160,C(normal)),A(64,mint)))
+            g.FillRectangle(edge56,25,58,868,1);
         Line(817, 20, 817, 42, stroke);
         for (int i = 0; i < 2; i++)
         {
@@ -1716,6 +1722,7 @@ partial class Luz : Form
             Dot(282,104,3,enabled?mint:muted);
             int total = LedTotal51;
             Txt(total + " LED", 285, 104, 12, white, true, 69);
+            Ribbon56(g,190,104,65,20,C(normal),mint,0);
             Tower(cs);
             int hover = -1;
             Rectangle[] partsPC =
@@ -1784,7 +1791,9 @@ partial class Luz : Form
     {
         if (mouse == e.Location)
             return;
+        bool update56=keys||dragY>=0||hits.Exists(h=>h.Item1.Contains(mouse)!=h.Item1.Contains(e.Location));
         mouse = e.Location;
+        if(!update56)return;
         keys = false;
         if (dragY >= 0)
             Adjust(e.X);
