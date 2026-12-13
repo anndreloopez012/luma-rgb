@@ -52,6 +52,7 @@ public sealed partial class LumaCollections : GenericPlugin
     public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args){ Schedule(); }
     public override void OnApplicationStopped(OnApplicationStoppedEventArgs args) {
         running=false;
+        StopInstallPointer();
         StopPresence();
         StopArt();
         api.Database.Games.ItemCollectionChanged-=Changes;
