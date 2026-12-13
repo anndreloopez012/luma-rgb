@@ -100,6 +100,83 @@ window.Pad62=(()=>{
     tag(row,'h2',title);const jump=tag(row,'button',name);
     glyph(jump,'arrow');jump.onclick=()=>go(target);
   }
+  function makeOutput63(art,body,write){
+    const jump=tag(art,'button','','jumpOutput63');
+    const badge=tag(jump,'span');glyph(jump,'arrow');
+    const box=tag(body,'section','','glass62 output63');
+    box.id='output63';box.tabIndex=-1;
+    jump.setAttribute('aria-controls',box.id);
+    jump.onclick=()=>{
+      box.focus({preventScroll:true});
+      box.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    };
+    const top=tag(box,'div','','outputTop63');
+    tag(top,'h3','Salida en Windows');
+    const status=tag(top,'span');status.setAttribute('role','status');
+    const context=tag(box,'small');
+    const route=tag(box,'div','','route63');
+    const from=tag(route,'div');tag(from,'small','Solicitada');
+    const request=tag(from,'strong');
+    glyph(route,'arrow');
+    const to=tag(route,'div');tag(to,'small','En uso');
+    const current=tag(to,'strong');current.setAttribute('aria-live','polite');
+    const forced=tag(box,'p','','forced63');forced.setAttribute('role','status');
+    const action=tag(box,'div','','policy63');
+    action.setAttribute('role','group');action.setAttribute('aria-label','Salida del perfil');
+    const buttons={};
+    for(const [key,name] of [['auto','Auto'],['follow','Seguir modo'],['native','Original']]){
+      const b=buttons[key]=tag(action,'button',name);
+      b.onclick=()=>{if(b.getAttribute('aria-pressed')!=='true')write('output:'+key);};
+    }
+    const muted=tag(box,'p','','permit63');muted.hidden=true;
+    const note=tag(box,'p','','hint63');
+    const warn=tag(box,'p','','warn63');warn.setAttribute('role','status');
+    const permission=tag(box,'p','','permit63');
+    const policies={auto:'Auto usa la salida prevista para el juego o la aplicación en primer plano.',
+      follow:'Seguir modo solicita el tipo de mando que elijas en Distribución.',
+      native:'Original conserva el mando físico y desactiva la salida virtual de Luma.'};
+    const physical={switch:'Switch',ps:'PlayStation',xbox:'Xbox',generic:'Genérico'};
+    const states={
+      ready:['Activa',''],
+      shared:['Dos entradas','El juego puede detectar el mando físico y el virtual a la vez. Pulsa Original para dejar solo el físico.'],
+      'hide-required':['En pausa','No se pudo aislar el mando físico. Para evitar entradas dobles, selecciona Original.'],
+      missing:['No disponible','Faltan componentes para la salida virtual. Revisa Mando en la PC o pulsa Original.'],
+      driver:['Sin controlador','El controlador virtual no está disponible en Windows. Pulsa Original para usar el mando físico.'],
+      unavailable:['Sin soporte','No se pudo activar la salida solicitada. Prueba Original o revisa el dispositivo en Luma.'],
+      waiting:['En espera','Se actualizará cuando la PC confirme la salida.'],
+      disconnected:['Sin conexión','Enciende o conecta el mando a la PC para comprobar la salida.']
+    };
+    return (s,profile)=>{
+      const available=Object.hasOwn(policies,s.identity);
+      box.hidden=jump.hidden=!available;
+      if(!available)return;
+      const state=!s.connected?'disconnected':Object.hasOwn(states,s.outputStatus)?s.outputStatus:'unavailable';
+      const [short,reason]=states[state];
+      const xboxName=s.provider==='vibeshine'?'Xbox Series':s.provider==='vigem'?'Xbox 360':'Xbox · XInput';
+      const names={xbox:xboxName,ps:'DualShock 4',switch:'Mando físico',auto:'Automática'};
+      const isPhysical=s.activeOutput==='switch'||(state==='ready'&&s.activeOutput==='none');
+      muted.hidden=!s.outputNeutral||!['xbox','ps'].includes(s.activeOutput)||!['ready','shared'].includes(state);
+      label(muted,'Salida virtual en pausa mientras el menú tiene el foco.');
+      const real=state==='disconnected'?'Sin mando':isPhysical?
+        (physical[s.family]||'Mando')+' físico':
+        (s.activeOutput==='ps'||s.activeOutput==='xbox')?names[s.activeOutput]:'Sin confirmar';
+      const xbox=s.xboxForced===true;
+      const requested=xbox?names.xbox:Object.hasOwn(names,s.output)?names[s.output]:'Sin confirmar';
+      forced.hidden=!xbox;
+      label(forced,xbox?'La app Xbox solicita '+xboxName+' y pausa el modo y el perfil manuales. Puedes cambiarlos ahora. Se recuperarán al salir de Xbox.':'');
+      label(status,short);box.dataset.state=state;jump.dataset.state=state;
+      label(context,'Perfil · '+profile);
+      label(request,requested);label(current,real);
+      label(badge,'Salida · '+(state==='ready'?real:short));
+      for(const [id,b] of Object.entries(buttons))pressed(b,s.identity===id);
+      buttons.follow.disabled=s.canFollow!==true;
+      permission.hidden=s.canFollow===true;
+      label(permission,'Para usar Seguir modo, habilita primero la salida virtual en Luma para Windows.');
+      const notNintendo=s.connected&&s.family!=='switch'&&(s.mode==='switch'||s.output==='switch'||isPhysical);
+      label(note,(xbox?'Al salir de Xbox · '+buttons[s.identity].textContent:policies[s.identity])+(notNintendo?' El modo Nintendo cambia la distribución. Tu mando físico conserva su identidad.':''));
+      warn.hidden=!reason;label(warn,xbox&&state==='shared'?'Windows puede ver dos entradas. Selecciona Original y sal de la app Xbox para usar solo el mando físico.':reason);
+    };
+  }
   function makePad(p,go,write){
     top(p,'Mando',go,8,'Apariencia');
     const grid=tag(p,'div','','layout62'),hero=tag(grid,'article','','glass62 padArt62');
@@ -118,6 +195,7 @@ window.Pad62=(()=>{
     tag(dist,'h3','Distribución');
     const modes=modePicker(dist,k=>write('mode:'+k));tag(modes.auto,'span','Auto · Usar el perfil');
     const full=tag(dist,'p');
+    const output63=makeOutput63(hero,body,write);
     const profile=tag(body,'section','','glass62 profile62');
     tag(profile,'h3','Perfil de juego');
     const menu=tag(profile,'select');menu.setAttribute('aria-label','Perfil de juego');
@@ -143,11 +221,12 @@ window.Pad62=(()=>{
         bar.value=Number(v)||0;label(out,pct(v));
       });
       pressure.hidden=!s.connected;
-      [s.gyro,s.rumble,s.virtualOn].forEach((yes,i)=>caps[i].hidden=!yes);
+      output63(s,target);
+      [s.gyro,s.rumble,!s.identity&&s.virtualOn].forEach((yes,i)=>caps[i].hidden=!yes);
       chips.hidden=!s.connected||caps.every(v=>v.hidden);
       modes.paint(s.override||'auto');
       full.hidden=s.connected&&(!s.override||s.override==='auto');
-      label(full,!s.connected?'Puedes preparar los ajustes antes de conectar.':s.override&&s.override!=='auto'?'Cambio temporal. Vuelve a Auto para recuperar la distribución del perfil.':'Los botones siguen la distribución guardada.');
+      label(full,!s.connected?'Puedes preparar los ajustes antes de conectar.':s.override&&s.override!=='auto'?'Se mantiene entre juegos hasta elegir Auto o cerrar Luma.':'Los botones siguen la distribución guardada.');
       const rows=s.profiles.filter(x=>validId(String(x.id))&&x.id!=='auto'&&x.name);
       const signature=JSON.stringify(rows);
       if(catalog!==signature){
@@ -156,7 +235,8 @@ window.Pad62=(()=>{
         catalog=signature;
       }
       selected=String(s.profile??'auto');if(menu.value!==selected)menu.value=selected;
-      label(hint,selected==='auto'?'Al cambiar de juego, Luma adapta los ajustes.':'Perfil temporal. Selecciona Auto para seguir el juego en primer plano.');
+      label(hint,selected==='auto'?'Al cambiar de juego, Luma adapta los ajustes.':'El perfil se mantiene entre juegos hasta elegir Auto o cerrar Luma.');
+      detail.hidden=!!s.identity;
       label(detail,s.virtualOn?'Los ajustes de palancas y gatillos se aplican a Xbox virtual.':'Palancas y gatillos requieren activar la salida Xbox virtual en Luma para Windows.');
       [s.left,s.right,s.gyro?s.gyroGain:null,s.triggerL,s.triggerR].forEach((v,j)=>{
         label(output[j],pct(v));output[j].parentElement.hidden=v==null;
