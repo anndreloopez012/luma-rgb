@@ -434,7 +434,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       if(i===trigger||!leave())return;
       dirty=false;trigger=i;inputs(data,true);
     };
-    ['Ratón','Teclado','Extras','F directa'].forEach((title,i)=>{
+    ['Ratón','Teclado','Num y más','F directa'].forEach((title,i)=>{
       const b=button(menu,title,()=>{if(mode!==i){const first=data.bindings.find(v=>group(v)===i);if(first)choose(first.index);}});
       b.setAttribute('aria-pressed',i===mode);
     });
@@ -448,29 +448,52 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     }
     const stage=node(hero,'div','','stage53');
     if(mode===0){
+      stage.classList.add('mouse58');
       const top=node(stage,'div','','top53');
       svg(top,`<defs><linearGradient id="case53" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#677595"/><stop offset=".45" stop-color="#343d59"/><stop offset="1" stop-color="#121525"/></linearGradient></defs>
       <path d="M86 96Q92 10 176 6Q266 7 267 102L258 161Q247 216 178 216Q102 216 88 169Z" stroke="#8497b6" stroke-width="2" fill="url(#case53)"/>
       <path d="M175 8V100M88 104Q168 84 267 100" fill="none" stroke="#101324" stroke-width="4"/>
       <rect x="154" y="17" width="42" height="139" rx="20" fill="#0a0d1b"/>
+      <path d="M108 140 Q106 192 148 196 M112 142 Q110 187 149 192 M234 144 Q230 184 208 194 M239 140 Q238 184 210 198" stroke="#8690b2" stroke-opacity=".4" fill="none"/>
+      <path d="M159 79h30M159 87h30M159 95h30M159 103h30" stroke="#a1adc7"/>
       <path d="M192 179a15 15 0 1 0 0 14" stroke="#80f0d9" stroke-width="4" fill="none"/>`);
       const over=node(top,'div','','over53');
       [[13,0,0],[14,2,0],[15,1,1],[16,1,0],[17,1,2],[18,0,1],[19,2,1],[23,-1,0],[24,-1,1]].forEach(([i,x,y])=>{
         const b=key53(over,data.bindings[i]);b.style.gridColumn=String(x+2);b.style.gridRow=String(y+1);
       });
       const side=node(stage,'div','','side53');
-      for(const id of [20,21,22,25,11,12])key53(side,data.bindings[id]);
+      svg(side,`<defs><linearGradient id="grip58" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#52617e"/><stop offset="1" stop-color="#161b2d"/></linearGradient></defs>
+      <path d="M10 156 C24 80 189 6 281 52 Q333 76 341 154 C293 192 66 192 10 156Z" fill="url(#grip58)" stroke="#8997b9"/>
+      <path d="M21 155C115 186 292 175 329 153" stroke="#66efda" stroke-width="3" fill="none"/>
+      <path d="M51 106Q166 35 289 70 M33 142l19-27M41 143l19-27M49 144l19-27M291 142l19-27M299 143l19-27" stroke="#7d8daa" opacity=".5" fill="none"/>`);
+      const thumb=node(side,'div','','thumb58');
+      for(const id of [20,21,22,25,11,12])key53(thumb,data.bindings[id]);
       node(stage,'small','G604   ·   Vista superior y botones del pulgar');
     }else{
       const board=node(stage,'div','','board53');
+      board.dataset.mode=mode;
+      const base=node(board,'div','','case58');
       const rows=mode===1?[0,1,2,3,4,5]:mode===2?[6,7,8]:[9];
       for(const row of rows){
-        const line=node(board,'div','','line53');
+        const line=node(base,'div','','line53');line.dataset.row=row;
         const keys=data.bindings.filter(k=>k.row===row);
         if(row===0)keys.unshift(keys.splice(keys.findIndex(k=>k.label==='Esc'),1)[0]);
-        for(const k of keys)key53(line,k);
+        for(const [index,k] of keys.entries()){
+          const b=key53(line,k);
+          if(row===7){
+            const pos=[0,1,2,3,7,4,5,6,8,9,10,12,13,14,16,18][index];
+            b.style.gridColumn=pos%4+1+' / span '+(index===14?2:1);
+            b.style.gridRow=Math.floor(pos/4)+1+' / span '+(index===4?2:1);
+          }
+        }
       }
-      if(mode===1)node(stage,'small','Desliza el teclado para ver el resto de las teclas →');
+      if(mode===1){
+        const jump=node(stage,'div','','jump58');
+        for(const [name,where] of [['Izquierda',0],['Centro',.5],['Derecha',1]]){
+          button(jump,name,()=>board.scrollTo({left:(board.scrollWidth-board.clientWidth)*where,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
+        }
+        requestAnimationFrame(()=>jump.hidden=board.scrollWidth<=board.clientWidth);
+      }
       if(mode===3)note(stage,'F12 está reservada por Windows.');
       requestAnimationFrame(()=>{
         const b=board.querySelector('[aria-pressed=true]');
@@ -487,12 +510,16 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     node(form,'label','Buscar botón o tecla');
     picker(form,data.bindings.map(b=>b.title),trigger,'Activador',v=>{trigger=Number(v);inputs(data,true);});
     const picks=node(form,'div'),buttons=[];
+    const quick=node(form,'div','','quick58');
+    for(const [id,label] of [['mic','Micrófono'],['play','Play / pausa'],['switch','Cambiar app'],['shot','Captura']]){
+      if(data.actions[id])button(quick,label,()=>{buttons[0].value=id;buttons[0].dispatchEvent(new Event('change',{bubbles:true}));});
+    }
     const actions=()=>buttons.map(b=>b.value).filter(Boolean);
     const render=()=>{
       flow.replaceChildren();
       const chosen=actions();
       chosen.forEach((s,i)=>node(flow,'span',(i+1)+'  ·  '+data.actions[s]));
-      if(!chosen.length)note(flow,'Elige un paso para ver la secuencia.');
+      quick.hidden=!!chosen.length;
       save.disabled=needs||!chosen.some(s=>!s.startsWith('wait'));
       add.hidden=buttons.length>=6;
     };

@@ -87,8 +87,8 @@ const Suite=(()=>{
       view.prepend(intro);
       const cats=['Ambiente','Control remoto','Sistema','Luma'];
       const categories=new Map();
-      const toolMap={'Modos inteligentes':[0,'automation'],'Luz reactiva':[0,'lights'],'Al entrar en un juego':[0,'games'],'Touchpad':[1,'desktop'],'Archivos y capturas':[1,'capture'],'Texto y enlaces':[1,'discord'],'Monitor principal':[2,'desktop'],'Configuración':[2,'tools'],'Energía':[2,'toggle'],'Este dispositivo':[3,'console']};
-      const toolTitles={'Modos inteligentes':'Encuentra tu ambiente','Luz reactiva':'Música, temperatura y eventos','Al entrar en un juego':'Reglas automáticas','Touchpad':'Ratón y escritura','Archivos y capturas':'Enviar y recibir','Texto y enlaces':'Portapapeles compartido','Monitor principal':'Resolución, Hz y brillo','Configuración':'Copia de seguridad','Energía':'Suspensión y apagado','Este dispositivo':'Instalar, permisos y sesión'};
+      const toolMap={'Modos inteligentes':[0,'automation'],'Luz reactiva':[0,'lights'],'Al entrar en un juego':[0,'games'],'Archivos y capturas':[1,'capture'],'Texto y enlaces':[1,'discord'],'Monitor principal':[2,'desktop'],'Configuración':[2,'tools'],'Energía':[2,'toggle'],'Este dispositivo':[3,'console']};
+      const toolTitles={'Modos inteligentes':'Encuentra tu ambiente','Luz reactiva':'Música, temperatura y eventos','Al entrar en un juego':'Reglas automáticas','Archivos y capturas':'Enviar y recibir','Texto y enlaces':'Portapapeles compartido','Monitor principal':'Resolución, Hz y brillo','Configuración':'Copia de seguridad','Energía':'Suspensión y apagado','Este dispositivo':'Instalar, permisos y sesión'};
       groups.forEach((g,i)=>{
         const h=g.querySelector('h3');if(!h)return;
         const name=h.textContent,d=document.createElement('details');
@@ -97,7 +97,7 @@ const Suite=(()=>{
           const wrap=node(view,'section','','group42');node(wrap,'h4',cats[category]);categories.set(category,wrap);
         }
         d.className='tool';d.dataset.section=String(category);d.open=expand===name;
-        const summary=node(d,'summary');mark55(summary,({'Modos inteligentes':2,'Luz reactiva':0,'Al entrar en un juego':6,'Touchpad':13,'Archivos y capturas':9,'Texto y enlaces':10,'Monitor principal':11,'Configuración':7,'Energía':12,'Este dispositivo':5})[name]);
+        const summary=node(d,'summary');mark55(summary,({'Modos inteligentes':2,'Luz reactiva':0,'Al entrar en un juego':6,'Archivos y capturas':9,'Texto y enlaces':10,'Monitor principal':11,'Configuración':7,'Energía':12,'Este dispositivo':5})[name]);
         const title=node(summary,'div');node(title,'strong',name);node(title,'small',toolTitles[name]||'Permisos y ajustes');
         h.remove();categories.get(category).append(d);d.append(g);
         d.ontoggle=()=>{if(d.open)[...view.querySelectorAll('details')].filter(x=>x!==d).forEach(x=>x.open=false);};
@@ -1196,11 +1196,6 @@ const Suite=(()=>{
     draw();
   }
   function tools(){
-    if(!can(8)&&!can(16)&&!can(32)&&!can(64))locked('Utilidades del equipo');
-    if(can(64)){
-      const card=section('Touchpad','Usa la nueva pantalla de control remoto.');
-      button(card,'Abrir Control',()=>go(5),'primary');
-    }
     if(can(8)){
       const files=section('Archivos y capturas','Hasta 16 MiB por archivo. Elige el destino en Windows. Los archivos recibidos en PC se guardan como .bin.');
       const input=node(files,'input');input.type='file';input.hidden=true;

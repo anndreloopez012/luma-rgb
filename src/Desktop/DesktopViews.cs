@@ -212,8 +212,7 @@ partial class Luz
         {
             Dot(35, 591, 4, hub == null ? muted : mint);
             Txt(hub == null ? "Acceso móvil desactivado" : "Acceso móvil activo", 50, 591, 14, muted);
-            Chip("Panel rápido", 422, 574, 147, OpenPanel, false, 0xe80a);
-            Chip("Editar Deck", 579, 574, 146, EditDeck, false, 0xe70f);
+            if(desktopTab!=4)Chip("Panel rápido", 422, 574, 147, OpenPanel, false, 0xe80a);
             Chip("Conectar móvil", 735, 574, 158, ShowHub, false, 0xe8ea);
         }
     }
@@ -512,11 +511,8 @@ partial class Luz
             "Vista 3D",
             "Perfiles de juego",
             "Efectos",
-            "Periféricos",
-            "Móvil y permisos",
             "Buscar mando",
             "Copia local",
-            "Editar Deck"
         };
         string[] details =
         {
@@ -524,11 +520,8 @@ partial class Luz
             "Personalizar zonas del equipo",
             "Iluminación por aplicación",
             "Color y movimiento",
-            "RGB, sonido y controles",
-            "Vincular o revocar acceso",
             "Vibrar mandos XInput",
             "Guardar ajustes y perfiles",
-            "Botones, juegos y favoritos"
         };
         int[] glyphs =
         {
@@ -536,11 +529,8 @@ partial class Luz
             0xe7fc,
             0xe77b,
             0xe790,
-            0xe713,
-            0xe8ea,
             0xe7fc,
             0xe74e,
-            0xe80a
         };
         Action[] actions =
         {
@@ -548,8 +538,6 @@ partial class Luz
             OpenModel,
             ProfilesMenu,
             EffectsMenu,
-            Devices51,
-            ShowHub,
             () =>
             {
                 if (!Vibrate())
@@ -560,12 +548,11 @@ partial class Luz
                 Backup4();
                 MessageBox.Show("Copia guardada en LumaPC · Hub · Local.");
             },
-            EditDeck
         };
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < actions.Length; i++)
         {
-            int n = i, x = 26 + 292 * (i % 3), y = 196 + 117 * (i / 3);
-            bool hot = Hit(x, y, 281, 105, () =>
+            int n = i, x = 26 + 292 * (i % 3), y = 196 + 164 * (i / 3);
+            bool hot = Hit(x, y, 281, 151, () =>
             {
                 try
                 {
@@ -577,12 +564,12 @@ partial class Luz
                 }
             });
             Color tint53=C(hues55[i]);
-            Surface53(x,y,281,105,tint53,hot);
-            Emblem55(g,i,x+10,y+24,57);
-            Ico(0xe76c,x+258,y+34,12,tint53);
+            Surface53(x,y,281,151,tint53,hot);
+            Emblem55(g,new[]{0,3,6,2,13,7}[i],x+15,y+12,54);
+            Ico(0xe76c,x+244,y+25,12,tint53);
 
-            Title54(g,titles[i],new Rectangle(x+73,y+17,175,31),17,white);
-            Title54(g,details[i],new Rectangle(x+73,y+46,197,42),14,C(0xc4cce4));
+            Title54(g,titles[i],new Rectangle(x+20,y+67,245,32),17,white);
+            Title54(g,details[i],new Rectangle(x+20,y+99,245,42),14,C(0xc4cce4));
         }
     }
 }

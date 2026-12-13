@@ -43,7 +43,16 @@ partial class Luz{
                 buttons[i].PerformClick();Application.DoEvents();
                 if(i==5)for(int wait=0;wait<30;wait++){Application.DoEvents();System.Threading.Thread.Sleep(55);}
                 snap("inside"+i);
+                if(i==4){
+                    Func<Control,System.Collections.Generic.IEnumerable<Control>> walk=null;
+                    walk=c=>c.Controls.Cast<Control>().SelectMany(child=>new[]{child}.Concat(walk(child)));
+                    foreach(string tab in new[]{"Teclado","Num y más","F directa","Ratón"}){
+                        walk(app.peripherals51).OfType<Button>().First(b=>b.Visible&&b.Text==tab).PerformClick();
+                        Application.DoEvents();snap("controls58-"+tab.Split(' ')[0]);
+                    }
+                }
             }
+            click(574);expect(4);snap("tools58");
             click(394);expect(2);snap("edit57");
             var deck=app.Front57.View;
             deck.Controls.OfType<Button>().First(b=>b.Text=="Icono de la acción").PerformClick();
