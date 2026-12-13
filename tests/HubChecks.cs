@@ -45,6 +45,8 @@ static class HubChecks
             "/?tab=3",
             "/?tab=4",
             "/?tab=5",
+            "/?tab=6",
+            "/devices.js?v=520",
             "/hub.css?v=511",
             "/deck.css?v=511",
             "/suite.js?v=511",

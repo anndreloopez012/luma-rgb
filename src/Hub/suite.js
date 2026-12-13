@@ -7,7 +7,7 @@ const Suite=(()=>{
   const presets={gaming:'Gaming',competitive:'Competitivo',code:'Programación',cinema:'Cine',night:'Nocturno',stream:'Streaming',console:'Consola'};
   const signals={off:'Normal',heat:'Temperatura GPU',mic:'Micrófono',download:'Descarga',battery:'Batería',events:'Eventos del juego',music:'Graves · medios · agudos'};
   let page=Number(new URLSearchParams(location.search).get("tab")??2),access=-1,online={},tick=0,version=0,profile='',stats={},reading=false,edit=false;
-  if(!Number.isInteger(page)||page<0||page>5)page=2;
+  if(!Number.isInteger(page)||page<0||page>6)page=2;
   const can=bit=>(access&bit)===bit;
   const node=(parent,tag,text='',cls='')=>{
     const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n;
@@ -49,6 +49,7 @@ const Suite=(()=>{
     node(box,'small','Los ajustes se actualizan automáticamente.');
   }
   function go(i,internal=false,expand=''){
+    if(page===6&&!internal&&window.leave52&&!window.leave52())return;
     if(edit&&!internal&&!confirm('¿Salir sin guardar los cambios del Deck?'))return;
     if(edit){draft=null;override='';moving=-1;}
     if(page!==i)padPage=0;
@@ -62,6 +63,7 @@ const Suite=(()=>{
       el('levelPresets').replaceChildren();
       for(const value of [15,40,70,100])button(el('levelPresets'),value+' %',()=>send('brightness',value));
       const actions=el('lightActions');actions.replaceChildren();
+      button(actions,'Gabinete y periféricos',()=>go(6));
       if(can(128)){
         button(actions,'Modos',()=>go(4,true,'Modos inteligentes'));
         button(actions,'Luz reactiva',()=>go(4,true,'Luz reactiva'));
@@ -72,6 +74,8 @@ const Suite=(()=>{
     if(i===1){if(can(1))monitor();else locked('Activa Estadísticas');}
     if(i===2)deck();
     if(i===5)remote51();
+    hardware511.setAttribute('aria-pressed',i===6);
+    if(i===6)window.Studio52({view,api,button,node,select,online,can,inventory:inventory511,toast,go});
     if(i===3){if(can(2))games();else locked('Activa Juegos y ventanas');}
     if(i===4){
       if(can(128))modes4();
@@ -134,8 +138,8 @@ const Suite=(()=>{
     });
     return bar;
   }
-  const hardware511=button(document.querySelector('header'),'Equipo',inventory511,'device511');
-  hardware511.setAttribute('aria-label','Mi equipo · ver componentes y periféricos');
+  const hardware511=button(document.querySelector('header'),'Periféricos',()=>go(6),'device511');
+  hardware511.setAttribute('aria-label','Periféricos y componentes');
   hardware511.hidden=true;
   async function inventory511(){
     const d=sheet('Mi equipo');d.classList.add('inventory511');
@@ -973,11 +977,11 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 5.1.1 · '+online.backend);
+    node(info,'small','Luma Hub 5.2 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,2,3,4].includes(page))poll();},2500);
-  return {busy:()=>edit||saving,reset(){
+  return {busy:()=>edit||saving||!!window.pending52?.(),reset(){
     try{localStorage.removeItem(wakeId);}catch{}wakeBtn.hidden=true;
     hardware511.hidden=true;
     wakeTime=0;wakeCache=null;remainingUntil=0;

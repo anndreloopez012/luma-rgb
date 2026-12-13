@@ -376,7 +376,7 @@ internal sealed partial class HubServer : IDisposable
             if (request[0] == "GET")
             {
                 // Match only known navigation links and versioned public assets.
-                if (path == "/actualizar" || System.Text.RegularExpressions.Regex.IsMatch(path, @"^/\?tab=[0-5]$"))
+                if (path == "/actualizar" || System.Text.RegularExpressions.Regex.IsMatch(path, @"^/\?tab=[0-6]$"))
                     path = "/";
                 if (path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal))
                     path = path.Substring(0, path.Length - 6);
@@ -393,6 +393,7 @@ internal sealed partial class HubServer : IDisposable
                         type = "text/css";
                         break;
                     case "/fuse.js":
+                    case "/devices.js":
                     case "/ux.js":
                     case "/jsQR.js":
                     case "/connect.js":

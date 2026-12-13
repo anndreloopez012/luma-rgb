@@ -1,0 +1,328 @@
+'use strict';
+window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
+  const hex=n=>'#'+(n&0xffffff).toString(16).padStart(6,'0');
+  const palette=[0x9e76ff,0x498aff,0x28d9ff,0x37f2bb,0xfde171,0xff8544,0xff4582,0xffffff];
+  const svg=(p,art)=>{
+    const doc=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 222" aria-hidden="true">'+art+'</svg>','image/svg+xml');
+    if(doc.documentElement.localName==='svg')p.append(document.importNode(doc.documentElement,true));
+  };
+  const tower=p=>{
+    const blades=Array.from({length:9},(_,i)=>'<path transform="rotate('+i*40+')" d="M-3 -6 Q-14 -17 -6 -24 Q8 -26 13 -20 Q2 -17 4 -6Z" fill="currentColor" opacity=".38" stroke="currentColor" stroke-width=".5"/>').join('');
+    const fan=(x,y,z,r)=>'<g data-z="'+z+'" transform="translate('+x+' '+y+') scale('+r+')"><rect x="-32" y="-32" width="64" height="64" rx="8" fill="#111827" stroke="#444c65"/><circle r="29" stroke="currentColor" stroke-width="6" opacity=".7" fill="none" filter="url(#glow52)"/><circle r="28" stroke="currentColor" stroke-width="3.2" fill="#101227"/><circle r="25" stroke="white" stroke-width=".7" opacity=".85" fill="none"/><g class="rotor52">'+blades+'</g><circle r="8" fill="#191e2e" stroke="#424e69"/><circle r="5" fill="currentColor" opacity=".45"/></g>';
+    const ram=Array.from({length:4},(_,i)=>'<g data-z="'+(8+i)+'" transform="translate('+(111+i*8)+' 35)"><rect width="6" height="63" rx="2" fill="#373856"/><path d="M3 3V58" stroke="currentColor" stroke-width="4"/><path d="M3 5V47" stroke="#fff" stroke-width=".9"/></g>').join('');
+    const fins=Array.from({length:27},(_,i)=>'<path d="M'+(8+i*5)+' 3v10" stroke="#5f6680" stroke-width="1.5"/>').join('');
+    svg(p,`
+      <defs>
+        <linearGradient id="metal52" x2=".7" y2="1"><stop stop-color="#535e83"/><stop offset=".35" stop-color="#2a3147"/><stop offset="1" stop-color="#0a0f20"/></linearGradient>
+        <linearGradient id="glass52" x2=".9" y2=".5"><stop stop-color="#bfc9ff" stop-opacity=".13"/><stop offset=".55" stop-color="#7286ff" stop-opacity=".02"/><stop offset="1" stop-color="#3d5d85" stop-opacity=".19"/></linearGradient>
+        <radialGradient id="aura52"><stop stop-color="#9478ff" stop-opacity=".33"/><stop offset="1" stop-color="#4636ad" stop-opacity="0"/></radialGradient>
+        <filter id="glow52" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="4"/></filter>
+      </defs>
+      <ellipse cx="172" cy="110" rx="174" ry="117" fill="url(#aura52)"/>
+      <path d="M28 176L221 215 329 181 123 151Z" fill="#030611" opacity=".9" filter="url(#glow52)"/>
+      <path d="M54 26 135 7 304 23 226 46Z" fill="url(#metal52)" stroke="#7583a0"/>
+      <path d="M72 25 137 11 276 24 222 39Z" fill="#11162a" stroke="#53617f" stroke-dasharray="3 2"/>
+      <path d="M105 23L229 35M125 19L246 31M145 15L260 27" stroke="#3e4966" stroke-width="3" stroke-dasharray="1 2"/>
+      <g transform="matrix(1 .116 0 .93 54 26)">
+        <rect width="172" height="177" rx="4" fill="url(#metal52)" stroke="#697490"/>
+        <rect x="6" y="6" width="160" height="161" rx="3" fill="#090e1c" stroke="#070918" stroke-width="3"/>
+        <rect x="14" y="27" width="133" height="107" rx="4" fill="#191d34" stroke="#52576a"/>
+        <path d="M18 74h34l20 17h50m-103-9h29l20 17h43M10 20h146" fill="none" stroke="#44486a" stroke-width="2"/>
+        ${fan(33,52,1,.73)}${ram}
+        <path d="M80 54C46 19 60 9 111 16S162 26 153 54M85 53C70 27 74 23 114 24S147 38 145 55" fill="none" stroke="#49546b" stroke-width="6"/>
+        <path d="M80 54C46 19 60 9 111 16S162 26 153 54M85 53C70 27 74 23 114 24S147 38 145 55" fill="none" stroke="#171c29" stroke-width="4"/>
+        <circle cx="81" cy="60" r="25" fill="#161d36" stroke="#485170" stroke-width="2"/>
+        ${[1,2,3,4].map((z,i)=>'<circle data-z="'+z+'" cx="81" cy="60" r="21" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="32 100" stroke-dashoffset="'+(-i*33)+'"/>').join('')}
+        <g data-z="5" fill="currentColor"><path d="M71 60l10-9 10 9-10 9zM76 60l5 5 5-5-5-5z" fill-rule="evenodd"/></g>
+        <g transform="translate(9 103)" data-z="0"><rect width="146" height="28" rx="3" fill="url(#metal52)" stroke="#75809b"/>${fins}<rect x="3" y="15" width="139" height="4" rx="2" fill="currentColor"/><path d="M22 15H131" stroke="#fff" opacity=".6"/></g>
+        <path d="M10 142H160V164H10Z" fill="url(#metal52)"/><path data-z="7" d="M12 144H158" stroke="currentColor" stroke-width="2"/>
+        <path d="M7 7H166V166H7Z" fill="url(#glass52)"/><path d="M7 7H69L7 104Z" fill="white" opacity=".035"/>
+      </g>
+      <g transform="matrix(.99 -.286 0 .93 226 46)">
+        <rect width="79" height="177" rx="4" fill="url(#metal52)" stroke="#435171"/>
+        <rect x="5" y="5" width="69" height="166" rx="3" fill="#090f1c"/>
+        ${fan(39,34,6,.84)}${fan(39,88,6,.84)}${fan(39,142,7,.84)}
+        <rect x="5" y="5" width="69" height="166" fill="url(#glass52)"/>
+        <path d="M6 6H47L6 145Z" fill="#fff" opacity=".055"/>
+      </g>`);
+  };
+  function mouse(p){
+    svg(p,`<defs><linearGradient id="shell52" x2=".85" y2="1"><stop stop-color="#666e92"/><stop offset=".47" stop-color="#252a41"/><stop offset="1" stop-color="#101222"/></linearGradient></defs>
+      <g transform="translate(174 108) rotate(16)"><rect x="-62" y="-91" width="124" height="190" rx="58" fill="#050616" stroke="var(--accent)" stroke-width="4"/>
+      <rect x="-60" y="-96" width="120" height="188" rx="56" fill="url(#shell52)" stroke="#8594ad"/>
+      <path d="M0 -96V-20M-58 -13Q0 -31 58 -13M-40 -4Q-62 34 -32 74" stroke="#0b0d1d" stroke-width="3" fill="none"/>
+      <rect x="-8" y="-76" width="16" height="38" rx="8" fill="#0b0d1a" stroke="var(--accent)" stroke-width="2"/>
+      <path d="M-5 -69h10m-10 6h10m-10 6h10m-10 6h10m-10 6h10" stroke="#76788c" stroke-width="3"/>
+      <circle cy="42" r="16" fill="none" stroke="var(--accent)" stroke-width="5" stroke-dasharray="90 11"/></g>`);
+  }
+  const root=node(view,'section','','wide hub52');
+  const title=node(root,'div','','row');node(title,'h2','Periféricos','heading42');
+  button(title,'Inventario',inventory,'secondary52');
+  const tabs=node(root,'div','','tabs52');
+  const area=node(root,'div','','area52');
+  let revision=0,part=0,unit=0,dirty=false,writing=false,screen=0;
+  const note=(p,s)=>node(p,'p',s,'hint52');
+  const changed=()=>dirty=true;
+  function leave(){return !writing&&(!dirty||confirm('¿Salir sin aplicar la vista previa?'));}
+  window.pending52=()=>root.isConnected&&(dirty||writing);
+  window.leave52=()=>!root.isConnected||leave();
+  function setTabs(i){
+    [...tabs.children].forEach((n,j)=>n.setAttribute('aria-pressed',j===i));
+  }
+  function colorBar(parent,value,change){
+    const bar=node(parent,'div','','colors52');
+    const input=node(bar,'input');input.type='color';input.setAttribute('aria-label','Color personalizado');
+    const paint=v=>{
+      input.value=hex(v);
+      [...bar.querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',palette[i]===v));
+    };
+    for(const v of palette){
+      const b=button(bar,'',()=>{paint(v);change(v);});
+      b.setAttribute('aria-label',hex(v));b.style.setProperty('--swatch',hex(v));
+    }
+    bar.append(input);input.oninput=()=>{const v=parseInt(input.value.slice(1),16);paint(v);change(v);};paint(value);
+    return paint;
+  }
+  function slider(p,name,v,fn){
+    const row=node(p,'div','','level52');
+    node(row,'span',name);
+    const input=node(row,'input');input.type='range';input.min=0;input.max=100;input.value=v;input.setAttribute('aria-label',name);
+    const val=node(row,'strong',v+'%');
+    input.oninput=()=>{val.textContent=input.value+'%';fn(Number(input.value));};
+    return input;
+  }
+  function picker(p,options,at,label,change){
+    const input=select(p,options,label);input.value=String(at);
+    input.onchange=()=>{
+      const value=input.value;
+      if(!leave()){input.value=String(at);return;}
+      dirty=false;change(value);
+    };
+    return input;
+  }
+  function form52(){
+    area.replaceChildren();
+    return [node(area,'div','','display52'),node(area,'div','','settings52')];
+  }
+  async function apply(value,feedback){
+    if(writing)return;
+    writing=true;
+    feedback.textContent='Aplicando…';
+    try{
+      await api('lights52',value);dirty=false;
+      toast('Cambios aplicados');await load(screen,true);
+    }catch(e){feedback.textContent=e.message;}
+    finally{writing=false;}
+  }
+  function cabinet(data){
+    const parts=data.parts;
+    if(!parts.length){note(area,'Sin zonas de gabinete detectadas. Revisa Accesorios o actualiza cuando termine la detección.');return;}
+    const z=parts.find(x=>x.id===part)||parts[0];part=z.id;
+    const [hero,form]=form52();
+    const figure=node(hero,'div','','tower52');tower(figure);
+    for(const target of figure.querySelectorAll('[data-z]')){
+      const item=parts.find(x=>x.id===Number(target.dataset.z));
+      if(!item)continue;
+      target.style.cursor='pointer';
+      target.onclick=()=>{if(item!==z&&leave()){dirty=false;part=item.id;cabinet(data);}};
+    }
+    const label=node(hero,'div','','legend52');
+    node(label,'span','TOCA UNA ZONA');const light=node(label,'b',z.name);
+    node(form,'label','Zona de iluminación');
+    picker(form,Object.fromEntries(parts.map(a=>[a.id,a.name])),z.id,'Zona de iluminación',id=>{part=Number(id);cabinet(data);});
+    const quick=node(form,'div','','zones52');
+    ['GPU','Líquida','Ventiladores','RAM'].forEach((name,i)=>{
+      const group=parts.filter(a=>a.category===i);
+      if(!group.length)return;
+      const key=button(quick,name,()=>{if(leave()){dirty=false;part=group[(group.indexOf(z)+1)%group.length].id;cabinet(data);}});
+      key.setAttribute('aria-pressed',z.category===i);
+    });
+    let color=z.color,level=z.level,region=z.off?7:z.grouped?6:z.regional;
+    const draw=()=>{
+      for(const g of figure.querySelectorAll('[data-z]')){
+        const a=parts.find(o=>o.id===Number(g.dataset.z)),selected=a===z;
+        const v=selected?color:a?.color;
+        const off=selected?region===7:!a||a.off||a.regional===7;
+        g.style.color=off?'#31394e':hex(v>=0?v:data.normal);
+        g.style.opacity=off?.35:String(.15+.85*(selected?level:a.level)/100);
+        g.classList.toggle('focused52',selected);
+      }
+      light.textContent=z.name+' · '+(region===7?'Apagado':level+'%');
+    };
+    node(form,'label','Color y brillo');
+    const paint=colorBar(form,color<0?data.normal:color,v=>{color=v;region=6;source.value='6';changed();draw();});
+    slider(form,'Brillo',level,v=>{level=v;changed();draw();});
+    node(form,'label','Al sincronizar pantalla');
+    const source=select(form,['Toda la pantalla','Izquierda','Centro','Derecha','Arriba','Abajo','Color fijo','Apagado'],'Al sincronizar pantalla');
+    source.value=String(region);
+    source.onchange=()=>{region=Number(source.value);changed();draw();};
+    const bar=node(form,'div','','controls52');
+    button(bar,'Color general',()=>{color=-1;paint(data.normal);if(region===7)source.value=String(region=6);changed();draw();});
+    const save=button(bar,'Aplicar zona',()=>apply(['zone',part,color,level,region].join(':'),msg),'primary');
+    save.disabled=data.scene;
+    const msg=note(form,data.scene?'Hay un perfil de juego activo. Vuelve al escritorio para editar.':!data.enabled?'Las luces están apagadas. Los cambios se guardarán para el próximo encendido.':z.grouped?'Al aplicar, se separará esta zona del grupo.':'La vista previa representa el color base de la zona.');
+    draw();
+  }
+  function accessories(data){
+    const devices=data.extras;
+    if(!devices.length){note(area,'No se detectaron accesorios modificables. Consulta Inventario para ver otros dispositivos.');return;}
+    if(unit>=devices.length)unit=0;
+    const d=devices[unit],isMouse=/mouse|ratón/i.test(d.name);
+    const [hero,form]=form52();
+    const choose=node(hero,'div','','chooser52');
+    picker(choose,devices.map((a,i)=>a.name+(devices.filter(x=>x.name===a.name).length>1?' · '+devices.slice(0,i+1).filter(x=>x.name===a.name).length:'')),unit,'Accesorio',n=>{unit=Number(n);accessories(data);});
+    const picture=node(hero,'div','','map52');
+    const colors=d.colors.slice(),chosen=new Set(),keys=[];
+    let level=d.level,color=d.color,base=!d.manual;
+    if(isMouse)mouse(picture);
+    const isKeyboard=['W','A','S','D'].every(l=>d.labels.includes(l));
+    const keyboard=node(picture,'div','',isKeyboard?'keyboard52':'leds52');
+    if(isMouse&&d.labels.length===1)keyboard.hidden=true;
+    const legend=node(hero,'div','','legend52');
+    node(legend,'span',d.manual?'COLOR MANUAL':d.paired?'VINCULADO':'SIN VINCULAR');
+    const info=node(legend,'b');
+    function draw(){
+      const main=color<0?data.normal:color;
+      picture.style.setProperty('--accent',hex(colors[0]>=0?colors[0]:main));
+      picture.style.opacity=String(.25+.75*level/100);
+      keys.forEach((b,i)=>{
+        b.style.setProperty('--led',hex(colors[i]>=0?colors[i]:main));
+        b.setAttribute('aria-pressed',chosen.has(i));
+      });
+      info.textContent=chosen.size?chosen.size+' de '+d.labels.length+' seleccionadas':d.labels.length+' LED';
+    }
+    const placed=new Set();
+    function add(parent,i){
+      if(i<0||placed.has(i))return;
+      placed.add(i);
+      const b=button(parent,d.labels[i],()=>{
+        if(!d.paired||!leave())return;
+        if(dirty)reset();
+        if(!chosen.has(i))chosen.add(i);else chosen.delete(i);
+        base=!d.manual&&!chosen.size;draw();sync();
+      });keys[i]=b;b.title=d.labels[i];b.setAttribute('aria-label',d.labels[i]+' · LED '+(i+1));
+    }
+    if(isKeyboard){
+      for(const line of ['Esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12','1 2 3 4 5 6 7 8 9 0 - = ⌫','Tab Q W E R T Y U I O P [ ]','Caps A S D F G H J K L ; Enter','Z X C V B N M , . / ↑','Space ← ↓ →']){
+        const r=node(keyboard,'div');
+        for(const label of line.split(' '))add(r,d.labels.indexOf(label));
+      }
+    }
+    const rest=node(keyboard,'div','','rest52');
+    d.labels.forEach((label,i)=>add(rest,i));draw();
+    if(isKeyboard){
+      const fit=node(picture,'div','','fit52');fit.append(keyboard);
+      const auto=()=>{
+        if(!fit.isConnected)return;
+        const scale=Math.min(1,fit.clientWidth/638);
+        keyboard.style.zoom=fit.classList.contains('big52')?'1':String(scale);
+      };
+      const zoom=button(legend,'Ampliar',()=>{
+        const big=fit.classList.toggle('big52');
+        zoom.textContent=big?'Ver todo':'Ampliar';auto();
+      },'zoom52');
+      auto();
+      if(window.ResizeObserver){
+        const watcher=new ResizeObserver(()=>{if(fit.isConnected)auto();else watcher.disconnect();});
+        watcher.observe(fit);
+      }
+    }
+    if(!d.paired){
+      keys.forEach(b=>b.disabled=true);
+      node(form,'h3','Vincular iluminación');
+      const msg=note(form,'Al vincular, Luma enviará el color general al accesorio. Evita controlar la misma luz con dos aplicaciones.');
+      button(form,'Vincular con Luma',()=>apply('link:'+d.id+':1',msg),'primary');return;
+    }
+    const instructions=node(form,'h3');
+    const groups=node(form,'div','','zones52');
+    const group=(name,match)=>button(groups,name,()=>{
+      if(!leave())return;
+      reset();chosen.clear();
+      d.labels.forEach((label,i)=>{if(match(label))chosen.add(i);});base=false;draw();sync();
+    });
+    const reset=()=>{dirty=false;colors.splice(0,colors.length,...d.colors);level=d.level;color=d.color;};
+    if(!d.manual)button(groups,'Base',()=>{if(leave()){reset();chosen.clear();base=true;draw();sync();}});
+    group('Todas',()=>true);
+    if(isKeyboard){
+      group('WASD',x=>['W','A','S','D'].includes(x));
+      group('Flechas',x=>['←','→','↑','↓'].includes(x));
+      group('F1–12',x=>/^F\d+$/.test(x));
+    }
+    if(isMouse&&d.manual)chosen.add(0);
+    let current=color;
+    function preview(v){
+      if(!base&&!chosen.size){msg.textContent='Selecciona al menos una luz.';return;}
+      current=v;if(base)color=v;else for(const i of chosen)colors[i]=v;
+      changed();draw();msg.textContent='Vista previa · pulsa Aplicar para guardar.';
+    }
+    const paint=colorBar(form,color<0?data.normal:color,preview);
+    const range=d.manual?null:slider(form,'Brillo',level,v=>{level=v;changed();draw();});
+    const bar=node(form,'div','','controls52');
+    if(!d.manual)button(bar,'Heredar',()=>{preview(-1);paint(base||color<0?data.normal:color);});
+    const save=button(bar,'Aplicar',()=>{
+      if(base)return apply(['base',d.id,color,level].join(':'),msg);
+      if(!chosen.size||current===undefined||d.manual&&current<0)return;
+      if(d.manual){if(!confirm('El dispositivo puede guardar el mapa en memoria. ¿Solicitar confirmación en Windows?'))return;toast('Confirma el mapa en Windows');}
+      return apply(['paint',d.id,current,chosen.size===d.labels.length?'all':[...chosen].join(',')].join(':'),msg);
+    },'primary');
+    const msg=note(form,'');
+    if(!d.manual)button(form,'Desvincular luz',()=>{if(confirm('¿Dejar de sincronizar este accesorio?'))return apply('link:'+d.id+':0',msg);},'unlink52');
+    function sync(){
+      instructions.textContent=base?'Color del accesorio':'Color de la selección';
+      if(range){range.parentNode.hidden=!base;range.value=level;range.nextSibling.textContent=level+'%';}
+      current=base?color:colors[[...chosen][0]];
+      paint(current>=0?current:color>=0?color:data.normal);
+      msg.textContent=d.manual?'Requiere confirmación en Windows. El dispositivo guarda un mapa fijo.':isKeyboard?'Toca varias teclas para agruparlas. Usa Ampliar para elegir con precisión.':'Los LED individuales mantienen sus colores propios.';
+      save.disabled=!base&&!chosen.size;
+    }
+    sync();draw();
+  }
+  function audio(items,mic){
+    const devices=items.filter(d=>d.mic===mic);
+    if(!devices.length){note(area,mic?'Sin entradas activas en Windows.':'Sin salidas activas en Windows.');return;}
+    area.classList.add('audio52');
+    for(const d of devices){
+      const card=node(area,'div','','sound52');
+      const header=node(card,'div','','row');
+      const icon=node(header,'div','','audioIcon52');
+      svg(icon,mic?'<g transform="translate(64 0) scale(9)" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></g>':'<g transform="translate(64 0) scale(9)" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M3 16v-5a9 9 0 0 1 18 0v5"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></g>');
+      node(header,'h3',d.name);
+      const btn=button(header,'',()=>sendAudio('mute',d.muted?0:1));
+      const volume=slider(card,mic?'Entrada':'Salida',d.level,()=>{});
+      volume.onchange=()=>sendAudio('level',Number(volume.value));
+      const status=note(card,'');
+      function paint(){
+        volume.value=d.level;volume.nextSibling.textContent=d.level+'%';
+        btn.textContent=d.muted?'Activar':'Silenciar';btn.setAttribute('aria-pressed',d.muted);
+      }
+      async function sendAudio(kind,n){
+        volume.disabled=btn.disabled=true;
+        try{Object.assign(d,await api('sound52',[kind,d.id,n].join(':')));status.textContent='';}
+        catch(e){status.textContent=e.message;}
+        finally{volume.disabled=btn.disabled=false;paint();}
+      }
+      paint();
+    }
+  }
+  async function load(i,force=false){
+    if(!force&&!leave())return;
+    dirty=false;screen=i;const id=++revision;setTabs(i);
+    area.className='area52';area.replaceChildren();
+    if(i<2?!online.rgb:!can(4)){
+      note(area,'Activa '+(i<2?'Iluminación':'Audio avanzado')+' en Luma para Windows → Conectar móvil → Permisos.');return;
+    }
+    note(area,'Consultando Windows…');
+    try{
+      const data=await api(i<2?'lights52':'sound52');
+      if(!root.isConnected||revision!==id)return;
+      area.replaceChildren();
+      if(i===0)cabinet(data);else if(i===1)accessories(data);else audio(data,i===3);
+    }catch(e){if(revision===id){area.replaceChildren();note(area,e.message);button(area,'Reintentar',()=>load(i));}}
+  }
+  ['Gabinete','Accesorios','Audio','Micrófono'].forEach((v,i)=>button(tabs,v,()=>load(i)));
+  const bottom=node(root,'div','','bottom52');
+  button(bottom,'Actualizar dispositivos',()=>load(screen),'secondary52');
+  button(bottom,'Ratón y teclado',()=>go(5),'secondary52');
+  note(root,'Macros y ajustes del puntero en Windows → Más → Periféricos.');
+  load(online.rgb?0:2,true);
+};
