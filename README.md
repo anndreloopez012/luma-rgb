@@ -1,12 +1,12 @@
-# Luma RGB 6.2
+# Luma RGB 6.3
 
-[Descargar Luma Hub con Playnite opcional para Windows x64](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.2-playnite-1.9.0.zip) · [Solo Luma Deck para Playnite 10.67](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-6.2-playnite-1.9.0/Luma-Deck-1.9.0-Playnite.zip) · [Huellas de verificación](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-6.2-playnite-1.9.0/SHA256.txt)
+[Descargar Luma Hub con Playnite opcional para Windows x64](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.3-playnite-1.9.0.zip) · [Solo Luma Deck para Playnite 10.67](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-6.3-playnite-1.9.0/Luma-Deck-1.9.0-Playnite.zip) · [Huellas de verificación](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-6.3-playnite-1.9.0/SHA256.txt)
 
-Extrae el ZIP completo y deja los cinco archivos .bin junto a Luma-Bundle-62.exe. El instalador aún no tiene firma de editor. Consulta la [guía de instalación](installer/Playnite.md) antes de abrirlo.
+Extrae el ZIP completo y deja los cinco archivos .bin junto a Luma-Bundle-63.exe. El instalador aún no tiene firma de editor. Consulta la [guía de instalación](installer/Playnite.md) antes de abrirlo.
 
-La versión 6.2 reúne los perfiles del mando, el selector rápido de Game Bar y el móvil, seis paletas compatibles con Playnite y un visor de regalos y bundles. El puente de mandos es opcional. Los ajustes de ejes para juegos XInput requieren una salida virtual compatible.
+Luma 6.3 incorpora **Mando → Salida en Windows**. Desde la PC, el móvil y Game Bar puedes alternar entre Xbox, PlayStation y Nintendo. Xbox tiene prioridad mientras usas su aplicación y la selección anterior se recupera al salir. Para presentar un mando virtual se necesita un bus compatible ya instalado. Nintendo utiliza el mando físico. Se conservan los perfiles por juego, las paletas para Playnite y el visor de regalos y bundles.
 
-[Mando, apariencia y perfiles de juego](docs/MANDO-62.md) · [Cambios y compatibilidad de la versión 6.1](docs/REVISION-61.md)
+[Mando, apariencia y perfiles de juego](docs/MANDO-63.md) · [Cambios y compatibilidad de la versión 6.1](docs/REVISION-61.md)
 
 [Guía de la versión 6.0](docs/LUMA-60.md) · [Deck móvil](docs/DECK-MOVIL-60.md) · [Perfiles de hardware](docs/PERFILES-60.md)
 
