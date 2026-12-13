@@ -2,7 +2,7 @@
 
 ## Desde el sofá
 
-**Luma → Mando** permite calibrar un Manba en modo Switch y guardar una distribución general o por juego. **Win + G → Luma RGB** permite cambiarla temporalmente. **Auto** vuelve al perfil guardado.
+**Luma → Mando** permite calibrar el mando seleccionado y guardar una distribución general o por juego. **Win + G → Luma RGB** permite cambiarla temporalmente. **Auto** vuelve al perfil guardado.
 
 La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la misma fila de portadas. El número de la cabecera cuenta solo los resultados visibles. El fondo y el resumen cambian al mover la selección. Las tarjetas sin instalar llevan una flecha de descarga y las favoritas muestran un corazón.
 
@@ -25,13 +25,13 @@ Las letras corresponden al esquema de Playnite. El mando físico puede llevar ot
 
 ## De la biblioteca al juego
 
-En la versión 1.8.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.9.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.8.0
+## Aspecto y controles de la versión 1.9.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -104,6 +104,28 @@ Para Epic y GOG, abre el cliente correspondiente y entra en su lista de amigos. 
 **Gratis** reúne regalos activos de Epic con fecha y hora local de vencimiento. Elige el juego para revisar la edición y el importe en Epic. Las compras y canjes quedan en tus manos en la tienda oficial.
 
 En **Ofertas** puedes descubrir descuentos para Windows sin buscar un juego concreto. Con **X** alternas la selección combinada, Steam y GOG. La tarjeta izquierda sigue al juego seleccionado y recoge su precio anterior y la vigencia cuando está disponible. Las últimas filas enlazan las promociones de Epic.
+
+### Páginas y visor con mando
+
+En **Tienda → Páginas** puedes filtrar once destinos con **X**. La selección inicial incluye Epic Games, Steam, GamerPower, Humble Bundle, Fanatical, itch.io, GOG, Xbox y Prime Gaming. Algunas promociones requieren una suscripción o tienen restricciones regionales. La lista es una selección de sitios, no un índice de todas las promociones de Internet.
+
+Elige un destino con **A**. El visor usa el navegador integrado de Playnite con una sesión temporal. Puedes ver las ilustraciones y los vídeos que el sitio haga compatibles con el navegador. Los requisitos de inicio de sesión, los códecs y la protección de contenidos pueden limitar la reproducción. Las compras y canjes se realizan desde la cuenta del titular en la tienda. El visor se limita a la consulta y bloquea descargas, ventanas emergentes y salidas del dominio admitido.
+
+| Acción | Xbox | PlayStation | Nintendo |
+| --- | --- | --- | --- |
+| Mover el puntero | Cruceta o palanca izquierda | Igual | Igual |
+| Pulsar | A | ✕ | A |
+| Desplazar | LT y RT o palanca derecha | L2 y R2 | ZL y ZR |
+| Atrás y adelante | LB y RB | L1 y R1 | L y R |
+| Precisión | X | □ | X |
+| Recargar | Y | △ | Y |
+| Volver al catálogo | B | ○ | B |
+
+### Apariencia y perfiles
+
+En **Luma → Más → Apariencia** escoge una paleta, dos colores propios o el juego de símbolos que debe mostrar Playnite. **Sincronizar** sigue la distribución activa. En el widget de Game Bar puedes cambiarla con Xbox, PS o Switch y recuperar la guardada con Auto. En el móvil vinculado usa **Mando** para cargar también un perfil temporal.
+
+La configuración afecta a mandos que SDL reconozca y cuyas posiciones se puedan identificar. Si dos dispositivos comparten la misma identificación de modelo o el juego lee señales del hardware sin pasar por el puente, el remapeo puede no aplicarse. Las pantallas de las tiendas y el contenido de los juegos mantienen su propia apariencia.
 
 ### Música por tarjeta
 

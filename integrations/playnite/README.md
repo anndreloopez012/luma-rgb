@@ -1,4 +1,8 @@
-# Luma Deck 1.8.0 para Playnite
+# Luma Deck 1.9.0 para Playnite
+
+## Páginas, mandos y diseño
+
+En [Tienda → Páginas](Guia-Playnite.md#páginas-y-visor-con-mando) hay once accesos a catálogos gratuitos y bundles. El visor integrado usa las bibliotecas de Chromium que ya incluye Playnite 10.67. Luma Hub 6.2 comparte los colores de interfaz, las leyendas y la distribución seleccionada de un mando compatible.
 
 ## Inicio y transición al juego
 
@@ -14,7 +18,7 @@ La cabecera indica cuántos títulos coinciden con la selección. Los botones su
 
 ## Modo consola para Luma Hub
 
-La [guía del instalador opcional](../../installer/Playnite.md) explica cómo preparar el bundle y el primer arranque. Consulta los [controles de instalación desde el sofá](Guia-Playnite.md#instalar-desde-el-mando). La vista de instalación conserva los botones configurados en Playnite. Consulta la disponibilidad por tienda antes de instalar. Para el mando, abre la pantalla Mando en Luma Hub 6.1.
+La [guía del instalador opcional](../../installer/Playnite.md) explica cómo preparar el bundle y el primer arranque. Consulta los [controles de instalación desde el sofá](Guia-Playnite.md#instalar-desde-el-mando). La vista de instalación conserva los botones configurados en Playnite. Consulta la disponibilidad por tienda antes de instalar. Para el mando, abre la pantalla Mando en Luma Hub 6.2.
 
 El botón de configuración de Steam Friends solicita los ajustes de Playnite en el escritorio. La solicitud local caduca en dos minutos y se consume una sola vez. No contiene información de la cuenta. Steam Friends mantiene su propia sesión. El aviso de ejemplo verifica la entrega del complemento sin simular una conexión en la lista de amigos.
 
