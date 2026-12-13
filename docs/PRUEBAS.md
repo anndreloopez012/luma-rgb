@@ -8,7 +8,7 @@ En un teléfono real, sigue [la guía](HUB.md), cambia el brillo, comprueba paus
 
 ## Comprobaciones automáticas
 
-Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las 71 comprobaciones de tests/Checks.cs y tests/HubChecks.cs se ejecutan sin controlar luces ni abrir juegos.
+Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las 82 comprobaciones de tests/Checks.cs, tests/HubChecks.cs y tests/Views.cs se ejecutan sin controlar luces ni abrir juegos.
 
 | Área | Casos |
 | --- | --- |
@@ -56,3 +56,7 @@ En cada configuración comprueba manualmente las siguientes operaciones.
 ## Deck y PWA
 
 Las pruebas HTTPS incluyen lectura y escritura de la cuadrícula en ambos sentidos, persistencia del orden, conflicto de versiones, acciones inválidas, límites y control de acceso. Verifica también en un teléfono real la instalación, los permisos de la cámara, el cierre del lector al cancelar, el inicio sin red tras una carga completa y la recuperación al encender la PC. Un QR vencido o de otra dirección debe rechazarse. Un teléfono revocado debe volver a pedir autorización.
+
+## Ventana principal 4.2
+
+Las pruebas de escritorio dibujan las vistas en memoria con datos sintéticos. Comprueban los límites de las áreas interactivas, la paginación de sesiones, la deduplicación de accesos, la búsqueda y el filtro de favoritos. Revisa en el móvil las tres pestañas de Monitor, el orden de favoritos, los controles de brillo y el buscador de herramientas. Comprueba también que la actualización de la caché conserva el Deck.

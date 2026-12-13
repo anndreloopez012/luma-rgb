@@ -1,4 +1,8 @@
-# Luma RGB 4.1
+# Luma RGB 4.2
+
+El panel principal de Windows reúne **Luces**, **Monitor**, **Deck**, **Juegos** y **Más**. Haz clic en el icono de la bandeja para abrirlo. En Juegos, usa Ctrl + F para buscar y Esc para limpiar la búsqueda. Monitor muestra actividad de CPU y GPU, sensores e historial de sesiones. La biblioteca prioriza los favoritos del primer teléfono vinculado. Deck permite editar cada dispositivo por separado.
+
+En el móvil, Luces incluye niveles rápidos de brillo. Juegos permite filtrar por plataforma y ordenar favoritos. Más agrupa las herramientas por categoría y permite buscar ajustes.
 
 **Luma Deck** convierte tu teléfono en un panel de acciones. Configura las teclas y el orden de favoritos en Windows o en el móvil. Instala la aplicación web y vuelve a conectar por QR desde la misma interfaz. Consulta la [guía del Deck y la PWA](docs/DECK.md).
 

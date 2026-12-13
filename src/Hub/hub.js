@@ -35,6 +35,7 @@ function show(s) {
   $('controls').classList.toggle('both',s.rgb && s.media);
   $('controls').classList.toggle('off',!s.on); $('media').hidden=!s.media;
   $('power').setAttribute('aria-pressed',s.on);
+  [...$('levelPresets').children].forEach(b=>b.setAttribute('aria-pressed',parseInt(b.textContent,10)===s.brightness));
   $('tag').textContent=s.leds+' LED  ·  '+(s.on?'ACTIVOS':'APAGADOS');
   $('scene').textContent=!s.on?'Luces apagadas':s.signal&&s.signal!=='off'?({heat:'Temperatura',mic:'Micrófono',download:'Descarga',battery:'Mando',events:'Juego',music:'Música'})[s.signal]:s.activeEffect?effects[s.activeEffect]:s.game?'Juego activo':s.mode===0?'Color fijo':s.mode===2?'Solo en juegos':'Pantalla';
   [...$('modes').children].forEach((el,i)=>el.setAttribute('aria-pressed',(!s.signal||s.signal==='off') && s.mode===i && (i!==0||s.effect===0)));
@@ -43,7 +44,7 @@ function show(s) {
   document.documentElement.style.setProperty('--scene',hex);
   [...$('palette').children].forEach((el,i)=>el.setAttribute('aria-pressed',parseInt(colors[i],16)===s.color));
   if(!editing){$('brightness').value=s.brightness;$('level').textContent=s.brightness+' %';}
-  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 4.1  ·  '+s.backend;
+  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 4.2  ·  '+s.backend;
 }
 async function refresh() {
   if(LinkHub.active()||pairing||document.hidden)return;

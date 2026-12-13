@@ -1073,15 +1073,15 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma  ·  Iluminación del equipo";
+        Text = "Luma Hub 4.2";
         BackColor = C(0x111522);
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.None;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(920, 578);
-        using (var border = Round(0, 0, 920, 578, 16))
+        ClientSize = new Size(920, 625);
+        using (var border = Round(0, 0, 920, 625, 16))
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
@@ -1133,6 +1133,7 @@ partial class Luz : Form
         timer.Tick += delegate
         {
             NetworkTick();
+            if (Visible) Update42();
             Quick();
             if (identify >= 0 && DateTime.Now >= until)
             {
@@ -1142,7 +1143,7 @@ partial class Luz : Form
 
             if (show.WaitOne(0))
                 Reveal();
-            if (Visible && (identify < 0 && (preview != null || runningEffect > 0) || status != lastStatus || counts.Sum() + ramLeds != lastCount || identify != lastIdentify))
+            if (Visible && desktopTab == 0 && (identify < 0 && (preview != null || runningEffect > 0) || status != lastStatus || counts.Sum() + ramLeds != lastCount || identify != lastIdentify))
             {
                 Render();
             }
@@ -1406,6 +1407,8 @@ partial class Luz : Form
 
     void Edit(int i)
     {
+        EndSearch42();
+        desktopTab = 0;
         zone = i;
         focus = -1;
         identify = -1;
@@ -1622,19 +1625,13 @@ partial class Luz : Form
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         hits.Clear();
         g.Clear(bg);
-        Box(0, 0, 919, 577, 15, bg, stroke);
+        Box(0, 0, 919, 624, 15, bg, stroke);
         using (var b = new LinearGradientBrush(new Point(27, 15), new Point(58, 42), C(0x43ecfb), C(0xd85cff)))
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("4.1", 130, 32, 13, lav, true);
-        StudioBar();
-        Txt(enabled ? "Luces encendidas" : "Luces apagadas", 589, 31, 14, muted, true, 152);
-        Switch(748, 19, enabled, () =>
-        {
-            enabled = !enabled;
-            Save();
-        });
+        Txt("4.2", 130, 32, 13, lav, true);
+        Header42();
         Line(817, 20, 817, 42, stroke);
         for (int i = 0; i < 2; i++)
         {
@@ -1644,6 +1641,20 @@ partial class Luz : Form
             Ico(i == 0 ? 0xe921 : 0xe8bb, x, 30, 13, white);
         }
 
+        if (desktopTab == 1) Monitor42();
+        else if (desktopTab == 3) Library42();
+        else if (desktopTab == 4) Tools42();
+        else PaintLights42();
+        Footer42();
+        if (keys && focus >= 0 && focus < hits.Count)
+        {
+            var r = hits[focus].Item1;
+            Box(r.X, r.Y, r.Width, r.Height, 8, Color.Transparent, white);
+        }
+    }
+
+    void PaintLights42()
+    {
         Box(22, 70, 354, 482, 20, C(0x191924), stroke);
         var cs = Enumerable.Range(0, 12).Select(ZoneColor).ToArray();
         Glow(200, 278, 343, 396, A(54, cs[4]));
@@ -1706,12 +1717,6 @@ partial class Luz : Form
 
             Editor();
         }
-
-        if (keys && focus >= 0 && focus < hits.Count)
-        {
-            var r = hits[focus].Item1;
-            Box(r.X, r.Y, r.Width, r.Height, 8, Color.Transparent, white);
-        }
     }
 
     [DllImport("user32.dll")]
@@ -1770,6 +1775,12 @@ partial class Luz : Form
 
     protected override bool ProcessCmdKey(ref Message msg, Keys k)
     {
+        if (k == (Keys.Control | Keys.F)){
+            if(desktopTab!=3)Tab42(3);
+            StartSearch42();return true;
+        }
+        if(findGame!=null && findGame.Visible && k==Keys.Escape){EndSearch42();return true;}
+        if(findGame!=null && findGame.Focused)return base.ProcessCmdKey(ref msg,k);
         if (k == Keys.Escape)
         {
             if (zone < 0)

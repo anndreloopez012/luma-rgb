@@ -1,0 +1,578 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using System.Web.Script.Serialization;
+
+partial class Luz
+{
+    int desktopTab, libraryPage, filterIndex, metricsPage, historyPage;
+    readonly string[] libraryFilters =
+    {
+        "Todos",
+        "Favoritos",
+        "Steam",
+        "Epic",
+        "Aplicaciones",
+        "Mis accesos"
+    };
+    readonly List<double[]> curves = new List<double[]>();
+    Dictionary<string, object> snapshot = new Dictionary<string, object>();
+    string lastSampleText = "", mobileKey = "";
+    int favRevision = -1;
+    List<string> favOrder = new List<string>();
+    static string Fit42(string s, int length)
+    {
+        return s.Length > length ? s.Substring(0, length - 1) + "…" : s;
+    }
+
+    TextBox findGame;
+    void StartSearch42()
+    {
+        if (findGame == null)
+        {
+            findGame = new TextBox
+            {
+                BackColor = card,
+                ForeColor = white,
+                BorderStyle = BorderStyle.None,
+                Font = new Font("Segoe UI", 15, FontStyle.Regular, GraphicsUnit.Pixel),
+                MaxLength = 80,
+                AccessibleName = "Buscar juego",
+                Visible = false
+            };
+            findGame.SetBounds(388, 86, 265, 25);
+            findGame.TextChanged += delegate
+            {
+                libraryPage = 0;
+                Render();
+            };
+            Controls.Add(findGame);
+        }
+
+        findGame.Visible = true;
+        findGame.Focus();
+        findGame.SelectAll();
+        Render();
+    }
+
+    void EndSearch42()
+    {
+        if (findGame == null)
+            return;
+        findGame.Text = "";
+        findGame.Hide();
+        ActiveControl = null;
+        Render();
+    }
+
+    protected override void OnMouseWheel(MouseEventArgs e)
+    {
+        if (desktopTab == 3)
+        {
+            libraryPage = Math.Max(0, libraryPage + (e.Delta < 0 ? 1 : -1));
+            Render();
+        }
+
+        base.OnMouseWheel(e);
+    }
+
+    void Tab42(int tab)
+    {
+        if (tab == 2)
+        {
+            EditDeck();
+            return;
+        }
+
+        EndSearch42();
+        desktopTab = tab;
+        focus = -1;
+        zone = identify = dragY = -1;
+        wake.Set();
+        if (tab == 3)
+        {
+            try
+            {
+                LoadLibrary();
+            }
+            catch
+            {
+                MessageBox.Show("No se pudo completar la lectura de la biblioteca.");
+            }
+
+            libraryPage = filterIndex = 0;
+            favRevision = -1;
+        }
+
+        Update42();
+        Render();
+    }
+
+    void Update42()
+    {
+        if (lastSampleText != report)
+        {
+            lastSampleText = report;
+            snapshot = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(lastSampleText);
+            var points = new[]
+            {
+                Read42("cpu"),
+                Read42("gpu")
+            };
+            if (points.Any(x => x >= 0))
+            {
+                curves.Add(points);
+                if (curves.Count > 30)
+                    curves.RemoveAt(0);
+            }
+
+            if (desktopTab == 1)
+                Render();
+        }
+
+        if (desktopTab == 3)
+        {
+            var d = hub == null ? null : hub.Devices.FirstOrDefault();
+            string id = d == null ? "" : d.Id;
+            int revision = d == null || d.Grid == null ? 0 : d.Grid.revision;
+            if (id != mobileKey || revision != favRevision)
+            {
+                mobileKey = id;
+                favRevision = revision;
+                var layout = d == null ? null : hub.ReadLayout(id);
+                favOrder = layout == null ? new List<string>() : layout.favorites;
+                Render();
+            }
+        }
+    }
+
+    double Read42(string name)
+    {
+        object value;
+        return snapshot.TryGetValue(name, out value) && value != null ? Convert.ToDouble(value) : -1;
+    }
+
+    string Value42(string name, string unit = "")
+    {
+        object value;
+        return snapshot.TryGetValue(name, out value) && value != null ? value.ToString() + unit : "—";
+    }
+
+    void Header42()
+    {
+        string[] labels =
+        {
+            "Luces",
+            "Monitor",
+            "Deck",
+            "Juegos",
+            "Más"
+        };
+        int[] glyphs =
+        {
+            0xe793,
+            0xe9d9,
+            0xe80a,
+            0xe7fc,
+            0xe713
+        };
+        for (int i = 0; i < 5; i++)
+        {
+            int k = i;
+            Chip(labels[i], 175 + i * 102, 13, 96, () => Tab42(k), desktopTab == i, glyphs[i], 36);
+        }
+
+        if (desktopTab == 0)
+        {
+            Switch(748, 19, enabled, () =>
+            {
+                enabled = !enabled;
+                Save();
+            });
+            Ico(0xe793, 718, 31, 16, enabled ? lav : muted);
+        }
+        else
+            Chip("Móvil", 699, 13, 98, ShowHub, false, 0xe8ea);
+    }
+
+    void Footer42()
+    {
+        Line(25, 560, 894, 560, stroke);
+        if (desktopTab == 0)
+        {
+            Dot(36, 592, 4, hub != null ? mint : muted);
+            Txt(hub == null ? "Acceso móvil desactivado" : "Luma Hub   ·   " + hub.Devices.Length + (hub.Devices.Length == 1 ? " vinculado" : " vinculados"), 51, 592, 14, muted);
+            StudioBar();
+        }
+        else
+        {
+            Dot(35, 591, 4, hub == null ? muted : mint);
+            Txt(hub == null ? "Acceso móvil desactivado" : "Acceso móvil activo", 50, 591, 14, muted);
+            Chip("Panel rápido", 422, 574, 147, OpenPanel, false, 0xe80a);
+            Chip("Editar Deck", 579, 574, 146, EditDeck, false, 0xe70f);
+            Chip("Conectar móvil", 735, 574, 158, ShowHub, false, 0xe8ea);
+        }
+    }
+
+    void Gauge42(int x, int y, string name, string value, double portion, Color tone)
+    {
+        Box(x, y, 207, 105, 15, C(0x1b1c29), stroke);
+        Txt(name, x + 16, y + 22, 13, muted, true);
+        Txt(value, x + 16, y + 55, 22, white, true);
+        if (portion >= 0)
+        {
+            Line(x + 18, y + 85, x + 187, y + 85, stroke, 5);
+            Line(x + 18, y + 85, x + 18 + (float)Math.Min(1, portion) * 169, y + 85, tone, 5);
+        }
+    }
+
+    void Monitor42()
+    {
+        Txt("Rendimiento", 27, 96, 24, white, true);
+        string[] tabs =
+        {
+            "Resumen",
+            "Sensores",
+            "Sesiones"
+        };
+        for (int i = 0; i < 3; i++)
+        {
+            int n = i;
+            Chip(tabs[i], 525 + i * 125, 78, 118, () =>
+            {
+                metricsPage = n;
+                Render();
+            }, metricsPage == n);
+        }
+
+        if (metricsPage == 2)
+        {
+            object o;
+            var history = snapshot.TryGetValue("history", out o) ? o as System.Collections.IList : null;
+            var historyRows = history == null ? null : history.Cast<object>().ToArray();
+            if (historyRows == null || historyRows.Length == 0)
+            {
+                Box(26, 140, 867, 178, 18, card, stroke);
+                Txt("Aún no hay partidas guardadas", 26, 207, 20, white, true, 867);
+                Txt("Al terminar una partida aparecerán su duración y los datos disponibles.", 26, 248, 15, muted, false, 867);
+            }
+            else
+                for (int i = 0; i < Math.Min(6, historyRows.Length - 6 * historyPage); i++)
+                {
+                    Box(26, 138 + i * 58, 867, 49, 12, card);
+                    Txt(Fit42(historyRows[i + 6 * historyPage].ToString(), 96), 46, 162 + i * 58, 15, white, true);
+                }
+
+            if (historyRows != null && historyRows.Length > 6)
+            {
+                Txt("Página " + (historyPage + 1) + " de " + ((historyRows.Length + 5) / 6), 29, 516, 14, muted);
+                if (historyPage > 0)
+                    Chip("Anterior", 639, 497, 121, () =>
+                    {
+                        historyPage--;
+                        Render();
+                    });
+                if ((historyPage + 1) * 6 < historyRows.Length)
+                    Chip("Siguiente", 769, 497, 122, () =>
+                    {
+                        historyPage++;
+                        Render();
+                    }, true);
+            }
+
+            return;
+        }
+
+        if (metricsPage == 1)
+        {
+            string[] ids =
+            {
+                "cpuTemp",
+                "gpuTemp",
+                "cpuPower",
+                "watts",
+                "fan",
+                "rpm",
+                "pump",
+                "download",
+                "down",
+                "up",
+                "fps",
+                "low"
+            };
+            string[] names =
+            {
+                "Temperatura CPU",
+                "Temperatura GPU",
+                "Potencia CPU",
+                "Potencia GPU",
+                "Ventilador GPU",
+                "Ventilador",
+                "Bomba",
+                "Descarga Steam",
+                "Bajada",
+                "Subida",
+                "FPS",
+                "1 % low"
+            };
+            string[] units =
+            {
+                " °C",
+                " °C",
+                " W",
+                " W",
+                " %",
+                " RPM",
+                " RPM",
+                " %",
+                " Mbps",
+                " Mbps",
+                "",
+                " FPS"
+            };
+            for (int i = 0; i < ids.Length; i++)
+                Gauge42(26 + i % 4 * 220, 140 + i / 4 * 120, names[i], Value42(ids[i], units[i]), -1, lav);
+            Txt("—   El sensor o el juego no ha proporcionado esta lectura.", 30, 522, 14, muted);
+            return;
+        }
+
+        var blue = C(0x76baff);
+        var rose = C(0xff9dcb);
+        Gauge42(26, 135, "CPU", Value42("cpu", " %"), Read42("cpu") / 100, lav);
+        Gauge42(246, 135, "GPU", Value42("gpu", " %"), Read42("gpu") / 100, mint);
+        Gauge42(466, 135, "RAM", Value42("ram") + " / " + Value42("ramMax", " GB"), Read42("ram") / Math.Max(1, Read42("ramMax")), blue);
+        Gauge42(686, 135, "VRAM", Value42("vram") + " / " + Value42("vramMax", " GB"), Read42("vram") / Math.Max(1, Read42("vramMax")), rose);
+        Box(26, 255, 538, 285, 18, C(0x1b1c29), stroke);
+        Txt("Actividad", 45, 286, 18, white, true);
+        Dot(388, 287, 4, lav);
+        Txt("CPU", 400, 286, 13, muted, true);
+        Dot(465, 287, 4, mint);
+        Txt("GPU", 477, 286, 13, muted, true);
+        for (int j = 0; j < 5; j++)
+        {
+            int y = 326 + 40 * j;
+            Line(85, y, 539, y, stroke);
+            Txt((100 - 25 * j) + "%", 40, y, 12, muted);
+        }
+
+        for (int j = 0; j < 2; j++)
+        {
+            for (int i = 1; i < curves.Count; i++)
+            {
+                double a = curves[i - 1][j], b = curves[i][j];
+                if (a < 0 || b < 0)
+                    continue;
+                float step = 454f / (curves.Count - 1);
+                float x = 85 + i * step;
+                Line(x - step, 486 - (float)a * 1.6f, x, 486 - (float)b * 1.6f, j == 0 ? lav : mint, 2.5f);
+            }
+        }
+
+        Txt(curves.Count < 2 ? "Recogiendo muestras…" : "Últimas " + curves.Count + " muestras", 45, 515, 13, muted);
+        Txt("Ahora", 493, 515, 13, muted);
+        Box(578, 255, 315, 285, 18, C(0x1b1c29), stroke);
+        Txt(gameTitle == "" ? "Escritorio" : Fit42(gameTitle, 22), 598, 286, 18, white, true);
+        string[] captions =
+        {
+            "FPS",
+            "Temperatura GPU",
+            "Potencia GPU",
+            "Bajada",
+            "Subida",
+            "Mando"
+        };
+        string[] values =
+        {
+            Value42("fps"),
+            Value42("gpuTemp", " °C"),
+            Value42("watts", " W"),
+            Value42("down", " Mbps"),
+            Value42("up", " Mbps"),
+            Fit42(Value42("pad"), 20)
+        };
+        for (int i = 0; i < 6; i++)
+        {
+            Txt(captions[i], 598, 335 + 34 * i, 14, muted);
+            Txt(values[i], 731, 335 + 34 * i, 14, white, true, 145);
+        }
+    }
+
+    void Library42()
+    {
+        Txt("Biblioteca", 27, 95, 24, white, true);
+        if (findGame != null && findGame.Visible)
+        {
+            Box(351, 77, 372, 38, 10, card, lav);
+            Ico(0xe721, 370, 96, 16, lav);
+            Chip("×", 670, 80, 48, EndSearch42, false, 0, 32);
+        }
+        else
+            Chip("Buscar juego    Ctrl + F", 493, 78, 230, StartSearch42, false, 0xe721);
+        Chip("Winhanced", 733, 78, 159, () => Launch42("console"), true, 0xe80f);
+        for (int i = 0; i < libraryFilters.Length; i++)
+        {
+            int n = i;
+            Chip(libraryFilters[i], 26 + 145 * i, 131, 137, () =>
+            {
+                filterIndex = n;
+                libraryPage = 0;
+                Render();
+            }, i == filterIndex);
+        }
+
+        string query = findGame == null ? "" : findGame.Text.Trim();
+        var list = library.Where(a => a.name.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0).OrderBy(a => favOrder.Contains(a.id) ? favOrder.IndexOf(a.id) : int.MaxValue).ThenBy(a => a.name).Where(a => filterIndex == 0 || (filterIndex == 1 ? favOrder.Contains(a.id) : a.source == libraryFilters[filterIndex])).ToArray();
+        int pages = Math.Max(1, (list.Length + 8) / 9);
+        libraryPage = Math.Min(libraryPage, pages - 1);
+        if (list.Length == 0)
+            Txt(query != "" ? "No hay coincidencias. Prueba con otro título." : filterIndex == 1 ? "Marca favoritos en tu móvil o en Editar Deck." : "No hay títulos en esta categoría.", 26, 315, 17, muted, true, 867);
+        for (int i = 0; i < 9 && i + 9 * libraryPage < list.Length; i++)
+        {
+            int x = 26 + 292 * (i % 3), y = 187 + 99 * (i / 3);
+            var app = list[i + 9 * libraryPage];
+            bool hot = Hit(x, y, 281, 87, () => Launch42(app.id));
+            bool fav = favOrder.Contains(app.id);
+            Box(x, y, 281, 87, 15, hot ? C(0x2c2a42) : card, hot ? lav : stroke);
+            Color ink = app.source == "Steam" ? C(0x87c5ff) : app.source == "Epic" ? mint : lav;
+            Ico(fav ? 0xe735 : 0xe7fc, x + 25, y + 24, 16, fav ? C(0xffcb77) : ink);
+            Txt(app.source, x + 43, y + 24, 13, ink, true);
+            Txt(Fit42(app.name, 25), x + 16, y + 58, 16, white, true);
+            Ico(0xe768, x + 255, y + 56, 13, muted);
+        }
+
+        Txt(list.Length + " accesos   ·   Página " + (libraryPage + 1) + " de " + pages, 29, 515, 14, muted);
+        if (libraryPage > 0)
+            Chip("Anterior", 639, 497, 121, () =>
+            {
+                libraryPage--;
+                Render();
+            });
+        if (libraryPage + 1 < pages)
+            Chip("Siguiente", 769, 497, 122, () =>
+            {
+                libraryPage++;
+                Render();
+            }, true);
+    }
+
+    void Launch42(string id)
+    {
+        try
+        {
+            if (!OpenApp(id))
+                throw new InvalidOperationException();
+        }
+        catch
+        {
+            MessageBox.Show("No se pudo abrir este acceso. Comprueba la instalación del juego.");
+        }
+    }
+
+    void Tools42()
+    {
+        Txt("Modos y herramientas", 27, 96, 24, white, true);
+        string[] modes42 =
+        {
+            "Gaming",
+            "Competitivo",
+            "Programación",
+            "Cine",
+            "Nocturno",
+            "Streaming",
+            "Consola"
+        };
+        for (int i = 0; i < modes42.Length; i++)
+        {
+            int n = i;
+            Chip(modes42[i], 26 + 124 * i, 131, 118, () =>
+            {
+                try
+                {
+                    Profile4(Presets[n], true);
+                }
+                catch
+                {
+                    MessageBox.Show("El modo no se pudo aplicar por completo.");
+                }
+            }, preset == Presets[i], 0, 42);
+        }
+
+        string[] titles =
+        {
+            "Luz reactiva",
+            "Vista 3D",
+            "Perfiles de juego",
+            "Efectos",
+            "Hardware",
+            "Móvil y permisos",
+            "Buscar mando",
+            "Copia local",
+            "Editar Deck"
+        };
+        string[] details =
+        {
+            "Audio, temperatura y eventos",
+            "Personalizar zonas del equipo",
+            "Iluminación por aplicación",
+            "Color y movimiento",
+            "Dispositivos y captura",
+            "Vincular o revocar acceso",
+            "Vibrar mandos XInput",
+            "Guardar ajustes y perfiles",
+            "Botones, juegos y favoritos"
+        };
+        int[] glyphs =
+        {
+            0xe793,
+            0xe7fc,
+            0xe77b,
+            0xe790,
+            0xe713,
+            0xe8ea,
+            0xe7fc,
+            0xe74e,
+            0xe80a
+        };
+        Action[] actions =
+        {
+            OpenPanel,
+            OpenModel,
+            ProfilesMenu,
+            EffectsMenu,
+            HardwareMenu,
+            ShowHub,
+            () =>
+            {
+                if (!Vibrate())
+                    MessageBox.Show("Sin mando XInput disponible.");
+            },
+            () =>
+            {
+                Backup4();
+                MessageBox.Show("Copia guardada en LumaPC · Hub · Local.");
+            },
+            EditDeck
+        };
+        for (int i = 0; i < 9; i++)
+        {
+            int n = i, x = 26 + 292 * (i % 3), y = 196 + 117 * (i / 3);
+            bool hot = Hit(x, y, 281, 105, () =>
+            {
+                try
+                {
+                    actions[n]();
+                }
+                catch
+                {
+                    MessageBox.Show("Esta acción no está disponible en este equipo.");
+                }
+            });
+            Box(x, y, 281, 105, 16, hot ? C(0x292941) : card, hot ? lav : stroke);
+            Ico(glyphs[i], x + 28, y + 34, 20, i % 3 == 0 ? lav : i % 3 == 1 ? mint : C(0xffa0cd));
+            Txt(titles[i], x + 51, y + 34, 17, white, true);
+            Txt(details[i], x + 18, y + 74, 14, muted);
+        }
+    }
+}

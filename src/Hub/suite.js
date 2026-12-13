@@ -57,6 +57,17 @@ const Suite=(()=>{
     page=i;version++;edit=false;
     [...nav.children].forEach((b,j)=>b.setAttribute('aria-current',i===j?'page':'false'));
     el('controls').classList.toggle('sub',i!==0);view.hidden=i===0;view.replaceChildren();
+    if(i===0){
+      el('levelPresets').replaceChildren();
+      for(const value of [15,40,70,100])button(el('levelPresets'),value+' %',()=>send('brightness',value));
+      const actions=el('lightActions');actions.replaceChildren();
+      if(can(128)){
+        button(actions,'Modos',()=>go(4,true,'Modos inteligentes'));
+        button(actions,'Luz reactiva',()=>go(4,true,'Luz reactiva'));
+      }
+      if(can(4))button(actions,'Mezclador',mixer);
+      actions.hidden=!actions.childElementCount;
+    }
     if(i===1){if(can(1))monitor();else locked('Activa Estadísticas');}
     if(i===2)deck();
     if(i===3){if(can(2))games();else locked('Activa Juegos y ventanas');}
@@ -64,17 +75,40 @@ const Suite=(()=>{
       if(can(128))modes4();
       tools();
       const groups=[...view.children];
+      const intro=document.createElement('div');intro.className='more42';
+      node(intro,'h2','Herramientas','heading42');
+      const search=node(intro,'input');search.type='search';search.placeholder='Buscar un ajuste';search.setAttribute('aria-label',search.placeholder);
+      view.prepend(intro);
+      const cats=['Ambiente','Control remoto','Sistema','Luma'];
+      const categories=new Map();
+      const toolMap={'Modos inteligentes':[0,'automation'],'Luz reactiva':[0,'lights'],'Al entrar en un juego':[0,'games'],'Touchpad':[1,'desktop'],'Archivos y capturas':[1,'capture'],'Texto y enlaces':[1,'discord'],'Monitor principal':[2,'desktop'],'Configuración':[2,'tools'],'Energía':[2,'toggle'],'Este dispositivo':[3,'console']};
       const toolTitles={'Modos inteligentes':'Encuentra tu ambiente','Luz reactiva':'Música, temperatura y eventos','Al entrar en un juego':'Reglas automáticas','Touchpad':'Ratón y escritura','Archivos y capturas':'Enviar y recibir','Texto y enlaces':'Portapapeles compartido','Monitor principal':'Resolución, Hz y brillo','Configuración':'Copia de seguridad','Energía':'Suspensión y apagado','Este dispositivo':'Instalar, permisos y sesión'};
       groups.forEach((g,i)=>{
         const h=g.querySelector('h3');if(!h)return;
         const name=h.textContent,d=document.createElement('details');
+        const [category,icon]=toolMap[name]||[3,'tools'];
+        if(!categories.has(category)){
+          const wrap=node(view,'section','','group42');node(wrap,'h4',cats[category]);categories.set(category,wrap);
+        }
         d.className='tool';d.open=expand===name;
-        const summary=node(d,'summary');symbol(summary,['automation','lights','games','desktop','capture','discord','desktop','tools','toggle','console'][i],'tools');
+        const summary=node(d,'summary');symbol(summary,icon,'tools');
         const title=node(summary,'div');node(title,'strong',name);node(title,'small',toolTitles[name]||'Permisos y ajustes');
-        h.remove();g.replaceWith(d);d.append(g);
+        h.remove();categories.get(category).append(d);d.append(g);
         d.ontoggle=()=>{if(d.open)[...view.querySelectorAll('details')].filter(x=>x!==d).forEach(x=>x.open=false);};
         if(expand===name)requestAnimationFrame(()=>d.scrollIntoView({block:'start'}));
       });
+      const empty=node(view,'p','No encontramos ese ajuste.','more42');empty.hidden=true;
+      const normalize=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      search.oninput=()=>{
+        const q=normalize(search.value.trim());
+        let count=0;
+        for(const wrap of categories.values()){
+          const all=[...wrap.querySelectorAll('details')];
+          all.forEach(d=>d.hidden=!normalize(d.textContent+' '+wrap.querySelector('h4').textContent).includes(q));
+          wrap.hidden=all.every(d=>d.hidden);if(!wrap.hidden)count++;
+        }
+        empty.hidden=!!count;
+      };
     }
     view.classList.remove('enter');void view.offsetWidth;view.classList.add('enter');
     window.scrollTo(0,0);
@@ -86,27 +120,80 @@ const Suite=(()=>{
     s.setAttribute('viewBox','0 0 24 24');p.setAttribute('d',paths[i]);s.append(p);b.prepend(s);
   });
   const metrics={fps:['FPS',''],low:['1 % low',' FPS'],cpu:['CPU',' %'],gpu:['GPU',' %'],cpuTemp:['CPU',' °C'],gpuTemp:['GPU',' °C'],ram:['RAM',' GB'],vram:['VRAM',' GB'],watts:['Potencia GPU',' W'],cpuPower:['Potencia CPU',' W'],fan:['Ventilador GPU',' %'],rpm:['Ventilador',' RPM'],pump:['Bomba',' RPM'],ping:['Red del juego',' ms'],rtt:['Móvil ↔ PC',' ms'],down:['Bajada',' Mbps'],up:['Subida',' Mbps'],download:['Descarga',' %']};
+  let activeReport=0;
+  const chartSamples=[];
+  function tabs42(parent,labels,onChange,active=0){
+    const bar=node(parent,'div','','sections42 wide');
+    labels.forEach((label,i)=>{
+      button(bar,label,()=>{
+        [...bar.children].forEach((x,j)=>x.setAttribute('aria-pressed',i===j));
+        onChange(i);
+      }).setAttribute('aria-pressed',active===i);
+    });
+    return bar;
+  }
   function monitor(){
-    const top=section('Sesión','',true);top.id='gameInfo';node(top,'strong','','big');node(top,'p');
-    const area=node(view,'div','','tiles wide');
+    node(view,'h2','Rendimiento','wide heading42');
+    tabs42(view,['Resumen','Sensores','Sesiones'],i=>{activeReport=i;draw();},activeReport);
+    const top=section('','',true);top.id='gameInfo';
+    top.querySelector('h3').remove();
+    const name=node(top,'div','','row');
+    const left=node(name,'div');
+    node(left,'small','AHORA','eyebrow42');node(left,'strong','','big').id='sessionTitle';
+    node(name,'span','','sessionTime').id='playTime';
+    node(top,'p').id='padLine';
+    const chart=section('Actividad','',true);chart.id='loadChart';
+    const legend=node(chart,'div','','legend42');
+    node(legend,'span','CPU');node(legend,'span','GPU');
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 320 88');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-label','Uso reciente de CPU y GPU en porcentaje');
+    chart.append(svg);
+    for(const c of ['#b9a1ff','#5ce2c3']){
+      const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('stroke',c);
+      path.setAttribute('vector-effect','non-scaling-stroke');svg.append(path);
+    }
+    node(chart,'small','Recogiendo muestras…').id='chartCaption';
+    const area=node(view,'div','','tiles wide');area.id='liveTiles';
     for(const [id,v] of Object.entries(metrics)){
       const box=node(area,'div','','card meter');box.id='metric-'+id;
-      node(box,'small',v[0]);node(box,'strong','—');node(box,'i');
+      node(box,'small',({cpuTemp:'Temp. CPU',gpuTemp:'Temp. GPU',cpu:'Uso de CPU',gpu:'Uso de GPU',ram:'Memoria RAM',vram:'Memoria gráfica'})[id]||v[0]);
+      node(box,'strong','—');node(box,'i');
     }
-    section('Diagnóstico').id='advice';
-    section('Últimas sesiones').id='history';draw();
+    section('Diagnóstico','',true).id='advice';
+    section('Últimas sesiones','',true).id='history';
+    draw();
   }
   function draw(){
     if(!el('gameInfo'))return;
     const s=stats;
-    el('gameInfo').querySelector('strong').textContent=s.title?s.title+' · '+s.time:'Escritorio';
-    el('gameInfo').querySelector('p').textContent='Mando · '+(s.pad||'Consultando…')+(s.timer?' · Apagado en '+Math.ceil(s.timer/60)+' min':'');
+    el('sessionTitle').textContent=s.title||'Escritorio';
+    el('playTime').textContent=s.title?s.time:'En vivo';
+    el('padLine').textContent='Mando · '+(s.pad||'Consultando…')+(s.timer?' · Apagado en '+Math.ceil(s.timer/60)+' min':'');
+    el('loadChart').hidden=activeReport!==0;
+    el('advice').hidden=activeReport!==1;el('history').hidden=activeReport!==2;
+    el('liveTiles').hidden=activeReport===2;
+    const main=['cpu','gpu','ram','vram','fps','low','gpuTemp','watts'];
     for(const [id,v] of Object.entries(metrics)){
       const card=el('metric-'+id),n=s[id],cap=s[id+'Max'];
+      card.hidden=activeReport===0&&(!main.includes(id)||n==null);
+      if(card.hidden)continue;
       card.querySelector('strong').textContent=n==null?'Sin datos':n+(cap?' / '+cap:'')+v[1];
       card.classList.toggle('dim',n==null);
-      card.querySelector('i').style.width=n==null?'0%':Math.min(100,n*100/(cap||100))+'%';
+      card.style.order=n==null?50:main.includes(id)?main.indexOf(id):12;
+      const gauge=card.querySelector('i');
+      gauge.hidden=n==null||(!cap&&v[1]!==' %');
+      if(!gauge.hidden)gauge.style.width=Math.min(100,n*100/(cap||100))+'%';
     }
+    el('loadChart').querySelectorAll('path').forEach((path,j)=>{
+      let continuous=false,d='';
+      chartSamples.forEach((v,i)=>{
+        if(v[j]==null){continuous=false;return;}
+        const x=2+i*316/Math.max(1,chartSamples.length-1),y=86-Math.min(100,Math.max(0,v[j]))*.84;
+        d+=(continuous?'L':'M')+x+' '+y+' l.01 0 ';continuous=true;
+      });
+      path.setAttribute('d',d);
+    });
+    el('chartCaption').textContent=chartSamples.length<2?'Recogiendo muestras…':'Últimas '+chartSamples.length+' muestras · 0 a 100 %';
     const tips=[];
     if(s.ram>s.ramMax*.9)tips.push('RAM casi llena. Revisa aplicaciones en segundo plano.');
     if(s.vram>s.vramMax*.92)tips.push('VRAM casi llena. Prueba texturas de menor resolución.');
@@ -126,6 +213,9 @@ const Suite=(()=>{
       const start=performance.now(),s=await api('stats');
       s.rtt=Math.round(performance.now()-start);
       const different=profile!==(s.title||'');stats=s;profile=s.title||'';
+      if(s.cpu!=null||s.gpu!=null){
+        chartSamples.push([s.cpu,s.gpu]);if(chartSamples.length>30)chartSamples.shift();
+      }
       if(page===1)draw();
       if(page===2&&different&&!edit){override='';padPage=0;renderDeck();}
       if(el('padState'))el('padState').textContent=s.pad||'Buscando mando…';
@@ -397,62 +487,87 @@ const Suite=(()=>{
     button(rule,'Guardar para '+(profile||'el juego activo'),async()=>{await run('rules',choose.value);toast('Regla guardada');});
   }
   function games(){
-    const card=section('Biblioteca','',true);
+    const title=node(view,'div','','row wide');
+    node(title,'h2','Juegos','heading42');
+    button(title,'Winhanced',()=>run('open','console'),'primary');
+    const card=node(view,'section','','wide games42');
     const row=node(card,'div','','row');
-    const search=node(row,'input');search.type='search';search.placeholder='Buscar';search.setAttribute('aria-label',search.placeholder);
+    const search=node(row,'input');search.type='search';search.placeholder='Buscar juego o aplicación';search.setAttribute('aria-label',search.placeholder);
+    const filter=node(card,'div','','filters42');
     const list=node(card,'div','','library');
-    const tabs=section('Cambiar de ventana','Windows puede pedir un clic para enfocar algunas aplicaciones.');
+    const tabs=section('Cambiar de ventana');tabs.id='windowSwitch';
     const windows=grid(tabs);
-    const controller=section('Mando','');node(controller,'p',stats.pad||'Usa XInput si está disponible.').id='padState';
+    const controller=section('Mando');node(controller,'p',stats.pad||'Consultando…').id='padState';
     button(controller,'Buscar por vibración',()=>run('find'));
-    button(controller,'Modo consola',()=>run('open','console'));
-    tabs.id='windowSwitch';
     if(!layout){loadLayout();return;}
-    let fav=layout.favorites.slice(),sorting=false;
+    let fav=layout.favorites.slice(),sorting=false,source='Todos',apps=[];
     async function persistFavorites(next){
       await writeLayout({...layout,favorites:next});fav=layout.favorites.slice();
     }
-    async function reload(){
-      const data=await api('library');
-      function drawGames(){
-        list.replaceChildren();
-        const items=data.apps.filter(x=>x.name.toLowerCase().includes(search.value.toLowerCase()));
-        for(const source of ['Favoritos',...new Set(items.map(x=>x.source))]){
-          const subset=source==='Favoritos'?fav.map(id=>items.find(x=>x.id===id)).filter(Boolean):items.filter(x=>x.source===source);
-          if(!subset.length)continue;
-          const header=node(list,'div','','row');node(header,'h4',source);
-          if(source==='Favoritos'&&fav.length>1)button(header,sorting?'Listo':'Ordenar',()=>{sorting=!sorting;search.value='';drawGames();});
-          const area=grid(list);
-          if(sorting&&source==='Favoritos')area.classList.add('sortFav');
-          for(const x of subset){
-            const group=node(area,'div','','pair');
-            if(sorting&&source==='Favoritos'){
-              const pos=fav.indexOf(x.id);
-              node(group,'span',(pos+1)+' · '+x.name);
-              for(const delta of [-1,1]){
-                const b=button(group,delta===1?'↓':'↑',async()=>{
-                  const next=fav.slice();next.splice(pos,1);next.splice(pos+delta,0,x.id);
-                  await persistFavorites(next);drawGames();
-                });
-                b.disabled=pos+delta<0||pos+delta>=fav.length;
-                b.setAttribute('aria-label',(delta===1?'Bajar ':'Subir ')+x.name);
-              }
-              continue;
+    function drawGames(){
+      list.replaceChildren();
+      const query=search.value.toLowerCase().trim();
+      const ordered=fav.map(id=>apps.find(x=>x.id===id)).filter(Boolean);
+      const matches=x=>x.name.toLowerCase().includes(query);
+      let items=apps.filter(x=>matches(x)&&(source==='Todos'||x.source===source));
+      if(source==='Favoritos')items=ordered.filter(matches);
+      if(source==='Todos'&&!query)items=items.filter(x=>!fav.includes(x.id));
+      function renderGroup(label,group,isFav){
+        if(!group.length)return;
+        const header=node(list,'div','','row');node(header,'h4',label+' · '+group.length);
+        if(isFav&&ordered.length>1)button(header,sorting?'Listo':'Ordenar',()=>{sorting=!sorting;search.value='';drawGames();});
+        const area=grid(list);
+        if(sorting&&isFav)area.classList.add('sortFav');
+        for(const x of group){
+          const pair=node(area,'div','','pair');
+          if(sorting&&isFav){
+            const pos=fav.indexOf(x.id);
+            node(pair,'span',(group.indexOf(x)+1)+' · '+x.name);
+            for(const delta of [-1,1]){
+              const b=button(pair,delta===1?'↓':'↑',async()=>{
+                const dest=group[group.indexOf(x)+delta];if(!dest)return;
+                const next=fav.slice();next.splice(pos,1);next.splice(fav.indexOf(dest.id),0,x.id);
+                await persistFavorites(next);drawGames();
+              });
+              b.disabled=!group[group.indexOf(x)+delta];
+              b.setAttribute('aria-label',(delta===1?'Bajar ':'Subir ')+x.name);
             }
-            button(group,x.name,()=>run('open',x.id));
-            const star=button(group,fav.includes(x.id)?'★':'☆',async()=>{
-              await persistFavorites(fav.includes(x.id)?fav.filter(id=>id!==x.id):[...fav,x.id]);drawGames();
-            });
-            star.setAttribute('aria-label','Favorito · '+x.name);
+            continue;
           }
+          const launch=button(pair,'',async()=>{await run('open',x.id);toast('Abriendo '+x.name);},'launch42');
+          const icon=node(launch,'i');symbol(icon,x.source==='Aplicaciones'?'open':'games');
+          launch.dataset.store=x.source;
+          const info=node(launch,'span');node(info,'strong',x.name);node(info,'small',x.source);
+          const star=button(pair,fav.includes(x.id)?'★':'☆',async()=>{
+            await persistFavorites(fav.includes(x.id)?fav.filter(id=>id!==x.id):[...fav,x.id]);drawGames();
+          });
+          star.setAttribute('aria-pressed',fav.includes(x.id));
+          star.setAttribute('aria-label','Favorito · '+x.name);
         }
-        if(!items.length)node(list,'p','Sin coincidencias.');
       }
-      search.oninput=drawGames;drawGames();windows.replaceChildren();
-      data.windows.forEach(x=>button(windows,x.name,()=>run('switch',x.id)));
+      if(source==='Todos'&&!query)renderGroup('Favoritos',ordered,true);
+      if(!sorting)renderGroup(source==='Todos'?(query?'Resultados':'Biblioteca'):source,items,source==='Favoritos');
+      else if(source==='Favoritos')renderGroup('Favoritos',items,true);
+      if(!list.children.length)node(list,'p',source==='Favoritos'?'Toca la estrella de un juego para tenerlo aquí.':'Sin coincidencias. Prueba con otro nombre.');
     }
-    button(row,'Actualizar',reload);reload().catch(e=>toast(e.message));
-    node(card,'p','Para añadir títulos de Xbox o emuladores, coloca sus accesos directos en la carpeta de accesos de Luma en la PC.');
+    async function reload(){
+      const data=await api('library');apps=data.apps;filter.replaceChildren();sorting=false;
+      const stores=['Todos','Favoritos',...new Set(apps.map(x=>x.source))];
+      if(!stores.includes(source))source='Todos';
+      for(const store of stores){
+        const b=button(filter,store,()=>{
+          source=store;sorting=false;
+          [...filter.children].forEach(c=>c.setAttribute('aria-pressed',c.textContent===store));
+          b.scrollIntoView({block:'nearest',inline:'nearest'});drawGames();
+        });b.setAttribute('aria-pressed',store===source);
+      }
+      search.oninput=()=>{sorting=false;drawGames();};drawGames();windows.replaceChildren();
+      data.windows.forEach(x=>button(windows,x.name,()=>run('switch',x.id)));
+      if(!data.windows.length)node(windows,'p','Sin otras ventanas disponibles.');
+    }
+    const reloadBtn=button(row,'↻',reload,'reload42');reloadBtn.setAttribute('aria-label','Actualizar biblioteca');
+    node(list,'p','Cargando biblioteca…');
+    reload().catch(e=>{list.textContent=e.message;});
   }
   async function receive(card,route){
     toast('Confirma en la PC');
@@ -529,16 +644,17 @@ const Suite=(()=>{
     node(info,'p',[online.rgb?'Luces':'',online.media?'Multimedia':'',...all.filter((x,i)=>can(1<<i))].filter(Boolean).join(' · '));
     button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 4.1 · '+online.backend);
+    node(info,'small','Luma Hub 4.2 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,2,3,4].includes(page))poll();},2500);
   return {busy:()=>edit||saving,reset(){
-    layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
+    chartSamples.length=0;layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
     view.replaceChildren();
   },update(s){
     online=s;
     if(access!==s.access){access=s.access||0;go(page,true);}
+    el('lightActions').hidden=page!==0||!el('lightActions').childElementCount;
     if(!layout||layout.revision!==s.revision)loadLayout();
   }};
 })();

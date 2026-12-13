@@ -12,6 +12,7 @@ static class Checks
         count++;
     }
 
+    [STAThread]
     public static void Main()
     {
         Check(Luz.Game("game", @"D:\SteamLibrary\steamapps\common\demo\game.exe", false), "Steam");
@@ -68,6 +69,7 @@ static class Checks
             if(Luz.Motion(j,Color.Gold,t*.1,t/60.0,t/60.0).A==255)samples++;
         Check(samples==360,"Barrido de efectos");
         HubChecks.Run(Check);
+        Luz.CheckViews(Check);
         Console.WriteLine("{0} pruebas correctas", count);
     }
 }

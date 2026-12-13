@@ -1,4 +1,6 @@
-LUMA RGB 4.1  ·  Guía rápida
+LUMA RGB 4.2  ·  Guía rápida
+
+En el panel principal elige Luces, Monitor, Deck, Juegos o Más. En Windows Ctrl + F busca juegos y Esc cierra la búsqueda. En Luces, la barra inferior ofrece efectos, perfiles, hardware y vista 3D. En Monitor puedes cambiar entre Resumen, Sensores y Sesiones. La gráfica conserva hasta 30 muestras mientras utilizas el panel.
 
 En la bandeja de Windows, haz clic derecho en Luma y abre Editar Deck y favoritos. Elige un dispositivo, ajusta la cuadrícula y pulsa Guardar en el móvil. En el teléfono utiliza Deck → Editar y Juegos → Ordenar.
 

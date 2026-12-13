@@ -45,6 +45,7 @@
 <div class="dimmer">
 <div class="row"><label for="brightness">Brillo</label><output for="brightness" id="level"></output></div>
 <input id="brightness" type="range" min="1" max="100">
+<div id="levelPresets"></div>
 </div>
 <div id="modes" class="tabs" role="group" aria-label="Modo de iluminación"></div>
 </section>
@@ -53,6 +54,7 @@
 <div id="palette" role="group" aria-label="Colores rápidos"></div>
 <div class="row split"><label for="effect">Efecto</label><select id="effect"></select></div>
 </section>
+<div id="lightActions" hidden></div>
 <section class="card" id="media">
 <div class="row"><h3>Multimedia</h3><small>Windows</small></div>
 <div class="transport" id="transport"></div>

@@ -315,9 +315,9 @@ partial class Luz
 
     void StudioBar()
     {
-        Chip("Efectos", 183, 14, 92, EffectsMenu, effect != 0, 0, 33);
-        Chip("Perfiles", 283, 14, 92, ProfilesMenu, profiles.Count > 0, 0, 33);
-        Chip("Hardware", 383, 14, 104, HardwareMenu, false, 0, 33);
-        Chip("Vista 3D", 495, 14, 92, OpenModel, false, 0, 33);
+        Chip("Efectos", 387, 574, 112, EffectsMenu, effect != 0, 0, 33);
+        Chip("Perfiles", 508, 574, 112, ProfilesMenu, profiles.Count > 0, 0, 33);
+        Chip("Hardware", 629, 574, 134, HardwareMenu, false, 0, 33);
+        Chip("Vista 3D", 772, 574, 121, OpenModel, false, 0, 33);
     }
 }

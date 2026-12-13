@@ -102,7 +102,7 @@ partial class Luz
 
     void AddApp(string title, string source, string path, string id = null)
     {
-        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrEmpty(path) || library.Any(x => x.target == path))
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrEmpty(path) || library.Any(x => x.target == path || id != null && x.id == id))
             return;
         library.Add(new Shortcut { id = id ?? HubIdentity.Hash(path).Substring(0, 16), name = title, source = source, target = path });
     }

@@ -325,7 +325,7 @@ partial class Luz
     void MetricsTick()
     {
         var now = DateTime.UtcNow;
-        if (now < nextMeasure || hub == null && pcPanel == null && smart == "off")
+        if (now < nextMeasure || hub == null && pcPanel == null && smart == "off" && !(Visible && desktopTab==1))
             return;
         nextMeasure = now.AddSeconds(2);
         if (Interlocked.CompareExchange(ref measuring, 1, 0) != 0)
