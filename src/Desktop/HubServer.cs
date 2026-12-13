@@ -379,7 +379,7 @@ internal sealed partial class HubServer : IDisposable
                 // Match only known navigation links and versioned public assets.
                 if (path == "/actualizar" || System.Text.RegularExpressions.Regex.IsMatch(path, @"^/\?tab=[0-6]$"))
                     path = "/";
-                if (path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal))
+                if (path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal))
                     path = path.Substring(0, path.Length - 6);
                 string type = null;
                 switch (path)

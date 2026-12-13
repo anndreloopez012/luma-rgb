@@ -156,7 +156,7 @@ const Suite=(()=>{
           if(!groups.has(entry.group))groups.set(entry.group,[]);
           groups.get(entry.group).push(entry);
         }
-        note.textContent='Luma 5.2 · '+devices.length+' interfaces detectadas';
+        note.textContent='Luma 5.3 · '+devices.length+' interfaces detectadas';
         if(!devices.length)node(list,'p','Sin datos todavía. Vuelve a consultar tras el arranque.');
         for(const [name,entries] of groups){
           const part=node(list,'details');
@@ -978,7 +978,7 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 5.2 · '+online.backend);
+    node(info,'small','Luma Hub 5.3 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,2,3,4].includes(page))poll();},2500);

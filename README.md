@@ -1,4 +1,6 @@
-# Luma RGB 5.2.1
+# Luma RGB 5.3
+
+[Mapas de botones y teclas, soporte y límites](docs/MAPAS-53.md)
 
 [Guía visual de Deck y Periféricos](docs/INTERFAZ-52.md)
 
