@@ -289,7 +289,7 @@ public sealed partial class LumaCollections {
             if(ordinal>0)
                 Item("\uE72B","Logro anterior",filtered[ordinal-1].Name,"Ver",()=>OpenAdjacentAward(filtered,ordinal-1),Blue);
             Item("\uE8A7","Volver a la colección","Conserva tu filtro y la posición en la lista.","B",()=>LeaveAwardDetail(),Mint);
-            hint.Text=sections.Count>1?"↑ ↓    Leer el objetivo           B    Volver a la lista":"B    Volver a la lista"+(awardUnknown?"":"           X    Cambiar filtro");
+            Hint62=sections.Count>1?"↑ ↓    Leer el objetivo           B    Volver a la lista":"B    Volver a la lista"+(awardUnknown?"":"           X    Cambiar filtro");
             Select(0);
         }
 
@@ -316,19 +316,19 @@ public sealed partial class LumaCollections {
                     "Instala o activa SuccessStory en los complementos de Playnite para consultar tus logros.");
                 if(installed)Note("Si no aparecen, comprueba la cuenta de la tienda en SuccessStory → Bibliotecas. Algunos juegos no publican logros.");
                 ClearList("Progreso del juego");
-                hint.Text=installed?"Y    Actualizar este juego":"El progreso aparecerá después de la sincronización.";
+                Hint62=installed?"Y    Actualizar este juego":"El progreso aparecerá después de la sincronización.";
             }else{
                 AwardMeter(steamAwardTotal>0?steamAwardDone:awards.Count(x=>x.Unlocked),total);
                 var shown=FilteredAwards();
                 if(awardStart>=shown.Count)awardStart=0;
                 int end=Math.Min(awardStart+AwardsPerPage,shown.Count);
                 ClearList(partial&&awardFilter==0?"Logros disponibles":AwardFilters[awardFilter],end==0?"":(awardStart+1)+"–"+end+"   /   "+shown.Count);
-                hint.Text="A    Ver objetivo"+(awardUnknown?"":"       X    Cambiar filtro")+(installed?"       Y    Actualizar":"");
+                Hint62="A    Ver objetivo"+(awardUnknown?"":"       X    Cambiar filtro")+(installed?"       Y    Actualizar":"");
                 if(shown.Count==0&&!partial)
                     Item("\uE8FB",awardFilter==1?"Ya los tienes todos":"Aún no has conseguido logros",
                         "Consulta el resto de la colección.","Ver todos",()=>{awardFilter=awardStart=0;RenderAwards();});
                 if(partial){
-                    hint.Text="Steam   ·   Lista parcial de este equipo"+(awards.Count>0?"        X    Filtrar":"");
+                    Hint62="Steam   ·   Lista parcial de este equipo"+(awards.Count>0?"        X    Filtrar":"");
                     var copy=awards.Count==0?"Solo está disponible el recuento. Abre los objetivos en Steam.":shown.Count==0?"No hay coincidencias en la lista local. Consulta todos los objetivos en Steam.":"Este equipo guarda "+awards.Count+" de "+total+" objetivos. Abre la lista completa en Steam.";
                     if(shown.Count==0)Item("\uE8A7","Todos los logros en Steam",copy,"Abrir",()=>OpenSteamAchievements(),Gold);
                 }
@@ -365,10 +365,10 @@ public sealed partial class LumaCollections {
                 var refresh=menu==null || String.IsNullOrEmpty(label) || String.IsNullOrEmpty(section)?null:
                     menu.SingleOrDefault(x=>x!=null&&x.Action!=null&&x.MenuSection==section&&x.Description==label);
                 if(refresh==null){
-                    hint.Text="Este juego no admite la actualización. Revisa SuccessStory.";
+                    Hint62="Este juego no admite la actualización. Revisa SuccessStory.";
                     return;
                 }
-                hint.Text="Consultando el progreso de este juego…";
+                Hint62="Consultando el progreso de este juego…";
                 refresh.Action(new GameMenuItemActionArgs{Games=games,SourceItem=refresh});
                 owner.ResyncAchievements(game);
                 if(closed||version!=request)return;
@@ -379,8 +379,8 @@ public sealed partial class LumaCollections {
                 if(closed||version!=request)return;
                 if(changed)awardStart=0;
                 RenderAwards();
-                if(!changed)hint.Text="Sin datos nuevos. Revisa la cuenta y los logros disponibles.";
-                else if(steamAwardTotal==0)hint.Text="Progreso guardado en este equipo.     X    Cambiar filtro";
+                if(!changed)Hint62="Sin datos nuevos. Revisa la cuenta y los logros disponibles.";
+                else if(steamAwardTotal==0)Hint62="Progreso guardado en este equipo.     X    Cambiar filtro";
             }catch(Exception ex){
                 if(!closed&&version==request)Error(ex);
             }finally{if(version==request)updatingAwards=false;}

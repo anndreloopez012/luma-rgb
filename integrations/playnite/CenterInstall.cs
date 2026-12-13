@@ -128,7 +128,7 @@ public sealed partial class LumaCollections {
                 Info("XBOX   /   PC","Confirmar","Windows usará la unidad configurada para aplicaciones.");
                 Note("Microsoft Store puede solicitar una licencia gratuita. No se harán compras.");
                 Note("Producto   ·   "+offer.Id);
-                hint.Text=cancelKey+"    Cancelar      ·      No se aceptarán contratos por ti.";
+                Hint62=cancelKey+"    Cancelar      ·      No se aceptarán contratos por ti.";
                 return;
             }
             if(showingDrives||cursor==1){
@@ -141,7 +141,7 @@ public sealed partial class LumaCollections {
                     Info("ALMACENAMIENTO","Espacio libre","Unidades locales de este equipo.");
                     foreach(var disk in storage.Take(4))Note(disk.Description);
                 }
-                hint.Text="El destino depende del proveedor del juego.";
+                Hint62="El destino depende del proveedor del juego.";
                 return;
             }
             var state=installStatus??new InstallBackend.Status("Comprobando","Buscando información de este juego.");
@@ -149,7 +149,7 @@ public sealed partial class LumaCollections {
             if(state.Percent>=0)InstallMeter(state.Percent);
             if(client=="Steam")Note("Steam requiere confirmar las nuevas instalaciones en su cliente.");
             if(client=="GOG")Note("Galaxy requiere iniciar la descarga en su cliente.");
-            hint.Text=client=="Xbox"?"Solo paquetes de PC verificados en el catálogo de Windows.":"Consulta local. Luma no abrirá la tienda.";
+            Hint62=client=="Xbox"?"Solo paquetes de PC verificados en el catálogo de Windows.":"Consulta local. Luma no abrirá la tienda.";
         }
         void InstallMeter(int percent){
             var meter=new Grid{Height=12,Margin=new Thickness(0,26,0,6)};
@@ -253,7 +253,7 @@ public sealed partial class LumaCollections {
             if(!CanOfferInstall(current)||current.PluginId!=game.PluginId||current.GameId!=offer.Family||
                 InstallPointer.Client(current.PluginId)!="Xbox"||
                 (owner.currentWindowsJob!=null&&!owner.currentWindowsJob.Finished)){
-                hint.Text="La biblioteca cambió. Vuelve a comprobar el estado.";return;
+                Hint62="La biblioteca cambió. Vuelve a comprobar el estado.";return;
             }
             var job=new InstallBackend.Job(offer);
             owner.currentWindowsJob=job;

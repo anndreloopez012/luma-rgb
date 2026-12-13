@@ -85,6 +85,7 @@ public sealed partial class LumaCollections {
         internal static void Apply(ResourceDictionary resources){
             resources["LumaAccent62"]=Brush62(accent);resources["LumaSecondary62"]=Brush62(second);
             resources["LumaGround62"]=Brush62(background);
+            resources["LumaGlow62"]=Color62(second);resources["LumaShine62"]=Color62(accent);
             resources["GlyphColor"]=Color62(accent);resources["GlyphLightColor"]=Color62(second);
             foreach(var name in new[]{"A","B","X","Y","LT","RT","LB","RB","LS","RS","Back"})
                 resources["ButtonPrompt"+name]=PromptTemplate(name);
@@ -111,8 +112,9 @@ public sealed partial class LumaCollections {
         lookTimer62.Tick+=delegate{if(running)UpdateLook62();};lookTimer62.Start();
     }
     internal sealed partial class GameCenter {
-        string controls62="";
+        string controls62="",rawHint62="";
+        string Hint62 {set{rawHint62=value;if(hint!=null)hint.Text=Skin62.Prompt(value);}}
         void SetControls62(string raw){controls62=raw;if(controls!=null)controls.Text=Skin62.Prompt(raw);}
-        internal void RefreshSymbols62(){SetControls62(controls62);}
+        internal void RefreshSymbols62(){SetControls62(controls62);Hint62=rawHint62;}
     }
 }

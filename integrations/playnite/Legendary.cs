@@ -161,7 +161,7 @@ public sealed partial class LumaCollections {
                     if(epicPath!=null)Note(epicPath);
                 }
             }else Info("EPIC   /   PC","Instalación",epicStatus??"Buscando la edición para Windows…");
-            hint.Text="Legendary    ·    Solo juegos de tu cuenta. Sin compras ni complementos.";
+            Hint62="Legendary    ·    Solo juegos de tu cuenta. Sin compras ni complementos.";
         }
         bool BackFromLegendary(){
             if(epicPath!=null){epicPath=null;DrawEpic();return true;}
@@ -173,7 +173,7 @@ public sealed partial class LumaCollections {
             if(epic==null){
                 Item("\uE72C","Comprobar disponibilidad","Consultar el juego con Legendary.","Actualizar",()=>Load(6));
                 if(File.Exists(EpicTransfer.Tool))Item("\uE77B","Vincular Epic a Legendary","Una vez en el navegador. Después pulsa Actualizar.","Inicio de sesión",delegate{
-                    if(!EpicTransfer.Verified()){hint.Text="Comprueba la instalación de Legendary.";return;}
+                    if(!EpicTransfer.Verified()){Hint62="Comprueba la instalación de Legendary.";return;}
                     Process.Start(new ProcessStartInfo(EpicTransfer.Tool,"auth"){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(EpicTransfer.Tool)});
                 },Gold);
             }else if(owner.epicJob==epic){
@@ -183,7 +183,7 @@ public sealed partial class LumaCollections {
             }else if(epicPath!=null){
                 Item("\uE72B","Cancelar","Volver a unidades.",cancelKey,()=>BackFromLegendary(),Blue);
                 Item("\uE896","Instalar el juego base","Solo archivos requeridos. Puede necesitar componentes adicionales al jugar.","Confirmar",delegate{
-                    if(owner.epicJob!=null&&!owner.epicJob.Done){hint.Text="Hay otra descarga activa.";return;}
+                    if(owner.epicJob!=null&&!owner.epicJob.Done){Hint62="Hay otra descarga activa.";return;}
                     epic.Parent=epicPath;owner.StartEpic(game.Id,epic);LegendaryPage();
                 });
             }else if(chooseEpic){

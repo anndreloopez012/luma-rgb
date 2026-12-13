@@ -79,7 +79,7 @@ public sealed partial class LumaCollections {
         void ToggleSocial(){
             if(tab!=7||closed)return;
             owner.ToggleNotices();FriendsPage(false);
-            hint.Text=owner.notices?"Avisos habilitados cuando Steam Friends esté disponible.":"Avisos de Steam Friends silenciados.";
+            Hint62=owner.notices?"Avisos habilitados cuando Steam Friends esté disponible.":"Avisos de Steam Friends silenciados.";
         }
         // Keep the selected action stable as friends appear, leave or reorder.
         readonly List<string> socialKeys=new List<string>();
@@ -96,7 +96,7 @@ public sealed partial class LumaCollections {
                 u.Scheme=="https"&&u.UserInfo==""&&new[]{"steamcommunity.com","store.steampowered.com","www.gog.com","www.xbox.com","store.epicgames.com"}.Contains(u.Host);
         }
         void Go(string url){
-            if(!PublicLink(url)){hint.Text="Enlace no disponible";return;}
+            if(!PublicLink(url)){Hint62="Enlace no disponible";return;}
             Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
         }
         void OpenNetwork(int n){
@@ -104,7 +104,7 @@ public sealed partial class LumaCollections {
             if(n==3){Process.Start(new ProcessStartInfo("ms-gamebar:"){UseShellExecute=true});return;}
             var library=PluginFor(StoreKeys[n]) as LibraryPlugin;
             if(library!=null&&library.Client!=null)library.Client.Open();
-            else hint.Text="Comprueba el cliente y su complemento de biblioteca.";
+            else Hint62="Comprueba el cliente y su complemento de biblioteca.";
         }
 
         // Public theme properties from Steam Friends Fullscreen. Keep all account
@@ -183,7 +183,7 @@ public sealed partial class LumaCollections {
                     SocialItem("friend:"+id,"\uE77B",name,String.IsNullOrWhiteSpace(gameName)?status:"Jugando a "+gameName,"Steam   ·   Chat",()=>{
                         var cmd=ThemeData(settings,"OpenFriendChatCommand") as ICommand;
                         if(ShopPattern(id,"[0-9]{17}")&&cmd!=null&&cmd.CanExecute(id))cmd.Execute(id);
-                        else hint.Text="Abre la lista de amigos de Steam para chatear.";
+                        else Hint62="Abre la lista de amigos de Steam para chatear.";
                     },stale?Soft:state=="ingame"?Mint:Blue);
                 }
                 if(friends.Length==0&&total==0&&!stale)Note(playingOnly?"No hay partidas visibles.":"Sin amigos visibles por ahora.");
@@ -195,14 +195,14 @@ public sealed partial class LumaCollections {
             if(!blocked&&!busy&&(connected||synced)&&plugin!=null){
                 var refresh=plugin.GetType().GetMethod("ForceRefresh",Type.EmptyTypes);
                 if(refresh!=null)SocialItem("refresh","\uE72C","Actualizar estado","Solicita una nueva consulta a Steam Friends.","Steam",()=>{
-                    if(DateTime.UtcNow<owner.nextFriendsRefresh){hint.Text="Espera unos segundos antes de volver a consultar.";return;}
+                    if(DateTime.UtcNow<owner.nextFriendsRefresh){Hint62="Espera unos segundos antes de volver a consultar.";return;}
                     owner.nextFriendsRefresh=DateTime.UtcNow.AddSeconds(15);
                     refresh.Invoke(plugin,null);
-                    hint.Text="Consulta solicitada. La lista se actualizará aquí.";
+                    Hint62="Consulta solicitada. La lista se actualizará aquí.";
                 },Mint);
             }
             if(actions.Count==0)SocialItem("settings","\uE713","Ir a Configuración","Cuenta, avisos y otras plataformas.","RB",()=>Load(7),Gold);
-            hint.Text=hasList?"X    Filtrar partidas      ·      LT / RT    Pasar página":"RB    Configuración      ·      LB    Discord";
+            Hint62=hasList?"X    Filtrar partidas      ·      LT / RT    Pasar página":"RB    Configuración      ·      LB    Discord";
             int restored=socialKeys.IndexOf(selected);
             if(selected!=null&&restored<0)restored=socialKeys.IndexOf("refresh");
             Select(Math.Max(0,restored));
@@ -226,12 +226,12 @@ public sealed partial class LumaCollections {
             }
             ManbaRow();
             SocialItem("toggle","\uE7ED",owner.notices?"Silenciar avisos":"Activar avisos","Conexiones y partidas de Steam.","Y",ToggleSocial,Gold);
-            SocialItem("test","\uE91C","Probar un aviso","Muestra un ejemplo local sin enviar mensajes.","Vista previa",()=>hint.Text=owner.TestPresence(plugin));
+            SocialItem("test","\uE91C","Probar un aviso","Muestra un ejemplo local sin enviar mensajes.","Vista previa",()=>Hint62=owner.TestPresence(plugin));
             SocialItem("steam","\uE716","Amigos de Steam","Consulta la lista completa en el cliente oficial.","Abrir cliente",()=>OpenNetwork(0),Blue);
             SocialItem("epic","\uE719","Epic Games","En el iniciador, pulsa el icono de amigos.","Abrir cliente",()=>OpenNetwork(1),White);
             SocialItem("gog","\uE81E","GOG GALAXY","En GALAXY, abre la barra de amigos y chat.","Abrir cliente",()=>OpenNetwork(2),"#D3A1FF");
             SocialItem("xbox","\uE7FC","Xbox Social","En Game Bar, elige Widgets → Xbox Social.","Game Bar",()=>OpenNetwork(3),"#9BED9F");
-            hint.Text="LB    Conectados      ·      RB    Discord";
+            Hint62="LB    Conectados      ·      RB    Discord";
         }
     }
 }

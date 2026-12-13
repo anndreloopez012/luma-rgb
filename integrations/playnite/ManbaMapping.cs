@@ -432,7 +432,7 @@ public sealed partial class LumaCollections {
             if(owner.manbaExternal!=null){
                 SocialItem("manba-check","\uE7FC","Administrado por Luma · Mando",
                     owner.manbaStatus!=""?owner.manbaStatus:"La distribución de los cuatro botones se actualiza en vivo.",
-                    owner.manbaExternal,()=>hint.Text="Cambia el perfil desde Luma → Mando.",Mint);
+                    owner.manbaExternal,()=>Hint62="Cambia el perfil desde Luma → Mando.",Mint);
                 return;
             }
             SocialItem("manba-check","\uE7FC","Calibrar el Manba","Pulsa A, B, X e Y en orden para comprobar la distribución.","Comprobar",BeginManbaCapture,Mint);
@@ -442,14 +442,14 @@ public sealed partial class LumaCollections {
                     if(owner.SetManba(!owner.manbaSwap)){
                         manbaIgnoreUntil=DateTime.UtcNow.AddMilliseconds(420);
                         RefreshManba("Suelta los botones para aplicar el cambio.");
-                    }else hint.Text="No se pudo guardar la distribución del mando.";
+                    }else Hint62="No se pudo guardar la distribución del mando.";
                 },owner.manbaSwap?Mint:Soft);
         }
         internal void RefreshManba(string message){
             if(closed||tab!=7||manbaTest!=null)return;
             string selected=cursor>=0&&cursor<socialKeys.Count?socialKeys[cursor]:"manba-check";
             FriendsPage();Select(Math.Max(0,socialKeys.IndexOf(selected)));
-            hint.Text=message;
+            Hint62=message;
         }
         bool ManbaKeysBlocked(){return manbaTest!=null||DateTime.UtcNow<manbaIgnoreUntil;}
         bool ManbaCapture(string input){
@@ -460,10 +460,10 @@ public sealed partial class LumaCollections {
         void BeginManbaCapture(){
             if(closed||tab!=7||manbaTest!=null)return;
             if(owner.manbaExternal!=null||owner.manbaPending){
-                hint.Text="Suelta los botones y espera un instante.";return;
+                Hint62="Suelta los botones y espera un instante.";return;
             }
             if(ManbaMapping.Inspect(null,owner.manbaLast,out manbaInitial)!=ManbaMapping.Result.Ready){
-                hint.Text="Conecta un solo Manba en modo Switch a Playnite.";return;
+                Hint62="Conecta un solo Manba en modo Switch a Playnite.";return;
             }
             timer.Stop();
             manbaTest=new ManbaMapping.Trial();
@@ -482,7 +482,7 @@ public sealed partial class LumaCollections {
             Select(i);
             Info("MANBA    ·    "+(i+1)+" / 4","Pulsa "+ManbaMapping.Face[i],
                 "Pulsa un solo botón y suéltalo. Espera a que cambie la letra antes de continuar.");
-            hint.Text="Back    Cancelar      ·      Solo se leen los cuatro botones.";
+            Hint62="Back    Cancelar      ·      Solo se leen los cuatro botones.";
         }
         void EndManbaCapture(){
             if(manbaTimer!=null){manbaTimer.Stop();manbaTimer.Tick-=SampleManba;manbaTimer=null;}
@@ -496,7 +496,7 @@ public sealed partial class LumaCollections {
             manbaIgnoreUntil=DateTime.UtcNow.AddMilliseconds(500);
             if(closed||tab!=7)return;
             FriendsPage();Select(Math.Max(0,socialKeys.IndexOf("manba-check")));
-            hint.Text=message;
+            Hint62=message;
         }
         void SampleManba(object sender,EventArgs args){
             if(closed||tab!=7||manbaTest==null){EndManbaCapture();return;}

@@ -133,7 +133,7 @@ public sealed partial class LumaCollections {
         void DiscordShortcut(){DiscordVolume(10);}
         void DiscordVolume(int delta){
             if(closed||tab!=8)return;
-            if(mix==null||mix.Count==0){hint.Text="Aún no hay una salida de Discord disponible.";return;}
+            if(mix==null||mix.Count==0){Hint62="Aún no hay una salida de Discord disponible.";return;}
             ReadDiscord(delta<0?MixAction.Quieter:MixAction.Louder);
         }
         async void ReadDiscord(MixAction action=MixAction.Read){
@@ -141,7 +141,7 @@ public sealed partial class LumaCollections {
             var window=Window.GetWindow(layer);
             if(window==null||!window.IsActive)return;
             if(checkingMix){
-                if(action!=MixAction.Read)hint.Text="Actualizando el mezclador. Inténtalo de nuevo.";
+                if(action!=MixAction.Read)Hint62="Actualizando el mezclador. Inténtalo de nuevo.";
                 return;
             }
             int request=version;
@@ -154,7 +154,7 @@ public sealed partial class LumaCollections {
                 bool same=result.Same(mix);
                 mix=result;
                 if(!same)DrawDiscord(selected);
-                if(action!=MixAction.Read)hint.Text=result.Failed?"No se pudo verificar toda la salida de Discord.":
+                if(action!=MixAction.Read)Hint62=result.Failed?"No se pudo verificar toda la salida de Discord.":
                     result.Count==0?"La sesión de audio ya no está disponible.":
                     result.Silent?"Salida silenciada. El micrófono no ha cambiado.":"Salida de Discord  ·  "+result.Volume;
             }catch(OperationCanceledException){}
@@ -162,7 +162,7 @@ public sealed partial class LumaCollections {
                 if(!closed&&version==request){
                     var failed=new DiscordMix{Failed=true};
                     if(!failed.Same(mix)){mix=failed;DrawDiscord(null);}
-                    hint.Text="No se pudo leer el mezclador de Windows.";
+                    Hint62="No se pudo leer el mezclador de Windows.";
                 }
             }finally{checkingMix=false;}
         }
@@ -183,12 +183,12 @@ public sealed partial class LumaCollections {
         }
         void CopyGameLink(string url){
             if(closed||tab!=8||String.IsNullOrEmpty(url)||url!=ShareLink(store))return;
-            try{Clipboard.SetText(url);hint.Text="Enlace copiado. Elige dónde pegarlo. No se ha enviado nada.";}
-            catch(ExternalException){hint.Text="El portapapeles está ocupado. Inténtalo otra vez.";}
+            try{Clipboard.SetText(url);Hint62="Enlace copiado. Elige dónde pegarlo. No se ha enviado nada.";}
+            catch(ExternalException){Hint62="El portapapeles está ocupado. Inténtalo otra vez.";}
         }
         void DiscordVoice(string command){
             int request=version;
-            owner.Voice(command,()=>!closed&&version==request&&tab==8,text=>hint.Text=text);
+            owner.Voice(command,()=>!closed&&version==request&&tab==8,text=>Hint62=text);
         }
         void DrawDiscord(string selected){
             socialKeys.Clear();
@@ -231,7 +231,7 @@ public sealed partial class LumaCollections {
                 SocialItem("ear","\uE7F6","Alternar modo ensordecido","Afecta a la voz y la escucha. Muestra el cliente un instante.","Ctrl + Mayús + D",()=>DiscordVoice(EarVoice),Gold);
             }
             if(installed)SocialItem("open","\uE8F2","Abrir Discord","Elige un canal o conversa desde el cliente.","Abrir cliente",()=>DiscordVoice(OpenVoice),accent);
-            hint.Text=audio?"X / Y    Volumen      ·      El estado de voz se consulta en Discord.":"LB    Configuración      ·      RB    Conectados";
+            Hint62=audio?"X / Y    Volumen      ·      El estado de voz se consulta en Discord.":"LB    Configuración      ·      RB    Conectados";
             Select(Math.Max(0,socialKeys.IndexOf(selected)));
         }
     }

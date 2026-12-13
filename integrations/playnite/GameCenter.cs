@@ -52,7 +52,7 @@ public sealed partial class LumaCollections {
         var button=sender as ButtonBase;
         if(!running||!artActive||button==null)return;
         int section;
-        switch(button.Name){
+        switch(button.Name.Replace("LumaRail","Luma")){
             case "LumaCenter":case "LumaAwards":section=0;break;
             case "LumaDiscord":section=8;break;
             case "LumaFriends":section=1;break;
@@ -441,7 +441,7 @@ public sealed partial class LumaCollections {
             Select(index);
             try{actions[index].Item2();}catch(Exception ex){Error(ex);}
         }
-        void Error(Exception ex){if(owner.logger!=null)owner.logger.Warn("Luma · acción no disponible "+ex.GetType().Name+" / "+ex.GetBaseException().GetType().Name);hint.Text="No se pudo completar. Vuelve a intentarlo.";}
+        void Error(Exception ex){if(owner.logger!=null)owner.logger.Warn("Luma · acción no disponible "+ex.GetType().Name+" / "+ex.GetBaseException().GetType().Name);Hint62="No se pudo completar. Vuelve a intentarlo.";}
         void Select(int index){
             if(actions.Count==0)return;
             cursor=Math.Max(0,Math.Min(index,actions.Count-1));
@@ -576,7 +576,7 @@ public sealed partial class LumaCollections {
             var heading=Columns(0,345);headline=T("",32,White,true);count=T("",23,accent,true);count.HorizontalAlignment=HorizontalAlignment.Right;
             Put(heading,headline,0);Put(heading,count,1);Put(right,heading,0);
             AddList(right);Put(stage,right,1);
-            hint.Text="";Info("L U M A",Titles[tab],"Cargando…");Animate(stage);
+            Hint62="";Info("L U M A",Titles[tab],"Cargando…");Animate(stage);
             try {
                 if(tab==0)await AchievementsPage(request);
                 else if(tab==1||tab==7)FriendsPage();

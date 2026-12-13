@@ -18,6 +18,7 @@ function write(f,s){
        '</Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger></Style.Triggers></Style></Image.Style></Image>';
     });
   }
+  if(f!=="Constants")s=s.replace(/(<GradientStop [^>]*?Color=")#(57F4DD|7AE7FF|69FFDB|ACFFF5|65FFE0|5BFFE2|66FEDD|8EEAFF|78E4FF)"/gi,(_,head,rgb)=>head+"{DynamicResource Luma"+(/^(7AE7FF|8EEAFF|78E4FF)$/i.test(rgb)?"Shine":"Glow")+'62}"');
   if(f!=="Constants")s=s.replace(/\b(Fill|Stroke|Background|Foreground|BorderBrush)="#(83D1FF|86E5FF|4ACAFF|9BD2FF|65FFE0|59F8DC|63F8D9|90F5FA|65FDEB|06101B|0B1523)"/gi,(_,attr,value)=>{
     const name=/^(06101B|0B1523)$/i.test(value)?"Ground":/^(83D1FF|86E5FF|4ACAFF|9BD2FF)$/i.test(value)?"Accent":"Secondary";
     return attr+'="{DynamicResource Luma'+name+'62}"';
@@ -36,7 +37,7 @@ config=config.replace('>300</sys:Double>', '>320</sys:Double>')
   .replace('Value="{DynamicResource FontTitilliumWeb}"','Value="Segoe UI"')
   .replace('x:Key="FontSizeSmall">18','x:Key="FontSizeSmall">20')
   .replace('x:Key="FontSize">22','x:Key="FontSize">24');
-config=config.replace('</ResourceDictionary>', '<SolidColorBrush x:Key="LumaAccent62" Color="#B7A9FF"/><SolidColorBrush x:Key="LumaSecondary62" Color="#60E6BA"/><SolidColorBrush x:Key="LumaGround62" Color="#101117"/></ResourceDictionary>');
+config=config.replace('</ResourceDictionary>', '<Color x:Key="LumaGlow62">#60E6BA</Color><Color x:Key="LumaShine62">#B7A9FF</Color><SolidColorBrush x:Key="LumaAccent62" Color="#B7A9FF"/><SolidColorBrush x:Key="LumaSecondary62" Color="#60E6BA"/><SolidColorBrush x:Key="LumaGround62" Color="#101117"/></ResourceDictionary>');
 write('Constants',config);
 fs.writeFileSync(path.join(dst,'theme.yaml'), 'Id: '+theme+'\nName: Luma Deck\nAuthor: Luma\nVersion: 1.9.0\nMode: Fullscreen\nThemeApiVersion: 2.0.0\n');
 const orig=read('Views/Main');

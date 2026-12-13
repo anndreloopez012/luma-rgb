@@ -43,16 +43,16 @@ public sealed partial class LumaCollections{
                 }
             }
             Item("\uE72B","Volver a la ficha","Cerrar el centro del juego.","B",Close,Soft);
-            hint.Text="La música se pausa al iniciar una partida o salir de Playnite.";
+            Hint62="La música se pausa al iniciar una partida o salir de Playnite.";
             Select(0);
         }
         void SaveMusic(string path){
             try{
                 owner.musicDeck.Assign(game.Id,path);
                 MusicPage();
-                hint.Text=path==null?"Se restauró la selección automática.":"Se guardó la ruta de la canción en este equipo.";
-            }catch(IOException){hint.Text="No se pudo guardar la selección. Comprueba el archivo y los permisos.";}
-            catch(UnauthorizedAccessException){hint.Text="Luma no tiene permiso para guardar la selección.";}
+                Hint62=path==null?"Se restauró la selección automática.":"Se guardó la ruta de la canción en este equipo.";
+            }catch(IOException){Hint62="No se pudo guardar la selección. Comprueba el archivo y los permisos.";}
+            catch(UnauthorizedAccessException){Hint62="Luma no tiene permiso para guardar la selección.";}
         }
         int folderRequest;
         readonly Stack<string> musicFolders=new Stack<string>();
@@ -83,7 +83,7 @@ public sealed partial class LumaCollections{
             if(game!=null&&!String.IsNullOrEmpty(game.InstallDirectory))add("Carpeta del juego",game.InstallDirectory);
             foreach(var drive in DriveInfo.GetDrives())if(drive.DriveType==DriveType.Fixed&&drive.IsReady)add("Unidad "+drive.Name,drive.Name);
             Item("\uE72B","Volver a Música","","B",MusicPage,Soft);
-            hint.Text="A    Abrir carpeta      B    Volver";
+            Hint62="A    Abrir carpeta      B    Volver";
             Select(0);
         }
         async void OpenAudioFolder(string directory,bool push){
@@ -91,7 +91,7 @@ public sealed partial class LumaCollections{
             int page=version;
             if(push)musicFolders.Push(directory);
             ClearList("Buscando audio…");
-            hint.Text="B    Carpeta anterior";
+            Hint62="B    Carpeta anterior";
             try{
                 var entries=await Task.Run(()=>{
                     if(!LocalArtFolder(directory))throw new IOException();
@@ -120,12 +120,12 @@ public sealed partial class LumaCollections{
                 Item(folder?"\uE8B7":"\uE8D6",item.Name,"",folder?"Abrir":"Elegir",()=>{
                     if(folder)OpenAudioFolder(path,true);
                     else if(MusicPaths.AllowedTrack(path))SaveMusic(path);
-                    else hint.Text="Pista no disponible. Usa un archivo de audio local.";
+                    else Hint62="Pista no disponible. Usa un archivo de audio local.";
                 },folder?Blue:accent);
             }
             if(end<entries.Count)Item("\uE74B","Página siguiente","","Siguiente",()=>AudioFolderPage(directory,entries,end),Soft);
             Item("\uE72B","Volver",entries.Count==0?"Aquí no hay audio compatible.":"","B",()=>BackFromMusic(),Soft);
-            hint.Text="A    Elegir      B    Volver      LT / RT    Avanzar";
+            Hint62="A    Elegir      B    Volver      LT / RT    Avanzar";
             Select(start>0?1:0);
         }
     }

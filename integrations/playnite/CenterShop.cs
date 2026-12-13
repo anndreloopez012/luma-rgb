@@ -70,7 +70,7 @@ public sealed partial class LumaCollections {
                     Item("\uE72C","Volver a consultar","Actualizar la información de esta edición.","Reintentar",delegate{refreshPrice=true;Load(2);},Gold);
             }
             Item("\uE72B","Volver a Playnite","Cerrar el centro del juego.","B",Close,Soft);
-            hint.Text=sale?"Oferta en hora local. Confirma el precio en la tienda.":
+            Hint62=sale?"Oferta en hora local. Confirma el precio en la tienda.":
                 "Los precios pueden variar según la cuenta y la región.";
         }
 
@@ -101,7 +101,7 @@ public sealed partial class LumaCollections {
                 }
             }
             Item("\uE72B","Volver a Playnite","Cerrar el centro del juego.","B",Close,Soft);
-            hint.Text="Vista sin sesión. Los canjes se completan en Epic.";
+            Hint62="Vista sin sesión. Los canjes se completan en Epic.";
         }
     }
 }

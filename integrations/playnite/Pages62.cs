@@ -51,7 +51,7 @@ public sealed partial class LumaCollections {
                 var item=src;
                 Item(src.Glyph,src.Title,src.Summary,SourceTypes[src.Type]+"   ›",()=>OpenViewer(item.Title,item.Url),src.Color);
             }
-            hint.Text="X    Filtrar      ·      Vista sin sesión. Los canjes se hacen en la tienda.";
+            Hint62="X    Filtrar      ·      Vista sin sesión. Los canjes se hacen en la tienda.";
             Select(0);
         }
         void NextSource(){
@@ -130,13 +130,13 @@ public sealed partial class LumaCollections {
         IViewer viewer;
         void OpenViewer(string title,string url){
             if(viewer!=null||closed)return;
-            if(!BrowseAllowed(url,null)){hint.Text="Destino no disponible para la vista sin sesión.";return;}
+            if(!BrowseAllowed(url,null)){Hint62="Destino no disponible para la vista sin sesión.";return;}
             try{
                 viewer=new StoreBrowser(owner.api,title,url,acceptKey,cancelKey,EndViewer);
                 layer.Children.Add(viewer.Panel);Panel.SetZIndex(viewer.Panel,100);Keyboard.Focus(layer);
             } catch(Exception ex){
                 EndViewer();if(owner.logger!=null)owner.logger.Warn("Luma · visor "+ex.GetType().Name);
-                hint.Text="Visor no disponible. Comprueba Chromium en Playnite.";
+                Hint62="Visor no disponible. Comprueba Chromium en Playnite.";
             }
         }
         void EndViewer(){
@@ -148,7 +148,7 @@ public sealed partial class LumaCollections {
             if(viewer==null)return;
             if(key=="Back"){EndViewer();return;}
             try{viewer.Input(key);}
-            catch(Exception){EndViewer();hint.Text="El visor se cerró. Vuelve a abrir esta página.";}
+            catch(Exception){EndViewer();Hint62="El visor se cerró. Vuelve a abrir esta página.";}
         }
         bool ViewerButton(string key){
             switch(key){

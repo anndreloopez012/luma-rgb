@@ -31,7 +31,7 @@ public sealed partial class LumaCollections {
                     if(DateTime.UtcNow>=entry.Expires){Load(4);return;}
                     OpenViewer(entry.Store,entry.Url);
                 },Blue);
-                hint.Text="Consultando reseñas y actividad…";
+                Hint62="Consultando reseñas y actividad…";
                 Select(0);Animate(stage);
                 var data=await FetchStoreAsync(entry,pending.Token);
                 if(closed||tab!=4||version!=stamp||activeDeal!=entry)return;
@@ -41,7 +41,7 @@ public sealed partial class LumaCollections {
                     if(data.Players!="")Note(data.Players+" jugando ahora");
                     if(data.Price!=""&&data.Price!=entry.Price)Note("Precio en la ficha   ·   "+data.Price);
                 }
-                hint.Text="B    Volver a la lista     ·     Los precios dependen de la edición y del país.";
+                Hint62="B    Volver a la lista     ·     Los precios dependen de la edición y del país.";
             }catch(OperationCanceledException){}catch(Exception ex){if(!closed&&stamp==version&&activeDeal==entry)Error(ex);}
         }
         List<StoreInfo> deals, shownDeals;
@@ -72,7 +72,7 @@ public sealed partial class LumaCollections {
             if(shownDeals.Count==0)Item("\uE72C","Consultar ofertas","Volver a buscar promociones en Steam y GOG.","Reintentar",()=>Load(4));
             Item("\uE8A7","Especiales de Epic","Ver las promociones en la tienda oficial.","Ver en Luma",()=>OpenViewer("Epic","https://store.epicgames.com/sales-and-specials?lang=es-MX"),Blue);
             Item("\uE7BF","Regalos de Epic","Ver los juegos gratis por tiempo limitado.","Ver gratis",()=>Load(3),Accents[3]);
-            hint.Text=deals!=null&&deals.Count>0?"X    Filtrar por tienda      ·      A    Ver ficha":"Los descuentos dependen del catálogo de cada tienda.";
+            Hint62=deals!=null&&deals.Count>0?"X    Filtrar por tienda      ·      A    Ver ficha":"Los descuentos dependen del catálogo de cada tienda.";
             Select(0);
         }
         void DescribeDeal(){
