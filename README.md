@@ -1,109 +1,139 @@
-# Luma RGB 6.4
+<p align="center">
+  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 6.5 para Windows x64. Tus juegos, tu mando y tus luces.">
+</p>
 
-[Descargar Luma Hub con Playnite opcional para Windows x64](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.4-playnite-1.10.0.zip) · [Solo Luma Deck para Playnite 10.67](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-6.4-playnite-1.10.0/Luma-Deck-1.10.0-Playnite.zip) · [Huellas de verificación](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-6.4-playnite-1.10.0/SHA256.txt)
+<p align="center">
+  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.5-playnite-1.11.0.zip">Descargar Luma para Windows</a></strong>
+  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-6.5-playnite-1.11.0/SHA256.txt">Verificar SHA-256</a>
+  &nbsp; · &nbsp; <a href="installer/Playnite.md">Instalación</a>
+  &nbsp; · &nbsp; <a href="docs/TERCEROS.md">Créditos y licencias</a>
+</p>
 
-Extrae el ZIP completo y deja los cinco archivos .bin junto a Luma-Bundle-64.exe. El instalador aún no tiene firma de editor. Consulta la [guía de instalación](installer/Playnite.md) antes de abrirlo.
+# Luma Hub
 
-Luma 6.4 sincroniza la distribución de los mandos conectados y mantiene sus calibraciones individuales. En el móvil puedes ver el estado por jugador. **Mando → Salida en Windows** permite elegir la salida por juego y da prioridad a la aplicación Xbox mientras está activa. Las salidas virtuales requieren un bus compatible ya instalado. Nintendo conserva la conexión física.
+Enciende la PC, elige un juego desde el sofá y deja que Luma aplique su perfil de iluminación y mando. Desde el teléfono puedes ajustar el audio, cambiar de perfil o consultar el rendimiento sin salir de la partida.
 
-Luma Deck 1.10 centra las categorías de Playnite. Elige nombres o iconos en **Configuración → Categorías**. Las cintas de las portadas indican el nombre y el color de la tienda.
+| En la PC | En el televisor | En el teléfono |
+| --- | --- | --- |
+| [Iluminación y periféricos](docs/PERIFERICOS.md) por dispositivo. Monitor de CPU y GPU y perfiles por juego. | [Luma Deck 1.11.0](integrations/playnite/Guia-Playnite.md) para Playnite 10.67. Portadas, colecciones, logros, música y amigos. | [Panel web instalable](docs/HUB.md) para iPhone y Android. Botones, widgets, teclado y ratón por la red local. |
 
-[Mando, apariencia y perfiles de juego](docs/MANDO-64.md) · [Cambios y compatibilidad de la versión 6.1](docs/REVISION-61.md)
+## Empieza aquí
 
-[Guía de la versión 6.0](docs/LUMA-60.md) · [Deck móvil](docs/DECK-MOVIL-60.md) · [Perfiles de hardware](docs/PERFILES-60.md)
+**Windows 10 desde la compilación 17763 o Windows 11 · x64 · .NET Framework 4.8 · Windows PowerShell 5.1**
 
-[Tema de pantalla completa de Playnite y colecciones por tienda y consola](integrations/playnite/README.md) · [Controles y filtros](integrations/playnite/Guia-Playnite.md)
+1. **[Descarga el paquete completo](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.5-playnite-1.11.0.zip)** y extrae todo en una carpeta local. El botón verde *Code* de la rama principal descarga el código fuente.
+2. Comprueba las [huellas de los archivos](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-6.5-playnite-1.11.0/SHA256.txt). El instalador de Luma aún no tiene firma de editor.
+3. Abre **`Luma-Bundle-65.exe`** desde tu cuenta habitual. Deja los tres archivos `.bin` a su lado. El asistente los lee directamente.
+4. Elige los módulos. Si instalas Playnite por primera vez, vincula tus tiendas, abre los modos escritorio y pantalla completa y ciérralos. Si el tema quedó pendiente, entra en **Inicio → Configurar Luma Deck**. Para reintentar una descarga abre otra vez el instalador.
+5. Abre Luma desde la bandeja. En **Mando** elige tu distribución. En **Conectar móvil** empareja el teléfono si quieres control a distancia.
 
-**Playnite en Deck** · Si usas Playnite instalado para tu usuario en `%LOCALAPPDATA%\Playnite`, configura el valor de texto `ConsoleFrontEnd` como `Playnite` en `HKCU\Software\LumaPC` y reinicia Luma. La acción Consola abre Playnite en pantalla completa. Se conservan los nombres personalizados de las teclas. Para volver a Winhanced, elimina solo ese valor y reinicia Luma. En el [instalador con modo consola](installer/Playnite.md) puedes añadir Luma Deck 1.9, descargar Playnite 10.67 si falta y marcar **Usar Playnite al pulsar Consola** para guardar esta preferencia. El instalador normal mantiene sus opciones anteriores.
+> [!TIP]
+> ¿Ya tienes Playnite y solo quieres cambiar su interfaz? [Descarga únicamente Luma Deck](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-6.5-playnite-1.11.0/Luma-Deck-1.11.0-Playnite.zip). Extrae el ZIP, abre el complemento `.pext` y el tema `.pthm` con Playnite y elige Luma Deck en los ajustes de pantalla completa. El paquete completo ya incluye ambos.
 
-[Arrastre y esquinas interactivas en Windows y Hub 5.9](docs/REVISION-59.md)
+<details>
+<summary><strong>Comprobar la descarga con PowerShell</strong></summary>
 
-[Deck ajustable, mapas de entrada y gabinete 5.8](docs/REVISION-58.md)
+En la carpeta extraída, abre PowerShell y ejecuta lo siguiente antes de iniciar el asistente.
 
-[Guía visual y validación de Windows y Hub 5.7](docs/REVISION-57.md)
+```powershell
+Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-65.exe, .\Luma-Bundle-65-*.bin, .\Luma-Deck-1.11.0-Playnite.zip |
+    Format-List Path, Hash
+```
 
-[Periféricos, audio y verificación de la interfaz](docs/ESTUDIO-54.md)
+Compara cada valor con el [inventario publicado](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-6.5-playnite-1.11.0/SHA256.txt). Si alguno difiere, detente. Las huellas ayudan a detectar una descarga dañada. La identidad del editor requiere una firma independiente.
 
-[Mapas de botones y teclas, soporte y límites](docs/MAPAS-53.md)
+</details>
 
-[Guía visual de Deck y Periféricos](docs/INTERFAZ-52.md)
+### Qué elegir en el instalador
 
-El panel web y la aplicación móvil muestran su versión en la cabecera. **Periféricos → Inventario** abre el inventario de la PC para teléfonos con Estadísticas. Solo se consultan niveles de entradas y salidas si también se autorizó Audio avanzado. **Control** abre ratón, teclado y texto. Para recuperar una instalación antigua, abre la ruta `/actualizar` del servidor local desde el navegador vinculado. No borres los datos del sitio.
+| Si quieres… | Activa… | Qué sucede |
+| --- | --- | --- |
+| Sincronizar la iluminación | **OpenRGB** | El asistente descarga el motor si falta. Las zonas disponibles dependen del modelo y de su controlador. |
+| Usar tu mando en varios juegos | **Puente de mandos SDL** | La distribución se comparte y la calibración es individual. El asistente ofrece ViGEmBus si falta. Es opcional y [ya no recibe mantenimiento](https://docs.nefarius.at/projects/ViGEm/End-of-Life/). |
+| Evitar dos pulsaciones al emular | **HidHide** | Se incluye el instalador oficial de Nefarius. Requiere autorización de Windows. [Reinicia después de instalarlo](https://docs.nefarius.at/projects/HidHide/Simple-Setup-Guide/). |
+| Jugar desde el sofá | **Añadir Luma Deck** | Si falta Playnite, puedes descargarlo en el mismo asistente. Marca **Usar Playnite al pulsar Consola** para abrirlo desde el Hub. |
+| Instalar títulos de Epic | **Legendary** | Vincula tu cuenta una vez desde el panel de Epic. |
+| Ver amigos y logros | **Steam Friends Fullscreen y SuccessStory** | Se obtienen los complementos originales. Cada usuario vincula sus cuentas en Playnite. |
 
-Consulta [compatibilidad y distribución](docs/COMPATIBILIDAD.md) antes de compartir una compilación.
+Las descargas requieren Internet. El asistente verifica las versiones mediante SHA-256 y comprueba la firma de los instaladores de Nefarius. Algunas memorias requieren PawnIO y permisos adicionales. El widget de Xbox Game Bar incluido es de desarrollo y requiere un equipo que ya permita registrarlo. [Requisitos de los componentes](docs/TERCEROS.md) · [Compatibilidad por dispositivo](docs/COMPATIBILIDAD.md)
 
-[Periféricos, macros y control móvil](docs/PERIFERICOS.md)
+## Instalar un juego desde el sofá
 
-Luma incluye el motor de iluminación en el instalador. Al abrir la aplicación comienza la detección. En Windows entra en **Más → Periféricos** para vincular luces, editar mapas de teclas, consultar audio y asignar macros. En el teléfono usa **Control** para el ratón, teclado y texto.
+Pulsa **X** sobre la portada de un juego sin instalar. En Epic, cambia de disco con **← →** y elige **Instalar**. Luma busca la biblioteca de esa unidad y muestra cuánto espacio quedará. Si prefieres otra ubicación, entra en **Cambiar**, abre una carpeta con **A** y selecciona **Usar esta carpeta**. Pulsa **B** para conservar la selección anterior.
 
-[Guía de instalación y novedades](docs/LUMA-5.md) · [Guía rápida](docs/Guia-Luma.txt)
+<p align="center">
+  <a href="docs/visual/disco.png"><img width="49%" src="docs/visual/disco.png" alt="Selector de disco en Epic con espacio libre, tamaño y ruta"></a>
+  <a href="docs/visual/carpeta.png"><img width="49%" src="docs/visual/carpeta.png" alt="Explorador de carpetas con control desde el mando"></a>
+</p>
 
-Esta versión incorpora teclado digital, control por gestos y secuencias en Deck, detección de Wake-on-LAN, iconos de instalación PWA y un instalador de Windows por usuario.
+*Pulsa una imagen para ampliarla. Las capturas usan un título y discos de prueba.*
 
-El panel principal de Windows reúne **Luces**, **Monitor**, **Deck**, **Juegos** y **Más**. Haz clic en el icono de la bandeja para abrirlo. En Juegos, usa Ctrl + F para buscar y Esc para limpiar la búsqueda. Monitor muestra actividad de CPU y GPU, sensores e historial de sesiones. La biblioteca prioriza los favoritos del primer teléfono vinculado. Deck permite editar cada dispositivo por separado.
+| Tienda | Dónde eliges la ubicación | Qué esperar |
+| --- | --- | --- |
+| **Epic Games** | En Playnite, con Legendary vinculado | Disco y carpeta para el juego base. Si falta una ubicación utilizable, la propuesta se identifica como sugerida. |
+| **Steam** | En el diálogo de Steam | Luma muestra las bibliotecas detectadas y el espacio. **Continuar en Steam** pide la instalación al cliente. |
+| **GOG** | En el cliente, cuando lo permita | Puedes consultar las carpetas detectadas y continuar desde la integración de Playnite. |
+| **Microsoft Store y Xbox** | En la configuración de Windows | Luma ofrece instalar paquetes confirmados. Algunos títulos de Game Pass requieren la aplicación Xbox. |
 
-En el móvil, Luces incluye niveles rápidos de brillo. Juegos permite filtrar por plataforma y ordenar favoritos. Más agrupa las herramientas por categoría y permite buscar ajustes.
+En un diálogo de instalación compatible, mantén **L3 + R3** un segundo, suelta y mueve el puntero con la palanca izquierda. **RT** hace clic y **LT** desactiva el puntero. Las compras, los permisos y algunos inicios de sesión requieren los controles originales. [Guía completa de instalación](integrations/playnite/Guia-Playnite.md#instalar-desde-el-mando)
 
-**Luma Deck** convierte tu teléfono en un panel de acciones. Configura las teclas y el orden de favoritos en Windows o en el móvil. Instala la aplicación web y vuelve a conectar por QR desde la misma interfaz. Consulta la [guía del Deck y la PWA](docs/DECK.md).
+### Atajos de la biblioteca
 
-Iluminación ambiental para Windows 11 con acceso rápido desde Xbox Game Bar. Luma toma colores de la pantalla, los distribuye entre las luces del equipo y recupera la configuración habitual al cambiar de aplicación.
+| Control | Acción | Palanca derecha | Sección |
+| --- | --- | --- | --- |
+| **LB / RB** | Colección anterior o siguiente | ↑ | Logros |
+| **A / B** | Abrir o volver | → | Tienda y ofertas |
+| **X** | Jugar o instalar | ↓ | Amigos |
+| **Y** | Buscar | ← | Música |
 
-![Panel de Luma RGB con la vista del equipo](docs/img/Luma-panel.png)
+Las primeras colecciones son **Instalados**, **Recientes** y **Favoritos**. Después aparecen las tiendas de PC y las consolas. En **Configuración → Categorías** puedes alternar entre nombres e iconos.
 
-## Luma Hub 4.0
+## Un perfil por juego
 
-Abre **Luma Hub · modos y juegos** en el menú del icono de Windows. Para usar el teléfono, consulta la [guía de vinculación](docs/HUB.md) y después la [guía de Luma Hub 4.0](docs/HUB-4.md).
+En **Mando → Salida en Windows** elige **Seguir modo**. Para un Manba conectado en Switch, Xbox crea una salida XInput, PlayStation solicita un DualShock 4 y Nintendo utiliza el dispositivo físico. Con otro modelo, el modo Nintendo conserva su identidad física. Al salir de la aplicación Xbox se recupera el perfil correspondiente.
 
-| Versión | Funciones |
+<p align="center">
+  <a href="docs/MANDO-65.md"><img width="78%" src="docs/visual/mando.png" alt="Ejemplo de dos jugadores con calibraciones independientes en Luma"></a>
+</p>
+
+**Entrada única** indica que el verificador de Luma confirmó el bloqueo de la entrada física al emular. **Entrada física** indica uso directo. Si aparece **Entrada compartida**, revisa el aviso antes de abrir el juego. La compatibilidad depende del mando, de las otras capas de entrada y del título. [Prueba por jugador y recuperación](docs/MANDO-65.md)
+
+## Luces y control móvil
+
+- **Fijo** conserva tu combinación habitual. **Pantalla** sigue la imagen. **Solo en juegos** recupera la escena normal al salir del juego reconocido.
+- En **Periféricos** elige el gabinete, las luces compatibles, los mapas de teclado y ratón o el audio. [Lista de funciones y límites](docs/PERIFERICOS.md).
+- En **Conectar móvil** verifica la huella del certificado, escanea el QR y confirma los permisos en la PC. Usa tu red doméstica de confianza. [Vinculación en Android y iPhone](docs/HUB.md).
+- En **Deck → Editar** arrastra los widgets y ajusta el tamaño desde una esquina. Puedes guardar un panel distinto en cada dispositivo. [Guía del Deck](docs/DECK-MOVIL-60.md).
+- Si el móvil conserva la interfaz anterior, abre `/actualizar` en el navegador vinculado. Conserva los datos del sitio y detente ante una advertencia de certificado.
+
+## Dentro del proyecto
+
+| Carpeta | Contenido |
 | --- | --- |
-| 3.1 | Monitor de recursos, sensores, historial y diagnóstico |
-| 3.2 | Paneles de botones por juego, mezclador de audio y atajos |
-| 3.3 | Biblioteca, favoritos, aplicaciones y modo consola |
-| 3.4 | Transferencias, ratón, texto, capturas, pantalla y energía |
-| 4.0 | Modos, reglas por juego, luces reactivas y complementos de telemetría |
+| [src](src) | Aplicación de Windows, panel web, widget, puente SDL y verificador del filtro. |
+| [integrations/playnite](integrations/playnite) | Tema, complemento, generador de recursos, pruebas y controles de la biblioteca. |
+| [installer](installer) · [scripts](scripts) | Asistente, paquetes, dependencias, huellas y compilación. |
+| [tests](tests) · [docs](docs) | Pruebas aisladas, guías de uso, notas de versión y límites del hardware. |
 
-Cada teléfono tiene permisos independientes. Las funciones de hardware, juegos y servicios externos dependen de los datos o atajos disponibles en cada PC.
+<details>
+<summary><strong>Compilar, probar y contribuir</strong></summary>
 
-## Luma Hub 3.0
+Consulta [desarrollo en Windows](docs/DESARROLLO.md), [compilación de Playnite](integrations/playnite/README.md) y [generación del instalador](installer/Playnite.md#compilación-para-distribución). Desde la raíz del proyecto, con las herramientas preparadas, ejecuta las pruebas básicas.
 
-Controla las luces y la reproducción multimedia desde Android o iPhone. En **Conectar móvil**, escanea un QR de un solo uso y confirma los permisos desde Windows. El panel usa HTTPS en la red doméstica y se inicia con Luma si lo activas.
+```powershell
+.\scripts\build.ps1 -Test -Widget
+.\scripts\controller.ps1
+.\tests\Engine62.ps1
+.\tests\Filter65.ps1
+.\scripts\review-widget.ps1
+```
 
-Consulta la [guía de vinculación y certificados](docs/HUB.md) antes de conectarte por primera vez.
+Cada mejora parte de una rama `feature/`. Los cambios comprobados pasan por `dev` y llegan a `main`. Las ediciones descargables van en `dist/`. [Contribuciones](CONTRIBUTING.md) · [Pruebas manuales](docs/PRUEBAS.md) · [Arquitectura y privacidad](docs/ARQUITECTURA.md)
 
-## Novedades de la versión 2.0
+</details>
 
-- **Perfiles** guarda una escena por ejecutable y la activa mientras el juego está en primer plano.
-- **Efectos** incluye arcoíris, respiración, onda, fuego y reacción al nivel de audio de Windows.
-- **Hardware** muestra los controladores OpenRGB, permite enlazar dispositivos adicionales y seleccionar captura GPU o GDI.
-- **Vista 3D** permite girar el gabinete, seleccionar una zona, identificarla físicamente y cambiar su color.
+## Créditos
 
-![Vista 3D interactiva de Luma con colores de ejemplo](docs/img/Luma-3D.png)
+Luma integra el trabajo de las comunidades de **Playnite**, **OpenRGB**, **SDL**, **Nefarius**, **Legendary**, **Steam Friends Fullscreen** y **SuccessStory**, junto con las bibliotecas de Microsoft, NAudio, SharpDX, QRCoder, jsQR y Fuse.js.
 
-## Qué puedes hacer
-
-- **Fijo** mantiene el color habitual, con ajustes de brillo y color por zona.
-- **Pantalla** sigue el monitor de la ventana activa.
-- **Solo en juegos** analiza el área del juego reconocido mientras está en primer plano.
-- **Game Bar** ofrece diez colores y tres modos. Elegir un color activa Fijo.
-- **Bandeja** mantiene Luma disponible al cerrar el panel.
-
-La configuración de referencia tiene 86 LED distribuidos en 12 zonas. El mapa 3D está definido en el código. Los accesorios adicionales pueden seguir el color de la gráfica. La compatibilidad de OpenRGB con un periférico no garantiza que Luma lo reconozca.
-
-## Empezar
-
-Este repositorio contiene código fuente para desarrollo en Windows x64. Para generar el instalador usa `scripts/setup.ps1` con Inno Setup 6.7.4. En Windows PowerShell, desde la raíz del proyecto, ejecuta la compilación y las pruebas sin conectar hardware.
-
-~~~powershell
-.\scripts\build.ps1 -Test
-~~~
-
-Para compilar también el widget usa `-Widget`. Antes de ejecutar el panel consulta [compilación y configuración](docs/DESARROLLO.md). El instalador incluye OpenRGB 1.1. Si solo compilas el ejecutable, el servidor SDK externo del puerto 6742 sigue disponible como opción.
-
-## Documentación
-
-- [Guía de uso y controles del widget](docs/Guia-Luma.txt)
-- [Arquitectura, hardware y privacidad](docs/ARQUITECTURA.md)
-- [Pruebas, límites y siguientes mejoras](docs/PRUEBAS.md)
-- [Ramas, contribuciones y dependencias](CONTRIBUTING.md)
-
-![Editor de las 12 zonas de Luma](docs/img/Luma-zonas.png)
+El [inventario de terceros](docs/TERCEROS.md) reúne autores, versiones, enlaces al código, avisos y [copias de las licencias](docs/licencias). Las marcas pertenecen a sus titulares. El código propio de Luma aún no tiene una licencia de reutilización publicada. El paquete excluye cuentas, sesiones, certificados personales, juegos y bibliotecas privadas.
