@@ -44,6 +44,12 @@ static class Checks
         Check(!Luz.ValidMacro51(2,Enumerable.Repeat("copy",7).ToArray()),"Límite de pasos");
         Check(Luz.ShortKey51("Key: Left Arrow")=="←","Tecla de dirección");
         Check(Luz.ShortKey51("Key: W")=="W" && Luz.ShortKey51("Logo")=="Logo","Nombres LED");
+        int hue52;
+        Check(Luz.Hue52("16777215",out hue52)&&Luz.Hue52("-1",out hue52),"RGB y herencia");
+        Check(!Luz.Hue52("16777216",out hue52)&&!Luz.Hue52("-2",out hue52),"Rango RGB");
+        Check(Luz.Indices52("0,3,94",95).Length==3,"Selección de teclas");
+        Check(Luz.Indices52("0,95",95)==null&&Luz.Indices52("-1",95)==null,"LED fuera del dispositivo");
+        Check(Luz.Indices52("1,1",95)==null&&Luz.Indices52("",95)==null,"Selección inválida");
         int modifiers, code;
         bool vk;
         Check(Luz.ParseKey("key-0-u241", out modifiers, out code, out vk) && !vk && code==241,"ñ");

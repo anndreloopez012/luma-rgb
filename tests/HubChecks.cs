@@ -100,6 +100,11 @@ static class HubChecks
                 server.Extra = (phone, route, value, data) => route == "upload" && Encoding.ASCII.GetString(data) != "hello" ? null : "{}";
                 check(Query(ip, pin, "/stats", cookie).StartsWith("HTTP/1.1 403"), "No ampliar sesiones antiguas");
                 check(Query(ip,pin,"/inventory",cookie).StartsWith("HTTP/1.1 403"),"Inventario sin permiso");
+                check(Query(ip,pin,"/lights52",cookie).StartsWith("HTTP/1.1 200"),"Luces con RGB");
+                check(Query(ip,pin,"/lights52").StartsWith("HTTP/1.1 403"),"Luces sin sesión");
+                check(Query(ip,pin,"/sound52",cookie).StartsWith("HTTP/1.1 403"),"Audio sin permiso");
+                server.SetAccess(id,4);
+                check(Query(ip,pin,"/sound52",cookie).StartsWith("HTTP/1.1 200"),"Audio con permiso");
                 server.SetAccess(id, 1);
                 check(Query(ip,pin,"/inventory",cookie).StartsWith("HTTP/1.1 200"),"Inventario con permiso");
                 check(Query(ip, pin, "/stats", cookie).StartsWith("HTTP/1.1 200"), "Estadísticas autorizadas");

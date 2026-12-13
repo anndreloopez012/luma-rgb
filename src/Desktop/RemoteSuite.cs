@@ -270,6 +270,7 @@ partial class Luz
             return null;
         if (action == "wake" && hub != null)
             return Json4(Wake.Detect(hub.WakeAddress));
+        if (action == "sound52")return Sound52(value);
         if (action == "volume")
             return Mixer(value);
         if (action == "find")
@@ -285,6 +286,7 @@ partial class Luz
             inDialog = true;
             try
             {
+                if (action == "lights52")return Lights52(value,id);
                 if (action == "mouse")
                     return Mouse4(id, value);
                 if (action == "display" || action == "link" || action == "upload" || action == "download")

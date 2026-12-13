@@ -225,7 +225,7 @@ internal sealed partial class HubServer : IDisposable
     public bool Granted(string id, int bit)
     {
         lock (gate)
-            return !closed && devices.Any(p => p.Id == id && p.End > DateTime.UtcNow.Ticks && (p.Access & bit) == bit);
+            return !closed && devices.Any(p => p.Id == id && p.End > DateTime.UtcNow.Ticks && (bit==256?p.Rgb:(p.Access & bit)==bit));
     }
 
     public void SetAccess(string id, int access)
@@ -244,6 +244,8 @@ internal sealed partial class HubServer : IDisposable
     {
         switch (route)
         {
+            case "lights52":
+                return 256;
             case "inventory":
             case "stats":
                 return 1;
@@ -256,6 +258,7 @@ internal sealed partial class HubServer : IDisposable
             case "record":
             case "obs":
                 return 2;
+            case "sound52":
             case "mix":
             case "volume":
             case "discord":
