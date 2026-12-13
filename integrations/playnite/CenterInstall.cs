@@ -110,46 +110,53 @@ public sealed partial class LumaCollections {
     }
     internal sealed partial class GameCenter {
         int TabCount{get{return CanOfferInstall(game)?Titles.Length:Titles.Length-1;}}
-        bool confirmInstall,showingDrives;
         InstallBackend.Status installStatus;
         InstallBackend.Product offer;
         InstallBackend.Disk[] storage=new InstallBackend.Disk[0];
+        string[] clientFolders=new string[0];
         string InstallClient {get{return InstallPointer.Client(game.PluginId);}}
-        bool BackFromInstall(){
-            if(InstallClient=="Epic")return BackFromLegendary();
-            if(!confirmInstall&&!showingDrives)return false;
-            confirmInstall=false;showingDrives=false;
-            DrawInstall();return true;
+        bool BackFromInstall(){return InstallClient=="Epic"&&BackFromLegendary();}
+        bool CurrentInstall(){
+            if(closed||owner.api==null||!owner.running||tab!=6||game==null)return false;
+            var current=owner.api.Database.Games.Get(game.Id);
+            return CanOfferInstall(current)&&current.PluginId==game.PluginId&&current.GameId==game.GameId;
+        }
+        internal static bool CanDelegate(string client,string id){
+            return (client=="Steam"&&IsSteamApp(SteamLibraryId,id))||(client=="GOG"&&ShopId(id))||
+                (client=="Epic"&&EpicTransfer.SafeId(id))||(client=="Xbox"&&ShopPattern(id,XboxPfn));
+        }
+        void NativeAction(){
+            string client=InstallClient,id=game.GameId;
+            if(!CanDelegate(client,id))return;
+            Item("\uE8A7","Continuar en "+client,"Elige la ruta en el instalador. Mantén L3 + R3 para usar el puntero y pulsa RT para hacer clic.","Abrir",delegate{
+                if(!CurrentInstall()||InstallClient!=client||id!=game.GameId){
+                    Hint62="La biblioteca cambió. Vuelve a abrir la ficha.";return;
+                }
+                owner.WatchInstaller(client);
+                try{owner.api.InstallGame(game.Id);}
+                catch{owner.StopInstallPointer();throw;}
+                Close();
+            });
         }
         void DescribeInstall(){
             if(InstallClient=="Epic"){DescribeLegendary();return;}
             string client=InstallClient;
-            if(confirmInstall){
-                Info("XBOX   /   PC","Confirmar","Windows usará la unidad configurada para aplicaciones.");
-                Note("Microsoft Store puede solicitar una licencia gratuita. No se harán compras.");
-                Note("Producto   ·   "+offer.Id);
-                Hint62=cancelKey+"    Cancelar      ·      No se aceptarán contratos por ti.";
-                return;
-            }
-            if(showingDrives||cursor==1){
-                if(showingDrives&&cursor>0&&cursor<=storage.Length){
-                    var disk=storage[cursor-1];
-                    Info("UNIDAD   /   "+disk.Letter,InstallBackend.Size(disk.Free),"Disponibles de "+InstallBackend.Size(disk.Total)+".");
-                    InstallMeter(disk.Percent);
-                    Note("Espacio libre en este disco.");
-                }else{
-                    Info("ALMACENAMIENTO","Espacio libre","Unidades locales de este equipo.");
-                    foreach(var disk in storage.Take(4))Note(disk.Description);
+            var state=installStatus;
+            if(state==null){
+                Info(client.ToUpperInvariant()+"   /   PC","Preparando","Comprobando la biblioteca y la edición del juego…");
+            }else if(state.Title=="Sin transferencia"||state.Title=="Sin copia local"){
+                Info(client.ToUpperInvariant()+"   /   PC","Ubicación","El instalador de "+client+" confirma el disco y la ruta.");
+                if(clientFolders.Length>0)Note(client=="Steam"?"Bibliotecas de Steam":"Carpetas con juegos de GOG");
+                foreach(var path in clientFolders.Take(3)){
+                    var d=storage.FirstOrDefault(disk=>path.StartsWith(disk.Letter,StringComparison.OrdinalIgnoreCase));
+                    if(d!=null)Note(d.Description);
                 }
-                Hint62="El destino depende del proveedor del juego.";
-                return;
+            }else{
+                Info(client.ToUpperInvariant()+"   /   PC",state.Title,state.Detail);
+                if(state.Percent>=0)InstallMeter(state.Percent);
             }
-            var state=installStatus??new InstallBackend.Status("Comprobando","Buscando información de este juego.");
-            Info(client.ToUpperInvariant()+"   /   PC",state.Title,state.Detail);
-            if(state.Percent>=0)InstallMeter(state.Percent);
-            if(client=="Steam")Note("Steam requiere confirmar las nuevas instalaciones en su cliente.");
-            if(client=="GOG")Note("Galaxy requiere iniciar la descarga en su cliente.");
-            Hint62=client=="Xbox"?"Solo paquetes de PC verificados en el catálogo de Windows.":"Consulta local. Luma no abrirá la tienda.";
+            Hint62=client=="Xbox"?"Windows administra la ruta de las aplicaciones.":
+                "Solo se abre "+client+" al elegir Continuar.";
         }
         void InstallMeter(int percent){
             var meter=new Grid{Height=12,Margin=new Thickness(0,26,0,6)};
@@ -161,33 +168,31 @@ public sealed partial class LumaCollections {
             feature.Children.Add(meter);Note(percent+" %");
         }
         void InstallationPage(){
+            offer=null;installStatus=null;storage=new InstallBackend.Disk[0];clientFolders=new string[0];
             if(InstallClient=="Epic"){LegendaryPage();return;}
-            confirmInstall=false;showingDrives=false;offer=null;installStatus=null;
             DrawInstall();
             if(owner.api!=null)ObserveInstallation(version,pending.Token);
         }
         void DrawInstall(){
             string client=InstallClient;
-            ClearList("Instalación",client=="Xbox"?"Xbox  /  PC":client);
-            if(confirmInstall){
-                ClearList("Revisar instalación","Xbox  /  PC");
-                Item("\uE72B","Cancelar","Regresa sin iniciar la descarga.",cancelKey,()=>BackFromInstall(),Blue);
-                Item("\uE896","Instalar con Windows",offer.Title,offer.Id,SubmitWindowsInstall);
-            }else if(showingDrives){
-                ClearList("Almacenamiento","Solo lectura");
-                Item("\uE72B","Volver","Regresa a la ficha de instalación.",cancelKey,()=>BackFromInstall());
-                foreach(var disk in storage)Item("\uEDA2",disk.Description,"Disco local",disk.Percent+" % libre",()=>DescribeInstall(),Blue);
-            }else{
-                if(client=="Xbox"&&offer!=null){
-                    Item("\uE896","Revisar instalación",offer.Title,"Windows",()=>{confirmInstall=true;DrawInstall();});
-                }else{
-                    Item("\uE72C","Comprobar estado",client=="Xbox"?"Verifica la edición y la disponibilidad para PC.":
-                        client=="Steam"?"Consulta los datos de descarga de Steam.":"Busca una copia instalada de GOG.","Actualizar",()=>Load(6));
+            ClearList("Instalar",client=="Xbox"?"Xbox  /  PC":client);
+            if(offer!=null){
+                Item("\uE896","Instalar",offer.Title,"Windows",SubmitWindowsInstall);
+            }else if(installStatus!=null){
+                if(installStatus.Title=="Sin transferencia"||installStatus.Title=="Sin copia local"||installStatus.Title=="Sin verificar"){
+                    NativeAction();
+                    foreach(var path in clientFolders){
+                        var disk=storage.FirstOrDefault(d=>path.StartsWith(d.Letter,StringComparison.OrdinalIgnoreCase));
+                        Item("\uEDA2",client=="Steam"?"Biblioteca de Steam":"Ruta detectada",path,disk==null?"Local":InstallBackend.Size(disk.Free)+" libres",()=>DescribeInstall(),Blue);
+                    }
                 }
-                Item("\uEDA2","Almacenamiento","Consulta el espacio libre en cada unidad.","Discos",()=>{showingDrives=true;DrawInstall();},Blue);
-                Item("\uE72B","Volver al juego","Cierra el panel. Las descargas en curso continúan.",cancelKey,Close);
+                if(actions.Count==0){
+                    bool retry=installStatus.Title=="Sin datos"||installStatus.Title=="Sin completar"||installStatus.Title=="En espera";
+                    if(retry)Item("\uE72C","Volver a comprobar",null,"Actualizar",()=>Load(6));
+                    else Item("\uE72B","Volver a la biblioteca",null,cancelKey,Close,Blue);
+                }
             }
-            Select(0);
+            if(actions.Count==0)DescribeInstall();else Select(0);
         }
         bool SameInstall(int request){return !closed&&tab==6&&version==request&&owner.running;}
         async void ObserveInstallation(int request,CancellationToken token){
@@ -196,59 +201,62 @@ public sealed partial class LumaCollections {
                 var disks=await Task.Run(()=>InstallBackend.Drives(),token);
                 if(!SameInstall(request))return;
                 storage=disks;
-                if(showingDrives)DrawInstall();
+                if(client=="Steam"||client=="GOG"){
+                    var paths=await Task.Run(()=>Destinations.ClientLibraries(client),token);
+                    if(!SameInstall(request))return;
+                    clientFolders=paths;
+                }
                 if(client=="Xbox"){
                     var job=owner.currentWindowsJob;
                     if(job!=null&&job.Target.Family==id){
                         while(!job.Finished){
                             if(!SameInstall(request))return;
                             installStatus=new InstallBackend.Status("En curso",job.State);
-                            DescribeInstall();
+                            if(actions.Count==0)DrawInstall();else DescribeInstall();
                             await Task.Delay(1500,token);
                         }
                         if(!SameInstall(request))return;
                         installStatus=new InstallBackend.Status(job.Installed?"Instalado":"Sin completar",job.State);
                         if(!job.Installed)owner.currentWindowsJob=null;
-                        DescribeInstall();return;
+                        DrawInstall();return;
                     }
                     if(job!=null&&!job.Finished){
                         installStatus=new InstallBackend.Status("En espera","Hay otra instalación de Windows en curso. Comprueba el estado más tarde.");
-                        DescribeInstall();return;
+                        DrawInstall();return;
                     }
                     var installed=await Task.Run(()=>InstallBackend.Registered(id)!=null,token);
                     if(!SameInstall(request))return;
                     if(installed){
                         installStatus=new InstallBackend.Status("Instalado","Windows ya reconoce este paquete. Actualiza la biblioteca de Playnite.");
-                        DescribeInstall();return;
+                        DrawInstall();return;
                     }
                     var product=await InstallBackend.Resolve(id,region,token);
                     if(!SameInstall(request))return;
                     if(product!=null&&await Task.Run(()=>InstallBackend.CanUse(InstallBackend.Winget()),token)){
                         if(!SameInstall(request))return;
                         offer=product;
-                        installStatus=new InstallBackend.Status("Disponible","Paquete de Microsoft Store verificado para PC. Revisa la edición antes de confirmar.");
-                        if(!showingDrives){int i=cursor;DrawInstall();Select(i);}
+                        installStatus=new InstallBackend.Status("Disponible","Windows usará la unidad de aplicaciones. Puede requerir una licencia gratuita.");
                     }else{
                         if(!SameInstall(request))return;
                         installStatus=new InstallBackend.Status("Sin verificar","No se confirmó una descarga directa con Windows. Algunos títulos requieren la aplicación Xbox.");
                     }
-                    DescribeInstall();return;
+                    DrawInstall();return;
                 }
                 do{
                     var result=await Task.Run(()=>InstallBackend.LocalStatus(client,id),token);
                     if(!SameInstall(request))return;
-                    installStatus=result;DescribeInstall();
+                    bool changed=installStatus==null||installStatus.Title!=result.Title;installStatus=result;if(changed)DrawInstall();else DescribeInstall();
                     if(client!="Steam")return;
                     await Task.Delay(4000,token);
                 }while(SameInstall(request));
             }catch(OperationCanceledException){}catch(Exception){
                 if(!SameInstall(request))return;
                 installStatus=new InstallBackend.Status("Sin datos","No se pudo comprobar el estado. Vuelve a intentarlo.");
-                DescribeInstall();
+                DrawInstall();
             }
         }
         void SubmitWindowsInstall(){
-            if(closed||!confirmInstall||offer==null||owner.api==null||!owner.running||tab!=6)return;
+            if(closed||offer==null||owner.api==null||!owner.running||tab!=6)return;
             var current=owner.api.Database.Games.Get(game.Id);
             if(!CanOfferInstall(current)||current.PluginId!=game.PluginId||current.GameId!=offer.Family||
                 InstallPointer.Client(current.PluginId)!="Xbox"||

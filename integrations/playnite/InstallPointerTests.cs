@@ -42,6 +42,9 @@ internal static class InstallPointerTests{
         string x86=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
         Check(Pointer.ClientPath("Steam",Path.Combine(x86,@"Steam\bin\cef\cef.win64\steamwebhelper.exe")),"steam helper");
         Check(Pointer.ClientPath("Epic",Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Epic Games\Launcher\EpicGamesLauncher.exe")),"epic local");
+        foreach(var title in new[]{"GOG GALAXY","Steam","Xbox","Epic Games","Instalar - comprar","Install payment","Install login","Install account","Instalar contraseña"})
+            Check(!LumaCollections.DialogCursor.InstallerOnly("GOG",title),"restricted to installers");
+        Check(LumaCollections.DialogCursor.InstallerOnly("Steam","Instalar Horizonte boreal"),"matched dialog");
         var test=new Pointer.Controls();
         var empty=new Pointer.PadSample();
         var chord=new Pointer.PadSample{chord=true,rt=true};

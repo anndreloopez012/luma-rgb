@@ -376,8 +376,8 @@ public sealed partial class LumaCollections {
             if(closed||!inputPair.Accept(input,raw,Environment.TickCount))return;
             if(viewer!=null){ViewerInput(input);return;}
             switch(input){
-                case "Left":Change(-1);break;
-                case "Right":Change(1);break;
+                case "Left":if(!ChangeDisk(-1))Change(-1);break;
+                case "Right":if(!ChangeDisk(1))Change(1);break;
                 case "Up":Move(-1);break;
                 case "Down":Move(1);break;
                 case "PageUp":Move(-4);break;

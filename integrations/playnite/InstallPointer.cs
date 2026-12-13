@@ -7,7 +7,7 @@ using Microsoft.Win32;
 public sealed partial class LumaCollections
 {
     // Identity checks shared by the launch transition and the download panel.
-    // The legacy gesture model is pure. No controller hook or pointer is armed.
+    // Keep gesture recognition independent of foreground checks and pointer I/O.
     internal sealed class InstallPointer
     {
         internal static string Client(Guid g){

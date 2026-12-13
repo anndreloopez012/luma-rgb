@@ -54,6 +54,7 @@ public sealed partial class LumaCollections : GenericPlugin
     public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args){ Schedule(); }
     public override void OnApplicationStopped(OnApplicationStoppedEventArgs args) {
         running=false;
+        StopInstallPointer();
         if(lookTimer62!=null)lookTimer62.Stop();
         StopManba();
         StopPresence();

@@ -37,13 +37,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.10.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.11.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.10.0
+## Aspecto y controles de la versión 1.11.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -75,15 +75,20 @@ En una portada sin instalar pulsa **X** o elige **Instalar** en la ficha. El pan
 
 | Origen | Qué puedes hacer desde el panel |
 | --- | --- |
-| Epic | Con Legendary autenticado y el identificador exacto del juego, revisar espacio, elegir unidad y confirmar la descarga del juego base. |
-| Microsoft Store y Xbox para PC | Con WinGet y un identificador de producto compatible, consultar el origen msstore y solicitar la instalación si hay coincidencia exacta. Un juego de Game Pass puede faltar en ese catálogo. |
-| Steam y GOG | Consultar el espacio y la instalación local. Las descargas nuevas por estas dos vías todavía no están disponibles dentro del panel. |
+| Epic | Con Legendary vinculado, pulsa **← / →** en **Disco** para cambiar de unidad. Comprueba la carpeta y elige **Instalar**. Se descarga el juego base. |
+| Microsoft Store y Xbox para PC | Elige **Instalar** si Windows confirmó el paquete. Se utiliza el destino de aplicaciones de Windows. Algunos juegos de Game Pass requieren seguir en Xbox. |
+| Steam | Consulta tus bibliotecas, el espacio disponible o el progreso de una descarga. Pulsa **Continuar en Steam** para elegir la unidad en su instalador. |
+| GOG | Consulta las carpetas donde se detectaron juegos. **Continuar en GOG** solicita la instalación mediante el complemento de biblioteca. |
+
+**Cambiar la ruta de Epic** es opcional. La ficha muestra la biblioteca detectada o una carpeta sugerida si la ruta del cliente está protegida o falta. En **Cambiar**, entra en una carpeta con **A** y elige **Usar esta carpeta**. **Ruta sugerida** restablece la propuesta para ese disco. **B** descarta el cambio. Si falta espacio para el juego y 1 GiB de margen, cambia de disco. Luma no reemplaza una carpeta existente del juego.
+
+**Puntero para instaladores compatibles.** Tras elegir **Continuar**, espera al diálogo de instalación. Mantén pulsadas ambas palancas **L3 + R3** durante un segundo. Suéltalas, centra el mando, mueve el puntero con la izquierda, desplázate con la derecha y haz clic con **RT**. Para salir pulsa **LT** o cambia de ventana. El puntero requiere un mando ya abierto por Playnite. Solo responde en diálogos de instalación identificables en español o inglés durante los tres minutos siguientes. Si el cliente presenta una ventana genérica, un inicio de sesión, una solicitud de permisos o un pago, usa los controles del proveedor. En esos casos puede hacer falta teclado o ratón.
 
 La vista de instalación no abre por su cuenta otras tiendas. Las compras y los canjes requieren una acción explícita y los servicios de cada proveedor. Luma no acepta acuerdos ni confirma pagos por ti. WinGet puede requerir una licencia gratuita, acuerdos o permisos adicionales. [Documentación de WinGet](https://learn.microsoft.com/windows/package-manager/winget/install).
 
 ### Preparar Epic una vez
 
-Descarga el ejecutable de Windows de [Legendary 0.21.1](https://github.com/legendary-gl/legendary/releases/tag/0.21.1) y guárdalo como `%LOCALAPPDATA%\LumaConsole\Tools\Legendary\legendary-0.21.1.exe`. Comprueba su SHA-256 con Get-FileHash. La versión admitida tiene la huella `6BE77857DC0A6DD33EA7442CE8B5291944EC6DA53757F81CA95B57CE794BAF5B`. Es opcional y se distribuye por separado.
+Si el instalador de Luma ya descargó Legendary, pasa a la vinculación. Para prepararlo manualmente descarga el ejecutable de Windows de [Legendary 0.21.1](https://github.com/legendary-gl/legendary/releases/tag/0.21.1) y guárdalo como `%LOCALAPPDATA%\LumaConsole\Tools\Legendary\legendary-0.21.1.exe`. Comprueba su SHA-256 con Get-FileHash. La versión admitida tiene la huella `6BE77857DC0A6DD33EA7442CE8B5291944EC6DA53757F81CA95B57CE794BAF5B`. Es opcional y se distribuye por separado.
 
 Usa la opción de vincular en el panel de Epic. La sesión de Legendary es independiente de la de Playnite. Realiza la autenticación en la herramienta y en el navegador. Al terminar, vuelve a la ficha y consulta de nuevo la disponibilidad. El flujo cubre el juego base. El primer inicio puede requerir componentes previos, contenido opcional, otro lanzador o una autorización. Tras completar y comprobar la instalación, Luma añade la acción de inicio mediante Legendary en Playnite.
 

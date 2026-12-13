@@ -49,33 +49,23 @@ public sealed partial class LumaCollections {
             string existing=ShopText(root,"install.install_path");
             if(existing!=""){
                 var parent=Directory.GetParent(existing);
-                if(parent==null||!Directory.Exists(existing)||!SafeTarget(parent.FullName,id,existing))return null;
+                if(parent==null||!SafeTarget(parent.FullName,id,existing)||!Destinations.Clean(existing)||!Directory.Exists(existing))return null;
                 plan.Installed=true;plan.Parent=parent.FullName;
             }
             return plan;
         }
         internal static bool SafeTarget(string parent,string id,string child) {
-            if(!SafeId(id)||!Path.IsPathRooted(parent)||parent.Length<4||parent[1]!=':'||parent.Contains(".."))return false;
-            string local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),@"LumaGames\Epic");
-            string root=Path.Combine(Path.GetPathRoot(parent),@"LumaGames\Epic");
-            if(!String.Equals(parent,local,StringComparison.OrdinalIgnoreCase)&&!String.Equals(parent,root,StringComparison.OrdinalIgnoreCase))return false;
+            if(!SafeId(id)||String.IsNullOrEmpty(parent)||parent.Length<4||String.IsNullOrEmpty(child)||
+                child.Length>240||!Destinations.Allowed(parent,parent.Substring(0,2)))return false;
             return String.Equals(Path.Combine(parent,id),child.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase);
         }
-        static bool CleanTarget(string dest){
-            for(var dir=new DirectoryInfo(dest);dir!=null;dir=dir.Parent)
-                if(dir.Exists&&(dir.Attributes&FileAttributes.ReparsePoint)!=0)return false;
-            return true;
-        }
-        internal static IEnumerable<string> Locations(long bytes){
-            foreach(var drive in DriveInfo.GetDrives()){
-                string path=null;
-                try{
-                    if(drive.DriveType!=DriveType.Fixed||!drive.IsReady||drive.AvailableFreeSpace<bytes+1073741824L)continue;
-                    var home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-                    path=Path.Combine(drive.Name==Path.GetPathRoot(home)?home:drive.Name,@"LumaGames\Epic");
-                }catch{continue;}
-                if(path!=null)yield return path;
-            }
+        internal static bool Enough(long free,long bytes){return bytes>0&&free>=bytes&&free-bytes>=1073741824L;}
+        internal static bool CanStart(string parent,string id,long bytes) {
+            try{
+                string dest=Path.Combine(parent,id);
+                return SafeTarget(parent,id,dest)&&Destinations.Clean(dest)&&!Directory.Exists(dest)&&!File.Exists(dest)&&
+                    Enough(new DriveInfo(Path.GetPathRoot(parent)).AvailableFreeSpace,bytes);
+            }catch{return false;}
         }
         internal static int Progress(string line){
             var m=Regex.Match(line??"",@"\bProgress:\s*([0-9]{1,3})(?:[.,][0-9]+)?%");
@@ -105,11 +95,9 @@ public sealed partial class LumaCollections {
         }
         internal void Download(){
             try{
-                string dest=Path.Combine(Parent,Id);
-                if(!SafeTarget(Parent,Id,dest)||!CleanTarget(dest)||Directory.Exists(dest)||File.Exists(dest)||
-                   !Locations(Size).Contains(Parent))return;
+                if(!CanStart(Parent,Id,Size))return;
                 Directory.CreateDirectory(Parent);
-                if(!CleanTarget(Parent))return;
+                if(!CanStart(Parent,Id,Size))return;
                 Message="Descargando el juego base";
                 if(Run("-y install "+Id+" --base-path \""+Parent+"\" --game-folder "+Id+" --skip-dlcs --skip-sdl",this)==null)return;
                 var receipt=Check(Id,true);
@@ -128,7 +116,7 @@ public sealed partial class LumaCollections {
         var g=api.Database.Games.Get(key);
         if(g==null||g.GameId!=plan.Id||InstallPointer.Client(g.PluginId)!="Epic"||g.IsInstalled||g.IsRunning)return;
         var path=Path.Combine(plan.Parent,plan.Id);
-        if(!Directory.Exists(path)||!EpicTransfer.SafeTarget(plan.Parent,plan.Id,path))return;
+        if(!EpicTransfer.SafeTarget(plan.Parent,plan.Id,path)||!Destinations.Clean(path)||!Directory.Exists(path))return;
         if(g.GameActions==null)g.GameActions=new ObservableCollection<GameAction>();
         if(!g.GameActions.Any(a=>a.Path==EpicTransfer.Tool&&a.Arguments=="launch "+plan.Id))
             g.GameActions.Add(new GameAction{Type=GameActionType.File,Name="Epic · Luma",Path=EpicTransfer.Tool,
@@ -145,58 +133,114 @@ public sealed partial class LumaCollections {
     }
     internal sealed partial class GameCenter {
         EpicTransfer epic;
-        bool chooseEpic;
-        string epicPath,epicStatus;
+        int epicDrive,epicFolderRequest;
+        string epicPath,epicStatus,browseFolder;
+        string[] epicLibraries=new string[0];
+        bool EpicReady {get{return epic!=null&&owner.epicJob!=epic&&!epic.Installed&&storage.Length>0;}}
         void DescribeLegendary(){
             if(tab!=6)return;
-            if(epic!=null){
-                var downloading=owner.epicJob==epic;
-                Info("EPIC   /   PC",downloading?(epic.Done?(epic.Installed?"Instalado":"En pausa"):"Descargando"):epic.Installed?"Detectado":"Juego base",epic.Title);
-                if(downloading){
-                    if(epic.Percent>=0)InstallMeter(epic.Percent);
-                    Note(epic.Message??"Preparando");
-                }else{
-                    Note("Descarga    "+(epic.Transfer/1073741824d).ToString("0.00")+" GiB");
-                    Note("En disco    "+(epic.Size/1073741824d).ToString("0.00")+" GiB");
-                    if(epicPath!=null)Note(epicPath);
-                }
-            }else Info("EPIC   /   PC","Instalación",epicStatus??"Buscando la edición para Windows…");
-            Hint62="Legendary    ·    Solo juegos de tu cuenta. Sin compras ni complementos.";
+            if(EpicReady){
+                var d=storage[epicDrive];
+                bool fits=EpicTransfer.Enough(d.Free,epic.Size);
+                Info("EPIC   /   "+d.Letter,InstallBackend.Size(epic.Size),"Espacio necesario para el juego base.");
+                InstallMeter(d.Percent);
+                Note(InstallBackend.Size(d.Free)+" libres de "+InstallBackend.Size(d.Total));
+                Note("Descarga   ·   "+InstallBackend.Size(epic.Transfer));
+                Hint62=browseFolder!=null?cancelKey+"   Cancelar y conservar la ruta anterior":!fits?"Elige otra unidad. Se reserva 1 GiB para archivos temporales.":
+                    "← →    Cambiar disco      ·      "+acceptKey+"    Elegir      ·      "+cancelKey+"    Volver";
+            }else if(epic!=null){
+                bool job=owner.epicJob==epic;
+                Info("EPIC   /   PC",epic.Installed?"Instalado":job?(epic.Done?"Sin completar":"Descargando"):"Sin disco",
+                    job?epic.Message??"Preparando la descarga":epic.Installed?"Ya existe una copia de este juego.":"No se detectaron unidades fijas.");
+                if(job&&epic.Percent>=0)InstallMeter(epic.Percent);
+                Hint62=cancelKey+"    Volver a la biblioteca";
+            }else{
+                Info("EPIC   /   PC","Juego base",epicStatus??"Buscando la edición para Windows…");
+                Hint62="Legendary    ·    Cuenta de Epic Games";
+            }
         }
         bool BackFromLegendary(){
-            if(epicPath!=null){epicPath=null;DrawEpic();return true;}
-            if(chooseEpic){chooseEpic=false;DrawEpic();return true;}
-            return false;
+            if(browseFolder==null)return false;
+            ++epicFolderRequest;browseFolder=null;DrawEpic(1);return true;
         }
-        void DrawEpic(){
-            ClearList("Instalación","Epic");
+        bool ChangeDisk(int by){
+            if(tab!=6||InstallClient!="Epic"||browseFolder!=null||!EpicReady||cursor!=0)return false;
+            if(storage.Length>1){
+                epicDrive=(epicDrive+by+storage.Length)%storage.Length;
+                epicPath=Destinations.Recommended(storage[epicDrive].Letter,epicLibraries);
+                DrawEpic();
+            }else Select(1);
+            return true;
+        }
+        async void BrowseDisk(string folder){
+            var request=++epicFolderRequest;
+            var page=version;
+            var token=pending.Token;
+            browseFolder=folder;
+            string disk=storage[epicDrive].Letter;
+            ClearList("Cambiar carpeta",disk);
+            Hint62="Leyendo carpetas…";
+            try{
+                var entries=await Task.Run(()=>Destinations.Children(folder,disk),token);
+                if(!SameInstall(page)||request!=epicFolderRequest)return;
+                DrawFolders(folder,entries);
+            }catch(OperationCanceledException){}catch{if(SameInstall(page)&&request==epicFolderRequest)BackFromLegendary();}
+        }
+        void DrawFolders(string folder,string[] entries){
+            string disk=storage[epicDrive].Letter;
+            string recommended=Destinations.Recommended(disk,epicLibraries);
+            ClearList("Cambiar carpeta",disk);
+            if(Destinations.Allowed(folder,disk))
+                Item("\uE73E","Usar esta carpeta",Path.Combine(folder,epic.Id),"Elegir",()=>{epicPath=folder;BackFromLegendary();});
+            if(folder.Length>3){
+                string up=Path.GetDirectoryName(folder);
+                if(!Destinations.Allowed(up,disk)&&!String.Equals(up,Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),StringComparison.OrdinalIgnoreCase))up=disk+@"\";
+                Item("\uE74A","Subir un nivel",up,"Abrir",()=>BrowseDisk(up),Blue);
+            }
+            Item("\uE8DE","Ruta sugerida",recommended,"Restablecer",()=>{epicPath=recommended;BackFromLegendary();},Blue);
+            foreach(string path in entries){
+                string p=path;
+                Item("\uE8B7",Path.GetFileName(p),null,"Abrir",()=>BrowseDisk(p),Blue);
+            }
+            Select(0);
+        }
+        void DrawEpic(int at=0){
+            ClearList("Instalar","Epic Games");
             if(epic==null){
-                Item("\uE72C","Comprobar disponibilidad","Consultar el juego con Legendary.","Actualizar",()=>Load(6));
-                if(File.Exists(EpicTransfer.Tool))Item("\uE77B","Vincular Epic a Legendary","Una vez en el navegador. Después pulsa Actualizar.","Inicio de sesión",delegate{
-                    if(!EpicTransfer.Verified()){Hint62="Comprueba la instalación de Legendary.";return;}
-                    Process.Start(new ProcessStartInfo(EpicTransfer.Tool,"auth"){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(EpicTransfer.Tool)});
-                },Gold);
+                if(File.Exists(EpicTransfer.Tool)&&EpicTransfer.SafeId(game.GameId)){
+                    Item("\uE77B","Vincular Epic","Abre la autenticación de Legendary. Después vuelve a comprobar el juego.","Cuenta",delegate{
+                        if(!EpicTransfer.Verified()){Hint62="Comprueba la instalación de Legendary.";return;}
+                        Process.Start(new ProcessStartInfo(EpicTransfer.Tool,"auth"){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(EpicTransfer.Tool)});
+                    },Gold);
+                    Item("\uE72C","Volver a comprobar",null,"Actualizar",()=>Load(6));
+                }
+                if(EpicTransfer.SafeId(game.GameId)&&(owner.epicJob==null||owner.epicJob.Done))NativeAction();
             }else if(owner.epicJob==epic){
-                if(epic.Done&&!epic.Installed)Item("\uE72C","Comprobar de nuevo","No se sobrescribirá la carpeta anterior.","Actualizar",()=>{owner.epicJob=null;Load(6);});
+                if(epic.Done&&!epic.Installed)Item("\uE72C","Reintentar","Se conservarán los archivos existentes.","Actualizar",()=>{owner.epicJob=null;Load(6);});
+                else Item("\uE72B","Volver a la biblioteca",epic.Done?null:"La descarga continuará en segundo plano.",cancelKey,Close,Blue);
             }else if(epic.Installed){
                 Item("\uE73E","Registrar en la biblioteca","Se reconoce la instalación de Luma.","Añadir",()=>{owner.RegisterEpic(game.Id,epic);Close();});
-            }else if(epicPath!=null){
-                Item("\uE72B","Cancelar","Volver a unidades.",cancelKey,()=>BackFromLegendary(),Blue);
-                Item("\uE896","Instalar el juego base","Solo archivos requeridos. Puede necesitar componentes adicionales al jugar.","Confirmar",delegate{
-                    if(owner.epicJob!=null&&!owner.epicJob.Done){Hint62="Hay otra descarga activa.";return;}
-                    epic.Parent=epicPath;owner.StartEpic(game.Id,epic);LegendaryPage();
-                });
-            }else if(chooseEpic){
-                var options=EpicTransfer.Locations(epic.Size).ToList();
-                if(options.Count==0)Item("\uEDA2","Espacio insuficiente","Comprueba las unidades disponibles.","Volver",()=>BackFromLegendary());
-                foreach(string folder in options){var here=folder;Item("\uEDA2","Unidad "+here.Substring(0,2),here,"Elegir",()=>{epicPath=here;DrawEpic();});}
-            }else Item("\uE896","Elegir ubicación","Consulta el espacio y confirma antes de descargar.","Unidades",()=>{chooseEpic=true;DrawEpic();});
-            Item("\uE72B","Volver","Cerrar el panel. Las descargas en curso continúan.",cancelKey,Close,Blue);
-            Select(0);
+            }else if(EpicReady){
+                var d=storage[epicDrive];
+                bool known=epicLibraries.Contains(epicPath,StringComparer.OrdinalIgnoreCase);
+                Item("\uEDA2","Disco   "+d.Letter,InstallBackend.Size(d.Free)+" disponibles",storage.Length>1?"←   "+(epicDrive+1)+" / "+storage.Length+"   →":"Local",()=>ChangeDisk(1));
+                Item("\uE8B7",known?"Biblioteca de Epic":epicPath==Destinations.Recommended(d.Letter,epicLibraries)?"Carpeta sugerida":"Carpeta personalizada",
+                    Path.Combine(epicPath,epic.Id),"Cambiar",()=>BrowseDisk(d.Letter+@"\"),Blue);
+                if(EpicTransfer.Enough(d.Free,epic.Size))Item("\uE896","Instalar",epic.Title,InstallBackend.Size(epic.Transfer),SubmitEpic);
+            }
+            if(actions.Count==0)Item("\uE72C","Volver a comprobar",null,"Actualizar",()=>Load(6));
+            Select(at);
+        }
+        void SubmitEpic(){
+            if(!EpicReady||!CurrentInstall()||game.GameId!=epic.Id||owner.epicJob!=null&&!owner.epicJob.Done)return;
+            if(!Destinations.Usable(epicPath,storage[epicDrive].Letter)||!EpicTransfer.CanStart(epicPath,epic.Id,epic.Size)){
+                Hint62="Comprueba la ruta y el espacio. La carpeta del juego debe ser nueva.";return;
+            }
+            epic.Parent=epicPath;owner.StartEpic(game.Id,epic);LegendaryPage();
         }
         async void LegendaryPage(){
             int request=version;var token=pending.Token;
-            chooseEpic=false;epicPath=null;epic=null;
+            ++epicFolderRequest;browseFolder=null;epicPath=null;epic=null;
             var job=owner.epicJob;
             try{
                 if(job!=null&&job.Id==game.GameId){
@@ -209,15 +253,26 @@ public sealed partial class LumaCollections {
                     return;
                 }
                 epicStatus=null;
-                ClearList("Disponibilidad","Epic");DescribeLegendary();
+                ClearList("Instalar","Epic Games");DescribeLegendary();
                 string id=game.GameId;
-                if(owner.api==null||!File.Exists(EpicTransfer.Tool))epicStatus="Para este juego se necesita Legendary 0.21.1 para Windows x64.";
+                if(owner.api==null||!File.Exists(EpicTransfer.Tool))epicStatus="Para elegir disco desde Playnite instala Legendary 0.21.1 con Luma.";
                 else if(!EpicTransfer.SafeId(id))epicStatus="La biblioteca no identifica esta edición de Epic.";
                 else if(job!=null&&!job.Done)epicStatus="Hay otra descarga de Epic en curso.";
                 else{
-                    epic=await Task.Run(()=>EpicTransfer.Check(id,false),token);
+                    var result=await Task.Run(()=>EpicTransfer.Check(id,false),token);
                     if(!SameInstall(request))return;
-                    if(epic==null)epicStatus="No se confirmó una descarga para esta cuenta. Revisa la vinculación o la edición del juego.";
+                    if(result==null)epicStatus="No se pudo verificar este título. Comprueba tu sesión o continúa en Epic.";
+                    else{
+                        var local=await Task.Run(()=>new{Disks=InstallBackend.Drives(),Paths=Destinations.EpicLibraries()},token);
+                        if(!SameInstall(request))return;
+                        epic=result;storage=local.Disks;epicLibraries=local.Paths;
+                        if(EpicReady){
+                            var preferred=storage.OrderByDescending(d=>EpicTransfer.Enough(d.Free,epic.Size))
+                                .ThenByDescending(d=>epicLibraries.Any(p=>Destinations.Allowed(p,d.Letter))).First();
+                            epicDrive=Array.IndexOf(storage,preferred);
+                            epicPath=Destinations.Recommended(preferred.Letter,epicLibraries);
+                        }
+                    }
                 }
                 DrawEpic();
             }catch(OperationCanceledException){}catch(Exception ex){if(SameInstall(request))Error(ex);}

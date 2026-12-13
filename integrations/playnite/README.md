@@ -1,4 +1,26 @@
-# Luma Deck 1.10.0 para Playnite
+# Luma Deck 1.11.0 para Playnite
+
+## Instalación desde el mando
+
+La ficha **Instalar** consulta el juego seleccionado. Abrirla no inicia descargas. Los permisos y las rutas dependen de cada proveedor. La [guía del sofá](Guia-Playnite.md#instalar-desde-el-mando) detalla los controles y los requisitos.
+
+| Fuente | Quién decide el destino | Cómo se comprueba |
+| --- | --- | --- |
+| Epic con [Legendary 0.21.1](https://github.com/legendary-gl/legendary/tree/0.21.1) | El jugador elige disco y carpeta desde Playnite. Se priorizan las bibliotecas locales detectadas. | Manifest de la edición base, espacio disponible, carpeta nueva y ruta devuelta por Legendary. |
+| Microsoft Store para PC | Windows usa la ubicación de aplicaciones. | Coincidencia exacta de paquete y producto en el catálogo regional, origen oficial de WinGet y registro local al terminar. |
+| Steam | El diálogo de Steam elige y confirma la biblioteca. | Se muestran las bibliotecas registradas en `libraryfolders.vdf` y el estado de la descarga en el manifiesto ACF. |
+| GOG | El cliente del juego gestiona la instalación. | Las carpetas se deducen de las instalaciones registradas y se muestran como referencia. |
+
+**Continuar en…** usa el [método InstallGame de Playnite](https://api.playnite.link/docs/api/Playnite.SDK.IPlayniteAPI.html#Playnite_SDK_IPlayniteAPI_InstallGame_System_Guid_) tras comprobar el juego y la integración. Ese método admite el identificador de la ficha. La confirmación de la unidad corresponde al cliente. Las rutas informativas no modifican sus archivos de configuración.
+
+En Epic se consulta la preferencia local `DefaultAppInstallLocation` y las ubicaciones de `LauncherInstalled.dat`. Solo se proponen carpetas locales en discos fijos. Se excluyen enlaces, ubicaciones ocultas, carpetas protegidas y rutas de otros usuarios. Si la preferencia no cumple esas condiciones se muestra una sugerencia distinta. La instalación crea una subcarpeta con el identificador del juego. Se reserva 1 GiB de margen y se vuelve a comprobar el destino al comenzar.
+
+Las pruebas de `CenterTests.cs` usan discos, tiendas y juegos de ejemplo. Cubren el cambio de disco, la cancelación y la selección de carpeta, el espacio insuficiente, los identificadores y el rechazo de rutas inseguras. `InstallPointerTests.cs` comprueba las restricciones del puntero sin enviar entradas reales. Para regenerar capturas después de ejecutar `build.ps1` y `test.ps1`, usa una carpeta de salida local.
+
+```powershell
+New-Item -ItemType Directory -Path .\test\installs65 -Force
+.\test\CenterTests.exe .\test\installs65
+```
 
 ## Categorías y portadas
 
