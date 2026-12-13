@@ -114,12 +114,7 @@ partial class Luz
         if(!Start57(2))return;
         var server = hub;
         var devices = server == null ? new HubServer.Phone[0] : server.Devices;
-        if (devices.Length == 0)
-        {
-            MessageBox.Show("Vincula un móvil desde Conectar móvil para editar su panel.", "Luma Deck");
-            return;
-        }
-
+        devices=devices.Concat(new[]{new HubServer.Phone{Name="Esta PC",Id="local"}}).ToArray();
         mouseEnd = DateTime.MinValue;
         try
         {
@@ -198,10 +193,11 @@ partial class Luz
                 put(b, x, y, w, 36);
                 return b;
             };
-            var heading = label("Luma Deck", 76, 16, 172);
+            var heading = label("Deck", 70, 16, 64);
             heading.ForeColor = white;
             heading.Font = new Font("Segoe UI", 23, FontStyle.Bold, GraphicsUnit.Pixel);
-            var phone = combo(256, 20, 260);
+            var sofa=btn("Consola",148,15,111);sofa.BackColor=C(0x28557c);
+            var phone = combo(270, 20, 247);
             phone.Items.AddRange(devices);
             phone.SelectedIndex = 0;
             var gallery=btn("Widgets",532,15,138);
@@ -303,7 +299,7 @@ partial class Luz
                 if(moving>=0){moving=-1;move58.Text="Mover";}
                 preview=true;undo59.Visible=false;clear.Text="Deshacer";
                 board.Invalidate(true);
-                info.Text="Vista previa de la tecla "+(selected+1)+"   ·   Pulsa Asignar y luego Guardar en el móvil.";
+                info.Text="Vista previa de la tecla "+(selected+1)+"   ·   Pulsa Asignar y luego Guardar.";
             };
             Func<string> metric57=()=>display.SelectedIndex>0?signals[display.SelectedIndex]:"";
             display.SelectedIndexChanged+=delegate{
@@ -490,7 +486,7 @@ partial class Luz
                             revert59=null;dirty=hadChanges;render();
                             info.Text="Cambio deshecho.";
                         };
-                        render();info.Text="Vista previa   ·   "+plan.Item.wide+" × "+plan.Item.tall+"   ·   Guarda para sincronizar el móvil.";
+                        render();info.Text="Vista previa   ·   "+plan.Item.wide+" × "+plan.Item.tall+"   ·   Guarda para aplicar.";
                     };
                     cell.Click += delegate
                     {
@@ -520,7 +516,8 @@ partial class Luz
             Action load = () =>
             {
                 revert59=null;
-                layout = server.ReadLayout(devices[index].Id);
+                bool pc=devices[index].Id=="local";save.Text=pc?"Guardar en la PC":"Guardar en el móvil";
+                try{layout = pc?LocalDeck60(Local60):server.ReadLayout(devices[index].Id);}catch{layout=null;MessageBox.Show("No se pudo leer el Deck. Conservamos el archivo original.");}
                 if (layout == null)
                 {
                     f.Close();
@@ -538,6 +535,7 @@ partial class Luz
                 render();
             };
             Func<bool> discard = () => (!dirty&&!preview) || MessageBox.Show(f, "¿Descartar los cambios sin guardar?", "Luma Deck", MessageBoxButtons.YesNo) == DialogResult.Yes;
+            sofa.Click+=delegate{if(dirty||preview){info.Text="Guarda tus cambios antes de abrir la consola de esta PC.";return;}ConsoleDeck60();};
             phone.SelectedIndexChanged += delegate
             {
                 if (loading || phone.SelectedIndex == index)
@@ -718,11 +716,11 @@ partial class Luz
                 try
                 {
                     if(preview){info.Text="Pulsa Asignar antes de guardar esta tecla.";return;}
-                    int result = server.WriteLayout(devices[index].Id, layout);
+                    bool pc=devices[index].Id=="local";int result = pc?SaveLocal60(Local60,layout):server.WriteLayout(devices[index].Id, layout);
                     if (result == 200)
                     {
                         revert59=null;undo59.Visible=false;dirty = false;
-                        info.Text = "Guardado. El móvil se actualiza automáticamente.";
+                        info.Text = pc?"Guardado en esta PC.":"Guardado. El móvil se actualiza automáticamente.";
                         return;
                     }
 
@@ -746,7 +744,7 @@ partial class Luz
                     e.Cancel = true;
             };
             load();
-            Window53(f);Band56(f,209,32,34,0x8dccff);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,414,0xab93ff);List55(favorites,6,44);
+            Window53(f);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,414,0xab93ff);List55(favorites,6,44);
             using(var pulse57=new Timer{Interval=1000}){
                 pulse57.Tick+=delegate{
                     if(!f.Visible||pad==null||(!preview&&!pad.keys.Any(k=>k!=null&&!string.IsNullOrEmpty(k.metric))))return;

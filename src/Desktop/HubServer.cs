@@ -26,6 +26,7 @@ internal sealed partial class HubServer : IDisposable
 
         public override string ToString()
         {
+            if(Id=="local")return "Esta PC  ·  Local";
             return Name + "  ·  " + (Rgb ? "RGB " : "") + (Media ? "Audio" : "");
         }
     }

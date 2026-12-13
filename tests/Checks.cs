@@ -149,6 +149,14 @@ static class Checks
         Check(Luz.ConsoleNameFor("Playnite",false)=="Winhanced","Respaldo sin Playnite");
         Check(Luz.ConsoleNameFor("otro",true)=="Winhanced","No permitir destinos arbitrarios");
         Check(HubServer.DefaultPad("home").keys[4].title==Luz.ConsoleName,"Acceso de consola del Deck");
+        var tmp60=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"Luma-test-"+Guid.NewGuid().ToString("N")+".json");
+        try{
+            var local=Luz.LocalDeck60(tmp60);var panel60=local.panels[0];
+            Check(HubServer.Valid(local)&&Luz.Move60(panel60,0,1,0)==2&&Luz.Move60(panel60,2,-1,0)==0,"Foco sobre teclas de doble ancho");
+            Check(Luz.Move60(panel60,4,0,-1)==0&&Luz.Move60(panel60,0,0,-1)==0,"Bordes y navegación vertical");
+            Check(Luz.SaveLocal60(tmp60,local)==200&&Luz.LocalDeck60(tmp60).revision==1,"Persistencia local sin teléfono");
+            local.revision=0;Check(Luz.SaveLocal60(tmp60,local)==409,"Conflicto local");
+        }finally{if(System.IO.File.Exists(tmp60))System.IO.File.Delete(tmp60);}
         HubChecks.Run(Check);
         Luz.CheckViews(Check);
         Console.WriteLine("{0} pruebas correctas", count);

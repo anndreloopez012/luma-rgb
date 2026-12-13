@@ -138,12 +138,12 @@ partial class Luz
         {
             var d = hub == null ? null : hub.Devices.FirstOrDefault();
             string id = d == null ? "" : d.Id;
-            int revision = d == null || d.Grid == null ? 0 : d.Grid.revision;
+            int revision = d == null ? (int)System.IO.File.GetLastWriteTimeUtc(Local60).Ticks : d.Grid == null ? 0 : d.Grid.revision;
             if (id != mobileKey || revision != favRevision)
             {
                 mobileKey = id;
                 favRevision = revision;
-                var layout = d == null ? null : hub.ReadLayout(id);
+                HubServer.Layout layout=null;try{layout=d==null?LocalDeck60(Local60):hub.ReadLayout(id);}catch{}
                 favOrder = layout == null ? new List<string>() : layout.favorites;
                 Render();
             }

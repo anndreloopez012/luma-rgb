@@ -57,6 +57,10 @@ partial class Luz{
             click(574);expect(4);snap("tools58");
             click(394);expect(2);snap("edit57");
             var deck=app.Front57.View;
+            var sofaTask=app.SofaView60(LocalDeck60(Path.Combine(dir,"pc.json")));
+            snap("sofa60");((Sofa60)app.Front57.View).Go(Keys.Right);snap("sofa60-focus");
+            app.Back57();Application.DoEvents();if(app.Front57.View!=deck)throw new Exception("Volver al editor");
+
             deck.Controls.OfType<Button>().First(b=>b.Text=="Icono de la acción").PerformClick();
             snap("select57");
             if(app.layers57.Count!=2)throw new Exception("picker");
