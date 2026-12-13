@@ -43,6 +43,7 @@ partial class Luz {
     }
     internal sealed class Devices62 {
         public string selected="";
+        public bool viiper81=false;
         public Dictionary<string,Tuning62> tuning=new Dictionary<string,Tuning62>();
         public Dictionary<string,string> calibration=new Dictionary<string,string>();
         public Dictionary<string,string> maps=new Dictionary<string,string>();
@@ -175,7 +176,7 @@ partial class Luz {
             var t=Resolve62(Prefs62,p.id,profile,p);
             if(test62!=0&&p.id==Id62&&DateTime.UtcNow.Ticks-test62<8000000)t.rumble=previewRumble62;
             var map=PadResult61(frame.xboxForced?"xbox":mode,Calibrated62(p));
-            var output=OutputFor63(rule,mode,p.family);
+            var output=OutputFor81(rule,mode,p.family,Prefs62.viiper81);
             return (object)new{p.id,map,output,t.left,t.right,t.deadL,t.deadR,t.triggerL,t.triggerR,t.maxL,t.maxR,
                 t.rumble,t.gyro,t.invertX,t.invertY,t.useGyro};
         }).ToArray();
@@ -196,7 +197,7 @@ partial class Luz {
         if(test62!=0&&DateTime.UtcNow.Ticks-test62<8000000)t.rumble=previewRumble62;
         var frame=GetPads62();
         var rule=Policy63(profile);
-        string output=OutputFor63(rule,mode,pad==null?"":pad.family);
+        string output=OutputFor81(rule,mode,pad==null?"":pad.family,Prefs62.viiper81&&pad!=null);
         var exclusive=Allowed63;
         var devices=Routes64(frame,mode,profile,rule);
         var group=Group64(frame,mode);

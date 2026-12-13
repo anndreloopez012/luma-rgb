@@ -122,6 +122,7 @@ public partial class Pad
 
     static void OutputRoutes()
     {
+        NintendoRoutes81();
         Assert(Marshal.SizeOf(typeof(Xusb))==12&&Marshal.SizeOf(typeof(Ds4))==63,"native report lengths");
         Assert(Marshal.OffsetOf(typeof(Ds4),"gx").ToInt32()==12&&Marshal.OffsetOf(typeof(Ds4),"timestamp").ToInt32()==9&&
             Marshal.OffsetOf(typeof(Ds4),"touches").ToInt32()==32,"packed DS4 ABI");
@@ -156,6 +157,86 @@ public partial class Pad
         }
         Assert(FromVirtualBus(@"ROOT\VIGEMBUS\0000"),"no virtual feedback loop");
         Assert(!NativeBus.Verified("not-a-client.dll"),"missing DLL");
+    }
+
+    static void NintendoRoutes81()
+    {
+        Assert(Family(10)=="switch"&&Family(11)!="switch","GameCube is not a Switch Pro");
+        Assert(FromVirtualBus(@"ROOT\USBIP_WIN2\UDE"),"ignore USB/IP virtual targets");
+        Assert(Tuning.Parse("{\"output\":\"ns2pro\"}").output=="ns2pro","new output is explicit");
+        var wire=new byte[24];
+        NintendoPacket81(new InputFrame(),wire);
+        Assert(BitConverter.ToInt32(wire,0)==0&&BitConverter.ToUInt16(wire,4)==2048&&
+            BitConverter.ToUInt16(wire,10)==2048&&BitConverter.ToInt16(wire,22)==0,"neutral Switch 2 packet");
+        var input=new InputFrame{buttons=new Output{keys=0x1002,lx=-32768,ly=32767,rx=0,ry=-32768,l=255,r=29},
+            motion=true,gx=3.48,gy=34.8,gz=-34.8,accel=true,ay=9.80665};
+        NintendoPacket81(input,wire);
+        Assert(BitConverter.ToInt32(wire,0)==0x2102&&BitConverter.ToUInt16(wire,4)==0&&
+               BitConverter.ToUInt16(wire,6)==4095&&BitConverter.ToUInt16(wire,8)==2048&&
+               BitConverter.ToUInt16(wire,10)==0,"Nintendo buttons and sticks");
+        Assert(BitConverter.ToInt16(wire,16)==4096&&BitConverter.ToInt16(wire,18)==3277&&
+               BitConverter.ToInt16(wire,20)==32767&&BitConverter.ToInt16(wire,22)==32767,"SI to raw Switch sensor coordinates");
+        var legends=new[]{1,2,4,8};
+        for(int n=0;n<4;n++){
+            NintendoPacket81(new InputFrame{buttons=new Output{keys=ButtonMask(Map61(1<<n,"BAYX"))}},wire);
+            Assert(wire[0]==legends[n],"Nintendo face "+n);
+        }
+        var feedback=new byte[34];
+        feedback[0]=0x51;feedback[32]=2;
+        Assert(NintendoFeedback81(feedback)==-1,"LED updates do not change rumble");
+        feedback[32]=1;
+        Assert(NintendoFeedback81(feedback)==0,"motor stop");
+        feedback[5]=56;
+        Assert(NintendoFeedback81(feedback)==126,"SDL rumble amplitude");
+        var log=new System.Collections.Generic.List<string>();
+        string reply="";
+        const string ping="{\"server\":\"VIIPER\",\"version\":\"v0.10.0\"}";
+        bool found=false,removed=false;
+        using(var provider=new NintendoBus81(()=>false)){
+            provider.present=(suffix,verify)=>verify?found&&suffix=="A1":suffix=="A0";
+            provider.request=command=>{
+                log.Add(command);
+                if(command=="ping")return ping;
+                if(command=="bus/create")return "{\"busId\":4}";
+                if(command.StartsWith("bus/4/add ")){
+                    reply="{\"busId\":4,\"devId\":\"8\","+command.Substring(command.IndexOf('{')+1);
+                    return reply;
+                }
+                if(command=="bus/4/list")return "{\"devices\":["+(removed?"":reply)+"]}";
+                if(command=="bus/4/remove 8")removed=true;
+                return "{}";
+            };
+            Assert(provider.Create()&&!provider.Enumerated(),"positive API response alone cannot attest a device");
+            found=true;
+            Assert(provider.Enumerated(),"Windows must identify the reserved slot and virtual parent");
+        }
+        Assert(removed&&log.Last()=="bus/remove 4","clean up own session only");
+        using(var provider=new NintendoBus81(()=>false)){
+            provider.present=(slot,verify)=>false;
+            provider.request=command=>{
+                if(command=="ping")return ping;
+                if(command=="bus/create")return "{\"busId\":7}";
+                if(command.StartsWith("bus/7/add "))return "{\"busId\":7,\"devId\":3,"+command.Substring(command.IndexOf('{')+1);
+                if(command=="bus/7/list")return "{\"devices\":[{\"busId\":7,\"devId\":3,\"type\":\"ns2pro\",\"deviceSpecific\":{\"serial_number\":\"different\"}}]}";
+                log.Add(command);return "{}";
+            };
+            Assert(provider.Create(),"independent session");
+        }
+        Assert(log.Last()=="bus/remove 4","do not remove a reused device or occupied bus");
+        using(var provider=new NintendoBus81(()=>false)){
+            provider.present=(slot,verify)=>false;
+            provider.request=command=>command=="ping"?ping:"{\"busId\":\"1/remove 5\"}";
+            bool rejected=false;
+            try{provider.Create();}catch(System.IO.InvalidDataException){rejected=true;}
+            Assert(rejected,"reject malformed identifiers");
+        }
+        using(var provider=new NintendoBus81(()=>false)){
+            provider.request=command=>{
+                if(command!="ping")throw new Exception("No bus command expected");
+                return "{\"server\":\"VIIPER\",\"version\":\"v0.9.0\"}";
+            };
+            Assert(!provider.Create(),"no USB routes for an unknown protocol version");
+        }
     }
 
     // In-memory transport, but real worker threads and SDL hardware abstraction.
@@ -200,6 +281,7 @@ public partial class Pad
         Assert(Tuning.Parse(serializer.Serialize(new Tuning{devices=tooMany.Take(16).ToArray()}))!=null,"support 16 rows");
         Assert(Tuning.Parse(serializer.Serialize(new Tuning{devices=new[]{config}}))==null,"reject recursive settings");
         var busFactory=makeBus;
+        var nintendoFactory=makeNintendo81;
         var outputs=new System.Collections.Generic.List<TestSink>();
         makeBus=delegate{var sink=new TestSink();outputs.Add(sink);return sink;};
         string[] requested=new string[0],confirmed=new string[0];
@@ -326,13 +408,48 @@ public partial class Pad
                 OutputTick(clock.ElapsedMilliseconds);
             }
             Until(()=>TestSink.active==0&&!AnyVirtual(),"rapid focus updates leave no duplicate targets");
+            makeNintendo81=cancel=>new TestSink();
+            foreach(var item in settings.devices)item.output="ns2pro";
+            settings.exclusive=false;confirmed=new string[0];
+            Until(()=>xboxDevice.currentStatus=="fallback"&&TestSink.active==0,"no Switch 2 output without isolation consent");
+            foreach(var item in settings.devices)item.output="switch";
+            OutputTick(clock.ElapsedMilliseconds);
+            settings.exclusive=true;busPresent=false;
+            foreach(var item in settings.devices)item.output="ns2pro";
+            Until(()=>TestSink.active==2&&requested.SequenceEqual(new[]{"private-C","private-D"}),"virtualize only identified non-Switch controllers");
+            Assert(!first.Live&&!second.Live&&xboxDevice.isNeutral&&sonyDevice.isNeutral,"Switch stays physical and unverified targets neutral");
+            confirmed=requested;
+            Until(()=>xboxDevice.currentStatus=="ready"&&sonyDevice.currentStatus=="ready"&&xboxDevice.currentOutput=="ns2pro","two independent Switch 2 routes");
+            busPresent=true;xboxForced=true;
+            Until(()=>TestSink.active==3&&requested.SequenceEqual(new[]{"private-A","private-B","private-D"})&&
+                pads.Values.All(p=>!p.Live||p.worker.kind=="xbox"),"Xbox overrides Switch 2 without overlap");
+            xboxForced=false;
+            Until(()=>TestSink.active==2&&requested.SequenceEqual(new[]{"private-C","private-D"})&&
+                sonyDevice.currentOutput=="ns2pro"&&!first.Live,"restore Nintendo routes after Xbox");
+            foreach(var item in settings.devices)item.output="switch";
+            Until(()=>TestSink.active==0&&!AnyVirtual(),"remove Nintendo output before fallback");
+            makeNintendo81=cancel=>new Unavailable81();
+            confirmed=new string[0];
+            foreach(var item in settings.devices)item.output="ns2pro";
+            Until(()=>xboxDevice.currentStatus=="fallback"&&sonyDevice.currentStatus=="fallback"&&
+                !AnyVirtual()&&requested.Length==0,"missing VIIPER keeps original devices visible");
         }finally{
+            makeNintendo81=nintendoFactory;
             CloseFilter65();
             CloseVirtual();
             makeBus=busFactory;busPresent=overlay=xboxForced=false;
             SelectDevice(null);settings=defaults;
         }
         Assert(closed&&requested.Length==0,"restore on exit");
+    }
+    sealed class Unavailable81:IBus
+    {
+        public bool Connect(bool ps){return false;}
+        public void Dispose(){}
+        public int Feedback(){return -1;}
+        public string Provider {get{return "none";}}
+        public bool MotionSupported {get{return false;}}
+        public bool Send(InputFrame frame){return false;}
     }
 
     static void VirtualSDL()

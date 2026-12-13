@@ -40,7 +40,8 @@ public partial class Pad
     {
         if(type==2||type==3)return "xbox";
         if(type>=4&&type<=6)return "ps";
-        if(type>=7&&type<=11)return "switch";
+        // SDL 3.4 identifies GameCube separately at 11.
+        if(type>=7&&type<=10)return "switch";
         return "generic";
     }
 
@@ -50,7 +51,8 @@ public partial class Pad
     static bool FromVirtualBus(string path)
     {
         if(path.IndexOf("VIBESHINEVIRTUALGAMEPAD",StringComparison.OrdinalIgnoreCase)>=0||
-           path.IndexOf("VIGEMBUS",StringComparison.OrdinalIgnoreCase)>=0)return true;
+           path.IndexOf("VIGEMBUS",StringComparison.OrdinalIgnoreCase)>=0||
+           path.IndexOf("USBIP_WIN2",StringComparison.OrdinalIgnoreCase)>=0)return true;
         if(!path.StartsWith(@"\\?\",StringComparison.Ordinal))return false;
         var parts=path.Substring(4).Split('#');
         if(parts.Length<4)return false;
@@ -62,7 +64,8 @@ public partial class Pad
             if(CM_Get_Parent(out parent,child,0)!=0)break;
             if(CM_Get_Device_IDW(parent,sb,(uint)sb.Capacity,0)!=0)break;
             if(sb.ToString().StartsWith(@"ROOT\VIBESHINEVIRTUALGAMEPAD\",StringComparison.OrdinalIgnoreCase)||
-               sb.ToString().StartsWith(@"ROOT\VIGEMBUS\",StringComparison.OrdinalIgnoreCase))return true;
+               sb.ToString().StartsWith(@"ROOT\VIGEMBUS\",StringComparison.OrdinalIgnoreCase)||
+               UsbIpRoot81(parent,sb.ToString()))return true;
             child=parent;
         }
         return false;
@@ -171,6 +174,9 @@ public partial class Pad
         ushort vid=SDL_GetGamepadVendorForID(index),pid=SDL_GetGamepadProductForID(index);
         string path=Utf8(SDL_GetGamepadPathForID(index));
         if(FromVirtualBus(path))return null;
+        // Never adopt an anonymous reappearance of our Switch 2 target.
+        if(vid==0x057e&&pid==0x2069&&!HasPhysicalParent(path)&&
+           (AnyVirtual()||clock.ElapsedMilliseconds<outputCooldown))return null;
         bool suspect=(vid==0x045e&&(pid==0x028e||pid==0x02ea||pid==0x0b12))||
             (vid==0x054c&&(pid==0x05c4||pid==0x09cc))||
             (path==""&&(Family(type)=="xbox"||Family(type)=="ps"))||
@@ -214,7 +220,6 @@ public partial class Pad
         public bool invertX=false,invertY=false;
         public bool? useGyro=null;
         public long test=0,center=0;
-        // One short-lived local diagnostic lease. It cannot change the profile.
 
         internal static Tuning Parse(string content)
         {
@@ -242,7 +247,7 @@ public partial class Pad
         {
             if(p==null||p.id==null||p.game==null||p.map==null)return false;
             if(p.output=="native")p.output="switch";
-            if(p.output!="auto"&&p.output!="ps"&&p.output!="xbox"&&p.output!="switch")return false;
+            if(p.output!="auto"&&p.output!="ps"&&p.output!="xbox"&&p.output!="switch"&&p.output!="ns2pro")return false;
             if(p.id!=""&&(p.id.Length!=24||p.id.Any(c=>!Uri.IsHexDigit(c))))return false;
             if(p.map!=""&&(p.map.Length!=4||!"ABXY".All(c=>p.map.Contains(c))))return false;
             if(p.game.Length>240||p.game.IndexOfAny(Path.GetInvalidFileNameChars())>=0)return false;

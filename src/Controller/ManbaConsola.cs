@@ -532,7 +532,7 @@ void Tick(long now){
  double x=data[0],y=data[1];
  var tuning=TuningFor();
  if(!z||owner!=id||!gyro.Checked||stable<30||pendingCenter!=0||
-    (tuning.output=="ps"&&!xboxForced)||
+    ((tuning.output=="ps"||tuning.output=="ns2pro")&&!xboxForced)||
     tuning.gyro==0||!(tuning.useGyro??manba)){rx=ry=0;return;}
  if(now>=checkGame){allowed=GyroGame(Foreground())&&!BarOpen();checkGame=now+90;}
  if(!allowed){rx=ry=0;return;}

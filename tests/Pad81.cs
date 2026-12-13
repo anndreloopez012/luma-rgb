@@ -2,6 +2,16 @@ using System;
 
 partial class Luz {
     internal static void CheckPad81(Action<bool,string> check){
+        check(!new Devices62().viiper81&&OutputFor81("follow","switch","ps",false)=="switch","VIIPER disabled by default");
+        check(OutputFor81("follow","switch","switch",true)=="switch","Switch uses physical hardware");
+        check(OutputFor81("native","switch","ps",true)=="switch","Original mode overrides optional output");
+        check(OutputFor81("follow","switch","ps",true)=="ns2pro","Optional provider for PlayStation");
+        check(OutputFor81("follow","switch","xbox",true)=="ns2pro","Optional provider for Xbox");
+        check(OutputFor81("follow","switch","generic",true)=="ns2pro","Optional provider for generic gamepads");
+        var virtualNintendo=new LivePad62{activeOutput="ns2pro",outputStatus="ready",provider="viiper",virtualOn=true};
+        check(Input65(virtualNintendo)=="Sin verificar","Unverified Nintendo route");
+        virtualNintendo.hidden=true;
+        check(Input65(virtualNintendo)=="Única","Confirmed Nintendo isolation");
         var p=new LivePad62{id="private-player-a",name="private-player-name",family="switch",session81=1,
             route81=3,hasDown81=true,gyro=true,rumble=true,outputStatus="ready",provider="vigem",virtualOn=true,
             activeOutput="ps",hidden=true,downEdges81=8,sentEdges81=6,gx=23,motion81=30};

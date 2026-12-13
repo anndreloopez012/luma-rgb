@@ -39,6 +39,10 @@ partial class Luz {
         if(layout=="ps")return family=="ps"?"switch":"ps";
         return family=="xbox"?"switch":"xbox";
     }
+    internal static string OutputFor81(string policy,string layout,string family,bool enabled){
+        return enabled&&policy=="follow"&&layout=="switch"&&family!="switch"&&family!=""?
+            "ns2pro":OutputFor63(policy,layout,family);
+    }
     static string DeviceLabel63(string id){
         return id=="ps"?"DualShock 4":id=="xbox"?"Xbox 360":id=="switch"?"Nintendo":"Original";
     }
@@ -51,8 +55,10 @@ partial class Luz {
         if(pad.outputStatus=="waiting")return "Cambiando";
         if(pad.outputStatus=="shared")return "Compartida";
         if(pad.outputStatus!="ready")return "Revisar";
-        bool live=(pad.activeOutput=="xbox"||pad.activeOutput=="ps")&&
-                  (pad.provider=="vigem"||pad.provider=="vibeshine");
+        bool live=((pad.activeOutput=="xbox"||pad.activeOutput=="ps")&&
+                  (pad.provider=="vigem"||pad.provider=="vibeshine"))||
+                  (pad.activeOutput=="ns2pro"&&pad.provider=="viiper"&&pad.virtualOn);
+        if(!live&&pad.virtualOn)return "Sin verificar";
         if(live)return pad.hidden?"Única":"Sin verificar";
         return pad.hidden?"Revisar":"Física";
     }
@@ -61,7 +67,7 @@ partial class Luz {
             case "Sin mando":return "Enciende el mando y comprueba la salida aquí.";
             case "Única":return "HidHide oculta el mando físico a los juegos.";
             case "Física":return "Luma usa el mando físico sin crear otra entrada.";
-            case "Solo físico":return "Revisa HidHide y vuelve a elegir el modo.";
+            case "Solo físico":return pad.output=="ns2pro"?"Revisa VIIPER, USB/IP e HidHide.":"Revisa HidHide y vuelve a elegir el modo.";
             case "Suelta el mando":return "Suelta los botones y ambos gatillos.";
             case "Cambiando":return "Espera a que Windows confirme la salida.";
             case "Compartida":
@@ -84,11 +90,11 @@ partial class Luz {
         if(p.outputStatus=="fallback")return "Físico · seguridad";
         if(p.outputStatus=="waiting")return "Verificando…";
         if(p.outputStatus=="release")return "En pausa";
-        if(pads.xboxForced&&pads.activeOutput=="xbox")return "Xbox · automático";
-        if(pads.activeOutput=="xbox")return pads.provider=="vibeshine"?"Xbox Series":pads.provider=="vigem"?"Xbox 360":"Xbox · XInput";
-        if(pads.activeOutput=="ps")return DeviceLabel63(pads.activeOutput);
-        if(pads.outputStatus=="driver"||pads.outputStatus=="unavailable"||pads.outputStatus=="missing")return "Revisar salida";
-        if(pads.outputStatus=="waiting")return "Cambiando…";
+        if(pads.xboxForced&&p.activeOutput=="xbox")return "Xbox · automático";
+        if(p.activeOutput=="xbox")return p.provider=="vibeshine"?"Xbox Series":p.provider=="vigem"?"Xbox 360":"Xbox · XInput";
+        if(p.activeOutput=="ps")return DeviceLabel63(p.activeOutput);
+        if(p.activeOutput=="ns2pro"&&p.provider=="viiper"&&p.virtualOn)return "Switch 2 Pro";
+        if(p.outputStatus=="driver"||p.outputStatus=="unavailable"||p.outputStatus=="missing")return "Revisar salida";
         return p.family=="switch"?"Nintendo · físico":p.family=="ps"?"PS · físico":p.family=="xbox"?"Xbox · físico":"Original";
     }
     void SetPolicy63(string game,string next){
@@ -104,7 +110,7 @@ partial class Luz {
         string state=pad==null?"none":pad.outputStatus=="fallback"?"error":pad.outputStatus=="release"?"wait":pads.xboxForced&&pads.activeOutput=="xbox"?"forced":
             pads.outputStatus=="waiting"?"wait":pads.activeOutput=="ps"?"ps":pads.activeOutput=="xbox"?"xbox":
             pads.outputStatus=="driver"||pads.outputStatus=="missing"||pads.outputStatus=="unavailable"?"error":
-            pad.family=="switch"?"switch":"native";
+            pad.family=="switch"||pad.activeOutput=="ns2pro"&&pad.provider=="viiper"&&pad.virtualOn?"switch":"native";
         if(state=="ps"||state=="xbox"||state=="forced"){
             string input=Input65(pad);
             if(input=="Única")state+="-one";
@@ -146,7 +152,7 @@ partial class Luz {
         string before="";
         static readonly string[] codes={"follow","native","auto"};
         static readonly string[] names={"Seguir modo","Original","Automática"};
-        static readonly string[] desc={"Xbox o PS virtual · Nintendo usa el físico","Usar la conexión física fuera de Xbox","Compatibilidad anterior por aplicación"};
+        static readonly string[] desc={"Xbox y PS virtuales · Nintendo usa el físico","Usar la conexión física fuera de Xbox","Compatibilidad anterior por aplicación"};
         public OutputPage63(Luz host,string key){
             Text="Luma · Salida en Windows";owner=host;game=key;
             Chip("‹  Mando",2,11,106,42,Close);
@@ -157,10 +163,16 @@ partial class Luz {
                     Box62(g,0,0,414,88,15,active?Mix62(Background62,Accent62,21):Surface,h||active?Accent62:Edge);
                     Dot62(g,32,43,11,active?Sea:Muted);Dot62(g,32,43,8,C(Surface));if(active)Dot62(g,32,43,5,Sea);
                     Label62(g,names[n],57,8,343,35,18,active?Ink:White);
-                    Label62(g,desc[n],57,43,344,29,14,Muted);
+                    Label62(g,n==0&&owner.Prefs62.viiper81?"Xbox, PS y Switch 2 Pro con VIIPER":desc[n],57,43,344,29,14,Muted);
                 });
             }
             if(game!="")Chip("Usar el perfil general",4,411,415,43,()=>Choose(""));
+            else Key("Switch 2 Pro virtual con VIIPER",4,411,415,43,ToggleViiper,(g,h,on)=>{
+                bool enabled=owner.Prefs62.viiper81;
+                Box62(g,0,0,414,42,12,h?Edge:Surface,h?Accent62:Edge);
+                Label62(g,"Switch 2 Pro virtual  ·  VIIPER",18,3,268,36,14,White);
+                Label62(g,enabled?"Activado":"Desactivado",282,3,120,36,14,enabled?Sea:Muted,true);
+            });
             refresh.Tick+=delegate{
                 var snap=owner.GetPads62();var current=owner.Actual63()+String.Join("/",snap.pads.Select(p=>p.id+p.outputStatus+p.activeOutput+p.provider+p.hidden+p.compatibleHide))+snap.outputStatus+snap.hideStatus+snap.outputNeutral+owner.Id62+owner.Policy63(game)+owner.face62+snap.xboxForced;
                 if(current!=before){before=current;Invalidate(true);}
@@ -168,6 +180,13 @@ partial class Luz {
             Shown+=delegate{refresh.Start();};
         }
         protected override void Dispose(bool disposing){if(disposing)refresh.Dispose();base.Dispose(disposing);}
+        void ToggleViiper(){
+            owner.Prefs62.viiper81=!owner.Prefs62.viiper81;
+            owner.Store62(false);
+            feedback=owner.Prefs62.viiper81?"En Seguir modo, Nintendo usa VIIPER solo para mandos de otras familias.":
+                "Nintendo vuelve a usar el dispositivo original para todos los jugadores.";
+            Invalidate(true);
+        }
         void Choose(string next){
             if(next=="follow"&&!owner.Allowed63)owner.Enable63();
             owner.SetPolicy63(game,next);feedback="Guardado · "+(game==""?"General":owner.GameLabel68(game));
@@ -215,7 +234,7 @@ partial class Luz {
             Label62(g,shared>0?(shared==1?"Un mando puede dar dos entradas.":shared+" mandos pueden dar dos entradas."):"Xbox y juego en la nube",463,next,395,28,16,shared>0?C(0xffcb89):Sea);
             Label62(g,shared>0?(info.xboxForced?"Xbox tiene prioridad. Revisa HidHide antes de jugar.":"Comprueba HidHide o elige Original antes de jugar."):"Xbox tiene prioridad. Al salir se recupera tu modo.",463,next+28,395,28,14,White);
             if(rows==0)Label62(g,"La salida virtual requiere aislamiento con HidHide.",463,398,395,28,14,Muted);
-            Label62(g,feedback==""?"Un modo para todos los mandos. La calibración se guarda por separado.":feedback,6,474,869,49,15,Sea);
+            Label62(g,feedback==""?(game==""?"VIIPER es opcional. Requiere servidor local, usbip-win2 e HidHide. Los Switch siguen siendo físicos.":"Un modo para todos los mandos. La calibración se guarda por separado."):feedback,6,474,869,49,15,Sea);
         }
     }
 }

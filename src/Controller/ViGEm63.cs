@@ -121,6 +121,7 @@ public partial class Pad
         bool MotionSupported {get;}
     }
     static Func<IBus> makeBus=delegate{return new NativeBus();};
+    static Func<Func<bool>,IBus> makeNintendo81=cancel=>new NintendoBus81(cancel);
 
     internal sealed class NativeBus : IBus
     {
@@ -255,7 +256,7 @@ public partial class Pad
         readonly object gate=new object();
         readonly AutoResetEvent wake=new AutoResetEvent(false);
         readonly Thread thread;
-        readonly IBus bus=makeBus();
+        readonly IBus bus;
         public readonly string kind,key;
         public readonly long session81=Interlocked.Increment(ref sessions81);
         public volatile int sentEdges81;
@@ -268,6 +269,7 @@ public partial class Pad
         public VirtualWorker(string kind,string key)
         {
             this.kind=kind;this.key=key;
+            bus=kind=="ns2pro"?makeNintendo81(()=>stop):makeBus();
             thread=new Thread(Run){IsBackground=true,Name="Luma gamepad output"};
             thread.Start();
         }
@@ -319,7 +321,7 @@ public partial class Pad
     string currentOutput="none",currentStatus="waiting",buttonMap="ABXY";
     bool Live{get{return worker!=null&&!worker.stopping&&worker.ready&&!worker.done;}}
     string Provider{get{return Live?worker.Provider:"none";}}
-    bool MotionRequested{get{return worker!=null&&!worker.stopping&&worker.kind=="ps";}}
+    bool MotionRequested{get{return worker!=null&&!worker.stopping&&(worker.kind=="ps"||worker.kind=="ns2pro");}}
     static bool vigemAvailable,xboxForced,overlay,playnite;
 
     // The selected player is the legacy single-player view of the same state.
@@ -476,17 +478,22 @@ public partial class Pad
         // Closing Luma leaves its last saved profile on disk. Once isolation
         // is enabled that stale file must not keep a second input alive.
         string desired=active?DesiredOutput(t,xboxForced,family=="xbox",gameProfile):"switch";
+        // Switch and Joy-Con stay native. "switch" always means passthrough
+        // in legacy files. Only an explicit "ns2pro" can start the client.
+        if(desired=="ns2pro"&&family=="switch")desired="switch";
+        bool nintendo=desired=="ns2pro";
         // A physical member of the requested family already satisfies the
         // route. Never clone it when promoting an automatic Xbox profile.
         bool native=desired==family&&(family=="xbox"||family=="ps");
-        bool emulate=!native&&(desired=="xbox"||desired=="ps");
+        bool emulate=!native&&(desired=="xbox"||desired=="ps"||nintendo);
         if(desired!=guardedRoute68){
             guardedRoute68=desired;armed68=fallback68=false;verificationStarted68=-1;
         }
         if(emulate&&!SafeCollection68())fallback68=true;
+        if(nintendo&&!settings.exclusive)fallback68=true;
         bool permitted=settings.exclusive||settings.allowShared||xboxForced||gameProfile;
         if(bits==0)buttonMap=t.map!=""?t.map:this==selected?faceMap:"ABXY";
-        bool motion=emulate&&!fallback68&&permitted&&desired=="ps";
+        bool motion=emulate&&!fallback68&&permitted&&(desired=="ps"||nintendo);
         SetAccelerometer(motion);
         if(this!=selected){
             SetGyro(motion||this==probing81);
@@ -494,6 +501,7 @@ public partial class Pad
         }
         isNeutral=true;currentOutput="none";
         if(worker!=null&&worker.done){
+            if(nintendo&&worker.failed&&worker.kind==desired)fallback68=true;
             retryVirtual=worker.failed&&worker.kind==desired?now+3000:0;
             worker.Close();worker=null;outputCooldown=now+2400;
         }
@@ -512,7 +520,7 @@ public partial class Pad
             currentStatus=hidden65?"waiting":"ready";isNeutral=false;return;
         }
         if(!permitted){currentStatus="hide-required";return;}
-        if(!vigemAvailable&&!busPresent){currentStatus="driver";return;}
+        if(!nintendo&&!vigemAvailable&&!busPresent){currentStatus="driver";return;}
         if(worker==null){
             if(now<retryVirtual){currentStatus="unavailable";return;}
             foreach(var old in retiring)if(old.key==key){currentStatus="waiting";return;}
@@ -536,7 +544,7 @@ public partial class Pad
         else if(!armed68&&ButtonState()==0&&ltOut<30&&rtOut<30)armed68=true;
         isNeutral=muted||!armed68;
         // Drop feedback as well as input during the transition.
-        worker.Submit(isNeutral?new InputFrame():VirtualFrame(desired=="ps",now),now);
+        worker.Submit(isNeutral?new InputFrame():VirtualFrame(desired=="ps"||nintendo,now),now);
         currentStatus=!muted&&!armed68?"release":"ready";
         int feedback=worker.Feedback();
         if(feedback>=0&&rumble&&!isNeutral&&now>=pulseUntil){

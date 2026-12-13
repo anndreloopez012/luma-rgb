@@ -136,7 +136,8 @@ partial class Luz {
         internal string Mode {
             get {
                 if(!Supported)return "Sin datos";
-                if(Emulator)return live.activeOutput=="ps"?"DualShock 4 virtual":live.activeOutput=="xbox"?"Xbox virtual":"Verificando salida";
+                if(Emulator)return live.activeOutput=="ps"?"DualShock 4 virtual":live.activeOutput=="xbox"?"Xbox virtual":
+                    live.activeOutput=="ns2pro"&&live.provider=="viiper"?"Switch 2 Pro virtual":"Verificando salida";
                 return live.family=="switch"?"Nintendo físico":live.family=="ps"?"PlayStation físico":live.family=="xbox"?"Xbox físico":"Mando físico";
             }
         }
