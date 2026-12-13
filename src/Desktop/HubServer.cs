@@ -393,6 +393,9 @@ internal sealed partial class HubServer : IDisposable
                     case "/app.webmanifest":
                         type = "application/manifest+json";
                         break;
+                    case "/icon5-192.png":
+                    case "/icon5-180.png":
+                    case "/icon5-512.png":
                     case "/icon192.png":
                     case "/icon512.png":
                         type = "image/png";
