@@ -1,4 +1,4 @@
-﻿# Desarrollo de Luma RGB
+# Desarrollo de Luma RGB
 
 ## Ramas
 
@@ -17,6 +17,8 @@ Para nuevos cambios, crea una rama desde dev. Incluye una descripción del probl
 
 ## Dependencias y distribución
 
-OpenRGB se obtiene por separado. El manifiesto usa las declaraciones de interoperabilidad del SDK de Game Bar. Las versiones y huellas de las dependencias de Microsoft se encuentran en scripts/packages.json. Consulta sus licencias en NuGet antes de redistribuir componentes. Este proyecto no incluye el motor de OpenRGB, controladores de sistema ni un instalador.
+Publica los archivos generados en una rama de distribución separada. Las ramas de código deben poder revisarse sin binarios de instalación. Consulta la [guía del paquete](installer/Playnite.md) para el flujo de compilación, los [avisos de terceros](docs/TERCEROS.md) y las [pruebas del mando](docs/MANDO-65.md). El asistente incluye el instalador firmado de HidHide. Los componentes externos que se descarguen deben tener versiones y huellas fijadas. Actualiza también las menciones, licencias y pruebas al cambiar una dependencia.
+
+Valida el paquete con las cuentas y clientes cerrados en un entorno de pruebas. Al publicar, comprueba la descarga completa contra los archivos locales y abre los enlaces desde el README. Evita incluir perfiles, juegos, recursos de tiendas, credenciales, certificados personales y datos de hardware reales.
 
 No se ha seleccionado una licencia para el código propio. La visibilidad pública del repositorio por sí sola no concede una licencia de reutilización.

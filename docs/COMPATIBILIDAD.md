@@ -1,9 +1,10 @@
-# Compatibilidad y distribución de Luma 5.7
+# Compatibilidad y distribución de Luma 6.5
 
-Luma se instala por usuario en Windows 10 (compilación 17763 o posterior) y Windows 11 x64 con .NET Framework 4.8. El motor RGB viene incluido. Las funciones dependen del dispositivo, firmware, controladores, permisos y protocolos.
+Luma se instala por usuario en Windows 10 (compilación 17763 o posterior) y Windows 11 x64 con .NET Framework 4.8. El instalador puede obtener OpenRGB con conexión a Internet. Las funciones dependen del dispositivo, firmware, controladores, permisos y protocolos.
 
 | Área | Detección | Controles disponibles |
 | --- | --- | --- |
+| Mandos | SDL y perfiles individuales. | [Salidas físicas y virtuales, requisitos y filtro](MANDO-65.md). |
 | PC | WMI consulta placa, CPU, GPU, memorias, discos, red, pantallas y otras interfaces USB. | Inventario. Las métricas, el brillo y la iluminación requieren compatibilidad específica. |
 | Teclado y ratón | Windows HID puede enumerar varias interfaces del mismo dispositivo. | Controles del sistema y macros de Windows. Sin programación de firmware. |
 | Audio | Entradas y salidas activas de Windows. | Nivel y silencio donde lo permita el controlador. |
@@ -19,6 +20,6 @@ En Windows abre **Más → Periféricos → Mi equipo**. En web o PWA usa **Peri
 
 ## Compartir
 
-Genera el paquete con scripts/setup.ps1. Distribuye el instalador y su huella SHA-256. No copies la carpeta del usuario, certificados, claves, configuraciones de red ni teléfonos. Mantén las licencias y el código fuente del motor. Este paquete no tiene firma Authenticode. Prueba en una instalación limpia antes de anunciar modelos compatibles. Registra versión de Windows, marca, modelo, conexión y función verificada, sin identificadores personales. El panel permanece en la red de cada usuario.
+Genera el paquete con scripts/setup.ps1. Distribuye el instalador y su huella SHA-256. No copies la carpeta del usuario, certificados, claves, configuraciones de red ni teléfonos. Conserva los [avisos de terceros](TERCEROS.md) y revisa las condiciones de cada paquete. Este paquete no tiene firma Authenticode. Prueba en una instalación limpia antes de anunciar modelos compatibles. Registra versión de Windows, marca, modelo, conexión y función verificada, sin identificadores personales. El panel permanece en la red de cada usuario.
 
-En el Hub, abre Periféricos en la cabecera. En Gabinete o Accesorios elige una zona y revisa la vista previa antes de aplicar. Audio y Micrófono ofrecen controles por dispositivo. Entrada y Macros requieren confirmación en Windows al guardar. En Deck pulsa Editar, elige una tecla, revisa el dibujo, aplica y guarda el panel.
+En el Hub, abre Periféricos en la cabecera. En Gabinete o Teclado elige una zona y revisa la vista previa antes de aplicar. Audio y Micrófono ofrecen controles por dispositivo. Entrada y Macros requieren confirmación en Windows al guardar. En Deck pulsa Editar, elige una tecla, revisa el dibujo, aplica y guarda el panel.

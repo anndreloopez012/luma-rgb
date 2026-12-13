@@ -29,7 +29,7 @@ La conexión adicional es opcional. Se utiliza un servidor SDK existente en 127.
 
 **RAM opcional.** OpenRGB 1.1 necesita PawnIO y privilegios de administrador para este tipo de memoria. Usa otro directorio de configuración llamado `Memoria`, limitado a los detectores Corsair DRAM, Corsair Vengeance RGB DRAM, ENE SMBus DRAM y T-Force Xtreem DDR4 DRAM. El segundo servidor escucha en 127.0.0.1, puerto 16843. No uses dos motores simultáneos sobre los mismos componentes.
 
-La configuración original incluye una tarea local llamada `Luma RGB - RAM` que inicia una copia protegida de OpenRGB en Archivos de programa. El proyecto no crea tareas elevadas ni instala controladores. Si no existe esa copia, el botón del panel solicita elevación para el motor local. Verifica los binarios y la carpeta antes de aceptar. Para trabajar sin RAM basta con el motor principal.
+La configuración original incluye una tarea local llamada `Luma RGB - RAM` que inicia una copia protegida de OpenRGB en Archivos de programa. La compilación local no instala esos controladores. El instalador 6.5 permite añadir por separado los controladores de mando. Si no existe esa copia, el botón del panel solicita elevación para el motor local. Verifica los binarios y la carpeta antes de aceptar. Para trabajar sin RAM basta con el motor principal.
 
 ## Widget UWP
 

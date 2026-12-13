@@ -1,14 +1,30 @@
 # Luma Hub con Luma Deck
 
-La variante `Luma-Bundle-64.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante habitual `Luma-Setup-64.exe` mantiene sus componentes anteriores.
+La variante `Luma-Bundle-65.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante habitual `Luma-Setup-65.exe` mantiene sus componentes anteriores.
 
 ## Descargar desde GitHub
 
-La [edición para distribución](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.4-playnite-1.10.0.zip) lleva el instalador por volúmenes. Extrae el ZIP completo, mantén el ejecutable y los archivos .bin juntos y abre **Luma-Bundle-64.exe**. No necesitas unir los archivos. Esta edición no tiene firma de editor. Comprueba las huellas de SHA256.txt.
+La [edición para distribución](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.5-playnite-1.11.0.zip) lleva el instalador por volúmenes. Extrae el ZIP completo, mantén el ejecutable y los archivos .bin juntos y abre **Luma-Bundle-65.exe**. No necesitas unir los archivos. Esta edición no tiene firma de editor. Comprueba las huellas de SHA256.txt.
 
 ## Mando y Game Bar
 
-La pantalla **Mando** incluye distribución compartida, perfiles por juego y la salida que reconoce Windows. Para calibrar un dispositivo, selecciónalo en Ajustes. El móvil muestra el estado de cada jugador conectado. El modo **Seguir modo** necesita VibeShine o ViGEmBus para la emulación. El instalador no incluye controladores del sistema. El dispositivo físico puede permanecer visible durante la emulación. Para una instalación nueva con un mando compatible con SDL, marca la opción del puente. Si ya dispones de un puente Manba en el inicio de Windows, comprueba que sea la versión compatible y evita iniciar dos copias. Consulta [perfiles y limitaciones de Mando](../docs/MANDO-64.md). El widget necesita Xbox Game Bar y una vía de registro compatible. El paquete sin firma no cambia la política de instalación de Windows.
+En **Mando → Salida en Windows** elige qué verá el juego. La distribución se comparte y cada mando se calibra por separado. En un equipo nuevo, elige **Activar el puente de mandos SDL** para controlar los perfiles. Si ya tienes un puente de Manba al iniciar Windows, el asistente conserva ese acceso. Evita iniciar dos copias.
+
+Para emular Xbox o DualShock 4 necesitas un bus compatible. Si falta, puedes elegir la descarga de ViGEmBus 1.22.0 de Nefarius. Es opcional y [ya no recibe mantenimiento](https://docs.nefarius.at/projects/ViGEm/End-of-Life/). **Evitar entradas duplicadas** instala HidHide si hace falta. Autoriza los controladores por separado y reinicia Windows al terminar. Comprueba cada jugador en la [guía de Mando](../docs/MANDO-65.md).
+
+Xbox Game Bar necesita un registro compatible en Windows. El widget de desarrollo requiere un equipo ya habilitado. La edición sin firma de distribución respeta la configuración de seguridad de Windows.
+
+## Qué marcar en el asistente
+
+| Quiero | Opción |
+| --- | --- |
+| Sincronizar mis luces | OpenRGB, activado inicialmente. Descarga verificada cuando falta el motor. |
+| Jugar desde la televisión | Añadir Luma Deck. Si falta Playnite, activa también su descarga. |
+| Abrir Playnite desde el teléfono | Usar Playnite al pulsar Consola. |
+| Elegir disco y carpeta en Epic | Descargar Legendary. Después [vincula tu cuenta](../integrations/playnite/Guia-Playnite.md#preparar-epic-una-vez). |
+| Ver amigos de Steam y logros | Descargar Steam Friends Fullscreen y SuccessStory. Inicia sesión en cada servicio desde Playnite. |
+
+Usa una conexión a Internet para las descargas. Lee el [inventario de terceros](../docs/TERCEROS.md) antes de instalar controladores o complementos. Si dejas una opción sin marcar puedes repetir el asistente más adelante.
 
 ## Desde el instalador
 
@@ -25,7 +41,7 @@ Si eliges **Usar Playnite al pulsar Consola**, el instalador conecta el botón d
 
 Los teléfonos vinculados acceden a Mando con el permiso de control de entrada y a Apariencia con el de automatizaciones. Desde **Conectar móvil** puedes revisar los permisos. No hace falta volver a vincular un teléfono autorizado. El visor de Páginas utiliza una sesión temporal y requiere el navegador integrado de Playnite 10.67. Consulta la [guía del visor](../integrations/playnite/Guia-Playnite.md#páginas-y-visor-con-mando).
 
-- [Steam Friends Fullscreen](https://github.com/Mike-Aniki/Steam_Friends_Fullscreen) y [SuccessStory](https://github.com/Lacro59/playnite-successstory-plugin) son complementos opcionales que se obtienen y se vinculan por separado. Sigue la [guía de servicios](../integrations/playnite/README.md#servicios-del-centro-del-juego). Los inicios de sesión y las autorizaciones corresponden a cada persona.
+- [Steam Friends Fullscreen](https://github.com/Mike-Aniki/Steam_Friends_Fullscreen) y [SuccessStory](https://github.com/Lacro59/playnite-successstory-plugin) se pueden descargar directamente con este asistente. Si Playnite aún no ha creado su perfil, abre primero sus dos modos, ciérralo y ejecuta el instalador de Luma de nuevo con esa opción. Luma conserva los complementos existentes y sus ajustes. Sigue la [guía de servicios](../integrations/playnite/README.md#servicios-del-centro-del-juego). Los inicios de sesión y las autorizaciones corresponden a cada persona.
 - El paquete de Luma conserva el instalador de Xbox Game Bar existente. La distribución pública del widget requiere una compilación firmada válida. La variante de desarrollo sigue sujeta a los requisitos de Windows.
 - El área de empaquetado recibe únicamente los 38 recursos del inventario verificado, el propio inventario, el script de aplicación, la guía y la licencia de Playnite. Las bibliotecas personales, las credenciales y los registros del equipo de compilación quedan fuera.
 - Para volver al aspecto anterior, cambia el tema desde la configuración de Playnite y desactiva el complemento de Luma desde Complementos. Al quitar Luma Hub se conservan los datos, el perfil y las extensiones ya aplicadas en Playnite.
@@ -46,7 +62,7 @@ $root = (Get-Location).Path
 & "$root\scripts\setup.ps1" -WithPlaynite -Compiler 'ISCC.exe'
 ```
 
-Para incluir el paquete firmado del widget, añade `-WidgetMsix` con la ruta de ese archivo a la última orden. El resultado se guarda en `build\Luma-Bundle-64.exe` y se devuelve su SHA-256. Comprueba la firma de distribución y ensaya una instalación en un equipo limpio antes de publicar el ejecutable. Si ejecutas `setup.ps1` sin `-WithPlaynite`, el empaquetado básico funciona sin el SDK ni los recursos de Playnite.
+Para incluir el paquete firmado del widget, añade `-WidgetMsix` con la ruta de ese archivo a la última orden. El resultado se guarda en `build\Luma-Bundle-65.exe` y se devuelve su SHA-256. Comprueba la firma de distribución y ensaya una instalación en un equipo limpio antes de publicar el ejecutable. Si ejecutas `setup.ps1` sin `-WithPlaynite`, el empaquetado básico funciona sin el SDK ni los recursos de Playnite.
 
 ## Integridad de la descarga opcional
 
