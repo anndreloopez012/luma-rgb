@@ -173,6 +173,7 @@ module.exports = function menus(read,write){
     .replace('Property="Margin" Value="13,2"', 'Property="Margin" Value="13,1.5"'));
   edit('Views/HelpMenu',s=>side(s,'{DynamicResource LOCMenuHelpTitle}','E897'));
   edit('Views/SettingsMenus',s=>side(s,'{DynamicResource LOCSettingsLabel}','E713')
+    .replace('<Style x:Key="SettingsSectionBorder" TargetType="Border">','$&'+props({VerticalAlignment:'Top',Padding:'10,7',MinHeight:'110'}))
     .replace(/<ControlTemplate TargetType="CheckBox">[\s\S]*?<\/ControlTemplate>/,tick(true))
     .replace('<Style x:Key="SettingsSectionCheckbox" TargetType="CheckBoxEx">','$&'+props({Padding:'10,7',Cursor:'Hand'}))
     .replace('0,10,10,10</Thickness>','0,8,10,8</Thickness>')
