@@ -65,9 +65,10 @@ partial class Motor : IDisposable
                 int flags=d.ReadInt32();
                 if(k==activeMode51){
                     activeDirect=modeName=="Direct";
-                    manual=modeName=="Custom" && (flags&32)!=0 && (flags&512)!=0;
                 }
-                d.ReadBytes(28);
+                d.ReadBytes(24);
+                int colorMode62=d.ReadInt32();
+                if(k==activeMode51)manual=ManualMap62(modeName,flags,colorMode62);
                 d.ReadBytes(4 * d.ReadUInt16());
             }
 
@@ -85,7 +86,7 @@ partial class Motor : IDisposable
             string deviceKey = port + "-" + name + "-" + l + "-" + Devices.Count(entry => entry.Name == name);
             var accessory = new Accessory { Id=j,Name=name,Count=l,Key=deviceKey,Direct=direct&&valid,
                 AlreadyDirect=activeDirect,Manual=manual&&!direct&&valid,Port=ram?16843:port,
-                Type60=type60,Location60=location };
+                Type60=type60,Location60=location,Mode62=activeMode51 };
             Devices.Add(accessory);
             if (!accessory.Direct && !accessory.Manual) continue;
             accessory.Labels = new string[l];

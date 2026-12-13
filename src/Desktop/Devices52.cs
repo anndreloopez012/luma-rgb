@@ -80,7 +80,9 @@ partial class Luz
                     if(hub==null||!hub.Granted(owner,256))return null;
                     var next=(int[])d.Initial.Clone();
                     foreach(int i in chosen)next[i]=rgb;
-                    Motor.SendOnce51(d,next.Select(C).ToArray());
+                    try{Motor.SendOnce51(d,next.Select(C).ToArray());}
+                    catch(System.IO.IOException){rescan=true;wake.Set();return null;}
+                    catch(System.Net.Sockets.SocketException){rescan=true;wake.Set();return null;}
                     d.Initial=next;return "{}";
                 }
                 if(!linked.Contains(d.Key))return null;

@@ -115,7 +115,13 @@ partial class Luz
                 if(device.Manual){
                     if(colors.SequenceEqual(device.Initial))return;
                     if(MessageBox.Show(dialog,"El dispositivo puede guardar este mapa completo en su memoria. ¿Enviar a "+device.Name+"?", "Color fijo",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-                    Motor.SendOnce51(device,colors.Select(C).ToArray());
+                    try{Motor.SendOnce51(device,colors.Select(C).ToArray());}
+                    catch(Exception ex){
+                        if(!(ex is System.IO.IOException||ex is System.Net.Sockets.SocketException))throw;
+                        rescan=true;wake.Set();
+                        MessageBox.Show(dialog,"No se pudo confirmar el envío. Abre el mapa de nuevo para revisar los colores.","Iluminación",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                        dialog.Close();return;
+                    }
                     device.Initial=colors;dialog.Close();return;
                 }
                 var next=new Dictionary<string,int>(accents51);

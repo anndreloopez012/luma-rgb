@@ -11,7 +11,7 @@ partial class Motor
     {
         public string Key, Name;
         public int Id, Count;
-        internal int Type60=-1;
+        internal int Type60=-1, Mode62=-1;
         internal string Location60;
         internal bool Zoned60;
         public bool Direct, AlreadyDirect, Manual;
@@ -36,16 +36,66 @@ partial class Motor
         device.Last = data;
     }
 
+    // SDK v0. The controller must already be in PER_LED mode and advertise
+    // HAS_PER_LED_COLOR. Never select another mode or issue a SAVE operation.
+    // The Direct path has priority in Open and retains its own pairing rules.
+    internal static bool ManualMap62(string modeName,int flags,int colorMode)
+    {
+        const int perLed=1<<5;
+        return !string.IsNullOrWhiteSpace(modeName)&&modeName!="Direct"&&
+            flags>=0&&(flags&perLed)!=0&&colorMode==1;
+    }
+
+    // SDK UPDATELEDS sends a complete map. If another editor changed even one
+    // LED while this preview was open, decline rather than overwrite its edit.
+    internal static bool SameMap62(Accessory target,Accessory current,int count)
+    {
+        return target!=null&&current!=null&&target.Manual&&current.Manual&&
+            !target.Direct&&!current.Direct&&count>0&&count<=512&&
+            target.Count==count&&current.Count==count&&
+            target.Port==current.Port&&target.Key==current.Key&&target.Id==current.Id&&
+            target.Type60==current.Type60&&target.Mode62>=0&&target.Mode62==current.Mode62&&
+            target.Name==current.Name&&target.Location60==current.Location60&&
+            target.Labels!=null&&current.Labels!=null&&target.Labels.Length==count&&
+            target.Labels.SequenceEqual(current.Labels)&&target.Initial!=null&&
+            current.Initial!=null&&target.Initial.Length==count&&target.Initial.SequenceEqual(current.Initial);
+    }
+
     internal static void SendOnce51(Accessory target, Color[] colors)
     {
         using(var fresh=new Motor()){
             fresh.Open(false,target.Port);
             var current=fresh.Devices.FirstOrDefault(d=>d.Manual&&d.Key==target.Key&&d.Id==target.Id);
-            if(current==null||current.Count!=colors.Length||!current.Labels.SequenceEqual(target.Labels))
-                throw new IOException("Cambió el dispositivo. Actualiza la lista antes de aplicar.");
+            if(!SameMap62(target,current,colors.Length))
+                throw new IOException("Cambió el dispositivo o su mapa de color. Actualiza el inventario antes de guardar.");
             fresh.Packet(current.Id,1050,PacketColors(current.Count,colors));
             fresh.Count();
         }
+    }
+    // A map editor may be open while another lighting program changes a mode.
+    // Publish new objects for manual channels only. Older editors retain their
+    // snapshot so SendOnce51 can reject stale edits. Never disturb routed LEDs.
+    internal void ReplaceManual62(List<Accessory> fresh)
+    {
+        if(fresh.Count!=Devices.Count)return;
+        for(int i=0;i<Devices.Count;i++){
+            var old=Devices[i];var next=fresh[i];
+            if(old.Zoned60||old.Direct||next.Zoned60||next.Direct||(!old.Manual&&!next.Manual))continue;
+            if(old.Key==next.Key&&old.Port==next.Port&&old.Type60==next.Type60&&old.Id==next.Id&&
+                old.Location60==next.Location60&&old.Count==next.Count&&old.Name==next.Name)Devices[i]=next;
+        }
+    }
+    internal void RescanManual62()
+    {
+        if(offline||!Devices.Any(d=>d.Port==16842&&!d.Zoned60&&!d.Direct))return;
+        try{
+            using(var fresh=new Motor()){
+                fresh.Open(false,16842);
+                ReplaceManual62(fresh.Devices);
+            }
+        }
+        catch(IOException){}
+        catch(System.Net.Sockets.SocketException){}
     }
     public static byte[] PacketColors(int length, Color[] pixels)
     {
@@ -83,7 +133,9 @@ partial class Luz
                 extra.Dispose();
             extra = null;
             nextScan = 0;
+            bool updatePrimary=rescan;
             rescan = false;
+            if(updatePrimary)primary.RescanManual62();
         }
 
         if (time >= nextScan)
