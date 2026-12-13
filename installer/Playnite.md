@@ -1,14 +1,14 @@
 # Luma Hub con Luma Deck
 
-La variante `Luma-Bundle-61.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante habitual `Luma-Setup-61.exe` mantiene sus componentes anteriores.
+La variante `Luma-Bundle-62.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante habitual `Luma-Setup-62.exe` mantiene sus componentes anteriores.
 
 ## Descargar desde GitHub
 
-La [edición para distribución](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.1-playnite-1.8.0.zip) lleva el instalador por volúmenes. Extrae el ZIP completo, mantén el ejecutable y los archivos .bin juntos y abre **Luma-Bundle-61.exe**. No necesitas unir los archivos. Esta edición no tiene firma de editor. Comprueba las huellas de SHA256.txt.
+La [edición para distribución](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.2-playnite-1.9.0.zip) lleva el instalador por volúmenes. Extrae el ZIP completo, mantén el ejecutable y los archivos .bin juntos y abre **Luma-Bundle-62.exe**. No necesitas unir los archivos. Esta edición no tiene firma de editor. Comprueba las huellas de SHA256.txt.
 
 ## Mando y Game Bar
 
-La pantalla **Mando** incluye distribuciones rápidas y perfiles por juego. Para una instalación nueva con un Manba en modo Switch, marca la opción del puente. Si ya dispones de un puente Manba en el inicio de Windows, comprueba que sea la versión compatible y evita iniciar dos copias. Consulta [perfiles y limitaciones de Mando](../docs/MANDO-61.md). El widget necesita Xbox Game Bar y una vía de registro compatible. El paquete sin firma no cambia la política de instalación de Windows.
+La pantalla **Mando** incluye distribuciones rápidas y perfiles por juego. Para una instalación nueva con un mando compatible con SDL, marca la opción del puente. Si ya dispones de un puente Manba en el inicio de Windows, comprueba que sea la versión compatible y evita iniciar dos copias. Consulta [perfiles y limitaciones de Mando](../docs/MANDO-62.md). El widget necesita Xbox Game Bar y una vía de registro compatible. El paquete sin firma no cambia la política de instalación de Windows.
 
 ## Desde el instalador
 
@@ -22,6 +22,8 @@ La integración incluye la configuración del carrusel, los controles y el audio
 Si eliges **Usar Playnite al pulsar Consola**, el instalador conecta el botón de Luma Hub al Playnite detectado. Reinicia Luma si ya estaba abierto. Esta opción se guarda solo para tu usuario y no cambia el inicio de sesión.
 
 ## Servicios y privacidad
+
+Los teléfonos vinculados acceden a Mando con el permiso de control de entrada y a Apariencia con el de automatizaciones. Desde **Conectar móvil** puedes revisar los permisos. No hace falta volver a vincular un teléfono autorizado. El visor de Páginas utiliza una sesión temporal y requiere el navegador integrado de Playnite 10.67. Consulta la [guía del visor](../integrations/playnite/Guia-Playnite.md#páginas-y-visor-con-mando).
 
 - [Steam Friends Fullscreen](https://github.com/Mike-Aniki/Steam_Friends_Fullscreen) y [SuccessStory](https://github.com/Lacro59/playnite-successstory-plugin) son complementos opcionales que se obtienen y se vinculan por separado. Sigue la [guía de servicios](../integrations/playnite/README.md#servicios-del-centro-del-juego). Los inicios de sesión y las autorizaciones corresponden a cada persona.
 - El paquete de Luma conserva el instalador de Xbox Game Bar existente. La distribución pública del widget requiere una compilación firmada válida. La variante de desarrollo sigue sujeta a los requisitos de Windows.
@@ -44,7 +46,7 @@ $root = (Get-Location).Path
 & "$root\scripts\setup.ps1" -WithPlaynite -Compiler 'ISCC.exe'
 ```
 
-Para incluir el paquete firmado del widget, añade `-WidgetMsix` con la ruta de ese archivo a la última orden. El resultado se guarda en `build\Luma-Bundle-61.exe` y se devuelve su SHA-256. Comprueba la firma de distribución y ensaya una instalación en un equipo limpio antes de publicar el ejecutable. Si ejecutas `setup.ps1` sin `-WithPlaynite`, el empaquetado básico funciona sin el SDK ni los recursos de Playnite.
+Para incluir el paquete firmado del widget, añade `-WidgetMsix` con la ruta de ese archivo a la última orden. El resultado se guarda en `build\Luma-Bundle-62.exe` y se devuelve su SHA-256. Comprueba la firma de distribución y ensaya una instalación en un equipo limpio antes de publicar el ejecutable. Si ejecutas `setup.ps1` sin `-WithPlaynite`, el empaquetado básico funciona sin el SDK ni los recursos de Playnite.
 
 ## Integridad de la descarga opcional
 
