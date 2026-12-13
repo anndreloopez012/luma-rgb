@@ -65,18 +65,7 @@ const cover='DerivedStyles/ListGameItemTemplate';
 write(cover,read(cover).replace('#AA000000','#4705111E')
   .replace(/<TextBlock Text="\{Binding DisplayName\}"[\s\S]+?\/>/,fs.readFileSync('badge.xml','utf8'))
   .replace('<MultiDataTrigger>','<DataTrigger Binding="{Binding IsInstalled}" Value="False"><Setter TargetName="download" Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding Favorite}" Value="True"><Setter TargetName="heart" Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding CoverImage}" Value="{x:Null}"><Setter TargetName="emptyCover" Property="Visibility" Value="Visible"/><Setter TargetName="missing" Property="Visibility" Value="Visible"/></DataTrigger><MultiDataTrigger>'));
-const detail='Views/GameDetails';
-write(detail,read(detail).replace('FontSize="38"','TextWrapping="Wrap" FontSize="45"')
-  .replace('FontFamily="{DynamicResource FontTitilliumWebBold}"','FontWeight="SemiBold"')
-  .replace('x:Name="PART_ButtonContext"','x:Name="PART_ButtonContext" FontSize="27" FontWeight="SemiBold" Background="#167762" Padding="18,12"')
-  .replace('x:Name="PART_ButtonOptions"','x:Name="PART_ButtonOptions" FontSize="24" Background="#2B455D" Padding="18,12"')
-  .replace('MinWidth="220"','MinWidth="275"')
-  .replaceAll('Margin="0,0,0,10"','Margin="0,0,0,8" Foreground="#9BC6DB" FontSize="20"')
-  .replace('HtmlFontSize="16"','HtmlFontSize="18"')
-  .replace('<StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="0,20,20,20">','<Viewbox StretchDirection="DownOnly" DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,20,20,20"><StackPanel Orientation="Horizontal">')
-  .replace(/<\/StackPanel>\s*<StackPanel Orientation="Horizontal" DockPanel.Dock="Top">/,'</StackPanel></Viewbox><StackPanel Orientation="Horizontal" DockPanel.Dock="Top">')
-  .replace('<Border Background="{DynamicResource GameDetailsBackgroundBrush}"','<Border Grid.ColumnSpan="4" Grid.RowSpan="2" IsHitTestVisible="False"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#050C1724" Offset="0"/><GradientStop Color="#100C1724" Offset=".22"/><GradientStop Color="#F4101C26" Offset=".55"/><GradientStop Color="#FF0E151C" Offset="1"/></LinearGradientBrush></Border.Background></Border><Border Background="#B3131E2B"')
-  .replace('Background="#167762"','Background="#4A9A27"').replace('Color="White" BlurRadius="20"','Color="#0A1928" BlurRadius="16"'));
+require('./detail.cjs')(read,write);
 const bottom='DerivedStyles/ButtonBottomMenu';
 write(bottom,read(bottom).replace('Margin="20,0,20,0"','Margin="16,0,16,0"').replace('FontFamily="{DynamicResource FontTitilliumWeb}"','FontFamily="Segoe UI" FontSize="23"'));
 
