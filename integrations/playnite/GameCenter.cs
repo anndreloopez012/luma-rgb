@@ -187,13 +187,13 @@ public sealed partial class LumaCollections {
             region=owner.market??MarketCode(null);
             store=StoreFor(game,region);
         }
-        static Color ColorOf(string hex){return (Color)ColorConverter.ConvertFromString(hex);}
+        static Color ColorOf(string hex){return (Color)ColorConverter.ConvertFromString(Skin62.Tone(hex));}
         static Brush B(string hex){var b=new SolidColorBrush(ColorOf(hex));b.Freeze();return b;}
         static Brush Blend(string a,string b,double angle=20){
             var fill=new LinearGradientBrush(ColorOf(a),ColorOf(b),angle);fill.Freeze();return fill;
         }
         static TextBlock T(string s,double size,string color=White,bool bold=false){
-            return new TextBlock{Text=s??"",FontFamily=new FontFamily("Segoe UI"),FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,
+            return new TextBlock{Text=Skin62.Prompt(s)??"",FontFamily=new FontFamily("Segoe UI"),FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,
                 FontSize=size,Foreground=B(color),TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center};
         }
         static TextBlock Icon(string glyph,int size,string color){var i=T(glyph,size,color);i.FontFamily=new FontFamily("Segoe MDL2 Assets");return i;}
@@ -561,7 +561,7 @@ public sealed partial class LumaCollections {
             var pages=SectionTabs(tab,CanOfferInstall(game));
             section.Text=tab==1||tab==7||tab==8?"  /    Comunidad":(tab>=2&&tab<=4)||tab==9?"  /    Tienda":"  /    Centro del juego";
             prev.Visibility=nextButton.Visibility=pages.Length>1?Visibility.Visible:Visibility.Hidden;
-            controls.Text="↑ ↓    Recorrer      "+"LB / RB    Sección"+"      "+acceptKey+"    Elegir      "+cancelKey+"    Volver";
+            SetControls62("↑ ↓    Recorrer      "+"LB / RB    Sección"+"      "+acceptKey+"    Elegir      "+cancelKey+"    Volver");
             foreach(int i in pages){
                 var r=Row();r.Children.Add(Icon(Symbols[i],28,tab==i?Ink:Soft));
                 var txt=T(Titles[i],29,tab==i?Ink:White,true);txt.Margin=new Thickness(16,0,0,0);r.Children.Add(txt);
