@@ -101,6 +101,8 @@ partial class Luz
         string[] p=value.Split(':');
         using(var e=new MMDeviceEnumerator())
         foreach(var flow in new[]{DataFlow.Render,DataFlow.Capture})
+        {
+        string main54=MainAudio54(e,flow);
         using(var devs=new AudioDevices52(e,flow))
         foreach(var dev in devs.Items){
             try{
@@ -114,10 +116,11 @@ partial class Luz
                     else if(p[0]=="mute"&&n<=1)v.Mute=n==1;
                     else return null;
                 }
-                var row=new {id=id,name=dev.FriendlyName,mic=flow==DataFlow.Capture,muted=v.Mute,level=(int)Math.Round(100*v.MasterVolumeLevelScalar)};
+                var row=new {id=id,name=dev.FriendlyName,primary=dev.ID==main54,kind=Kind54(dev.FriendlyName,flow==DataFlow.Capture),mic=flow==DataFlow.Capture,muted=v.Mute,level=(int)Math.Round(100*v.MasterVolumeLevelScalar)};
                 if(value!="")return Json4(row);
                 result.Add(row);
             }catch{if(value!="")return null;}
+        }
         }
         return value==""?Json4(result):null;
     }

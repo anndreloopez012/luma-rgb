@@ -74,12 +74,12 @@ partial class Luz
     void Devices51()
     {
         if(peripherals51!=null&&!peripherals51.IsDisposed){peripherals51.Activate();return;}
-        var d=peripherals51=new Form {Text="Luma   ·   Periféricos",BackColor=C(0x10121d),ForeColor=Color.White,ClientSize=new Size(884,Math.Min(724,Math.Max(560,Screen.PrimaryScreen.WorkingArea.Height-52))),
+        var d=peripherals51=new Form {Text="Luma   ·   Periféricos",BackColor=C(0x10121d),ForeColor=Color.White,ClientSize=new Size(884,Math.Min(788,Math.Max(538,Screen.PrimaryScreen.WorkingArea.Height-52))),
             StartPosition=FormStartPosition.CenterScreen,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle,AutoScaleMode=AutoScaleMode.None,Icon=Icon};
         var menu=new Panel{Dock=DockStyle.Left,Width=206,BackColor=C(0x171a28)};
         var body=new Panel{Bounds=new Rectangle(228,94,650,d.ClientSize.Height-104),AutoScroll=true};
         d.Controls.Add(menu);d.Controls.Add(body);
-        var title=Label51(d,"",234,22,530,35,23,true);
+        var title=Label51(d,"",234,22,495,35,23,true);
         var caption=Label51(d,"",235,62,610,21,13,false);
         Mark53(menu,0xe793,22);
         Label51(menu,"Luma",61,21,136,35,27,true).ForeColor=C(0xc3b6ff);
@@ -89,18 +89,18 @@ partial class Luz
         var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();
         var stripe=new Panel{BackColor=C(0x87e9df),Size=new Size(4,30)};menu.Controls.Add(stripe);
-        int page51=0;
+        int page51=0;string audioSnapshot54="";
         Action cleanup=null;
         Action<int> showPage=null;
         showPage=i=>{
-            page51=i;
+            page51=i;audioSnapshot54="";
             stripe.Location=new Point(4,120+i*56);
             if(cleanup!=null){cleanup();cleanup=null;}
             body.AutoScrollPosition=Point.Empty;
             while(body.Controls.Count>0)body.Controls[0].Dispose();
             for(int j=0;j<buttons.Count;j++)buttons[j].BackColor=j==i?C(0x443b70):menu.BackColor;
             title.Text=pages51[i];title.ForeColor=C(0xe1dbff);
-            caption.Text=new[]{"Elige qué luces siguen a Luma y ajusta el color de cada accesorio.","Control independiente de salidas de audio activas en Windows.","Nivel de entrada y silencio por dispositivo. Sin grabación.","Ajustes de Windows compartidos por todos tus dispositivos.","Selecciona un control y combina hasta seis acciones. Verde indica una asignación.","Inventario local · la disponibilidad de controles depende de cada modelo."}[i];
+            caption.Text=new[]{"Elige qué luces siguen a Luma y ajusta el color de cada accesorio.","Ajusta cada salida. El medidor muestra la señal que recibe Windows.","Ajusta la entrada y comprueba su señal. Luma no graba el audio.","Ajustes de Windows compartidos por todos tus dispositivos.","Selecciona un control y combina hasta seis acciones. Verde indica una asignación.","Inventario local · la disponibilidad de controles depende de cada modelo."}[i];
             if(i==0)Lights51(body,()=>showPage(0),()=>showPage(4));
             else if(i==3)Pointer51(body);
             else if(i==4)MacroView51(body);
@@ -118,7 +118,20 @@ partial class Luz
         string snapshot54="";
         var poll54=new Timer{Interval=1800};
         poll54.Tick+=delegate{
-            if(page51!=0||!d.Visible||!d.Enabled)return;
+            if(!d.Visible||!d.Enabled)return;
+            if(page51==1||page51==2){
+                try{
+                    using(var audio54=new MMDeviceEnumerator()){
+                        var flow54=page51==1?DataFlow.Render:DataFlow.Capture;
+                        string key54=MainAudio54(audio54,flow54);
+                        using(var set54=new AudioDevices52(audio54,flow54))key54+="|"+string.Join("|",set54.Items.Select(v=>v.ID+v.FriendlyName));
+                        if(audioSnapshot54!=""&&audioSnapshot54!=key54)showPage(page51);
+                        audioSnapshot54=key54;
+                    }
+                }catch{}
+                return;
+            }
+            if(page51!=0)return;
             var current=string.Join("|",found.Select(x=>x.Key+":"+linked.Contains(x.Key)))+"-"+ramLeds;
             if(snapshot54.Length>0&&snapshot54!=current)showPage(0);
             snapshot54=current;
@@ -155,40 +168,7 @@ partial class Luz
         c.Controls.Add(t);return t;
     }
 
-    static Action Sound51(Panel body,bool capture)
-    {
-        var items=new List<MMDevice>();var ticks=new List<Action>();
-        var clock=new Timer{Interval=160};
-        var e=new MMDeviceEnumerator();
-        int y=0;
-        try{
-            foreach(var endpoint in e.EnumerateAudioEndPoints(capture?DataFlow.Capture:DataFlow.Render,DeviceState.Active)){
-                var dev=endpoint;items.Add(dev);
-                var card51=Card51(body,y,130);y+=143;
-                try{
-                    Mark53(card51,capture?0xe720:0xe7f6,8);
-                    Label51(card51,dev.FriendlyName,60,10,535,29,16,true);
-                    var v=dev.AudioEndpointVolume;
-                    var slider=Slider51(card51,54,0,100,(int)Math.Round(100*v.MasterVolumeLevelScalar),n=>v.MasterVolumeLevelScalar=n/100f);
-                    var toggle=Btn51(card51,"Silenciar",465,48,133,37,()=>v.Mute=!v.Mute);
-                    var bar=new Panel{Bounds=new Rectangle(20,100,573,6),BackColor=C(0x373d56)};
-                    var peak=new Panel{Height=6,Width=0,BackColor=C(0x69e7ce)};bar.Controls.Add(peak);card51.Controls.Add(bar);
-                    ticks.Add(()=>{
-                        try{
-                            bool mute=v.Mute;
-                            toggle.Text=mute?"Activar":"Silenciar";
-                            toggle.BackColor=mute?C(0x803752):C(0x373a56);
-                            if(!slider.Capture)slider.Value=Math.Max(0,Math.Min(100,(int)Math.Round(100*v.MasterVolumeLevelScalar)));
-                        }catch{toggle.Enabled=slider.Enabled=false;toggle.Text="Desconectado";}
-                        try{peak.Width=(int)(bar.Width*dev.AudioMeterInformation.MasterPeakValue);}catch{peak.Width=0;}
-                    });
-                }catch{Label51(card51,"El controlador no permite modificar este nivel.",18,68,540,25,14,false);}
-            }
-        }catch{Label51(body,"Windows no pudo consultar los dispositivos.",12,y,580,40,15,false);y+=50;}
-        if(y==0)Label51(body,"Conecta un dispositivo de audio y pulsa Actualizar.",12,20,570,45,15,false);
-        clock.Tick+=(o,args)=>{foreach(var tick in ticks)tick();};clock.Start();
-        return ()=>{clock.Stop();clock.Dispose();foreach(var dev in items)dev.Dispose();e.Dispose();};
-    }
+
     static void Pointer51(Panel body)
     {
         int y=0;

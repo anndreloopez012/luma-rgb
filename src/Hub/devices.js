@@ -286,34 +286,99 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     }
     sync();draw();
   }
+  function soundArt54(parent,mic,projector,screen54){
+    const grille=Array.from({length:9},(_,i)=>'<rect x="'+(103+8*i)+'" y="102" width="4" height="45" rx="2" fill="url(#steel54)"/>').join('');
+    const rings=[73,87,101].map(r=>'<circle cx="175" cy="111" r="'+r+'" stroke="currentColor" stroke-opacity=".26" stroke-dasharray="2 6" fill="none"/>').join('');
+    const wave=Array.from({length:63},(_,i)=>{
+      const x=20+i*5,h=3+21*Math.abs(Math.sin(i*.36)*Math.cos(i*.17));
+      return '<path d="M'+x+' '+(111-h)+'v'+(h*2)+'" stroke="currentColor" stroke-opacity=".38" stroke-width="2"/>';
+    }).join('');
+    const art=mic?`<g transform="rotate(14 175 111)" stroke="#a7a7cd">
+      <path d="M175 135V184M141 185H209" stroke="url(#steel54)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M128 88V105a47 47 0 0 0 94 0V88" stroke="currentColor" stroke-width="5" fill="none"/>
+      <rect x="139" y="27" width="72" height="109" rx="36" fill="url(#steel54)"/>
+      <rect x="144" y="32" width="62" height="79" rx="31" fill="#16203b"/>
+      <g transform="translate(301 -64) rotate(90)">${grille}</g>
+      <circle cx="175" cy="123" r="5" fill="currentColor"/></g>`:
+      projector?`<g transform="rotate(-8 175 111)">
+        <path d="M196 100L300 11L332 85L215 150Z" fill="url(#beam54)"/>
+        <rect x="89" y="56" width="172" height="105" rx="21" fill="url(#steel54)" stroke="#b9cbea"/>
+        <rect x="87" y="85" width="176" height="86" rx="18" fill="url(#night54)" stroke="#aabadd"/>
+        <rect x="94" y="92" width="162" height="70" rx="13" fill="#141b33" stroke="#131a2a"/>
+        ${grille}
+        <circle cx="215" cy="126" r="33" fill="url(#steel54)"/>
+        <circle cx="215" cy="126" r="28" fill="#101425"/>
+        <circle cx="215" cy="126" r="22" fill="url(#night54)" stroke="currentColor" stroke-width="2"/>
+        <circle cx="215" cy="126" r="14" fill="url(#lens54)"/>
+        <circle cx="209" cy="120" r="4" fill="white"/><circle cx="113" cy="70" r="4" fill="currentColor"/></g>`:
+      screen54?`<g transform="rotate(-6 175 110)"><path d="M175 130v42M137 174h76" stroke="#9aa7c7" stroke-width="11"/><rect x="81" y="43" width="188" height="111" rx="10" fill="url(#night54)" stroke="currentColor"/>${wave}</g>`:
+      `<g transform="rotate(-14 175 105)"><path d="M112 127C80 4 270 4 238 127" stroke="url(#steel54)" stroke-width="23" fill="none"/><path d="M102 124C76 -9 274 -9 248 124" stroke="currentColor" stroke-width="2" fill="none"/>
+      ${[-1,1].map(s=>'<g transform="translate('+(175+62*s)+' 147) rotate('+s*12+')"><rect x="-23" y="-42" width="46" height="84" rx="21" fill="url(#steel54)"/><rect x="-17" y="-36" width="34" height="72" rx="16" fill="url(#night54)" stroke="currentColor" stroke-width="2"/><circle r="9" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="49 9"/></g>').join('')}</g>`;
+    svg(parent,`<defs>
+      <linearGradient id="steel54" x2=".95" y2="1"><stop stop-color="#d7e6ff"/><stop offset=".5" stop-color="#677da2"/><stop offset="1" stop-color="#182037"/></linearGradient>
+      <linearGradient id="night54" x2=".5" y2="1"><stop stop-color="#59668d"/><stop offset="1" stop-color="#0f1327"/></linearGradient>
+      <linearGradient id="beam54"><stop stop-color="currentColor" stop-opacity=".6"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lens54"><stop stop-color="currentColor"/><stop offset="1" stop-color="#182137"/></radialGradient></defs>${rings}${wave}${art}`);
+  }
   function audio(items,mic){
-    const devices=items.filter(d=>d.mic===mic);
+    const devices=items.filter(d=>d.mic===mic).sort((a,b)=>Number(b.primary)-Number(a.primary)||Number(a.kind==='Virtual')-Number(b.kind==='Virtual'));
     if(!devices.length){note(area,mic?'Sin entradas activas en Windows.':'Sin salidas activas en Windows.');return;}
     area.classList.add('audio52');
+    const epoch=revision,updates=new Map();
+    let sub=false,edits=0;
     for(const d of devices){
-      const card=node(area,'div','','sound52');
-      const header=node(card,'div','','row');
-      const icon=node(header,'div','','audioIcon52');
-      svg(icon,mic?'<g transform="translate(64 0) scale(9)" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></g>':'<g transform="translate(64 0) scale(9)" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M3 16v-5a9 9 0 0 1 18 0v5"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></g>');
-      node(header,'h3',d.name);
+      const projector=/EPSON PJ/i.test(d.name),screen54=d.kind==='Pantalla';
+      if(!d.primary&&!sub){
+        node(area,'div',devices.some(x=>x.primary)?mic?'Otras entradas':'Otras salidas':'Dispositivos disponibles','other54');sub=true;
+      }
+      const card=node(area,'div','','sound52'+(d.primary?' main54':'')+(mic?' mic54':''));
+      const match=d.name.match(/^(.+?) \((.*)\)$/);
+      const title=match?(screen54?match[1]:match[2]):d.name;
+      const detail=match?(screen54?match[2]:match[1]):'';
+      const kind=projector?'Proyector':d.kind;
+      if(d.primary){
+        node(card,'div',mic?'Entrada predeterminada':'Salida predeterminada','flag54');
+        soundArt54(node(card,'div','','art54'),mic,projector,screen54);
+      }
+      const header=node(card,'div','','head54');
+      const label=node(header,'div','','name54');
+      node(label,'h3',title);node(label,'small',[kind,detail!==kind?detail:''].filter(Boolean).join('  ·  '));
       const btn=button(header,'',()=>sendAudio('mute',d.muted?0:1));
       const level53=v=>card.style.setProperty('--level53',v+'%');
-      const volume=slider(card,mic?'Entrada':'Salida',d.level,level53);
+      const volume=slider(card,'Volumen',d.level,level53);
+      volume.setAttribute('aria-label','Volumen de '+d.name);
       volume.onchange=()=>sendAudio('level',Number(volume.value));
       const status=note(card,'');
       function paint(){
         level53(d.level);card.classList.toggle('muted53',d.muted);
         volume.value=d.level;volume.nextSibling.textContent=d.level+'%';
         btn.textContent=d.muted?'Activar':'Silenciar';btn.setAttribute('aria-pressed',d.muted);
+        btn.setAttribute('aria-label',btn.textContent+' '+d.name);
       }
       async function sendAudio(kind,n){
-        volume.disabled=btn.disabled=true;
+        edits++;volume.disabled=btn.disabled=true;
         try{Object.assign(d,await api('sound52',[kind,d.id,n].join(':')));status.textContent='';}
         catch(e){status.textContent=e.message;}
-        finally{volume.disabled=btn.disabled=false;paint();}
+        finally{edits++;volume.disabled=btn.disabled=false;paint();}
       }
+      updates.set(d.id,next=>{if(!volume.disabled&&!volume.matches(':active')){Object.assign(d,next);paint();}});
       paint();
     }
+    async function poll54(){
+      if(!root.isConnected||revision!==epoch)return;
+      try{
+        if(!document.hidden){
+          const before=edits,next=(await api('sound52')).filter(x=>x.mic===mic);
+          if(!root.isConnected||revision!==epoch||edits!==before||area.querySelector('input:disabled, input:active'))return;
+          if(next.length!==devices.length||next.some(x=>!devices.some(y=>x.id===y.id&&x.primary===y.primary&&x.name===y.name))){
+            area.replaceChildren();audio(next,mic);return;
+          }
+          next.forEach(x=>updates.get(x.id)?.(x));
+        }
+      }catch{}
+      finally{if(root.isConnected&&revision===epoch&&area.querySelector('.sound52')?.isSameNode(first))setTimeout(poll54,3500);}
+    }
+    const first=area.querySelector('.sound52');setTimeout(poll54,3500);
   }
   let trigger=11;
   function inputs(data,macro){
