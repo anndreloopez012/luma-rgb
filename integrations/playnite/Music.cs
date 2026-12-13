@@ -26,7 +26,7 @@ public sealed partial class LumaCollections
             var audio=current.GetType().GetProperty("Audio").GetValue(null,null);
             if(!Convert.ToString(MusicDeck.Property(settings,"Theme")).StartsWith("LumaDeck_",StringComparison.Ordinal))return;
             var paths=new MusicPaths(GetPluginUserDataPath(),api.Paths.ConfigurationPath);
-            musicDeck=new MusicDeck(audio,settings,paths);
+            musicDeck=new MusicDeck(audio,settings,paths,api.Database.Games);
             musicDeck.Start();
             if(logger!=null)logger.Info("Luma · música por juego disponible");
         }catch(Exception ex){
@@ -150,6 +150,7 @@ public sealed partial class LumaCollections
         readonly object native,settings;
         readonly MethodInfo volumeMethod;
         readonly MusicPaths paths;
+        readonly Playnite.SDK.IItemCollection<Game> library;
         readonly DispatcherTimer fade=new DispatcherTimer(DispatcherPriority.Background);
         readonly HashSet<Guid> games=new HashSet<Guid>();
         readonly System.Diagnostics.Stopwatch transition=new System.Diagnostics.Stopwatch();
@@ -160,13 +161,14 @@ public sealed partial class LumaCollections
         double oldStart;
         Guid selected,loaded,previous;
         string install;
-        int revision;
+        int revision,recheckQueued;
         bool closed,active,paused,generated,ready;
         double level;
         internal bool Muted{get;private set;}
-        internal MusicDeck(object engine,object preferences,MusicPaths locations)
+        internal MusicDeck(object engine,object preferences,MusicPaths locations,Playnite.SDK.IItemCollection<Game> library=null)
         {
             native=engine;settings=preferences;paths=locations;
+            this.library=library;
             volumeMethod=native.GetType().GetMethod("SetMusicVolume",new Type[]{typeof(float)});
             cache=Path.Combine(paths.root,"Ambient");
         }
@@ -186,6 +188,7 @@ public sealed partial class LumaCollections
             fade.Interval=TimeSpan.FromMilliseconds(32);
             fade.Tick+=Blend;
             app.Activated+=Activate;app.Deactivated+=Deactivate;
+            dispatcher.ShutdownStarted+=Shutdown;
             var changes=settings as INotifyPropertyChanged;
             if(changes!=null)changes.PropertyChanged+=SettingsChanged;
             Muted=File.Exists(Path.Combine(paths.root,"music-muted.flag"));
@@ -213,9 +216,40 @@ public sealed partial class LumaCollections
             }catch(Exception){}
             Update();
         }
+        // Playnite can clear IsLaunching after a controller exception without
+        // sending StartupCancelled or Stopped. Track only our pending games.
+        void LibraryChanged(object sender,EventArgs e){QueueRecheck();}
+        void QueueRecheck()
+        {
+            if(dispatcher.HasShutdownStarted||System.Threading.Interlocked.Exchange(ref recheckQueued,1)!=0)return;
+            dispatcher.BeginInvoke(DispatcherPriority.Background,new Action(delegate{
+                System.Threading.Interlocked.Exchange(ref recheckQueued,0);
+                if(closed||games.Count==0)return;
+                foreach(var id in games.ToArray()){
+                    Game game;
+                    try{game=library.Get(id);}catch(Exception){continue;}
+                    if(game==null||(!game.IsLaunching&&!game.IsRunning))Playing(id,false);
+                }
+            }));
+        }
+        void StopWatching()
+        {
+            if(library==null)return;
+            library.ItemUpdated-=LibraryChanged;
+            library.ItemCollectionChanged-=LibraryChanged;
+        }
         internal void Playing(Guid id,bool value)
         {
-            if(value?games.Add(id):games.Remove(id))Update();
+            if(closed||!(value?games.Add(id):games.Remove(id)))return;
+            if(value&&library!=null){
+                if(games.Count==1){
+                    library.ItemUpdated+=LibraryChanged;
+                    library.ItemCollectionChanged+=LibraryChanged;
+                }
+                // A fast failure may precede this UI-thread callback.
+                QueueRecheck();
+            }else if(games.Count==0)StopWatching();
+            Update();
         }
         internal void Pause(bool value){paused=value;Update();}
         void Label(string value,string status=null)
@@ -371,10 +405,14 @@ public sealed partial class LumaCollections
         {
             try{File.Delete(path);}catch(Exception){}
         }
+        void Shutdown(object sender,EventArgs e){Close();}
         internal void Close()
         {
             if(closed)return;
             closed=true;revision++;
+            dispatcher.ShutdownStarted-=Shutdown;
+            if(games.Count!=0)StopWatching();
+            games.Clear();
             fade.Stop();fade.Tick-=Blend;
             var app=Application.Current;
             if(app!=null){app.Activated-=Activate;app.Deactivated-=Deactivate;}
