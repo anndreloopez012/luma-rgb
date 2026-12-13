@@ -51,7 +51,7 @@ public sealed partial class LumaCollections {
             var pair=new InputPair();
             AssertUi(pair.Accept("Up",true,120)&&!pair.Accept("Up",false,132)&&pair.Accept("Up",true,210),"navigation pair");
             AssertUi(ShortcutTab("RightStickDown",true)==1&&ShortcutTab("RightStickDown",false)==-1&&ShortcutTab("RightStickRight",true)==2&&ShortcutTab("RightStickLeft",true)==5,"shortcuts");
-            AssertUi(SectionTabs(1,true).Length==3&&SectionTabs(2,true).Length==3,"sections");
+            AssertUi(SectionTabs(1,true).Length==3&&SectionTabs(2,true).SequenceEqual(new[]{2,3,4,9})&&SectionTabs(9,true).Length==4,"sections");
             SetNoticeMode(prefs,true,false);
             AssertUi(prefs.NotifyOnConnect&&prefs.NotifyOnGameStart&&prefs.NotificationOutputMode==Output.PlayniteOnly,"active alerts");
             SetNoticeMode(prefs,true,true);AssertUi(prefs.NotificationOutputMode==Output.WindowsOnly,"background alerts");
@@ -90,6 +90,27 @@ public sealed partial class LumaCollections {
             data.Reviews="96% positivas · 18 324";data.Players="13 825";data.Checked="13/12/2026 14:05";data.Expires=DateTime.UtcNow.AddMinutes(3);
             StoreWire.Cache[game.Id.ToString("N")+"|Steam|128|GT"]=data;
             ui.Load(2);ui.Render(folder,"price");
+            ui.Invoke(2);ui.Render(folder,"pages");
+            AssertUi(ui.tab==9&&ui.actions.Count==Sites.Length,"pages entry");
+            AssertUi(Sites.All(s=>BrowseAllowed(s.Url,null)),"public catalogue");
+            string allowedHost="store.steampowered.com";
+            foreach(string blocked in new[]{"http://store.steampowered.com","file:///c:/foo","steam://run/123",
+                "javascript:alert(1)","https://store.steampowered.com:999","https://www.xbox.com/",
+                "https://store.steampowered.com@invalid.local","https://store.steampowered.com.invalid.test",
+                "https://store.steampowered.com/%63heckout","https://store.steampowered.com/login/","https://store.steampowered.com/test.exe"})
+                AssertUi(!BrowseAllowed(blocked,allowedHost),"blocked source "+blocked);
+            for(int i=0;i<Sites.Length;i++){
+                ui.Select(i);AssertUi(ui.cursor==i,"site cursor");
+                if(folder!=null)ui.Render(folder,"site"+i);
+                else{
+                    ui.feature.Measure(new Size(425,Double.PositiveInfinity));
+                    AssertUi(ui.feature.DesiredSize.Height<=ui.stage.ActualHeight,"source height");
+                }
+            }
+            ui.NextSource();AssertUi(ui.visibleSites.All(x=>x.Type==1)&&ui.cursor==0,"gift filter");
+            ui.NextSource();AssertUi(ui.visibleSites.Length==3&&ui.visibleSites[0].Title=="Humble Bundle","bundle filter");
+            ui.Render(folder,"bundles");ui.NextSource();ui.NextSource();ui.NextSource();
+            AssertUi(ui.sourceType==0&&ui.visibleSites.Length==Sites.Length,"filter loop");
             PromoCache.Items=new List<StoreInfo>{new StoreInfo{Title="Viaje al norte",Expires=data.Expires,Ends=data.Ends,Checked=data.Checked}};
             PromoCache.Market="GT";PromoCache.Refresh=data.Expires;
             ui.Load(3);ui.Render(folder,"free");
@@ -106,19 +127,19 @@ public sealed partial class LumaCollections {
             ui.Load(5);ui.Render(folder,"music");
             ui.ChooseMusic();ui.Render(folder,"picker");ui.GoBack();AssertUi(!ui.closed&&!ui.exploring,"music back");
             ui.Load(6);ui.Render(folder,"install");
-            AssertUi(ui.TabCount==9&&ui.actions.Count==3,"steam local progress");
+            AssertUi(ui.TabCount==10&&ui.actions.Count==3,"steam local progress");
             ui.Invoke(1);ui.Render(folder,"storage");ui.GoBack();AssertUi(!ui.closed,"storage back");
             AssertUi(EpicTransfer.SafeId("Demo_42")&&!EpicTransfer.SafeId("-login")&&!EpicTransfer.SafeId("foo/bar")&&!EpicTransfer.SafeId("COM1"),"safe identifiers");
             AssertUi(EpicTransfer.Progress("Progress: 14.15%")==14&&EpicTransfer.Progress("Progress: 100%")==99&&EpicTransfer.Progress("debug")==-1,"progress");
             AssertUi(!InstallBackend.Arguments("9NKX70BBCDRN").Contains("accept")&&InstallBackend.Arguments("9NKX70BBCDRN").Contains("--disable-interactivity"),"no auto consent");
             var samplePlan=EpicTransfer.Parse(ShopJson(@"{""game"":{""title"":""Prueba"",""app_name"":""Test"",""is_dlc"":false},""manifest"":{""app_name"":""Test"",""disk_size"":12345,""download_size"":5000}}"),"Test");
             AssertUi(samplePlan!=null&&samplePlan.Transfer==5000,"manifest");
-            game.GameId="128";game.IsInstalled=true;AssertUi(ui.TabCount==8&&!CanOfferInstall(game),"play");
+            game.GameId="128";game.IsInstalled=true;AssertUi(ui.TabCount==9&&!CanOfferInstall(game),"play");
             game.IsInstalled=false;game.IsInstalling=true;AssertUi(!CanOfferInstall(game),"busy");
             game.IsInstalling=false;game.PluginId=Guid.Empty;AssertUi(!CanOfferInstall(game),"unknown");
             ui.Load(0);ui.Close();WaitLayout();
             AssertUi(parent.Children.Count==0&&!ui.timer.IsEnabled,"release");
-            Console.WriteLine("PASS center · 9 screens, links, achievements, cancellation, navigation");
+            Console.WriteLine("PASS center · 10 screens, links, achievements, cancellation, navigation");
         }
     }
 }

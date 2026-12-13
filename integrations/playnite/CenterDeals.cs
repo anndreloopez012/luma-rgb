@@ -27,9 +27,9 @@ public sealed partial class LumaCollections {
                 Note("Antes "+entry.Original+"    ·    "+entry.Discount);
                 if(entry.Ends!="")Note("Hasta el "+entry.Ends);
                 Item("\uE72B","Volver a ofertas","Conservar el filtro y la selección.","B",()=>BackFromOffer(),Mint);
-                Item("\uE8A7","Ver en "+entry.Store,"Solo para comprar o consultar las condiciones.","Navegador",delegate{
+                Item("\uE8A7","Ver en "+entry.Store,"Explora imágenes, vídeos y detalles de la edición.","Ver en Luma",delegate{
                     if(DateTime.UtcNow>=entry.Expires){Load(4);return;}
-                    Go(entry.Url);
+                    OpenViewer(entry.Store,entry.Url);
                 },Blue);
                 hint.Text="Consultando reseñas y actividad…";
                 Select(0);Animate(stage);
@@ -70,7 +70,7 @@ public sealed partial class LumaCollections {
                 },entry.Store=="Steam"?Blue:"#D9AEFF");
             }
             if(shownDeals.Count==0)Item("\uE72C","Consultar ofertas","Volver a buscar promociones en Steam y GOG.","Reintentar",()=>Load(4));
-            Item("\uE8A7","Especiales de Epic","Ver las promociones en la tienda oficial.","Navegador",()=>Go("https://store.epicgames.com/sales-and-specials?lang=es-MX"),Blue);
+            Item("\uE8A7","Especiales de Epic","Ver las promociones en la tienda oficial.","Ver en Luma",()=>OpenViewer("Epic","https://store.epicgames.com/sales-and-specials?lang=es-MX"),Blue);
             Item("\uE7BF","Regalos de Epic","Ver los juegos gratis por tiempo limitado.","Ver gratis",()=>Load(3),Accents[3]);
             hint.Text=deals!=null&&deals.Count>0?"X    Filtrar por tienda      ·      A    Ver ficha":"Los descuentos dependen del catálogo de cada tienda.";
             Select(0);

@@ -59,12 +59,13 @@ public sealed partial class LumaCollections {
             ClearList("Explorar",data==null||data.Checked==""?"":"Consulta   "+data.Checked);
             Item("\uE8EC","Ofertas para PC","Descuentos, fechas y reseñas de Steam y GOG.","Ver ofertas",()=>Load(4),Accents[4]);
             Item("\uE7BF","Regalos de Epic","Consulta las promociones disponibles para tu región.","Ver gratis",()=>Load(3),Accents[3]);
+            Item("\uE774","Páginas","Regalos, juegos gratuitos y bundles en el visor de Luma.","Explorar",()=>Load(9),Accents[9]);
             if(data!=null&&data.Url!=""){
                 bool search=data.Url.Contains("?q=")||data.Url.Contains("?query=")||data.Url.Contains("?term=");
                 string link=search?"Buscar en "+data.Store:"Abrir ficha en "+data.Store;
                 string detail=search?"Se buscará el título en el sitio oficial.":
                     data.Release!=""?"Lanzamiento  ·  "+data.Release:"Consulta las ediciones y el precio de tu región.";
-                Item("\uE8A7",link,detail,"Navegador",()=>Go(data.Url),Blue);
+                Item("\uE8A7",link,detail,"Ver en Luma",()=>OpenViewer(data.Store,data.Url),Blue);
                 if(!priced&&data.Checked==""&&data.Key!=""&&data.Store!="Epic")
                     Item("\uE72C","Volver a consultar","Actualizar la información de esta edición.","Reintentar",delegate{refreshPrice=true;Load(2);},Gold);
             }
@@ -83,24 +84,24 @@ public sealed partial class LumaCollections {
                     offline?"No pudimos consultar las promociones de Epic.":"No hay juegos gratis confirmados en este momento.");
                 ClearList("Promociones de Epic");
                 Item("\uE72C","Volver a consultar","Comprobar si hay nuevas promociones.","Reintentar",delegate{PromoCache.Refresh=DateTime.MinValue;Load(3);});
-                Item("\uE8A7","Abrir Epic Games Store","Ver la sección de juegos gratuitos.","Navegador",
-                    ()=>Go("https://store.epicgames.com/es-MX/free-games"),Blue);
+                Item("\uE8A7","Abrir Epic Games Store","Ver la sección de juegos gratuitos.","Ver en Luma",
+                    ()=>OpenViewer("Epic","https://store.epicgames.com/es-MX/free-games"),Blue);
             }else{
                 var first=offers[0];
                 Info("EPIC   /   "+region,offers.Count==1?"1 regalo":offers.Count+" regalos",
                     offers.Count==1?"Puedes reclamarlo hasta el "+first.Ends+".":"La primera oferta termina el "+first.Ends+".");
-                Note("Abre la ficha y elige «Obtener» en Epic para añadir el juego a tu biblioteca.");
+                Note("Explora la ficha en Luma. Para reclamar, usa tu cuenta en Epic.");
                 ClearList("Gratis por tiempo limitado","Consulta   "+first.Checked);
                 foreach(var offer in offers){
                     var current=offer;
                     Item("\uE7BF",current.Title,"Gratis hasta el "+current.Ends+"   ·   Hora local","Abrir en Epic",delegate{
                         if(DateTime.UtcNow>=current.Expires){Load(3);return;}
-                        Go(current.Url);
+                        OpenViewer("Epic",current.Url);
                     },Mint);
                 }
             }
             Item("\uE72B","Volver a Playnite","Cerrar el centro del juego.","B",Close,Soft);
-            hint.Text="El canje se completa en Epic. Horarios en hora local.";
+            hint.Text="Vista sin sesión. Los canjes se completan en Epic.";
         }
     }
 }

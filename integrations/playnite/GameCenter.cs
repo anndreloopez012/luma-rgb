@@ -161,9 +161,9 @@ public sealed partial class LumaCollections {
 
     internal sealed partial class GameCenter {
         const string White="#F4FAFF",Ink="#06101B",Mint="#65FFE0",Blue="#83D1FF",Gold="#FFD488",Soft="#B3C9DD",Muted="#819FB5";
-        static readonly string[] Titles={"Logros","Conectados","Tienda","Gratis","Ofertas","Música","Instalar","Configuración","Discord"};
-        static readonly string[] Symbols={"\uE735","\uE716","\uE719","\uE7BF","\uE8EC","\uE8D6","\uE896","\uE713","\uE720"};
-        static readonly string[] Accents={Gold,Mint,Blue,"#CFACFF","#FFB98C","#F7AADB",Mint,Gold,"#B5B8FF"};
+        static readonly string[] Titles={"Logros","Conectados","Tienda","Gratis","Ofertas","Música","Instalar","Configuración","Discord","Páginas"};
+        static readonly string[] Symbols={"\uE735","\uE716","\uE719","\uE7BF","\uE8EC","\uE8D6","\uE896","\uE713","\uE720","\uE774"};
+        static readonly string[] Accents={Gold,Mint,Blue,"#CFACFF","#FFB98C","#F7AADB",Mint,Gold,"#B5B8FF","#77F4C7"};
         readonly LumaCollections owner;
         readonly Game game;
         readonly StoreInfo store;
@@ -262,6 +262,7 @@ public sealed partial class LumaCollections {
             KeyboardNavigation.SetTabNavigation(layer,KeyboardNavigationMode.None);
             KeyboardNavigation.SetDirectionalNavigation(layer,KeyboardNavigationMode.None);
             layer.PreviewMouseWheel+=delegate(object sender,MouseWheelEventArgs e){
+                if(viewer!=null)return;
                 if(e.Delta!=0){Move(e.Delta>0?-1:1);e.Handled=true;}
             };
             host.Children.Add(layer);
@@ -277,7 +278,7 @@ public sealed partial class LumaCollections {
         }
         internal void Close(){
             if(closed)return;
-            closed=true;version++;EndManbaCapture();
+            closed=true;version++;EndManbaCapture();EndViewer();
             if(pending!=null){pending.Cancel();pending.Dispose();}
             timer.Stop();timer.Tick-=Tick;
             if(host!=null){
@@ -334,14 +335,14 @@ public sealed partial class LumaCollections {
         }
         internal static int[] SectionTabs(int page,bool install){
             if(page==1||page==7||page==8)return new[]{1,7,8};
-            if(page>=2&&page<=4)return new[]{2,3,4};
+            if((page>=2&&page<=4)||page==9)return new[]{2,3,4,9};
             return install?new[]{0,5,6}:new[]{0,5};
         }
         void Change(int by){
             var pages=SectionTabs(tab,CanOfferInstall(game));
             if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
         }
-        void GoBack(){if(tab==6&&BackFromInstall())return;if(tab==4&&BackFromOffer())return;if(tab==5&&BackFromMusic())return;if(tab!=0||!LeaveAwardDetail())Close();}
+        void GoBack(){if(viewer!=null){EndViewer();return;}if(tab==6&&BackFromInstall())return;if(tab==4&&BackFromOffer())return;if(tab==5&&BackFromMusic())return;if(tab!=0||!LeaveAwardDetail())Close();}
         void ExtraAction(){
             try{if(tab==7)ToggleSocial();else if(tab==8)DiscordShortcut();else if(tab==0)RefreshAwards();}
             catch(Exception ex){Error(ex);}
@@ -371,6 +372,7 @@ public sealed partial class LumaCollections {
         }
         void Navigate(string input,bool raw){
             if(closed||!inputPair.Accept(input,raw,Environment.TickCount))return;
+            if(viewer!=null){ViewerInput(input);return;}
             switch(input){
                 case "Left":Change(-1);break;
                 case "Right":Change(1);break;
@@ -379,6 +381,7 @@ public sealed partial class LumaCollections {
                 case "PageUp":Move(-4);break;
                 case "PageDown":Move(4);break;
                 case "Enter":Invoke(cursor);break;
+                case "Back":GoBack();break;
             }
         }
         void ControllerNav(object sender,KeyEventArgs e){
@@ -394,7 +397,8 @@ public sealed partial class LumaCollections {
                 if(stickHeld)return;
             }
             if(input==acceptKey){Navigate("Enter",true);return;}
-            if(input==cancelKey){GoBack();return;}
+            if(input==cancelKey){Navigate("Back",true);return;}
+            if(viewer!=null&&ViewerButton(input))return;
             switch(input){
                 case "LeftShoulder":case "RightStickLeft":Change(-1);break;
                 case "RightShoulder":case "RightStickRight":Change(1);break;
@@ -406,9 +410,9 @@ public sealed partial class LumaCollections {
                 case "DPadRight":case "LeftStickRight":Navigate("Right",true);break;
                 case "TriggerLeft":Navigate("PageUp",true);break;
                 case "TriggerRight":Navigate("PageDown",true);break;
-                case "X":Cycle();break;
+                case "X":if(tab==9)NextSource();else Cycle();break;
                 case "Y":ExtraAction();break;
-                case "Back":GoBack();break;
+                case "Back":Navigate("Back",true);break;
             }
         }
         void KeyboardNav(object sender,KeyEventArgs e){
@@ -416,6 +420,7 @@ public sealed partial class LumaCollections {
             if(e.Key==System.Windows.Input.Key.None||Keyboard.Modifiers!=ModifierKeys.None)return;
             e.Handled=true;
             if(ManbaKeysBlocked())return;
+            if(viewer!=null&&ViewerKey(e))return;
             switch(e.Key){
                 case System.Windows.Input.Key.Left:Navigate("Left",false);break;
                 case System.Windows.Input.Key.Right:Navigate("Right",false);break;
@@ -426,8 +431,8 @@ public sealed partial class LumaCollections {
                 case System.Windows.Input.Key.Home: Move(-actions.Count);break;
                 case System.Windows.Input.Key.End: Move(actions.Count);break;
                 case System.Windows.Input.Key.Y:if(!e.IsRepeat)ExtraAction();break;
-                case System.Windows.Input.Key.X:if(!e.IsRepeat)Cycle();break;
-                case System.Windows.Input.Key.Escape:case System.Windows.Input.Key.Back:GoBack();break;
+                case System.Windows.Input.Key.X:if(!e.IsRepeat){if(tab==9)NextSource();else Cycle();}break;
+                case System.Windows.Input.Key.Escape:case System.Windows.Input.Key.Back:if(!e.IsRepeat)Navigate("Back",false);break;
                 case System.Windows.Input.Key.Enter:case System.Windows.Input.Key.Space:if(!e.IsRepeat)Navigate("Enter",false);break;
             }
         }
@@ -447,6 +452,7 @@ public sealed partial class LumaCollections {
             }
             if(tab==0)DescribeAward();
             if(tab==4)DescribeDeal();
+            if(tab==9)DescribeSource();
             if(tab==6)DescribeInstall();
             actions[cursor].Item1.BringIntoView();
         }
@@ -543,16 +549,17 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
+            EndViewer();
             SavePointer();
             if(next==6&&!CanOfferInstall(game))next=0;
             if(tab!=next){playingOnly=false;activeDeal=null;}
-            pageTitle.Text=next==8?"Discord":next==1||next==7?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
+            pageTitle.Text=next==9?"Descubre dónde jugar":next==8?"Discord":next==1||next==7?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
             tab=next; int request=++version; timer.Stop();
             if(pending!=null){pending.Cancel();pending.Dispose();}
             pending=new CancellationTokenSource();var ct=pending.Token;
             stage.Children.Clear();tabs.Children.Clear();actions.Clear();
             var pages=SectionTabs(tab,CanOfferInstall(game));
-            section.Text=tab==1||tab==7||tab==8?"  /    Comunidad":tab>=2&&tab<=4?"  /    Tienda":"  /    Centro del juego";
+            section.Text=tab==1||tab==7||tab==8?"  /    Comunidad":(tab>=2&&tab<=4)||tab==9?"  /    Tienda":"  /    Centro del juego";
             prev.Visibility=nextButton.Visibility=pages.Length>1?Visibility.Visible:Visibility.Hidden;
             controls.Text="↑ ↓    Recorrer      "+"LB / RB    Sección"+"      "+acceptKey+"    Elegir      "+cancelKey+"    Volver";
             foreach(int i in pages){
@@ -574,6 +581,7 @@ public sealed partial class LumaCollections {
                 if(tab==0)await AchievementsPage(request);
                 else if(tab==1||tab==7)FriendsPage();
                 else if(tab==8)DiscordPage();
+                else if(tab==9)SourcesPage();
                 else if(tab==2)await PricesPage(request,ct);
                 else if(tab==3)await FreePage(request,ct);
                 else if(tab==4)await DealsPage(request,ct);
