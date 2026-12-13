@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 using System.Linq;
@@ -186,7 +186,7 @@ partial class Luz
             Text = "Luma Hub 5.4.1   ·   Acceso móvil",
             BackColor = bg,
             ForeColor = white,
-            Font = new Font("Segoe UI", 10),
+            Font = new Font("Segoe UI", 14,FontStyle.Regular,GraphicsUnit.Pixel),
             ClientSize = new Size(766, 514),
             FormBorderStyle = FormBorderStyle.FixedDialog,
             ShowInTaskbar = false,
@@ -232,10 +232,10 @@ partial class Luz
                 put(b, x, y, w, 36);
                 return b;
             };
-            var header = label("Luma Hub", 24, 14, 300, 37);
-            header.Font = new Font("Segoe UI", 17, FontStyle.Bold);
+            var header = label("Conectar móvil", 81, 12, 420, 37);
+            header.Font = new Font("Segoe UI", 21, FontStyle.Bold,GraphicsUnit.Pixel);
             header.ForeColor = white;
-            var location = label("", 24, 55, 500, 27);
+            var location = label("", 82, 49, 449, 38);
             var toggle = btn("", 538, 23, 200);
             var qr = new PictureBox
             {
@@ -246,9 +246,9 @@ partial class Luz
             var lifetime = label("", 24, 363, 290, 45);
             var renew = btn("Generar otro QR", 24, 410, 260);
             var cert = btn("Ver certificado público", 24, 454, 260);
-            label("1. Conecta el teléfono a la misma red local.\n2. Verifica el certificado antes del primer acceso.\n3. Escanea el QR y compara los dos códigos.", 311, 92, 432, 72);
+            label("1. Usa la misma red en el móvil y la PC.\n2. Verifica el certificado la primera vez.\n3. Escanea el QR y compara ambos códigos.", 311, 92, 432, 72);
             var code = label("", 310, 168, 430, 34);
-            code.Font = new Font("Segoe UI", 13, FontStyle.Bold);
+            code.Font = new Font("Segoe UI", 17, FontStyle.Bold,GraphicsUnit.Pixel);
             code.ForeColor = lav;
             var lights = new CheckBox
             {
@@ -265,7 +265,7 @@ partial class Luz
             var yes = btn("Autorizar 30 días", 311, 240, 203);
             yes.BackColor = accent;
             var no = btn("Rechazar", 528, 240, 210);
-            label("ELIGE UN TELÉFONO PARA AJUSTAR SUS PERMISOS", 311, 303, 425, 24);
+            label("TELÉFONOS VINCULADOS", 311, 303, 425, 24);
             var list = new ListBox
             {
                 BackColor = card,
@@ -411,7 +411,12 @@ partial class Luz
             clock.Start();
             try
             {
-                Window53(f);f.ShowDialog(this);
+                Window53(f);Decor55(f,5,18,13,54);
+                Plaque55(f,12,80,285,426,0x9f8bff);
+                Plaque55(f,301,80,450,209,0x74eedb);
+                Plaque55(f,301,295,450,211,0xb4a1ff);
+                List55(list,5,35);remove.ForeColor=C(0xffb9cf);
+                f.ShowDialog(this);
             }
             finally
             {

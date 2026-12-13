@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -224,7 +224,7 @@ partial class Luz
             if(portion>0)using(var pen=new Pen(tone,4))g.DrawArc(pen,x+153,y+16,35,35,135,(float)Math.Min(1,portion)*270);
         }
         Txt(name, x + 16, y + 22, 13, muted, true);
-        Txt(value, x + 16, y + 55, 22, white, true);
+        Title54(g,value,new Rectangle(x+13,y+35,portion>=0?137:179,42),21,white);
         if (portion >= 0)
         {
             Line(x + 18, y + 85, x + 187, y + 85, stroke, 5);
@@ -265,8 +265,9 @@ partial class Luz
             else
                 for (int i = 0; i < Math.Min(6, historyRows.Length - 6 * historyPage); i++)
                 {
-                    Box(26, 138 + i * 58, 867, 49, 12, card);
-                    Title54(g,historyRows[i + 6 * historyPage].ToString(),new Rectangle(45,141+i*58,829,43),15,white);
+                    Surface53(26,138+i*58,867,49,i%2==0?lav:mint,false);
+                    Emblem55(g,6,37,144+i*58,37);
+                    Title54(g,historyRows[i + 6 * historyPage].ToString(),new Rectangle(81,141+i*58,797,43),15,white);
                 }
 
             if (historyRows != null && historyRows.Length > 6)
@@ -337,7 +338,15 @@ partial class Luz
                 " FPS"
             };
             for (int i = 0; i < ids.Length; i++)
-                Gauge42(26 + i % 4 * 220, 140 + i / 4 * 120, names[i], Value42(ids[i], units[i]), -1, lav);
+                {
+                int xx=26+i%4*220,yy=140+i/4*120;
+                string read55=Value42(ids[i],units[i]);
+                Color shade=read55=="—"?muted:i<4?C(0xffaccb):i<8?mint:C(0x8acbff);
+                Surface53(xx,yy,207,105,shade,false);
+                Title54(g,names[i],new Rectangle(xx+12,yy+9,178,27),14,shade);
+                Title54(g,read55,new Rectangle(xx+12,yy+39,136,46),21,white);
+                Emblem55(g,i<2?3:i<4?0:i<7?7:i<10?2:6,xx+148,yy+40,46);
+            }
             Txt("—   El sensor o el juego no ha proporcionado esta lectura.", 30, 522, 14, muted);
             return;
         }
@@ -348,7 +357,7 @@ partial class Luz
         Gauge42(246, 135, "GPU", Value42("gpu", " %"), Read42("gpu") / 100, mint);
         Gauge42(466, 135, "RAM", Value42("ram") + " / " + Value42("ramMax", " GB"), Read42("ram") / Math.Max(1, Read42("ramMax")), blue);
         Gauge42(686, 135, "VRAM", Value42("vram") + " / " + Value42("vramMax", " GB"), Read42("vram") / Math.Max(1, Read42("vramMax")), rose);
-        Box(26, 255, 538, 285, 18, C(0x1b1c29), stroke);
+        Surface53(26,255,538,285,lav,false);
         Txt("Actividad", 45, 286, 18, white, true);
         Dot(388, 287, 4, lav);
         Txt("CPU", 400, 286, 13, muted, true);
@@ -376,7 +385,7 @@ partial class Luz
 
         Txt(curves.Count < 2 ? "Recogiendo muestras…" : "Últimas " + curves.Count + " muestras", 45, 515, 13, muted);
         Txt("Ahora", 493, 515, 13, muted);
-        Box(578, 255, 315, 285, 18, C(0x1b1c29), stroke);
+        Surface53(578,255,315,285,mint,false);
         Title54(g,gameTitle==""?"Escritorio":gameTitle,new Rectangle(595,264,280,50),18,white);
         string[] captions =
         {
@@ -440,9 +449,10 @@ partial class Luz
             bool fav = favOrder.Contains(app.id);
             Surface53(x,y,281,87,app.source=="Steam"?C(0x87c5ff):app.source=="Epic"?mint:lav,hot);
             Color ink = app.source == "Steam" ? C(0x87c5ff) : app.source == "Epic" ? mint : lav;
-            Ico(fav ? 0xe735 : 0xe7fc, x + 25, y + 24, 16, fav ? C(0xffcb77) : ink);
-            Txt(app.source, x + 43, y + 24, 13, ink, true);
-            Title54(g,app.name,new Rectangle(x+14,y+35,217,46),16,white);
+            Emblem55(g,app.source=="Steam"?6:app.source=="Epic"?1:8,x+10,y+18,49);
+            if(fav)Ico(0xe735,x+256,y+19,15,C(0xffcb77));
+            Txt(app.source, x + 69, y + 21, 13, ink, true);
+            Title54(g,app.name,new Rectangle(x+66,y+32,172,48),16,white);
             Dot(x+255,y+56,15,A(44,ink));
             Ico(0xe768, x + 255, y + 56, 13, muted);
         }
@@ -574,13 +584,13 @@ partial class Luz
                     MessageBox.Show("Esta acción no está disponible en este equipo.");
                 }
             });
-            Color tint53=i%3==0?lav:i%3==1?mint:C(0xffa0cd);
+            Color tint53=C(hues55[i]);
             Surface53(x,y,281,105,tint53,hot);
-            Box(x+11,y+16,35,36,11,A(32,tint53));
+            Emblem55(g,i,x+10,y+24,57);
             Ico(0xe76c,x+258,y+34,12,tint53);
-            Ico(glyphs[i], x + 28, y + 34, 20, i % 3 == 0 ? lav : i % 3 == 1 ? mint : C(0xffa0cd));
-            Txt(titles[i], x + 51, y + 34, 17, white, true);
-            Txt(details[i], x + 18, y + 74, 14, muted);
+
+            Title54(g,titles[i],new Rectangle(x+73,y+17,175,31),17,white);
+            Title54(g,details[i],new Rectangle(x+73,y+46,197,42),14,C(0xc4cce4));
         }
     }
 }

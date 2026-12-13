@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Windows;
@@ -136,13 +136,24 @@ sealed class Chassis : Window
             Width = 230,
             Margin = new Thickness(18, 18, 23, 18)
         };
-        DockPanel.SetDock(side, Dock.Right);
-        layout.Children.Add(side);
-        side.Children.Add(Note("LUMA    /    VISTA 3D", 14));
-        side.Children.Add(Note("Gira con el ratón y acerca con la rueda. Pulsa una luz para editarla.", 14));
+        var scroll55=new ScrollViewer{Content=side,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Background=Ink(0x171b2c)};
+        DockPanel.SetDock(scroll55,Dock.Right);
+        layout.Children.Add(scroll55);
+        side.Children.Add(new TextBlock{Text="Estudio 3D",Foreground=Ink(0xc5baff),FontSize=22,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,6)});
+        side.Children.Add(Note("Arrastra para girar. Usa la rueda para acercarte y elige una zona de luz.", 14));
         selector.ItemsSource = names;
         selector.SelectedIndex = 0;
-        side.Children.Add(selector);
+        var row55=new DockPanel{Margin=new Thickness(0,10,0,9)};
+        var back=Key("‹",()=>selector.SelectedIndex=(selector.SelectedIndex+names.Length-1)%names.Length);
+        var next=Key("›",()=>selector.SelectedIndex=(selector.SelectedIndex+1)%names.Length);
+        back.Width=next.Width=34;
+        System.Windows.Automation.AutomationProperties.SetName(back,"Zona anterior");
+        System.Windows.Automation.AutomationProperties.SetName(next,"Zona siguiente");
+        DockPanel.SetDock(back,Dock.Left);DockPanel.SetDock(next,Dock.Right);
+        row55.Children.Add(back);row55.Children.Add(next);
+        var selected55=new TextBlock{Text=names[0],VerticalAlignment=VerticalAlignment.Center,TextAlignment=TextAlignment.Center,TextWrapping=TextWrapping.Wrap,Foreground=Ink(0x80f0db),FontSize=14};
+        selector.SelectionChanged+=delegate{if(selector.SelectedIndex>=0)selected55.Text=names[selector.SelectedIndex];};
+        row55.Children.Add(selected55);side.Children.Add(row55);
         side.Children.Add(caption);
         var palette = new WrapPanel
         {
@@ -197,7 +208,7 @@ sealed class Chassis : Window
         viewport.ClipToBounds = true;
         var backdrop = new Border
         {
-            Background = new RadialGradientBrush(Ink(0x302859).Color, Ink(0x101117).Color),
+            Background = new RadialGradientBrush(Ink(0x383062).Color, Ink(0x101422).Color),
             Child = viewport
         };
         layout.Children.Add(backdrop);

@@ -31,6 +31,10 @@ partial class Luz
         Radius53(b,10);
         b.Paint+=delegate(object o,PaintEventArgs e){
             if(b.Width<14||b.Height<14)return;
+            if(!b.Enabled&&b.Text.Length>0){
+                e.Graphics.Clear(C(0x24283c));
+                Title54(e.Graphics,b.Text,Rectangle.Inflate(b.ClientRectangle,-5,-2),14,C(0xb8bcd1),true);
+            }
             e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
             using(var path=Round(0.6f,0.6f,b.Width-1.5f,b.Height-1.5f,Math.Min(10,b.Height/2f)))
             using(var edge=new Pen(b.Focused?C(0xb399ff):A(29,Color.White)))e.Graphics.DrawPath(edge,path);
@@ -40,6 +44,7 @@ partial class Luz
         f.BackColor=C(0x101320);
         f.ForeColor=C(0xf3f3ff);
         foreach(var c in f.Controls.Cast<Control>().ToArray()){
+            if(c is Label||c is CheckBox)c.BackColor=Color.Transparent;
             var b=c as Button;
             if(b!=null){
                 if(b.BackColor==SystemColors.Control||b.BackColor==f.BackColor)b.BackColor=C(0x333958);

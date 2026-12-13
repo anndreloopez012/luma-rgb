@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Windows.Forms;
@@ -87,16 +87,7 @@ partial class Luz
                         return null;
                     try
                     {
-                        using (var f = new Form
-                        {
-                            Text = "¿Conservar " + label + "?",
-                            Width = 390,
-                            Height = 145,
-                            StartPosition = FormStartPosition.CenterScreen,
-                            TopMost = true
-                        }
-
-                        )
+                        using (var f = ConfirmScreen55(label))
                         using (var clock = new Timer
                         {
                             Interval = 15000
@@ -104,8 +95,7 @@ partial class Luz
 
                         )
                         {
-                            f.Controls.Add(new Button { Text = "Conservar durante esta sesión", Dock = DockStyle.Top, Height = 46, DialogResult = DialogResult.OK });
-                            f.Controls.Add(new Button { Text = "Restaurar en 15 segundos", Dock = DockStyle.Bottom, Height = 46, DialogResult = DialogResult.Cancel });
+
                             clock.Tick += delegate
                             {
                                 f.Close();

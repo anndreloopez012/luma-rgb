@@ -179,7 +179,7 @@ partial class Luz
                 put(b, x, y, w, 36);
                 return b;
             };
-            var heading = label("Luma Deck", 24, 16, 225);
+            var heading = label("Luma Deck", 76, 16, 172);
             heading.ForeColor = white;
             heading.Font = new Font("Segoe UI", 23, FontStyle.Bold, GraphicsUnit.Pixel);
             var phone = combo(256, 20, 314);
@@ -582,7 +582,7 @@ partial class Luz
                     e.Cancel = true;
             };
             load();
-            Window53(f);
+            Window53(f);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,230,0xab93ff);Plaque55(f,560,356,333,240,0x72d6ff);List55(favorites,6,37);
             if (layout != null)
                 f.ShowDialog();
         }

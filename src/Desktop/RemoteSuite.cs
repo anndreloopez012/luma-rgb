@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -26,7 +26,7 @@ partial class Luz
             BackColor = bg,
             ForeColor = white,
             ClientSize = new Size(550, 460),
-            Font = new Font("Segoe UI", 10),
+            Font = new Font("Segoe UI", 14,FontStyle.Regular,GraphicsUnit.Pixel),
             StartPosition = FormStartPosition.CenterParent,
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false,
@@ -48,7 +48,7 @@ partial class Luz
 
         )
         {
-            f.Controls.Add(new Label { Text = "Permisos adicionales para este teléfono\nActiva únicamente las funciones que vayas a usar.", Left = 22, Top = 14, Width = 500, Height = 56 });
+            f.Controls.Add(new Label { Text = "Permisos del teléfono", Left = 80, Top = 23, Width = 450, Height = 38,Font=new Font("Segoe UI",19,FontStyle.Bold,GraphicsUnit.Pixel) });
             var labels = new[]
             {
                 "Estadísticas, historial y juego activo",
@@ -65,7 +65,7 @@ partial class Luz
             f.Controls.Add(list);
             var help = new Label
             {
-                Text = "El ratón y el teclado requieren aprobación en la PC durante cinco minutos. No lo actives si hay aplicaciones sensibles abiertas.",
+                Text = "El control remoto requiere aprobación en la PC y dura 5 minutos. Cierra las aplicaciones sensibles antes de activarlo.",
                 Left = 22,
                 Top = 302,
                 Width = 505,
@@ -101,7 +101,7 @@ partial class Luz
             };
             f.Controls.Add(folder);
             mouseEnd = DateTime.MinValue;
-            Window53(f);
+            Window53(f);Decor55(f,5,18,10,48);Plaque55(f,10,65,529,235,0xa486ff);Plaque55(f,10,304,529,69,0xffbc89);help.Top=312;help.ForeColor=C(0xffd8af);
             if (f.ShowDialog(hubDialog) != DialogResult.OK || hub == null)
                 return;
             int flags = 0;

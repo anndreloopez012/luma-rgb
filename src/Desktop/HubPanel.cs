@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Collections.Generic;
@@ -24,7 +24,7 @@ partial class Luz
             StartPosition = FormStartPosition.CenterScreen,
             BackColor = bg,
             ForeColor = white,
-            Font = new Font("Segoe UI", 10, FontStyle.Regular, GraphicsUnit.Point),
+            Font = new Font("Segoe UI", 14, FontStyle.Regular, GraphicsUnit.Pixel),
             Icon = Icon,
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false
@@ -70,7 +70,7 @@ partial class Luz
             add(b, x, y, w, 39);
             return b;
         };
-        var banner = label("Luma Hub", 22, 12, 334, 45);
+        var banner = label("Panel rápido", 78, 10, 278, 45);
         btn("Editar Deck",371,15,182,EditDeck);
         banner.Font = new Font("Segoe UI", 17, FontStyle.Bold);
         btn("Conectar móvil", 566, 15, 186, ShowHub).BackColor = accent;
@@ -90,7 +90,9 @@ partial class Luz
         for (int i = 0; i < names.Length; i++)
         {
             int j = i;
-            btn(names[i], 22 + 178 * (i % 2), 154 + 46 * (i / 2), 170, () => Profile4(Presets[j], true));
+            var preset55=btn(names[i],22+178*(i%2),154+46*(i/2),170,()=>Profile4(Presets[j],true));
+            preset55.TextAlign=ContentAlignment.MiddleLeft;preset55.Padding=new Padding(36,0,0,0);
+            preset55.Paint+=(sender,e)=>Emblem55(e.Graphics,new[]{6,2,4,1,7,0,8}[j],5,4,29);
         }
 
         btn("Luces y zonas", 200, 292, 170, Reveal);
@@ -158,8 +160,8 @@ partial class Luz
         {
             var v = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(report);
             Func<string, string, string> metric = (k, u) => v.ContainsKey(k) ? v[k] + u : "—";
-            banner.Text = gameTitle == "" ? "Luma Hub" : gameTitle + "   " + metric("time", "");
-            detail.Text = "CPU  " + metric("cpu", " %") + "      GPU  " + metric("gpu", " %") + "     " + metric("gpuTemp", " °C") + "      RAM  " + metric("ram", " GB") + "      FPS  " + metric("fps", "") + "\n" + metric("pad", "") + "      " + metric("watts", " W") + "     " + (preset == "" ? "" : preset);
+            banner.Text = "Panel rápido";
+            detail.Text = "CPU  " + metric("cpu", " %") + "      GPU  " + metric("gpu", " %") + "     " + metric("gpuTemp", " °C") + "      RAM  " + metric("ram", " GB") + "      FPS  " + metric("fps", "") + "\n" + metric("pad", "") + "    " + metric("watts", " W") + "    " + (gameTitle==""?preset:gameTitle);
             cancel.Visible = shutdownAt != DateTime.MinValue;
             if (cancel.Visible)
                 cancel.Text = "Cancelar apagado · " + Math.Ceiling((shutdownAt - DateTime.UtcNow).TotalMinutes) + " min";
@@ -180,7 +182,10 @@ partial class Luz
         }
 
         cancel.Visible = false;
-        Window53(f);Picker52(f,combo);f.Show();
+        Window53(f);Decor55(f,8,21,9,45);List55(list,6,44);
+        Plaque55(f,11,112,371,320,0x9b8cff);
+        Plaque55(f,384,112,380,412,0x75cfff);
+        Picker52(f,combo);f.Show();
         pulse.Start();
     }
 }

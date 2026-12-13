@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Linq;
@@ -52,7 +52,7 @@ partial class Luz
             var chosen=new HashSet<int>();
             var colors=device.Manual?(int[])device.Initial.Clone():Enumerable.Range(0,device.Count).Select(i=>Option51(LedKey51(device,i),-1)).ToArray();
             var labels=device.Labels.Select(ShortKey51).ToArray();
-            Label51(dialog,device.Name,24,14,838,35,20,true);
+            Decor55(dialog,4,22,5,45);Label51(dialog,Friendly54(device.Name),79,14,794,35,20,true);
             Label51(dialog,device.Manual?"Se enviará un mapa fijo de todas las luces. El dispositivo guarda el resultado.":"Marca una o varias luces y elige su color. Las que heredan siguen al accesorio.",25,52,840,23,14,false);
             var panel=new Panel{Bounds=new Rectangle(23,138,863,312),AutoScroll=true};dialog.Controls.Add(panel);
             var count=Label51(dialog,"",652,86,222,34,14,true);
@@ -124,7 +124,7 @@ partial class Luz
                 }
                 accents51=next;Save();wake.Set();dialog.Close();
             }).BackColor=C(0x644dbc);
-            repaint();dialog.ShowDialog(peripherals51);
+            Plaque55(dialog,12,450,876,74,0x8a76df);repaint();dialog.ShowDialog(peripherals51);
         }
     }
 }
