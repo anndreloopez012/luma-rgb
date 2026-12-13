@@ -350,9 +350,14 @@ namespace LumaPanel
         }
         void PaintPad(){
             string layout=activePad=="xbox"?"Xbox":activePad=="ps"?"PS":activePad=="switch"?"Switch":"Propio";
-            string live=current63=="forced"?"Xbox · auto":current63=="xbox"?"Xbox · XInput":current63=="ps"?"DualShock 4":current63=="switch"?"Nintendo":current63=="native"?"Original":current63=="none"?"Sin mando":current63=="wait"?"Cambiando…":current63=="error"?"Revisar mando":"";
+            bool single=current63.EndsWith("-one",StringComparison.Ordinal);
+            bool shared=current63.EndsWith("-two",StringComparison.Ordinal);
+            string device=single||shared?current63.Substring(0,current63.Length-4):current63;
+            string live=device=="forced"?"Xbox · auto":device=="xbox"?"Xbox · XInput":device=="ps"?"DualShock 4":device=="switch"?"Nintendo":device=="native"?"Original":device=="none"?"Sin mando":device=="wait"?"Cambiando…":device=="error"?"Revisar mando":"";
+            if(single||shared)live=(device=="ps"?"PS":"Xbox")+(shared?" · Doble":" · Única");
             padHint.Text=padError?"Sin respuesta":requested!=null?"Aplicando mando…":live==""?"Mando · "+layout:live;
-            padHint.Foreground=Ink(padError?0xffc483:panelSecond);
+            padHint.Foreground=Ink(padError||shared?0xffc483:panelSecond);
+            AutomationProperties.SetName(padHint,padHint.Text+(padError||requested!=null?"":(device=="forced"?" · Automático":"")+(shared?" · El juego puede ver dos entradas":single?" · HidHide confirmó una entrada":"")));
             for(int i=0;i<4;i++){
                 bool on=!padError&&requested==null&&Profiles[i]==activePad;
                 bool wait=Profiles[i]==requested;

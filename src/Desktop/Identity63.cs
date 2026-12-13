@@ -42,6 +42,38 @@ partial class Luz {
     static string DeviceLabel63(string id){
         return id=="ps"?"DualShock 4":id=="xbox"?"Xbox 360":id=="switch"?"Nintendo":"Original";
     }
+    // A driver being installed, or another player being protected, does not
+    // establish that this particular controller is hidden.
+    static string Input65(LivePad62 pad){
+        if(pad==null)return "Sin mando";
+        if(pad.outputStatus=="waiting")return "Cambiando";
+        if(pad.outputStatus=="shared")return "Compartida";
+        if(pad.outputStatus!="ready")return "Revisar";
+        bool live=(pad.activeOutput=="xbox"||pad.activeOutput=="ps")&&
+                  (pad.provider=="vigem"||pad.provider=="vibeshine");
+        if(live)return pad.hidden?"Única":"Sin verificar";
+        return pad.hidden?"Revisar":"Física";
+    }
+    static string Hint65(LivePad62 pad,string status){
+        switch(Input65(pad)){
+            case "Sin mando":return "Enciende el mando y comprueba la salida aquí.";
+            case "Única":return "HidHide oculta el mando físico a los juegos.";
+            case "Física":return "Luma usa el mando físico sin crear otra entrada.";
+            case "Cambiando":return "Espera a que Windows confirme la salida.";
+            case "Compartida":
+                switch(status){
+                    case "restart":return "Reinicia Windows para completar la instalación.";
+                    case "waiting":return "HidHide aún está verificando el mando físico.";
+                    case "missing":return "HidHide no está disponible en este equipo.";
+                    case "off":return "HidHide está desactivado. El físico sigue visible.";
+                    case "conflict":return "Revisa las reglas de HidHide en este equipo.";
+                    case "error":return "HidHide no pudo confirmar el filtro del mando.";
+                    default:return pad.compatibleHide?"El juego puede ver el físico y el virtual.":"No se pudo identificar una entrada física segura.";
+                }
+            case "Sin verificar":return "No se ha confirmado el filtro del mando físico.";
+            default:return "Comprueba el puente y la conexión del mando.";
+        }
+    }
     string Actual63(){
         var pads=GetPads62();var p=CurrentPad62;
         if(p==null)return "Sin mando";
@@ -66,6 +98,11 @@ partial class Luz {
             pads.outputStatus=="waiting"?"wait":pads.activeOutput=="ps"?"ps":pads.activeOutput=="xbox"?"xbox":
             pads.outputStatus=="driver"||pads.outputStatus=="missing"||pads.outputStatus=="unavailable"?"error":
             pad.family=="switch"?"switch":"native";
+        if(state=="ps"||state=="xbox"||state=="forced"){
+            string input=Input65(pad);
+            if(input=="Única")state+="-one";
+            else if(input=="Compartida")state+="-two";
+        }
         if(deviceNotice63!=state&&PadWrite61(wd,"device63.txt",state))deviceNotice63=state;
     }
     sealed partial class PadPage61 {
@@ -118,7 +155,7 @@ partial class Luz {
             }
             if(game!="")Chip("Usar el perfil general",4,411,415,43,()=>Choose(""));
             refresh.Tick+=delegate{
-                var snap=owner.GetPads62();var current=owner.Actual63()+String.Join("/",snap.pads.Select(p=>p.outputStatus+p.activeOutput))+snap.outputStatus+owner.Policy63(game)+owner.face62+snap.xboxForced;
+                var snap=owner.GetPads62();var current=owner.Actual63()+String.Join("/",snap.pads.Select(p=>p.id+p.outputStatus+p.activeOutput+p.provider+p.hidden+p.compatibleHide))+snap.outputStatus+snap.hideStatus+snap.outputNeutral+owner.Id62+owner.Policy63(game)+owner.face62+snap.xboxForced;
                 if(current!=before){before=current;Invalidate(true);}
             };
             Shown+=delegate{refresh.Start();};
@@ -136,27 +173,41 @@ partial class Luz {
             Label62(g,"CÓMO QUIERES JUGAR",5,66,395,28,12,Sea);
             Box62(g,440,76,440,380,19,Surface,Edge);
             int waiting=info.pads.Count(x=>x.outputStatus!="ready"&&x.outputStatus!="shared");
-            string group=info.pads.Length<2?"EN USO AHORA":"MISMO MODO   /   "+info.pads.Length+" MANDOS"+(waiting>0?"   ·   "+waiting+" PENDIENTES":"");
+            string group=info.pads.Length<2?"EN USO AHORA":"MISMO MODO   /   "+info.pads.Length+" MANDOS"+(waiting>0?"   ·   "+waiting+(waiting==1?" PENDIENTE":" PENDIENTES"):"");
             Label62(g,group,462,94,384,28,12,Ink);
             Label62(g,owner.Actual63(),460,121,395,54,29,White);
-            Label62(g,p==null?"Conecta un mando para empezar":p.name,463,176,382,29,15,Muted);
-            Box62(g,461,221,395,89,13,Background62,Edge);
-            Label62(g,"Xbox y juego en la nube",476,232,366,29,17,Sea);
-            Label62(g,"Xbox tiene prioridad. Al salir se recupera tu modo.",476,262,369,29,14,White);
-            string first="Cambia el modo antes de abrir el juego.";
-            string second="Nintendo usa la conexión física de Switch.";
-            if(info.pads.Any(x=>x.outputStatus=="shared")||info.outputStatus=="shared"){
-                first="El mando físico también puede estar visible.";
-                second="Elige el virtual si el juego recibe dos pulsaciones.";
-            }else if(p!=null&&((info.provider=="none"&&!info.vigemAvailable&&!info.virtualAvailable)||info.outputStatus=="driver"||info.outputStatus=="unavailable")){
-                first="El mando virtual no está disponible.";
-                second="Comprueba el puente y su controlador virtual.";
-            }else if(owner.Policy63(game)=="native"){
-                first="El juego recibe el dispositivo físico.";
-                second="Los iconos pueden variar según el título.";
+            var entries=info.pads;
+            int index=Array.FindIndex(entries,q=>p!=null&&q.id==p.id);
+            Label62(g,p==null?"Conecta un mando para empezar":(index<0||entries.Length<2?"":"J"+(index+1)+"   ·   ")+p.name,463,171,382,29,15,Muted);
+            string input=Input65(p);
+            bool warn=input=="Compartida"||input=="Revisar"||input=="Sin verificar";
+            Color indicator=warn?C(0xffcb89):input=="Única"||input=="Física"?Sea:Muted;
+            string heading=input=="Única"||input=="Física"||input=="Compartida"?"Entrada "+input.ToLowerInvariant():input;
+            int rows=entries.Length<=1?0:entries.Length<=2?1:2;
+            int extra=rows*30;
+            Box62(g,461,210,395,81+extra,13,Background62,Edge);
+            Dot62(g,481,234,4,indicator);
+            Label62(g,heading,493,218,218,30,17,indicator);
+            Label62(g,p!=null&&p.outputNeutral&&p.virtualOn?"EN PAUSA":"",717,218,125,30,12,Ink,true);
+            Label62(g,Hint65(p,info.hideStatus),476,247,368,30,14,White);
+            if(rows!=0){
+                int columns=entries.Length<=4?2:(entries.Length+1)/2;
+                int width=368/columns;
+                for(int i=0;i<entries.Length&&i<16;i++){
+                    int x=475+(i%columns)*width,y=279+(i/columns)*30;
+                    var item=entries[i];string mode=Input65(item);
+                    bool good=mode=="Única"||mode=="Física";
+                    Color tone=good?Sea:mode=="Cambiando"?Muted:C(0xffcb89);
+                    Box62(g,x,y,width-4,26,8,Surface,i==index?Accent62:Edge);
+                    string suffix=columns<=2?"   ·   "+mode:columns<=4?"  "+(mode=="Única"?"1":mode=="Física"?"Físico":mode=="Compartida"?"2":"…"):"";
+                    Label62(g,"J"+(i+1)+suffix,x+1,y,width-6,26,13,tone,true);
+                }
             }
-            Label62(g,first,463,331,395,30,15,White);Label62(g,second,463,364,395,29,14,Muted);
-            Label62(g,info.outputNeutral?"En pausa para evitar señales duplicadas":"",463,407,394,29,13,Sea);
+            int next=304+extra;
+            int shared=entries.Count(q=>q.outputStatus=="shared");
+            Label62(g,shared>0?(shared==1?"Un mando puede dar dos entradas.":shared+" mandos pueden dar dos entradas."):"Xbox y juego en la nube",463,next,395,28,16,shared>0?C(0xffcb89):Sea);
+            Label62(g,shared>0?(info.xboxForced?"Xbox tiene prioridad. Revisa HidHide antes de jugar.":"Comprueba HidHide o elige Original antes de jugar."):"Xbox tiene prioridad. Al salir se recupera tu modo.",463,next+28,395,28,14,White);
+            if(rows==0)Label62(g,"Elige el modo antes de iniciar el juego.",463,398,395,28,14,Muted);
             Label62(g,feedback==""?"Un modo para todos los mandos. La calibración se guarda por separado.":feedback,6,474,869,49,15,Sea);
         }
     }

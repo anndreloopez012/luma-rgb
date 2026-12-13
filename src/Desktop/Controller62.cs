@@ -13,7 +13,7 @@ partial class Luz {
     internal sealed class LivePad62 {
         public string id="",name="",family="",guid="";
         public string activeOutput="none",provider="none",outputStatus="disconnected",output="auto";
-        public bool outputNeutral=false,motionSupported=false;
+        public bool outputNeutral=false,motionSupported=false,hidden=false,compatibleHide=false;
         public bool face=false,gyro=false,rumble=false,leftStick=false,rightStick=false,lt=false,rt=false,stable=false,serial=false,virtualOn=false,sdl=false;
         public int lx=0,ly=0,rx=0,ry=0,l=0,r=0,gx=0,gy=0,bits=0,tx=0,ty=0,ux=0,uy=0,tl=0,tr=0;
     }
@@ -21,7 +21,7 @@ partial class Luz {
         public string id="";
         public LivePad62[] pads=new LivePad62[0];
         public long test=0,center=0;
-        public string provider="none",output="auto",activeOutput="none",outputStatus="disconnected";
+        public string provider="none",output="auto",activeOutput="none",outputStatus="disconnected",hideStatus="off";
         public bool xboxForced=false,outputNeutral=false,vigemAvailable=false,ds4Available=false;
         public bool result=false,centerOk=false,virtualAvailable=false,virtualEnabled=false,gyroEnabled=false;
     }
@@ -230,8 +230,9 @@ partial class Luz {
         var settings=Resolve62(Prefs62,Id62,loadout62!=""?loadout62:padGame61,pad);
         var frame=GetPads62();
         string policy=Policy63(loadout62!=""?loadout62:padGame61);
-        var players=frame.pads.Select((p,i)=>new{slot=i+1,selected=p.id==Id62,p.family,p.provider,p.outputStatus,p.activeOutput,p.outputNeutral}).ToArray();
-        return Json4(new{players,identity=policy,canFollow=Allowed63,family=pad==null?"generic":pad.family,
+        var players=frame.pads.Select((p,i)=>new{slot=i+1,selected=pad!=null&&p.id==pad.id,p.family,p.provider,p.outputStatus,p.activeOutput,p.outputNeutral,p.hidden,p.compatibleHide}).ToArray();
+        return Json4(new{players,frame.hideStatus,hidden=pad!=null&&pad.hidden,compatibleHide=pad!=null&&pad.compatibleHide,
+            identity=policy,canFollow=Allowed63,family=pad==null?"generic":pad.family,
             output=OutputFor63(policy,face62,pad==null?"":pad.family),frame.provider,frame.outputStatus,frame.activeOutput,frame.outputNeutral,frame.xboxForced,order=PadLayout61(face62),mode=PadOrder61(face62)?"custom":face62,@override=padTemporary61==""?"auto":padTemporary61,
             profile=loadout62==""?"auto":GameCode62(loadout62),profiles=games,active=padGame61,connected=pad!=null,
             device=pad==null?"":pad.name,gyro=pad!=null&&pad.gyro,rumble=pad!=null&&pad.rumble,

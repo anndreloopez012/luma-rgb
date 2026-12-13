@@ -61,16 +61,34 @@ partial class Luz {
         check(host.Group64(frame,"ps")=="","Sin colisiones entre calibraciones de un GUID compartido");
         prefs.calibration[b.id]="ABXY";
         check(host.Group64(frame,"ps")==a.guid+" ABXY","Modelos repetidos con la misma distribución");
+        a.activeOutput="ps";a.outputStatus="shared";b.activeOutput="switch";b.outputStatus="ready";
+        a.provider="vibeshine";a.compatibleHide=true;
+        check(Input65(a)=="Compartida"&&Input65(b)=="Física","Entrada por dispositivo independiente");
+        check(Hint65(a,"restart").Contains("Reinicia")&&Hint65(a,"conflict").Contains("reglas"),"Diagnóstico de HidHide");
+        a.outputStatus="ready";
+        check(Input65(a)=="Sin verificar","Nunca confirmar por el estado del bus");
+        a.hidden=true;
+        check(Input65(a)=="Única"&&Hint65(a,"ready").Contains("HidHide"),"Dispositivo oculto y virtual verificado");
+        a.outputStatus="shared";
+        check(Input65(a)=="Compartida","No confirmar si los datos se contradicen");
+        a.hidden=false;
         if(folder==null)return;
         host.prefs62.selected="";
-        a.activeOutput="ps";a.outputStatus="shared";b.activeOutput="switch";b.outputStatus="ready";
         Action<Form,string> render=(f,title)=>{
             f.FormBorderStyle=FormBorderStyle.None;f.ClientSize=new Size(884,542);f.Location=new Point(-12000,-12000);f.StartPosition=FormStartPosition.Manual;f.Show();Application.DoEvents();
             using(var bmp=new Bitmap(f.Width,f.Height)){f.DrawToBitmap(bmp,f.ClientRectangle);bmp.Save(Path.Combine(folder,title+".png"));}
         };
         a.guid="0300bb977e0500000920000000026803";
-        a.virtualOn=true;frame.output="ps";frame.activeOutput="ps";frame.outputStatus="shared";frame.vigemAvailable=true;
+        a.virtualOn=true;frame.output="ps";frame.activeOutput="ps";frame.outputStatus="shared";frame.vigemAvailable=true;frame.provider="vibeshine";
         using(var f=new OutputPage63(host,"Carreras")){render(f,"Salida");f.Close();}
+        frame.hideStatus="ready";a.hidden=true;a.outputStatus=frame.outputStatus="ready";
+        using(var f=new OutputPage63(host,"Carreras")){render(f,"Filtro");f.Close();}
+        var orig=frame.pads;
+        frame.pads=new[]{a,b,new LivePad62{outputStatus="shared"},new LivePad62{outputStatus="waiting"}};
+        using(var f=new OutputPage63(host,"Carreras")){render(f,"Equipo");f.Close();}
+        frame.pads=new[]{a};
+        using(var f=new OutputPage63(host,"Carreras")){render(f,"Individual");f.Close();}
+        frame.pads=orig;
         using(var f=new PadPage61(()=>new[]{"Carreras"},id=>id==""?"ps":"",(id,v)=>{},id=>false,(id,v)=>{},()=>host.PadStatus61(),()=>{})){
             f.Connect62(host);f.Setup63(host);render(f,"Mando");f.Close();
         }

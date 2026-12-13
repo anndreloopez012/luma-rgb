@@ -24,5 +24,5 @@ $refs | ForEach-Object { '/r:"' + $_.FullName + '"' } | Set-Content build\refere
 & .\.cache\compiler\tasks\net472\csc.exe /nologo /nowarn:1701 /noconfig /nostdlib /optimize+ /target:winexe /platform:x64 /out:build\Widget\entrypoint\LumaPanel.exe '@build\references.rsp' src\Widget\LumaPanel.cs src\Widget\LightPanel.cs
 if ($LASTEXITCODE) { throw 'Error al compilar el widget' }
 Copy-Item '.cache\runtime\tools\AppLocal\uwpshim.exe' "$target\LumaPanel.exe" -Force
-Copy-Item '.cache\libs\runtimes\win10-x64\lib\uap10.0.15138\*.dll','.cache\sdk\lib\uap10.0\*.winmd','.cache\sdk\private\*.winmd','.cache\sdk\runtimes\win10-x64\native\*.dll','src\Widget\*.png','src\Widget\AppxManifest.xml' $target -Force
+Copy-Item '.cache\libs\runtimes\win10-x64\lib\uap10.0.15138\*.dll','.cache\sdk\lib\uap10.0\*.winmd','.cache\sdk\private\*.winmd','.cache\sdk\runtimes\win10-x64\native\*.dll','.cache\sdk\runtimes\win10-x64\native\Microsoft.Gaming.XboxGameBar.pri','src\Widget\*.png','src\Widget\AppxManifest.xml' $target -Force
 Copy-Item 'src\Widget\GameBar' $target -Recurse -Force
