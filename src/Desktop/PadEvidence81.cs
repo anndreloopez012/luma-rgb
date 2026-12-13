@@ -129,7 +129,7 @@ partial class Luz {
                     case 3:return "Confirmada por ti";
                     case 4:return "No sentiste el pulso";
                     case 5:return "Pulso sin confirmar";
-                    default:return "Pulso corto · 240 ms";
+                    default:return "Pulso al 62 % · 560 ms";
                 }
             }
         }

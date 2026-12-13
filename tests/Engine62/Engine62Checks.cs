@@ -422,7 +422,8 @@ public partial class Pad
             Assert(probing81==null&&pulses==before,"reject pulse from stale connection");
             probeView81.Write(8,primary.session81);
             Requests(4510);
-            Assert(probing81==primary&&selected==child&&pulseAccepted81&&pulses==before+1&&strength==15000,"pulse for a different player without changing the selected pad");
+            Assert(probing81==primary&&selected==child&&pulseAccepted81&&pulses==before+1&&strength==40500,"pulse for a different player without changing the selected pad");
+            Assert(primary.pulseUntil>=5070,"diagnostic protected from virtual feedback until both motors finish");
             Requests(4520);
             Assert(pulses==before+1&&pulseAck81==pulse81,"a diagnostic pulse is not replayed");
             probeView81.Write(0,DateTime.UtcNow.AddSeconds(-9).Ticks);

@@ -487,13 +487,17 @@ public partial class Pad
         foreach(var item in pads.Values)if(item.session81==session){target=item;break;}
         if(target==null)return;
         probing81=target;
+        if(target!=selected)target.SetGyro(true);
         if(pulse<=pulseAck81||pulse!=stamp)return;
         // A stale test command must never fire after a reconnect or restart.
         bool current=Fresh(pulse,pulseAck81,utc)&&utc-pulse<TimeSpan.TicksPerSecond*2;
         pulseAck81=pulse;
+        // A brief low-amplitude signal can be imperceptible on a wireless
+        // receiver. Test both bands independently of the game's gain, keeping
+        // pending game feedback from cancelling this explicit, bounded test.
         pulseAccepted81=current&&target.rumble&&now>=target.pulseUntil&&
-            SDL_RumbleGamepad(target.dev,15000,7500,240)!=0;
-        if(pulseAccepted81)target.pulseUntil=now+260;
+            SDL_RumbleGamepad(target.dev,40500,40500,560)!=0;
+        if(pulseAccepted81)target.pulseUntil=now+610;
         nextTelemetry=0;
     }
 

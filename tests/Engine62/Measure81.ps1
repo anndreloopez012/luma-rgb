@@ -45,7 +45,14 @@ try {
         $result='Not requested'
         if ($Pulse) {
             $result='Unavailable'
-            if ($initial.rumble) {$request=$last;$result='No acknowledgement'}
+            if ($initial.rumble) {
+                Set-PadLease81 $session $last 0
+                Start-Sleep -Milliseconds 200
+                if ($lease.ReadInt64(0) -ne $last) {throw 'Otro proceso ha tomado la prueba.'}
+                $last=[datetime]::UtcNow.Ticks
+                $request=$last
+                $result='No acknowledgement'
+            }
         }
         Set-PadLease81 $session $last $request
         $clock=[Diagnostics.Stopwatch]::StartNew()
