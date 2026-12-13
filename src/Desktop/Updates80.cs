@@ -38,6 +38,9 @@ internal static class Releases80 {
         return true;
     }
     static void Download(string url,Stream output,long limit){
+        // Framework csc targets can otherwise negotiate obsolete defaults on Windows.
+        // Keep Windows certificate and host validation and use TLS 1.2 for GitHub.
+        ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var req=(HttpWebRequest)WebRequest.Create(url);req.AllowAutoRedirect=false;
         req.Timeout=req.ReadWriteTimeout=30000;req.UserAgent="Luma-Desktop/"+Current;
         using(var reply=(HttpWebResponse)req.GetResponse()){
