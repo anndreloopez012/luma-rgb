@@ -129,7 +129,7 @@ partial class Luz
             gpu = !gpu;
             Save();
         });
-        menu.Items.Add((external ? "●  " : "    ") + "OpenRGB adicional  ·  6742  ·  " + sdkStatus, null, delegate
+        menu.Items.Add((external ? "●  " : "    ") + "OpenRGB SDK  ·  6742  ·  " + sdkStatus, null, delegate
         {
             external = !external;
             rescan = true;
@@ -138,6 +138,10 @@ partial class Luz
         menu.Items.Add("Encendido remoto · Ethernet", null, delegate
         {
             MessageBox.Show(Wake.Detect(null).Describe(), "Wake-on-LAN");
+        });
+        if (!Portable) menu.Items.Add("Cómo vincular luces", null, delegate
+        {
+            MessageBox.Show("Abre OpenRGB y activa su servidor SDK local en el puerto 6742. En Luma activa OpenRGB SDK, actualiza el inventario y marca las luces compatibles con modo Direct. Puedes usar el resto de Luma sin luces.", "Hardware");
         });
         menu.Items.Add("Actualizar inventario", null, delegate
         {

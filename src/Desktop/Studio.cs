@@ -88,7 +88,7 @@ partial class Luz
         }
 
         linked = k.GetValue("LinkedRGB") as string[] ?? new string[0];
-        external = (int)k.GetValue("ExternalSDK", 0) == 1;
+        external = (int)k.GetValue("ExternalSDK", Portable ? 0 : 1) == 1;
     }
 
     void SaveStudio(RegistryKey k)

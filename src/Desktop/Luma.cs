@@ -25,6 +25,7 @@ partial class Motor : IDisposable
         "NZXT Smart Device V2"
     };
     public int total;
+    public bool offline;
     public int[] ids =
     {
         -1,
@@ -95,7 +96,7 @@ partial class Motor : IDisposable
             int l = d.ReadUInt16();
             if (!ram)
             {
-                bool other = i < 0 && direct && l > 0 && l <= 512 && name.IndexOf("DRAM", StringComparison.OrdinalIgnoreCase) < 0;
+                bool other = (i < 0 || port == 6742) && direct && l > 0 && l <= 512 && name.IndexOf("DRAM", StringComparison.OrdinalIgnoreCase) < 0;
                 string deviceKey = port + "-" + name + "-" + l + "-" + Devices.Count(entry => entry.Name == name);
                 Devices.Add(new Accessory { Id = j, Name = name, Count = l, Key = deviceKey, Direct = other });
             }
@@ -307,7 +308,7 @@ partial class Luz : Form
             m.Set(i, pixels);
         }
 
-        Memory(frame);
+        if (!m.offline) Memory(frame);
         Extras(m, frame);
     }
 
@@ -473,18 +474,20 @@ partial class Luz : Form
         }
     }
 
+    static bool Portable { get { return File.Exists(root + @"Motor\OpenRGB.exe"); } }
     static Motor Connect()
     {
         var m = new Motor();
         try
         {
+            if (!Portable) { m.offline = true; return m; }
             m.Open();
             return m;
         }
         catch
         {
             m.Dispose();
-            throw;
+            return new Motor { offline = true };
         }
     }
 
@@ -575,7 +578,7 @@ partial class Luz : Form
             {
                 try
                 {
-                    if (!Process.GetProcessesByName("OpenRGB").Any(p =>
+                    if (Portable && !Process.GetProcessesByName("OpenRGB").Any(p =>
                     {
                         try
                         {
@@ -587,8 +590,8 @@ partial class Luz : Form
                         }
                     }))
                     {
-                        own = StartMotor();
-                        for (int i = 0; i < 32 && !stop; i++)
+                        try { own = StartMotor(); } catch { own = null; }
+                        for (int i = 0; own != null && i < 32 && !stop; i++)
                             Thread.Sleep(250);
                     }
 
@@ -607,7 +610,8 @@ partial class Luz : Form
                         {
                             if (watch.ElapsedMilliseconds >= check)
                             {
-                                if (m.Count() != m.total)
+                                if (m.offline && Portable && watch.ElapsedMilliseconds >= 30000) break;
+                                if (!m.offline && m.Count() != m.total)
                                     throw new IOException();
                                 check = watch.ElapsedMilliseconds + 8000;
                             }
@@ -644,6 +648,8 @@ partial class Luz : Form
                             }
 
                             status = !enabled ? "Luces apagadas" : runningEffect == 5 && !audio.Connected ? "Sin salida de audio" : scene != null ? "Perfil · " + Path.GetFileNameWithoutExtension(currentPath) : sync ? "Pantalla · " + backend : runningEffect > 0 ? effectNames[runningEffect] : mode == 2 ? "Esperando un juego" : "Color fijo";
+                            if (m.offline && !found.Any(d => d.Direct && linked.Contains(d.Key)))
+                                status = external && extra != null ? "Vincula luces en Hardware" : "RGB opcional · Hardware";
                             if (status.Length > 30)
                                 status = status.Substring(0, 27) + "…";
                             if (sync && identify < 0)
@@ -1342,12 +1348,12 @@ partial class Luz : Form
             Dot(80, 62, 22, dark);
             Ring(80, 62, 19, c[4], 3);
             Ring(80, 62, 15, A(125, c[4]), 1);
-            Txt("NZXT", 62, 62, 9, c[5], true, 36);
+            Txt(counts[1] > 0 ? "NZXT" : "AIO", 62, 62, 9, c[5], true, 36);
             Box(10, 104, 148, 32, 3, C(0x303246), edge);
             Box(14, 109, 139, 21, 2, C(0x151725));
             for (int i = 0; i < 7; i++)
                 Line(21 + 4 * i, 113, 18 + 4 * i, 126, edge);
-            Txt("GEFORCE RTX", 58, 119, 9, white, true);
+            Txt(counts[0] > 0 ? "GEFORCE RTX" : "GPU", 58, 119, 9, white, true);
             Line(126, 116, 146, 116, c[0], 3);
             Glow(95, 134, 168, 33, A(127, c[0]));
             Line(20, 133, 143, 133, c[0], 3);
@@ -1546,7 +1552,7 @@ partial class Luz : Form
             Box(406, y, 486, 43, 10, over || menu ? C(0x272a3b) : card, over ? stroke : Color.Transparent);
             Ico(new[] { 0xe950, 0xe9ca, 0xe977, 0xe964 }[i], 431, y + 22, 19, lav);
             Txt(groups[i], 454, y + 21, 14, white, true);
-            Txt(model[i], 595, y + 21, 13, muted);
+            Txt(n > 0 ? model[i] : "Sin vincular", 595, y + 21, 13, muted);
             if (n == 0)
                 Txt(i == 3 ? "Activar RAM" : "Sin conexión", 745, y + 21, 13, lav, true);
             else
