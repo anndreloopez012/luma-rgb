@@ -64,6 +64,7 @@ partial class Luz
             if(File.Exists(path)&&new FileInfo(path).Length<65536)
                 foreach(var name in File.ReadAllLines(path))if(name.Length>0&&name.Length<240)games.Add(name);
         }catch(IOException){}catch(UnauthorizedAccessException){}
+        foreach(var title in Games62())games.Add(title);
         games.Add(gameTitle);games.Add(padGame61);
         return games.Where(x=>!String.IsNullOrWhiteSpace(x)).OrderBy(x=>x,StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
@@ -114,7 +115,7 @@ partial class Luz
             var active=gameTitle??"";
             if(active==""){
                 var exe=PadName61(currentPath);
-                if(exe!=""&&(PadRead61(exe)!=""||PadVirtual61(exe)))active=exe;
+                if(exe!=""&&(Layout62(exe)!=""||Virtual62(exe)||Prefs62.tuning.ContainsKey(Key62(Id62,exe))))active=exe;
             }
             if(active!=""&&active.Length<=240&&active.IndexOfAny(Path.GetInvalidFileNameChars())<0){
                 padLastGame61=now;
@@ -126,7 +127,7 @@ partial class Luz
                    (now-padLastGame61).TotalMilliseconds<1500)active=padGame61;
             }
             if(!String.Equals(active,padGame61,StringComparison.OrdinalIgnoreCase)){
-                padTemporary61="";padGame61=active;
+                padTemporary61=loadout62="";padGame61=active;
             }
             var click=new FileInfo(Path.Combine(wd,"padclick61.txt"));
             if(click.Exists&&click.Length>0&&click.Length<=64&&(click.Attributes&FileAttributes.ReparsePoint)==0&&
@@ -134,15 +135,17 @@ partial class Luz
                 long stamp;var choice=WidgetChoice61(File.ReadAllText(click.FullName),padSeen61,now.Ticks,out stamp);
                 if(choice!=""){padSeen61=stamp;padTemporary61=choice=="auto"?"":choice;padWidget61="";}
             }
-            var mode=padTemporary61!=""?padTemporary61:PadRead61(active);
-            if(mode=="")mode=PadRead61("");
-            var next=PadResult61(mode,PadValue61("calibration",Faces61));
-            var dest=PadVirtual61(active)?active:"";
+            var profile=loadout62!=""?loadout62:active;
+            var mode=padTemporary61!=""?padTemporary61:Layout62(profile);
+            if(mode=="")mode=Layout62("");
+            var next=PadResult61(mode,Calibrated62());
+            var dest=Virtual62(active)?active:"";
             var cache=next+"|"+dest;
             if(cache!=padWritten61){
                 Directory.CreateDirectory(PadFolder61);
                 if(PadWrite61(PadFolder61,"mando61.activo",next)&&PadWrite61(PadFolder61,"mando61.juego",dest))padWritten61=cache;
             }
+            Publish62(mode,next,profile,dest);
             var label=PadOrder61(mode)?"custom":mode;
             if(label!=padWidget61&&PadWrite61(wd,"pad61.txt",label))padWidget61=label;
         }catch(IOException){}catch(UnauthorizedAccessException){}
@@ -162,14 +165,14 @@ partial class Luz
         }catch{return -1;}
     }
     string PadStatus61(){
-        int count;int bits=ReadFace61(out count);
-        if(bits<0)return "Puente de mando sin conexión";
-        if(count<1)return "Enciende tu Manba en modo Switch";
-        if(padTemporary61!="")return "Perfil temporal del widget";
-        return count==1?"Manba conectado  ·  Switch":count+" mandos conectados";
+        var p=CurrentPad62;
+        if(p==null)return Prefs62.selected==""?"Conecta un mando compatible":"Dispositivo sin conexión · revisa Ajustes";
+        return Fit42(p.name,34)+(padTemporary61!=""?"  ·  Temporal":p.virtualOn?"  ·  Xbox virtual":"  ·  Conectado");
     }
 
     void PadCalibrate61(){
+        string target=Id62;
+        if(CurrentPad62==null){MessageBox.Show(this,"Enciende o elige un mando en Ajustes.","Luma");return;}
         using(var dialog=new Form{Text="Luma   ·   Calibrar mando",FormBorderStyle=FormBorderStyle.FixedDialog,
             StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(526,344),MaximizeBox=false,MinimizeBox=false,
             ShowInTaskbar=false,KeyPreview=true,BackColor=Color.FromArgb(12,23,37),ForeColor=Color.White})
@@ -183,8 +186,8 @@ partial class Luz
             var cancel=new Button{Text="Cancelar",Bounds=new Rectangle(34,274,130,42),FlatStyle=FlatStyle.Flat,DialogResult=DialogResult.Cancel};
             var reset=new Button{Text="Restablecer",Bounds=new Rectangle(174,274,150,42),FlatStyle=FlatStyle.Flat};
             dialog.Controls.AddRange(new Control[]{apply,cancel,reset});dialog.CancelButton=cancel;
-            reset.Click+=delegate{PadSetting61("calibration","");dialog.Close();};
-            apply.Click+=delegate{if(done&&PadOrder61(sequence)){PadSetting61("calibration",sequence);dialog.Close();}};
+            reset.Click+=delegate{Prefs62.calibration[target]="ABXY";Store62();dialog.Close();};
+            apply.Click+=delegate{if(done&&PadOrder61(sequence)&&Id62==target&&CurrentPad62!=null){Prefs62.calibration[target]=sequence;Store62();dialog.Close();}};
             dialog.Paint+=delegate(object sender,PaintEventArgs e){
                 var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                 using(var small=new Font("Segoe UI Semibold",11))
@@ -193,11 +196,11 @@ partial class Luz
                 using(var dim=new SolidBrush(Color.FromArgb(164,190,211)))
                 using(var normal=new SolidBrush(Color.FromArgb(34,54,74))){
                     g.DrawString("MANDO     /     "+(done?"LISTO":(step+1)+" DE 4"),small,accent,30,24);
-                    g.DrawString(done?"Distribución reconocida":"Pulsa "+letters[step]+"   ·   "+places[step],title,Brushes.White,28,52);
+                    g.DrawString(done?"Distribución reconocida":"Pulsa el botón de "+places[step],title,Brushes.White,28,52);
                     for(int i=0;i<4;i++){
                         float x=40+i*117;
                         g.FillEllipse(i<=step?accent:normal,x,117,72,72);
-                        g.DrawString(letters[i].ToString(),title,i<=step?normal:dim,x+21,132);
+                        g.DrawString(new[]{"↓","→","←","↑"}[i],title,i<=step?normal:dim,x+21,132);
                     }
                     g.DrawString(notice,small,dim,new RectangleF(32,206,460,57));
                 }
@@ -205,7 +208,7 @@ partial class Luz
             timer.Tick+=delegate{
                 int count;int bits=ReadFace61(out count);
                 var last=notice;var before=step;
-                if(count!=1||bits<0){notice=count>1?"Para calibrar, deja solo un mando conectado.":"Enciende el Manba en modo Switch.";released=false;}
+                if(count!=1||bits<0||Id62!=target||CurrentPad62==null){notice="Vuelve a conectar el mando seleccionado.";released=false;}
                 else if(bits==0){released=true;notice="Pulsa y suelta el botón indicado en tu mando.";}
                 else if(released){
                     released=false;

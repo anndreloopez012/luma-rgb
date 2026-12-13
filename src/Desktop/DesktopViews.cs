@@ -515,7 +515,7 @@ partial class Luz
             "Vista 3D",
             "Perfiles de juego",
             "Efectos",
-            "Buscar mando",
+            "Apariencia",
             "Copia local",
         };
         string[] details =
@@ -524,7 +524,7 @@ partial class Luz
             "Personalizar zonas del equipo",
             "Iluminación por aplicación",
             "Color y movimiento",
-            "Vibrar mandos XInput",
+            "Paletas y símbolos del mando",
             "Guardar ajustes y perfiles",
         };
         int[] glyphs =
@@ -544,8 +544,7 @@ partial class Luz
             EffectsMenu,
             () =>
             {
-                if (!Vibrate())
-                    MessageBox.Show("Sin mando XInput disponible.");
+                Appearance62();
             },
             () =>
             {
@@ -569,7 +568,7 @@ partial class Luz
             });
             Color tint53=C(hues55[i]);
             Surface53(x,y,281,151,tint53,hot);
-            Emblem55(g,new[]{0,3,6,2,13,7}[i],x+15,y+12,54);
+            Emblem55(g,new[]{0,3,6,2,1,7}[i],x+15,y+12,54);
             Ico(0xe76c,x+244,y+25,12,tint53);
 
             Title54(g,titles[i],new Rectangle(x+20,y+67,245,32),17,white);

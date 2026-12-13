@@ -11,8 +11,9 @@ partial class Luz
     async void OpenPad61(){
         if(!Start57(9))return;
         try{
-            using(var page=new PadPage61(()=>PadGames61(),s=>PadRead61(s),(s,v)=>PadSave61(s,v),
-                s=>PadVirtual61(s),(s,v)=>SetPadVirtual61(s,v),()=>PadStatus61(),()=>PadCalibrate61())){
+            using(var page=new PadPage61(()=>PadGames61(),s=>Layout62(s),(s,v)=>ChangeMap62(s,v),
+                s=>Virtual62(s),(s,v)=>ChangeVirtual62(s,v),()=>PadStatus61(),()=>PadCalibrate61())){
+                page.Connect62(this);
                 if(standalone57)page.ShowDialog(this);else await Page57(page,9);
             }
         }catch(Exception){MessageBox.Show(this,"No se pudo abrir la configuración del mando.","Luma");}
@@ -66,14 +67,14 @@ partial class Luz
         }
     }
 
-    sealed class PadPage61:Form {
+    sealed partial class PadPage61:Form {
         static readonly string[] positions={"Abajo","Derecha","Izquierda","Arriba"};
         static readonly string[] codes={"xbox","ps","switch"};
         static readonly string[] names={"Xbox","PlayStation","Nintendo"};
         static readonly int[] tones={0x78efd0,0xff879d,0x77c6ff,0xffd785};
         static readonly int[] psTones={0x81baff,0xff8b96,0xf8a1d7,0x7df4ce};
         static readonly Point[] face={new Point(371,246),new Point(409,208),new Point(333,208),new Point(371,170)};
-        static readonly Color text=C(0xf4f5ff),sub=C(0xb6bdd9),sea=C(0x70efdd),purple=C(0xbbaaff),dark=C(0x101117);
+        static Color text=C(0xf4f5ff),sub=C(0xb6bdd9),sea=C(0x70efdd),purple=C(0xbbaaff),dark=C(0x101117);
         readonly Func<string[]> titles;
         readonly Func<string,string> read;
         readonly Action<string,string> write;
@@ -160,7 +161,7 @@ partial class Luz
                 Tile(g,276,6,48,24,12,virtualOn?0x72e9d2:0x3b415a,hot?0xffffff:virtualOn?0x75e9d2:0x505674);
                 Circle(g,virtualOn?312:288,18,8.4f,virtualOn?dark:text);
             });
-            ActionKey("calibrate","Calibrar Manba",0xe7fc,418,164,()=>{
+            ActionKey("calibrate","Calibrar",0xe7fc,418,164,()=>{
                 try{calibrate();ReadStatus();}catch(Exception){Feedback("No se pudo iniciar la calibración.",true);}
             });
             undo=ActionKey("undo","Deshacer",0xe7a7,592,125,Undo);
@@ -361,7 +362,7 @@ partial class Luz
             Tile(g,2,10,48,48,15,0x30284f,0x5a4b87);
             Glyph(g,0xe7fc,2,10,48,48,24,purple);
             Copy(g,"Mando",64,1,190,34,25,text);
-            Copy(g,connection,65,33,434,32,14,sub);
+            Copy(g,connection,65,33,271,32,14,sub);
             if(illustration!=null)g.DrawImageUnscaled(illustration,0,78);
             Copy(g,"BOTONES FRONTALES",21,91,216,25,12,sub);
             Tile(g,352,90,132,27,13,0x1c2139,0x4b527b);
@@ -383,7 +384,7 @@ partial class Luz
                 Copy(g,"Playnite y Xbox",564,347,292,29,16,text);
                 Copy(g,"Los juegos sin distribución propia también usan este perfil.",538,377,317,51,14,sub);
             }else{
-                Copy(g,"Solo para Manba en modo Switch. Evita combinarla con Steam Input para no duplicar pulsaciones.",538,382,324,56,13,sub);
+                Copy(g,"Activa solo si el juego necesita XInput. Combinar con Steam Input puede duplicar pulsaciones.",538,382,324,56,13,sub);
             }
             Rule(g,1,462,882,462,0x303448);
             Copy(g,notice,2,476,400,25,15,failed?C(0xffaba7):sea);
@@ -408,8 +409,8 @@ partial class Luz
         }
         static void Tile(Graphics g,float x,float y,float width,float height,float radius,int fill,int border){
             using(var path=Round(x+.5f,y+.5f,width-1,height-1,radius))
-            using(var brush=new SolidBrush(C(fill)))
-            using(var pen=new Pen(C(border))){g.FillPath(brush,path);g.DrawPath(pen,path);}
+            using(var brush=new SolidBrush(C(KeyColor62(fill))))
+            using(var pen=new Pen(C(KeyColor62(border)))){g.FillPath(brush,path);g.DrawPath(pen,path);}
         }
         static void Rule(Graphics g,float x,float y,float right,float bottom,int rgb,float width=1){
             using(var pen=new Pen(C(rgb),width){StartCap=LineCap.Round,EndCap=LineCap.Round})g.DrawLine(pen,x,y,right,bottom);

@@ -1065,11 +1065,12 @@ partial class Luz : Form
 
     public Luz()
     {
+        ReadLook62();
         LoadValues();
         Publish();
         ShowInTaskbar = false;
         Text = "Luma Hub 6.1";
-        BackColor = C(0x111522);
+        BackColor = C(KeyColor62(0x111522));
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.None;
@@ -1080,6 +1081,8 @@ partial class Luz : Form
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
+        ctx.Items.Add("Mando…",null,delegate{OpenPad61();});
+        ctx.Items.Add("Apariencia…",null,delegate{if(Start57(4))Appearance62();});
         ctx.Items.Add("Periféricos…",null,delegate{Devices51();});
         ctx.Items.Add("Consola de esta PC",null,delegate{if(Start57(2)||Current57==2&&Home57())ConsoleDeck60();});
         ctx.Items.Add("Editar Deck y favoritos…",null,delegate{EditDeck();});
