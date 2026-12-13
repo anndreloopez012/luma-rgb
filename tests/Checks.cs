@@ -36,6 +36,12 @@ static class Checks
             }
         }
 
+        Check(Luz.ValidMacro51(0,new[]{"mic","wait250","game"}),"Atajo de teclado");
+        Check(Luz.ValidMacro51(12,new[]{"play"}),"Botón lateral");
+        Check(!Luz.ValidMacro51(13,new[]{"play"}),"Activador inválido");
+        Check(!Luz.ValidMacro51(1,new[]{"wait500"}),"Solo pausas");
+        Check(!Luz.ValidMacro51(1,new[]{"invalid"}),"Acción inválida");
+        Check(!Luz.ValidMacro51(2,Enumerable.Repeat("copy",7).ToArray()),"Límite de pasos");
         int modifiers, code;
         bool vk;
         Check(Luz.ParseKey("key-0-u241", out modifiers, out code, out vk) && !vk && code==241,"ñ");

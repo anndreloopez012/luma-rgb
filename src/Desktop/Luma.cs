@@ -1835,6 +1835,7 @@ partial class Luz : Form
             return;
         }
 
+        StopMacros51();
         stop = true;
         bands.Dispose();
         StopHub();
@@ -1866,6 +1867,7 @@ partial class Luz : Form
             Application.ExitThread();
         };
         var h = f.Handle;
+        f.StartMacros51();
         if (args.Length == 0)
             f.Show();
         Application.Run();
