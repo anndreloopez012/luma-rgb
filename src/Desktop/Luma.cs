@@ -1085,6 +1085,7 @@ partial class Luz : Form
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
+        ctx.Items.Add("Editar Deck y favoritos…",null,delegate{EditDeck();});
         ctx.Items.Add("Luma Hub · modos y juegos",null,delegate{OpenPanel();});
         ctx.Items.Add("Conectar móvil…",null,delegate{Reveal();ShowHub();});
         ctx.Items.Add("Personalizar zonas", null, delegate
@@ -1626,7 +1627,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("4.0", 130, 32, 13, lav, true);
+        Txt("4.1", 130, 32, 13, lav, true);
         StudioBar();
         Txt(enabled ? "Luces encendidas" : "Luces apagadas", 589, 31, 14, muted, true, 152);
         Switch(748, 19, enabled, () =>

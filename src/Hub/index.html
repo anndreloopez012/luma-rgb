@@ -8,6 +8,8 @@
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icon192.png">
 <link rel="stylesheet" href="/hub.css">
+<link rel="stylesheet" href="/deck.css">
+<script defer src="/connect.js"></script>
 <script defer src="/suite.js"></script>
 <script defer src="/hub.js"></script>
 <title>Luma Hub</title>
@@ -20,7 +22,16 @@
 <h2 id="title">Conectando con tu PC</h2>
 <p id="hint">Mantén Luma abierto en Windows.</p>
 <strong id="pin"></strong>
-<button id="retry" hidden>Volver a conectar</button>
+<button id="scan" hidden>Conectar con QR</button>
+<button id="retry" hidden>Reintentar</button>
+<div id="scanner" hidden>
+<video id="camera" muted autoplay playsinline></video>
+<div class="aim"></div>
+</div>
+<div id="alternatives" hidden>
+<label class="imageScan">Leer foto del QR<input id="picture" type="file" accept="image/*"></label>
+<button id="closeScan">Cancelar</button>
+</div>
 </section>
 <div id="controls" hidden>
 <nav id="nav" aria-label="Secciones"></nav>
@@ -48,6 +59,6 @@
 <div class="transport vol split" id="volume"></div>
 </section>
 <p id="message" role="status"></p>
-<footer><small id="stats"></small><button id="logout">Desvincular</button></footer>
+<footer hidden><small id="stats"></small><button id="logout">Desvincular</button></footer>
 </div>
 </main></body></html>

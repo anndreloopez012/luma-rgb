@@ -8,7 +8,7 @@ En un teléfono real, sigue [la guía](HUB.md), cambia el brillo, comprueba paus
 
 ## Comprobaciones automáticas
 
-Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las 55 comprobaciones de tests/Checks.cs y tests/HubChecks.cs se ejecutan sin controlar luces ni abrir juegos.
+Ejecuta `.\scripts\build.ps1 -Test -Widget` para compilar ambos componentes. Las 71 comprobaciones de tests/Checks.cs y tests/HubChecks.cs se ejecutan sin controlar luces ni abrir juegos.
 
 | Área | Casos |
 | --- | --- |
@@ -52,3 +52,7 @@ En cada configuración comprueba manualmente las siguientes operaciones.
 3. Cambia un volumen de prueba, edita un botón y abre una aplicación de la biblioteca. Prueba el retorno de una regla al salir del juego.
 4. Usa un archivo sin datos sensibles para probar ambas direcciones. Rechaza una solicitud de captura y comprueba que el teléfono no recibe imagen.
 5. Comprueba que el ratón caduque, cancela el temporizador y rechaza los cambios de energía o de pantalla durante la prueba.
+
+## Deck y PWA
+
+Las pruebas HTTPS incluyen lectura y escritura de la cuadrícula en ambos sentidos, persistencia del orden, conflicto de versiones, acciones inválidas, límites y control de acceso. Verifica también en un teléfono real la instalación, los permisos de la cámara, el cierre del lector al cancelar, el inicio sin red tras una carga completa y la recuperación al encender la PC. Un QR vencido o de otra dirección debe rechazarse. Un teléfono revocado debe volver a pedir autorización.

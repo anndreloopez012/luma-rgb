@@ -17,19 +17,20 @@ async function post(path, value='') {
   } finally { clearTimeout(timeout); }
 }
 function notice(title, hint, pin='') {
+  document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
   $('controls').hidden=true; $('gate').hidden=false;
   $('status').className=''; $('status').textContent=pin?'Vinculando':'Sin conexión';
   $('title').textContent=title; $('hint').textContent=hint;
-  $('pin').textContent=pin; $('retry').hidden=!!pin;
+  $('pin').textContent=pin; $('scan').hidden=!!pin; $('retry').hidden=!!pin;
 }
 function show(s) {
   if(s.pending) {
     notice('Confirma en la PC','Comprueba que el código coincide en Luma y pulsa Autorizar.',s.pending);return;
   }
   state=s;
-  Suite.update(s);
+
   $('status').className='online'; $('status').textContent='En línea';
-  $('gate').hidden=true; $('controls').hidden=false;
+  $('gate').hidden=true; $('controls').hidden=false;Suite.update(s);
   $('rgb').hidden=$('paint').hidden=!s.rgb;
   $('controls').classList.toggle('both',s.rgb && s.media);
   $('controls').classList.toggle('off',!s.on); $('media').hidden=!s.media;
@@ -42,9 +43,10 @@ function show(s) {
   document.documentElement.style.setProperty('--scene',hex);
   [...$('palette').children].forEach((el,i)=>el.setAttribute('aria-pressed',parseInt(colors[i],16)===s.color));
   if(!editing){$('brightness').value=s.brightness;$('level').textContent=s.brightness+' %';}
-  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 4.0  ·  '+s.backend;
+  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 4.1  ·  '+s.backend;
 }
 async function refresh() {
+  if(LinkHub.active()||pairing||document.hidden)return;
   clearTimeout(poll); const version=++serial;
   try {
     const next=await post('state');
@@ -52,8 +54,8 @@ async function refresh() {
     show(next);poll=setTimeout(refresh,next.pending?1100:2800);
   } catch(e) {
     if(version!==serial)return;
-    if(e.message==='401') notice('Vincula tu teléfono','Abre Conectar móvil en Luma y escanea un QR nuevo.');
-    else {notice('PC sin conexión','Comprueba que Luma esté activo y que ambos equipos usen la misma red.');poll=setTimeout(refresh,5000);}
+    if(e.message==='401'){Suite.reset();notice('Conecta tu PC','Abre Conectar móvil en Luma y escanea el QR para vincular este dispositivo.');}
+    else {notice('PC sin conexión','Buscando tu PC en la red local. Si cambiaste de sesión, conecta con un nuevo QR.');poll=setTimeout(refresh,5000);}
   }
 }
 function send(path,value) {
@@ -94,13 +96,30 @@ media.forEach(([id,label,d],i)=>{
 });
 $('logout').onclick=()=>{if(confirm('¿Desvincular este teléfono?'))send('logout','');};
 $('retry').onclick=refresh;
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(poll);serial++;}else refresh();});
-async function start(){
-  if(ticket && /^[A-Za-z0-9_-]{43}$/.test(ticket)){
-    try {show(await post('pair',ticket));}
-    catch(e){notice('QR no disponible','Genera otro QR en la computadora. Cada código es temporal y solo sirve una vez.');return;}
-  }
-  refresh();
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+let pairing=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){clearTimeout(poll);serial++;if(LinkHub.active()&&!$('scanner').hidden)LinkHub.stop();}
+  else refresh();
+});
+async function connectTicket(code){
+  if(pairing)return;pairing=true;clearTimeout(poll);serial++;
+  notice('Conectando…','Comprobando la conexión con Luma.');$('scan').hidden=$('retry').hidden=true;
+  try{
+    let current;
+    try{current=await post('state');}catch(e){if(e.message!=='401')throw e;}
+    if(!current||current.pending){Suite.reset();current=await post('pair',code);}
+    show(current);
+    poll=setTimeout(refresh,current.pending?1100:2800);
+  }catch(e){
+    if(e.message==='403')notice('QR vencido o ya usado','Pulsa Generar otro QR en Luma y vuelve a escanear.');
+    else{notice('PC sin conexión','Conéctate a la misma red y comprueba que Luma esté abierto.');poll=setTimeout(refresh,5000);}
+  }finally{pairing=false;}
 }
-start();
+if('serviceWorker' in navigator){
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(hadController&&!LinkHub.active()&&!pairing&&!ticket&&!Suite.busy())location.reload();
+  });
+  navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
+}
+if(ticket&&/^[A-Za-z0-9_-]{43}$/.test(ticket))connectTicket(ticket);else refresh();

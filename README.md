@@ -1,4 +1,6 @@
-# Luma RGB 4.0
+# Luma RGB 4.1
+
+**Luma Deck** convierte tu teléfono en un panel de acciones. Configura las teclas y el orden de favoritos en Windows o en el móvil. Instala la aplicación web y vuelve a conectar por QR desde la misma interfaz. Consulta la [guía del Deck y la PWA](docs/DECK.md).
 
 Iluminación ambiental para Windows 11 con acceso rápido desde Xbox Game Bar. Luma toma colores de la pantalla, los distribuye entre las luces del equipo y recupera la configuración habitual al cambiar de aplicación.
 

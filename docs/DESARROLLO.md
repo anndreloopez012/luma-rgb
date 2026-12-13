@@ -12,7 +12,9 @@ El resultado queda en `build\Luma.exe`. Las pruebas se ejecutan en un proceso se
 
 El compilador integra los archivos de src/Hub en Luma.exe. QRCoder genera los códigos en la PC. Las pruebas de HTTPS requieren el puerto 8787 libre en la interfaz de bucle local.
 
-## Dependencias del escritorio 4.0
+## Dependencias del escritorio 4.1
+
+build.ps1 recupera jsQR 1.4.0 desde el registro de npm, verifica la huella del archivo comprimido y empaqueta el lector y su licencia como recursos. No hace falta instalar Node. Si modificas recursos web, cambia la versión de la caché en src/Hub/sw.js para distribuir la actualización.
 
 El script desktop.ps1 recupera cinco paquetes de NuGet y compara cada SHA-256 con scripts/desktop-packages.json antes de extraer las DLL. Conserva SharpDX.dll, SharpDX.DXGI.dll, SharpDX.Direct3D11.dll, NAudio.dll y QRCoder.dll junto a Luma.exe. El script no descarga OpenRGB ni modifica las tareas de inicio.
 

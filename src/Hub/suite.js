@@ -1,11 +1,12 @@
 ﻿'use strict';
 const Suite=(()=>{
   const el=id=>document.getElementById(id), view=el('suite'), nav=el('nav');
-  const pages=['Luces','Monitor','Botones','Juegos','Más'];
+  const pages=['Luces','Monitor','Deck','Juegos','Más'];
   const paths=['M12 3a7 7 0 0 0-4 13v2h8v-2a7 7 0 0 0-4-13ZM9 22h6','M3 12h4l3-8 4 16 3-8h4','M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z','M8 6h8q4 0 5 8l1 4q-1 4-6-2H8q-5 6-6 2l1-4q1-8 5-8ZM6 11h4M8 9v4M15 12h.2M18 10h.2','M4 6h16M4 12h16M4 18h16M9 4v4M14 10v4M8 16v4'];
   const presets={gaming:'Gaming',competitive:'Competitivo',code:'Programación',cinema:'Cine',night:'Nocturno',stream:'Streaming',console:'Consola'};
   const signals={off:'Normal',heat:'Temperatura GPU',mic:'Micrófono',download:'Descarga',battery:'Batería',events:'Eventos del juego',music:'Graves · medios · agudos'};
-  let page=0,access=-1,online={},tick=0,version=0,profile='',stats={},reading=false,edit=false;
+  let page=Number(new URLSearchParams(location.search).get("tab")??2),access=-1,online={},tick=0,version=0,profile='',stats={},reading=false,edit=false;
+  if(!Number.isInteger(page)||page<0||page>4)page=2;
   const can=bit=>(access&bit)===bit;
   const node=(parent,tag,text='',cls='')=>{
     const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n;
@@ -34,7 +35,7 @@ const Suite=(()=>{
     try{
       const r=await fetch('/'+route,{method:'POST',signal:ctrl.signal,body,
         headers:{'X-Luma':'3','X-Value':encodeURIComponent(value)},credentials:'same-origin',cache:'no-store'});
-      if(!r.ok)throw Error(r.status===403?'Revisa los permisos en la PC.':r.status===429?'Espera un momento.':'Acción cancelada o función no disponible en esta PC.');
+      if(!r.ok)throw Error(r.status===409?'conflict':r.status===403?'Revisa los permisos en la PC.':r.status===429?'Espera un momento.':'Acción cancelada o función no disponible en esta PC.');
       return await r.json();
     }catch(e){if(e instanceof TypeError||e.name==='AbortError')throw Error('Sin respuesta de la PC.');throw e;}
     finally{clearTimeout(timeout);}
@@ -46,14 +47,36 @@ const Suite=(()=>{
     const box=section(title,'Desde Luma en Windows abre Conectar móvil, selecciona este teléfono y pulsa Permisos. Activa solo lo que quieras usar.',true);
     node(box,'small','Los ajustes se actualizan automáticamente.');
   }
-  function go(i){
+  function go(i,internal=false,expand=''){
+    if(edit&&!internal&&!confirm('¿Salir sin guardar los cambios del Deck?'))return;
+    if(edit){draft=null;override='';moving=-1;}
+    if(page!==i)padPage=0;
+    document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
+    document.body.dataset.page=i;
+    if(!internal&&page!==i)history.replaceState(null,'','/?tab='+i);
     page=i;version++;edit=false;
     [...nav.children].forEach((b,j)=>b.setAttribute('aria-current',i===j?'page':'false'));
     el('controls').classList.toggle('sub',i!==0);view.hidden=i===0;view.replaceChildren();
     if(i===1){if(can(1))monitor();else locked('Activa Estadísticas');}
     if(i===2)deck();
     if(i===3){if(can(2))games();else locked('Activa Juegos y ventanas');}
-    if(i===4)tools();
+    if(i===4){
+      if(can(128))modes4();
+      tools();
+      const groups=[...view.children];
+      const toolTitles={'Modos inteligentes':'Encuentra tu ambiente','Luz reactiva':'Música, temperatura y eventos','Al entrar en un juego':'Reglas automáticas','Touchpad':'Ratón y escritura','Archivos y capturas':'Enviar y recibir','Texto y enlaces':'Portapapeles compartido','Monitor principal':'Resolución, Hz y brillo','Configuración':'Copia de seguridad','Energía':'Suspensión y apagado','Este dispositivo':'Instalar, permisos y sesión'};
+      groups.forEach((g,i)=>{
+        const h=g.querySelector('h3');if(!h)return;
+        const name=h.textContent,d=document.createElement('details');
+        d.className='tool';d.open=expand===name;
+        const summary=node(d,'summary');symbol(summary,['automation','lights','games','desktop','capture','discord','desktop','tools','toggle','console'][i],'tools');
+        const title=node(summary,'div');node(title,'strong',name);node(title,'small',toolTitles[name]||'Permisos y ajustes');
+        h.remove();g.replaceWith(d);d.append(g);
+        d.ontoggle=()=>{if(d.open)[...view.querySelectorAll('details')].filter(x=>x!==d).forEach(x=>x.open=false);};
+        if(expand===name)requestAnimationFrame(()=>d.scrollIntoView({block:'start'}));
+      });
+    }
+    view.classList.remove('enter');void view.offsetWidth;view.classList.add('enter');
     window.scrollTo(0,0);
     poll();
   }
@@ -104,7 +127,7 @@ const Suite=(()=>{
       s.rtt=Math.round(performance.now()-start);
       const different=profile!==(s.title||'');stats=s;profile=s.title||'';
       if(page===1)draw();
-      if(page===2&&different&&!edit)go(2);
+      if(page===2&&different&&!edit){override='';padPage=0;renderDeck();}
       if(el('padState'))el('padState').textContent=s.pad||'Buscando mando…';
     }catch{}finally{reading=false;}
   }
@@ -121,63 +144,229 @@ const Suite=(()=>{
   Object.entries(presets).forEach(([k,label])=>actions['mode'+k]=[label,'automation',k,128]);
   function stored(k,fallback){try{return JSON.parse(localStorage.getItem(k))??fallback;}catch{return fallback;}}
   function save(k,v){localStorage.setItem(k,JSON.stringify(v));}
-  function deck(){
-    const key='deck4.'+(profile||'home');
-    const card=section('Botones · '+(profile||'General'),'',true);
-    const a=node(card,'div','','row');node(a,'small','Personaliza cada juego desde aquí');
-    let keys=stored(key,['lights','play','next','down','up','mic','discord','xbox','console','capture','clip','monitor']);
-    const labels=stored('labels4.'+key,{});
+  Object.assign(actions,{
+    mix:['Mezclador','mixer','',4],games:['Biblioteca','tab','3',2],tools:['Utilidades','tab','4',0],
+    previous:['Anterior','media','prev',0],silent:['Silencio','media','mute',0],
+    toggle:['Luces','power','',0],screen:['Pantalla','mode','1',0],game:['Solo en juegos','mode','2',0],fixed:['Color fijo','mode','0',0]
+  });
+  const tones=['Violeta','Turquesa','Azul','Rosa','Ámbar','Verde','Gris'];
+  const icons={
+    mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6',
+    mute:'M9 5a3 3 0 0 1 6 0v5M9 9v3a3 3 0 0 0 4 3M5 10v2a7 7 0 0 0 11 6M19 13v-3M12 19v3M3 3l18 18',
+    capture:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+    discord:'M4 5h16v13H9l-5 3ZM8 11h.5M12 11h.5M16 11h.5',
+    console:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    xbox:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M5 5c5 1 12 9 14 14M19 5C14 6 7 14 5 19',
+    down:'M3 9h4l5-4v14l-5-4H3ZM16 12h6',up:'M3 9h4l5-4v14l-5-4H3ZM16 12h6m-3-3v6',
+    play:'M5 5v14l10-7ZM18 5v14',next:'M5 5v14l10-7ZM19 5v14',previous:'M19 5v14L9 12ZM5 5v14',
+    silent:'M3 9h4l5-4v14l-5-4H3ZM16 9l6 6m0-6l-6 6',
+    monitor:paths[1],lights:paths[0],games:paths[3],tools:paths[4],mix:paths[4],
+    desktop:'M2 4h20v13H2ZM12 17v4M7 21h10',record:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9h6v6H9Z',
+    clip:'M4 4v6h6M4 10a8 8 0 1 1 1 7M12 8v5l3 2',toggle:'M12 3v9M7 5a9 9 0 1 0 10 0',
+    spotify:'M9 18V6l11-3v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3',
+    open:'M13 4h7v7M20 4L9 15M9 5H4v15h15v-5',automation:'M13 2L4 14h7l-1 8 10-13h-8Z'
+  };
+  function symbol(b,name,route){
+    const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+    s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');
+    p.setAttribute('d',icons[name]||icons[route]||paths[2]);s.appendChild(p);b.prepend(s);
+  }
+  let layout=null,padPage=0,override='',draft=null,selected=-1,moving=-1,saving=false,loading=false;
+  const clone=v=>JSON.parse(JSON.stringify(v));
+  function legacy(base){
+    const out=clone(base);
+    out.favorites=[...new Set(stored('fav4',[]))].filter(id=>/^[\w-]{1,48}$/.test(id)).slice(0,250);
     const custom=stored('custom4',[]);
-    for(const app of custom)actions['app'+app.id]=[app.name,'open',app.id,2];
-    const available=k=>actions[k]&&can(actions[k][3])&&(actions[k][1]!=='media'||online.media);
-    const render=()=>{
-      container.replaceChildren();toggle.textContent=edit?'Listo':'Editar';
-      keys.forEach((k,i)=>{
-        if(!actions[k]||!edit&&!available(k))return;
-        const [,route,value]=actions[k],label=labels[k]||actions[k][0];
-        if(edit){
-          const row=node(container,'div','','deckEdit');const field=node(row,'input');field.value=label;field.maxLength=30;field.setAttribute('aria-label','Nombre del botón');
-          field.onchange=()=>{labels[k]=field.value.trim();save('labels4.'+key,labels);};
-          button(row,'↑',()=>{if(i>0){[keys[i],keys[i-1]]=[keys[i-1],keys[i]];persist();}}).setAttribute('aria-label','Subir '+label);
-          button(row,'×',()=>{keys.splice(i,1);persist();}).setAttribute('aria-label','Quitar '+label);
-        }else {const tile=button(container,label,async()=>{
-          if(route==='tab')return go(Number(value));
-          if(route==='capture')return receive(card,'capture');
-          await run(route,value);
-          if(route==='automation')afterMode(value);
-        });
-        const glyph={media:'▶',microphone:'◉',open:'↗',capture:'▣',record:'●',automation:'✦',tab:'◌',clip:'↶',obs:'▤',desktop:'▱',discord:'◉',find:'⌖'};
-        const icon=document.createElement('span');icon.className='tileIcon';icon.textContent=({up:'＋',down:'−',next:'▶▏'})[k]||glyph[route]||'✦';
-        icon.setAttribute('aria-hidden','true');tile.prepend(icon);}
-      });
-      if(edit){
-        if(can(2))button(container,'Añadir juego o app',async()=>{
-          const apps=(await api('library')).apps;
-          const row=node(container,'div','','deckEdit');
-          const pick=select(row,Object.fromEntries(apps.map(x=>[x.id,x.name])),'Aplicación');
-          button(row,'Añadir',()=>{
-            const app=apps.find(x=>x.id===pick.value);
-            if(!app)return;
-            if(!custom.some(x=>x.id===app.id)){custom.push(app);save('custom4',custom);}
-            const id='app'+app.id;actions[id]=[app.name,'open',app.id,2];
-            if(!keys.includes(id))keys.push(id);
-            persist();
-          });
-        });
-        const list=Object.keys(actions).filter(k=>available(k)&&!keys.includes(k));
-        if(list.length){
-          const row=node(container,'div','','deckEdit');const picker=select(row,Object.fromEntries(list.map(k=>[k,actions[k][0]])),'Nuevo botón');
-          button(row,'Añadir',()=>{keys.push(picker.value);persist();});
-        }
-        button(container,'Restablecer',()=>{localStorage.removeItem(key);go(2);});
+    for(const k of Object.keys(localStorage).filter(k=>k.startsWith('deck4.')).slice(0,31)){
+      const name=k.slice(6),labels=stored('labels4.'+k,{});
+      if(!name||name.length>96)continue;
+      const keys=stored(k,[]).slice(0,90).filter(id=>actions[id]||/^app[\w-]+$/.test(id)).map((id,i)=>({
+        id,title:String(labels[id]||actions[id]?.[0]||custom.find(a=>'app'+a.id===id)?.name||'Juego').slice(0,60),tone:Math.floor(i/3)%6}));
+      const p={name,cols:3,rows:4,keys};
+      if(name==='home')out.panels[0]=p;else out.panels.push(p);
+    }
+    return out;
+  }
+  async function loadLayout(){
+    if(loading||saving||edit)return;
+    loading=true;
+    try{
+      let data=await api('layout');
+      if(!data.revision){
+        try{
+          const migrated=legacy(data);
+          if(migrated.favorites.length||migrated.panels.length>1||localStorage.getItem('deck4.home'))
+            data=await api('layout','',JSON.stringify(migrated));
+        }catch{}
       }
-      container.classList.toggle('editing',edit);
-    };
-    function persist(){save(key,keys);render();}
-    const toggle=button(a,'Editar',()=>{edit=!edit;render();});
-    const container=grid(card);render();
-    if(can(4)){
-      const mix=section('Mezclador','Volumen de las sesiones de audio de Windows.');
+      layout=data;
+      if(!edit&&(page===2||page===3))go(page,true);
+    }catch(e){toast(e.message);}
+    finally{loading=false;}
+  }
+  async function writeLayout(value){
+    if(saving)throw Error('Espera a que termine el guardado.');
+    saving=true;
+    try{layout=await api('layout','',JSON.stringify(value));online.revision=layout.revision;}
+    catch(e){
+      if(e.message==='conflict'){
+        if(confirm('La distribución cambió en la PC. ¿Recargarla y descartar tu edición?')){
+          edit=false;draft=null;layout=null;setTimeout(loadLayout,0);
+        }
+        throw Error('Hay cambios en la PC.');
+      }
+      throw e;
+    }finally{saving=false;}
+  }
+  function sheet(title){
+    const d=node(document.body,'dialog','','sheet');
+    const bar=node(d,'div','','row');node(bar,'h2',title);
+    button(bar,'Cerrar',()=>d.close());
+    d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close();};
+    d.showModal();return d;
+  }
+  function panelFor(data){
+    const match=name=>data.panels.find(p=>p.name.toLowerCase()===name.toLowerCase());
+    return match(override||profile)||data.panels[0];
+  }
+  function available(id){
+    const a=actions[id];
+    if(id.startsWith('app'))return can(2);
+    if(!a||!can(a[3]))return false;
+    if(a[1]==='media')return online.media;
+    if(a[1]==='mode'||a[1]==='power'||id==='lights')return online.rgb;
+    return true;
+  }
+  async function editKey(p,i){
+    const orig=p.keys[i];
+    const d=sheet('Botón '+(i+1));
+    const all=Object.fromEntries(Object.keys(actions).filter(available).map(k=>[k,actions[k][0]]));
+    if(orig&&!all[orig.id])all[orig.id]=orig.title;
+    node(d,'label','Acción');const picker=select(d,all,'Acción');
+    if(orig)picker.value=orig.id;
+    node(d,'label','Nombre');const text=node(d,'input');text.maxLength=60;text.value=orig?.title||picker.selectedOptions[0]?.text||'';
+    picker.onchange=()=>text.value=picker.selectedOptions[0].text.slice(0,60);
+    node(d,'label','Color');const palette=node(d,'div','','swatches');let tone=orig?.tone??0;
+    tones.forEach((name,n)=>{
+      const b=button(palette,'',()=>{tone=n;[...palette.children].forEach((c,j)=>c.setAttribute('aria-pressed',j===n));});
+      b.dataset.tone=n;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',n===tone);
+    });
+    button(d,'Aplicar al panel',()=>{
+      if(!picker.value)return;
+      p.keys[i]={id:picker.value,title:(text.value.trim()||picker.selectedOptions[0].text).slice(0,60),tone};d.close();renderDeck();
+    },'primary');
+    if(orig){
+      button(d,'Mover a otra casilla',()=>{moving=i;d.close();renderDeck();});
+      button(d,'Vaciar',()=>{p.keys[i]=null;d.close();renderDeck();},'danger');
+    }
+    if(can(2)){
+      const hint=node(d,'small','Buscando juegos y aplicaciones…');
+      try{
+        const list=await api('library');
+        const g=node(picker,'optgroup');g.label='Juegos y aplicaciones';
+        for(const a of list.apps)if(!all['app'+a.id])g.append(new Option(a.name,'app'+a.id));
+        hint.textContent='También puedes elegir juegos y aplicaciones en Acción.';
+      }catch{hint.textContent='Biblioteca no disponible.';}
+    }
+  }
+  function renderDeck(){
+    const body=el('deckBody');if(!body||!layout)return;
+    body.replaceChildren();
+    const data=edit?draft:layout,p=panelFor(data),count=p.cols*p.rows;
+    let total=Math.max(1,Math.ceil(p.keys.length/count));
+    if(edit)total=Math.min(Math.ceil(90/count),total+1);
+    padPage=Math.max(0,Math.min(padPage,total-1));
+    const top=node(body,'div','','deckHeading'),header=node(top,'div');
+    node(header,'small',edit?'PERSONALIZAR':p.name==='home'?'GENERAL':p.name===profile?'JUEGO ACTIVO':'PANEL DE JUEGO');
+    node(header,'h2',p.name==='home'?'Mi Deck':p.name);
+    if(edit){
+      const buttons=node(top,'div','','row');
+      button(buttons,'Cancelar',()=>{edit=false;draft=null;override="";moving=-1;renderDeck();});
+      button(buttons,'Guardar',async()=>{
+        for(const item of draft.panels)while(item.keys.length&&!item.keys.at(-1))item.keys.pop();
+        await writeLayout(draft);edit=false;draft=null;override="";moving=-1;renderDeck();toast('Panel sincronizado');
+      },'primary');
+      const settings=node(body,'div','','deckSettings');
+      const size=(key,a,b,title)=>{
+        const options={};for(let i=a;i<=b;i++)options[i]=i+' '+title;
+        const x=select(settings,options,title);x.value=p[key];
+        x.onchange=()=>{p[key]=Number(x.value);padPage=0;moving=-1;renderDeck();};
+      };
+      size('cols',2,5,'columnas');size('rows',2,6,'filas');
+      node(body,'p',moving<0?'Toca una casilla para editarla. En PC puedes arrastrar los botones.':'Toca el destino para intercambiar posiciones.');
+    }else{
+      button(top,'Editar',()=>{draft=clone(layout);override=p.name;edit=true;moving=-1;renderDeck();},'editDeck');
+      if(data.panels.length>1||profile){
+        const row=node(body,'div','','deckSettings');
+        const picker=select(row,{auto:'Automático',...Object.fromEntries(data.panels.map(x=>[x.name,x.name==='home'?'General':x.name]))},'Panel');
+        picker.value=override||'auto';
+        picker.onchange=()=>{override=picker.value==='auto'?'':picker.value;padPage=0;renderDeck();};
+        if(profile&&!data.panels.some(x=>x.name===profile)&&data.panels.length<32)
+          button(row,'Crear para '+profile,()=>{draft=clone(layout);override=profile;draft.panels.push({...clone(p),name:profile});edit=true;padPage=0;renderDeck();});
+      }
+    }
+    const area=node(body,'div','','deckGrid');
+    area.style.setProperty('--cols',p.cols);area.dataset.cols=p.cols;
+    const swap=(a,b)=>{const k=p.keys[a];p.keys[a]=p.keys[b]||null;p.keys[b]=k;moving=-1;renderDeck();};
+    for(let j=0;j<count&&padPage*count+j<90;j++){
+      const i=padPage*count+j,k=p.keys[i],a=k&&(actions[k.id]||['Juego','open',k.id.slice(3),2]);
+      const tile=button(area,'',async()=>{
+        if(edit){if(moving>=0)swap(moving,i);else await editKey(p,i);return;}
+        if(!k){draft=clone(layout);override=p.name;edit=true;renderDeck();return editKey(panelFor(draft),i);}
+        if(!available(k.id))return toast('Habilita el permiso de esta acción en la PC.');
+        const [,route,value]=a;
+        if(route==='tab')return go(Number(value));
+        if(route==='mixer')return mixer();
+        if(route==='capture')return receive(body,route);
+        await run(route,route==='power'?(online.on?'0':'1'):value);
+        if(route==='automation')afterMode(value);
+        if(route==='mode'||route==='power')refresh();
+      },'padKey');
+      tile.dataset.tone=k?.tone??6;
+      tile.setAttribute('aria-label',k?.title||'Añadir botón '+(i+1));
+      tile.classList.toggle('empty',!k);tile.classList.toggle('moving',moving===i);
+      if(k){
+        symbol(tile,k.id,a[1]);node(tile,'span',k.title);
+        tile.classList.toggle('restricted',!available(k.id));
+        tile.title=k.title;
+      }else node(tile,'span','＋');
+      if(edit){
+        tile.draggable=!!k;
+        tile.ondragstart=e=>{selected=i;e.dataTransfer.setData('text/plain',String(i));};
+        tile.ondragover=e=>e.preventDefault();
+        tile.ondrop=e=>{e.preventDefault();if(selected>=0&&p.keys[selected])swap(selected,i);selected=-1;};
+        tile.ondragend=()=>selected=-1;
+      }
+    }
+    if(total>1){
+      const pager=node(body,'div','','pager');
+      button(pager,'‹',()=>{padPage--;renderDeck();}).disabled=padPage===0;
+      node(pager,'small','Página '+(padPage+1)+' de '+total);
+      button(pager,edit&&padPage+1===total-1?'＋':'›',()=>{padPage++;renderDeck();}).disabled=padPage+1===total;
+      let x=0,y=0;
+      area.ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY;};
+      area.ontouchend=e=>{
+        const dx=e.changedTouches[0].clientX-x;
+        if(Math.abs(dx)>65&&Math.abs(e.changedTouches[0].clientY-y)<35){
+          if(e.cancelable)e.preventDefault();
+          padPage+=dx>0?-1:1;renderDeck();
+        }
+      };
+    }
+    if(!edit){
+      const row=node(body,'div','','deckBar');
+      if(can(4))button(row,'Mezclador',mixer);
+      if(can(128))button(row,'Modos',()=>go(4,true,'Modos inteligentes'));
+      if(can(2))button(row,'Ventanas',()=>{go(3);el('windowSwitch')?.scrollIntoView({block:'center'});});
+    }
+  }
+  function deck(){
+    const box=node(view,'section','','wide');box.id='deckBody';
+    if(!layout){node(box,'p','Sincronizando el panel…');loadLayout();return;}
+    renderDeck();
+  }
+  function mixer(){
+    const mix=sheet('Mezclador');
       const sliders=node(mix,'div');
       const reload=async()=>{
         const rows=await api('mix');sliders.replaceChildren();
@@ -190,10 +379,6 @@ const Suite=(()=>{
       };
       button(mix,'Actualizar',reload);reload().catch(e=>toast(e.message));
     }
-    if(can(128))modes4();
-    if(!can(4)||!can(2))locked('Más botones disponibles');
-    if(can(2))node(section('Integraciones'),'p','Game Bar gestiona las grabaciones. En OBS asigna Ctrl + Alt + F1 a F4 a las escenas. Los atajos de Discord requieren su ventana disponible.');
-  }
   function afterMode(k){
     if(['gaming','competitive'].includes(k)&&can(1))go(1);
     else if(k==='cinema'||k==='night')go(0);
@@ -214,28 +399,49 @@ const Suite=(()=>{
   function games(){
     const card=section('Biblioteca','',true);
     const row=node(card,'div','','row');
-    const search=node(row,'input');search.type='search';search.placeholder='Buscar juego o aplicación';search.setAttribute('aria-label',search.placeholder);
+    const search=node(row,'input');search.type='search';search.placeholder='Buscar';search.setAttribute('aria-label',search.placeholder);
     const list=node(card,'div','','library');
     const tabs=section('Cambiar de ventana','Windows puede pedir un clic para enfocar algunas aplicaciones.');
     const windows=grid(tabs);
     const controller=section('Mando','');node(controller,'p',stats.pad||'Usa XInput si está disponible.').id='padState';
     button(controller,'Buscar por vibración',()=>run('find'));
     button(controller,'Modo consola',()=>run('open','console'));
-    let fav=stored('fav4',[]);
+    tabs.id='windowSwitch';
+    if(!layout){loadLayout();return;}
+    let fav=layout.favorites.slice(),sorting=false;
+    async function persistFavorites(next){
+      await writeLayout({...layout,favorites:next});fav=layout.favorites.slice();
+    }
     async function reload(){
       const data=await api('library');
       function drawGames(){
         list.replaceChildren();
         const items=data.apps.filter(x=>x.name.toLowerCase().includes(search.value.toLowerCase()));
         for(const source of ['Favoritos',...new Set(items.map(x=>x.source))]){
-          const subset=items.filter(x=>source==='Favoritos'?fav.includes(x.id):x.source===source);
+          const subset=source==='Favoritos'?fav.map(id=>items.find(x=>x.id===id)).filter(Boolean):items.filter(x=>x.source===source);
           if(!subset.length)continue;
-          node(list,'h4',source);const area=grid(list);
+          const header=node(list,'div','','row');node(header,'h4',source);
+          if(source==='Favoritos'&&fav.length>1)button(header,sorting?'Listo':'Ordenar',()=>{sorting=!sorting;search.value='';drawGames();});
+          const area=grid(list);
+          if(sorting&&source==='Favoritos')area.classList.add('sortFav');
           for(const x of subset){
             const group=node(area,'div','','pair');
+            if(sorting&&source==='Favoritos'){
+              const pos=fav.indexOf(x.id);
+              node(group,'span',(pos+1)+' · '+x.name);
+              for(const delta of [-1,1]){
+                const b=button(group,delta===1?'↓':'↑',async()=>{
+                  const next=fav.slice();next.splice(pos,1);next.splice(pos+delta,0,x.id);
+                  await persistFavorites(next);drawGames();
+                });
+                b.disabled=pos+delta<0||pos+delta>=fav.length;
+                b.setAttribute('aria-label',(delta===1?'Bajar ':'Subir ')+x.name);
+              }
+              continue;
+            }
             button(group,x.name,()=>run('open',x.id));
-            const star=button(group,fav.includes(x.id)?'★':'☆',()=>{
-              fav=fav.includes(x.id)?fav.filter(id=>id!==x.id):[...fav,x.id];save('fav4',fav);drawGames();
+            const star=button(group,fav.includes(x.id)?'★':'☆',async()=>{
+              await persistFavorites(fav.includes(x.id)?fav.filter(id=>id!==x.id):[...fav,x.id]);drawGames();
             });
             star.setAttribute('aria-label','Favorito · '+x.name);
           }
@@ -321,12 +527,18 @@ const Suite=(()=>{
     const info=section('Este dispositivo','Permisos asignados desde Luma en Windows.');
     const all=['Estadísticas','Juegos','Audio avanzado','Transferencias','Pantalla','Energía','Control remoto','Automatizaciones'];
     node(info,'p',[online.rgb?'Luces':'',online.media?'Multimedia':'',...all.filter((x,i)=>can(1<<i))].filter(Boolean).join(' · '));
-    button(info,'Borrar personalización local',()=>{if(!confirm('¿Borrar favoritos y botones de este navegador?'))return;
-      Object.keys(localStorage).filter(k=>k.startsWith('deck4.')||k.startsWith('labels4.')||k==='custom4'||k==='fav4').forEach(k=>localStorage.removeItem(k));toast('Personalización restablecida');});
+    button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
+    button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
+    node(info,'small','Luma Hub 4.1 · '+online.backend);
+    const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,2,3,4].includes(page))poll();},2500);
-  return {update(s){
+  return {busy:()=>edit||saving,reset(){
+    layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
+    view.replaceChildren();
+  },update(s){
     online=s;
-    if(access!==s.access){access=s.access||0;go(page);}
+    if(access!==s.access){access=s.access||0;go(page,true);}
+    if(!layout||layout.revision!==s.revision)loadLayout();
   }};
 })();

@@ -11,7 +11,7 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 
-internal sealed class HubServer : IDisposable
+internal sealed partial class HubServer : IDisposable
 {
     internal const int Port = 8787;
     internal sealed class Phone
@@ -22,6 +22,7 @@ internal sealed class HubServer : IDisposable
         public bool Rgb { get; set; }
         public bool Media { get; set; }
         public int Access { get; set; }
+        public Layout Grid { get; set; }
 
         public override string ToString()
         {
@@ -336,7 +337,7 @@ internal sealed class HubServer : IDisposable
 
     static void Reply(Stream s, int status, byte[] body, string type, string cookie)
     {
-        string headers = "HTTP/1.1 " + status + (status == 200 ? " OK" : " Error") + "\r\nConnection: close\r\nCache-Control: no-store\r\n" + "Content-Type: " + type + "\r\nContent-Length: " + body.Length + "\r\nReferrer-Policy: no-referrer\r\n" + "Content-Security-Policy: default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'\r\n" + "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\n" + (cookie == null ? "" : "Set-Cookie: " + Cookie + cookie + "; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000\r\n") + "\r\n";
+        string headers = "HTTP/1.1 " + status + (status == 200 ? " OK" : " Error") + "\r\nConnection: close\r\nCache-Control: no-store\r\n" + "Content-Type: " + type + "\r\nContent-Length: " + body.Length + "\r\nReferrer-Policy: no-referrer\r\n" + "Content-Security-Policy: default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'\r\n" + "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\n" + (cookie == null ? "" : "Set-Cookie: " + Cookie + cookie + "; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000\r\n") + "\r\n";
         var head = Encoding.ASCII.GetBytes(headers);
         s.Write(head, 0, head.Length);
         s.Write(body, 0, body.Length);
@@ -359,7 +360,7 @@ internal sealed class HubServer : IDisposable
             byte[] first;
             var h = Headers(ssl, out line, out first);
             var request = line.Split(' ');
-            if (closed || request.Length != 3 || request[2] != "HTTP/1.1" || Get(h, "Host") != ip + ":" + Port || h.ContainsKey("Transfer-Encoding") || request[1] != "/upload" && (first.Length != 0 || h.ContainsKey("Content-Length") && Get(h, "Content-Length") != "0"))
+            if (closed || request.Length != 3 || request[2] != "HTTP/1.1" || Get(h, "Host") != ip + ":" + Port || h.ContainsKey("Transfer-Encoding") || request[1] != "/upload" && request[1] != "/layout" && (first.Length != 0 || h.ContainsKey("Content-Length") && Get(h, "Content-Length") != "0"))
             {
                 Json(ssl, 400, "{}");
                 return;
@@ -375,13 +376,19 @@ internal sealed class HubServer : IDisposable
                         path = "/index.html";
                         type = "text/html; charset=utf-8";
                         break;
+                    case "/deck.css":
                     case "/hub.css":
                         type = "text/css";
                         break;
+                    case "/jsQR.js":
+                    case "/connect.js":
                     case "/suite.js":
                     case "/hub.js":
                     case "/sw.js":
                         type = "text/javascript";
+                        break;
+                    case "/jsQR-license.txt":
+                        type = "text/plain; charset=utf-8";
                         break;
                     case "/app.webmanifest":
                         type = "application/manifest+json";
@@ -418,7 +425,8 @@ internal sealed class HubServer : IDisposable
             int status = 200;
             string route = path.StartsWith("/") ? path.Substring(1) : "";
             int grant = Permission(route);
-            if (grant != 0)
+            bool layout = path == "/layout";
+            if (grant != 0 || layout)
             {
                 if (!Granted(hash, grant) || Extra == null)
                 {
@@ -445,10 +453,10 @@ internal sealed class HubServer : IDisposable
                 }
 
                 byte[] body = null;
-                if (route == "upload")
+                if (route == "upload" || layout && Get(h, "Content-Length") != "0" && Get(h, "Content-Length") != "")
                 {
                     int size;
-                    if (!int.TryParse(Get(h, "Content-Length"), out size) || size < 1 || size > 16777216 || first.Length > size)
+                    if (!int.TryParse(Get(h, "Content-Length"), out size) || size < 1 || size > (layout ? 65536 : 16777216) || first.Length > size)
                     {
                         Json(ssl, 413, "{}");
                         return;
@@ -474,14 +482,26 @@ internal sealed class HubServer : IDisposable
 
                 try
                 {
-                    result = Extra(hash, route, value, body);
+                    if (layout)
+                    {
+                        var js = new JavaScriptSerializer
+                        {
+                            MaxJsonLength = 100000,
+                            RecursionLimit = 14
+                        };
+                        var data = body == null ? ReadLayout(hash) : js.Deserialize<Layout>(Encoding.UTF8.GetString(body));
+                        status = body == null ? (data == null ? 403 : 200) : WriteLayout(hash, data);
+                        result = status == 200 ? js.Serialize(data) : "{}";
+                    }
+                    else
+                        result = Extra(hash, route, value, body);
                 }
                 catch
                 {
                     result = null;
                 }
 
-                Json(ssl, result == null ? 400 : 200, result ?? "{}");
+                Json(ssl, result == null ? 400 : status, result ?? "{}");
                 return;
             }
 
@@ -534,7 +554,7 @@ internal sealed class HubServer : IDisposable
                         issued = "";
                     }
                     else if (path == "/state")
-                        result = dispatch("state", "").TrimEnd('}') + ",\"access\":" + phone.Access + ",\"rgb\":" + (phone.Rgb ? "true" : "false") + ",\"media\":" + (phone.Media ? "true" : "false") + "}";
+                        result = dispatch("state", "").TrimEnd('}') + ",\"revision\":" + (phone.Grid == null ? 0 : phone.Grid.revision) + ",\"access\":" + phone.Access + ",\"rgb\":" + (phone.Rgb ? "true" : "false") + ",\"media\":" + (phone.Media ? "true" : "false") + "}";
                     else if ((path == "/media" && phone.Media) || (phone.Rgb && new[]
                     {
                         "/power",

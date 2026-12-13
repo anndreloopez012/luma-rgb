@@ -1,8 +1,12 @@
-LUMA RGB 4.0  ·  Guía rápida
+LUMA RGB 4.1  ·  Guía rápida
+
+En la bandeja de Windows, haz clic derecho en Luma y abre Editar Deck y favoritos. Elige un dispositivo, ajusta la cuadrícula y pulsa Guardar en el móvil. En el teléfono utiliza Deck → Editar y Juegos → Ordenar.
+
+Para instalar Luma entra en Más → Este dispositivo. Si pierdes conexión espera la reconexión automática o toca Conectar con QR. Consulta https://github.com/anndreloopez012/luma-rgb/blob/main/docs/DECK.md
 
 En Windows haz clic derecho en el icono de Luma y elige Luma Hub · modos y juegos. En Conectar móvil selecciona un dispositivo y pulsa Permisos para habilitar cada categoría.
 
-En el móvil abre Monitor para ver las estadísticas, Botones para crear accesos, Juegos para iniciar aplicaciones y Más para enviar archivos o controlar la PC. Consulta https://github.com/anndreloopez012/luma-rgb/blob/main/docs/HUB-4.md para la configuración de integraciones y permisos.
+En el móvil abre Monitor para ver las estadísticas, Deck para crear accesos, Juegos para iniciar aplicaciones y Más para enviar archivos o controlar la PC. Consulta https://github.com/anndreloopez012/luma-rgb/blob/main/docs/HUB-4.md para la configuración de integraciones y permisos.
 
 CONTROL DESDE EL TELÉFONO
 

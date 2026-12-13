@@ -1,7 +1,21 @@
-﻿// Keep pairing and controller state online only.
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',event=>{
-  if(event.request.mode==='navigate')event.respondWith(fetch(event.request).catch(()=>
-    new Response('<meta name="viewport" content="width=device-width"><h2>Luma Hub</h2>Conecta el tel&eacute;fono a la misma red y vuelve a abrir el panel.',{headers:{'Content-Type':'text/html; charset=utf-8'}})));
+﻿'use strict';
+const cacheName='luma-shell-41-1';
+const assets=['/','/app.webmanifest','/hub.css','/deck.css','/hub.js','/suite.js','/connect.js','/jsQR.js','/icon192.png','/icon512.png'];
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+  const shell=await caches.open(cacheName);
+  await shell.addAll(assets.map(url=>new Request(url,{cache:'reload',credentials:'omit'})));
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  for(const k of await caches.keys())if(k.startsWith('luma-shell-')&&k!==cacheName)await caches.delete(k);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{
+  const request=e.request,url=new URL(request.url);
+  if(request.method!=='GET'||url.origin!==location.origin||!assets.includes(url.pathname))return;
+  e.respondWith((async()=>{
+    const shell=await caches.open(cacheName);
+    const local=await shell.match(url.pathname);
+    return local||fetch(request);
+  })());
 });

@@ -1,5 +1,7 @@
 # Luma Hub 4.0 · Guía de uso
 
+En la versión 4.1 **Deck** sustituye la pestaña Botones, el mezclador se abre desde el Deck y los modos se agrupan en Más. La distribución y los favoritos se sincronizan con Windows. Consulta la [guía actualizada](DECK.md).
+
 En la PC, abre el menú del icono de Luma y selecciona **Luma Hub · modos y juegos**. Puedes consultar el equipo, activar una escena o buscar un juego. El editor original de zonas y el widget de Game Bar siguen disponibles.
 
 En el teléfono, sigue la [vinculación inicial](HUB.md). En Windows abre **Conectar móvil**, selecciona el dispositivo en la lista y pulsa **Permisos**. Las sesiones antiguas conservan sus permisos originales hasta que los cambies. Marca solo las funciones que necesites. Para retirar todo el acceso pulsa **Revocar**. Si cambias de versión, recarga la página.

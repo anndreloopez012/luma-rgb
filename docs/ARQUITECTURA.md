@@ -57,3 +57,7 @@ HubIdentity guarda la clave del servidor protegida con DPAPI para el usuario act
 HubServer asigna a cada ruta avanzada uno de ocho permisos. Las órdenes se procesan fuera del bloqueo de sesiones. RemoteSuite despacha operaciones y diálogos en Windows. Library construye el catálogo local y accede a las sesiones de audio. Metrics toma muestras en segundo plano. Automations procesa reglas y telemetría. DisplayHub restringe la selección a modos enumerados por el controlador. HubPanel presenta el panel de bandeja y suite.js contiene la interfaz adaptable.
 
 Las transferencias entrantes se limitan a 16 MiB por solicitud. Los archivos de la biblioteca privada, las sesiones y la telemetría viven fuera del repositorio. Los permisos de control remoto otorgan capacidad de interacción con el escritorio. Usa la sesión solo en una red de confianza y con teléfonos propios.
+
+## Distribución por dispositivo
+
+DeckStore valida el modelo de cada teléfono. DeckEditor y la interfaz móvil trabajan en copias y envían la revisión de origen. La escritura solo se realiza si coincide con la vigente. La ruta POST /layout sin cuerpo devuelve el modelo vinculado a la cookie. Un cuerpo JSON permite guardar cambios y no debe exceder 64 KiB. El servidor comunica el número de revisión en /state y conserva las comprobaciones de permisos para cada acción.

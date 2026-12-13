@@ -36,6 +36,10 @@ static class HubChecks
             "/",
             "/hub.css",
             "/hub.js",
+            "/connect.js",
+            "/jsQR.js",
+            "/jsQR-license.txt",
+            "/deck.css",
             "/suite.js",
             "/sw.js",
             "/app.webmanifest",
@@ -89,7 +93,29 @@ static class HubChecks
                 check(HubServer.Permission("execute") == 0, "No ejecutar rutas desconocidas");
                 check(Luz.Low(Enumerable.Repeat(10000u, 99).Concat(new uint[] { 40000 }).ToArray()) == 25, "1 % low");
                 check(Luz.Low(new uint[] { 10000 }) == 0, "Muestras insuficientes");
+                check(Query(ip, pin, "/layout").StartsWith("HTTP/1.1 403"), "Deck privado");
+                check(Query(ip, pin, "/layout", cookie).Contains("\"cols\":3"), "Deck inicial");
+                var grid = server.ReadLayout(id);
+                grid.panels[0].cols = 4;
+                grid.favorites.AddRange(new[] { "steam", "xbox" });
+                check(server.WriteLayout(id, grid) == 200, "Guardar desde PC");
+                check(Query(ip, pin, "/layout", cookie).Contains("\"cols\":4"), "Leer el panel de Windows");
+                check(Query(ip, pin, "/state", cookie).Contains("\"revision\":1"), "Cambio de revisión");
+                grid.favorites.Reverse();
+                string updated = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(grid);
+                check(Query(ip, pin, "/layout", cookie, "", true, updated).StartsWith("HTTP/1.1 200"), "Guardar desde móvil");
+                check(Query(ip, pin, "/layout", cookie, "", true, updated).StartsWith("HTTP/1.1 409"), "Ediciones simultáneas");
+                using (var reader = new HubServer(address, dir, command, Luz.Resource))
+                    check(reader.ReadLayout(id).favorites.SequenceEqual(new[] { "xbox", "steam" }), "Orden persistente");
+                grid = server.ReadLayout(id);
+                grid.panels[0].cols = 9;
+                check(server.WriteLayout(id, grid) == 400, "Tamaño inadmisible");
+                grid.panels[0].cols = 3;
+                grid.panels[0].keys[0].id = "execute";
+                check(server.WriteLayout(id, grid) == 400, "Acción fuera de catálogo");
+                check(server.ReadLayout(id).panels[0].cols == 4, "Edición aislada");
                 server.Revoke(id);
+                check(Query(ip, pin, "/layout", cookie).StartsWith("HTTP/1.1 403"), "Revocar Deck");
                 check(!server.Granted(id, 8), "Revocación avanzada");
                 check(Query(ip, pin, "/state", cookie).StartsWith("HTTP/1.1 401"), "Revocación");
             }

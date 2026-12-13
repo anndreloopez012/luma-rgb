@@ -19,7 +19,7 @@ partial class Luz
         mouseEnd = DateTime.MinValue;
         var f = new Form
         {
-            Text = "Luma Hub 4.0",
+            Text = "Luma Hub 4.1",
             ClientSize = new Size(776, 534),
             StartPosition = FormStartPosition.CenterScreen,
             BackColor = bg,
@@ -70,7 +70,8 @@ partial class Luz
             add(b, x, y, w, 39);
             return b;
         };
-        var banner = label("Luma Hub", 22, 12, 489, 45);
+        var banner = label("Luma Hub", 22, 12, 334, 45);
+        btn("Editar Deck",371,15,182,EditDeck);
         banner.Font = new Font("Segoe UI", 17, FontStyle.Bold);
         btn("Conectar móvil", 566, 15, 186, ShowHub).BackColor = accent;
         var detail = label("Consultando el equipo…", 23, 61, 730, 52);

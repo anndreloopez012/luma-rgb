@@ -12,6 +12,16 @@ try {
     foreach ($lib in 'SharpDX','SharpDX.DXGI','SharpDX.Direct3D11','NAudio','QRCoder') { $refs += "/r:build\$lib.dll" }
     $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     $web = Get-ChildItem src\Hub -File | ForEach-Object { "/resource:$($_.FullName),Hub.$($_.Name)" }
+    # Local QR decoding for browsers without BarcodeDetector. Apache 2.0.
+    $qr = Join-Path $root '.cache\jsqr-1.4.0.tgz'
+    if (!(Test-Path $qr)) {
+        & curl.exe -fsSL https://registry.npmjs.org/jsqr/-/jsqr-1.4.0.tgz -o $qr
+        if ($LASTEXITCODE) { throw 'No se pudo obtener jsQR' }
+    }
+    if ((Get-FileHash $qr).Hash -ne 'B5299B37917A1FE7A8CAB9DD5CC6B8ACCF82663ADD80ABE5BF7761A921CC6602') { throw 'Revisa jsQR' }
+    & tar.exe -xf $qr -C build package/dist/jsQR.js package/LICENSE
+    if ($LASTEXITCODE) { throw 'Error al extraer jsQR' }
+    $web += @('/resource:build\package\dist\jsQR.js,Hub.jsQR.js','/resource:build\package\LICENSE,Hub.jsQR-license.txt')
     & $csc /nologo /optimize+ @web /target:winexe /win32icon:src\Desktop\Luma.ico /out:build\Luma.exe @refs src\Desktop\*.cs
     if ($LASTEXITCODE) { throw 'Error al compilar el panel' }
     if ($Test) {
