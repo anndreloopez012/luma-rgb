@@ -93,6 +93,9 @@ public sealed partial class LumaCollections {
             DealsCache.Market="GT";DealsCache.Refresh=data.Expires;
             ui.Load(4);ui.Render(folder,"deals");
             AssertUi(ui.shownDeals.Count==2,"all offers");
+            ui.Invoke(0);ui.Render(folder,"offer");
+            AssertUi(ui.activeDeal!=null,"native offer");ui.GoBack();
+            AssertUi(ui.activeDeal==null&&!ui.closed&&ui.cursor==0,"native offer back");
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="Steam","steam offers");
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="GOG","gog offers");
             ui.Load(5);ui.Render(folder,"music");

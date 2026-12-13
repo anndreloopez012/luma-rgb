@@ -23,6 +23,7 @@ if($LASTEXITCODE){throw 'Rail'}
 . "$PSScriptRoot\compile.ps1"
 foreach($name in "SteamArtTests","SteamProgressTests","AchievementsTests","StoreDataTests","DealsTests","DetailsTests","CenterTests","MusicTests","InstallPointerTests"){
     Build-LumaModule -Output "$PSScriptRoot\test\$name.exe" -Fixture "$name.cs"
+    Copy-Item -LiteralPath "$pn\Playnite.FullscreenApp.exe.config" -Destination "$PSScriptRoot\test\$name.exe.config" -Force
     & "$PSScriptRoot\test\$name.exe"
     if($LASTEXITCODE){throw "Prueba fallida $name"}
 }

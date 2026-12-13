@@ -6,11 +6,13 @@ using System.Windows.Controls;
 
 public sealed partial class LumaCollections {
     internal sealed partial class GameCenter {
+        bool refreshPrice;
         async Task PricesPage(int request,CancellationToken token) {
             StoreInfo data=null;
             if(store!=null){
                 Info(store.Store+"   /   "+region,"Tienda","Consultando la ficha del juego…");
-                data=await FetchStoreAsync(store,token);
+                bool fresh=refreshPrice;refreshPrice=false;
+                data=await FetchStoreAsync(store,token,fresh);
                 if(closed||version!=request)return;
             }
             bool priced=data!=null&&data.Price!="";
@@ -55,6 +57,8 @@ public sealed partial class LumaCollections {
             }
 
             ClearList("Explorar",data==null||data.Checked==""?"":"Consulta   "+data.Checked);
+            Item("\uE8EC","Ofertas para PC","Descuentos, fechas y reseñas de Steam y GOG.","Ver ofertas",()=>Load(4),Accents[4]);
+            Item("\uE7BF","Regalos de Epic","Consulta las promociones disponibles para tu región.","Ver gratis",()=>Load(3),Accents[3]);
             if(data!=null&&data.Url!=""){
                 bool search=data.Url.Contains("?q=")||data.Url.Contains("?query=")||data.Url.Contains("?term=");
                 string link=search?"Buscar en "+data.Store:"Abrir ficha en "+data.Store;
@@ -62,10 +66,8 @@ public sealed partial class LumaCollections {
                     data.Release!=""?"Lanzamiento  ·  "+data.Release:"Consulta las ediciones y el precio de tu región.";
                 Item("\uE8A7",link,detail,"Navegador",()=>Go(data.Url),Blue);
                 if(!priced&&data.Checked==""&&data.Key!=""&&data.Store!="Epic")
-                    Item("\uE72C","Volver a consultar","La tienda no devolvió datos del juego.","Reintentar",()=>Load(2),Gold);
+                    Item("\uE72C","Volver a consultar","Actualizar la información de esta edición.","Reintentar",delegate{refreshPrice=true;Load(2);},Gold);
             }
-            Item("\uE8EC","Ofertas para PC","Explora descuentos de Steam y GOG.","Ver ofertas",()=>Load(4),Accents[4]);
-            Item("\uE7BF","Regalos de Epic","Descubre los juegos que puedes reclamar ahora.","Ver gratis",()=>Load(3),Accents[3]);
             Item("\uE72B","Volver a Playnite","Cerrar el centro del juego.","B",Close,Soft);
             hint.Text=sale?"Oferta en hora local. Confirma el precio en la tienda.":
                 "Los precios pueden variar según la cuenta y la región.";
@@ -80,7 +82,7 @@ public sealed partial class LumaCollections {
                 Info("EPIC   /   "+region,offline?"Sin conexión":"Sin regalos",
                     offline?"No pudimos consultar las promociones de Epic.":"No hay juegos gratis confirmados en este momento.");
                 ClearList("Promociones de Epic");
-                Item("\uE72C","Volver a consultar","Comprobar si hay nuevas promociones.","Reintentar",()=>Load(3));
+                Item("\uE72C","Volver a consultar","Comprobar si hay nuevas promociones.","Reintentar",delegate{PromoCache.Refresh=DateTime.MinValue;Load(3);});
                 Item("\uE8A7","Abrir Epic Games Store","Ver la sección de juegos gratuitos.","Navegador",
                     ()=>Go("https://store.epicgames.com/es-MX/free-games"),Blue);
             }else{

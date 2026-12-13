@@ -338,7 +338,7 @@ public sealed partial class LumaCollections {
             var pages=SectionTabs(tab,CanOfferInstall(game));
             if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
         }
-        void GoBack(){if(tab==5&&BackFromMusic())return;if(tab!=0||!LeaveAwardDetail())Close();}
+        void GoBack(){if(tab==4&&BackFromOffer())return;if(tab==5&&BackFromMusic())return;if(tab!=0||!LeaveAwardDetail())Close();}
         void ExtraAction(){
             try{if(tab==1)ToggleSocial();else if(tab==0)RefreshAwards();}
             catch(Exception ex){Error(ex);}
@@ -431,7 +431,7 @@ public sealed partial class LumaCollections {
             Select(index);
             try{actions[index].Item2();}catch(Exception ex){Error(ex);}
         }
-        void Error(Exception ex){if(owner.logger!=null)owner.logger.Warn("Luma · acción no disponible "+ex.GetType().Name);hint.Text="No se pudo completar. Vuelve a intentarlo.";}
+        void Error(Exception ex){if(owner.logger!=null)owner.logger.Warn("Luma · acción no disponible "+ex.GetType().Name+" / "+ex.GetBaseException().GetType().Name);hint.Text="No se pudo completar. Vuelve a intentarlo.";}
         void Select(int index){
             if(actions.Count==0)return;
             cursor=Math.Max(0,Math.Min(index,actions.Count-1));
@@ -540,7 +540,7 @@ public sealed partial class LumaCollections {
         async void Load(int next){
             SavePointer();
             if(next==6&&!CanOfferInstall(game))next=0;
-            if(tab!=next)playingOnly=false;
+            if(tab!=next){playingOnly=false;activeDeal=null;}
             pageTitle.Text=next==1?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
             tab=next; int request=++version; timer.Stop();
             if(pending!=null){pending.Cancel();pending.Dispose();}
@@ -581,7 +581,17 @@ public sealed partial class LumaCollections {
                 else if(tab==5)MusicPage();
                 else InstallationPage();
                 if(!closed&&request==version)Select(0);
-            }catch(OperationCanceledException){}catch(Exception ex){if(!closed&&request==version)Error(ex);}
+            }catch(OperationCanceledException){}catch(Exception ex){
+                if(!closed&&request==version){
+                    if(tab>=2&&tab<=4){
+                        Info("TIENDA","Sin datos","No se pudo actualizar esta sección.");
+                        ClearList("Conexión");
+                        Item("\uE72C","Volver a consultar","Reintentar sin abandonar Playnite.","A",()=>Load(tab),Gold);
+                        Select(0);
+                    }
+                    Error(ex);
+                }
+            }
         }
     }
 }

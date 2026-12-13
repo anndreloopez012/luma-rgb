@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Globalization;
@@ -104,11 +103,6 @@ public sealed partial class LumaCollections
     }
 
     static class StoreWire {
-        internal static readonly HttpClient Client=new HttpClient(new HttpClientHandler {
-            SslProtocols=System.Security.Authentication.SslProtocols.Tls12,
-            UseCookies=false, UseDefaultCredentials=false, AllowAutoRedirect=false,
-            AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate
-        }){ Timeout=TimeSpan.FromSeconds(6) };
         internal static readonly Dictionary<string,StoreInfo> Cache=new Dictionary<string,StoreInfo>();
         internal static readonly SemaphoreSlim Gate=new SemaphoreSlim(1,1);
     }
@@ -127,31 +121,50 @@ public sealed partial class LumaCollections
         if(await Task.WhenAny(request,deadline).ConfigureAwait(false)!=request)return null;
         return await request.ConfigureAwait(false);
     }
-    static async Task<JObject> ReadStoreResponse(string url,CancellationToken cancel) {
-        const int limit=768*1024;
-        try {
-            cancel.ThrowIfCancellationRequested();
-            using(var req=new HttpRequestMessage(HttpMethod.Get,url)){
-                req.Headers.Accept.ParseAdd("application/json");
-                req.Headers.UserAgent.ParseAdd("LumaCollections/6.2");
-                using(var res=await StoreWire.Client.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,cancel).ConfigureAwait(false)){
-                    if(res.StatusCode!=HttpStatusCode.OK||res.Content.Headers.ContentLength>limit)return null;
-                    using(cancel.Register(()=>res.Dispose()))
-                    using(var stream=await res.Content.ReadAsStreamAsync().ConfigureAwait(false))
+    // Playnite 10.67 targets .NET 4.6.2. HttpClientHandler.SslProtocols
+    // throws in that host. Retain OS defaults and add TLS 1.2 only if missing
+    // from a legacy protocol list. Never change certificate validation.
+    internal static async Task<byte[]> PublicBytes(string url,int limit,string mime,CancellationToken cancel){
+        cancel.ThrowIfCancellationRequested();
+        Uri address;
+        if(limit<1||limit>4*1024*1024||!Uri.TryCreate(url,UriKind.Absolute,out address)||
+            address.Scheme!=Uri.UriSchemeHttps||!address.IsDefaultPort||address.UserInfo!="")return null;
+        var protocols=ServicePointManager.SecurityProtocol;
+        if((int)protocols!=0&&(protocols&SecurityProtocolType.Tls12)==0&&((int)protocols&0x3000)==0)
+            ServicePointManager.SecurityProtocol=protocols|SecurityProtocolType.Tls12;
+        var req=(HttpWebRequest)WebRequest.Create(address);
+        req.AllowAutoRedirect=false;req.UseDefaultCredentials=false;req.CookieContainer=null;
+        req.Accept=mime;req.UserAgent="LumaDeck/1.8";req.Timeout=6000;req.ReadWriteTimeout=6000;
+        req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
+        using(var deadline=CancellationTokenSource.CreateLinkedTokenSource(cancel)){
+            deadline.CancelAfter(6500);
+            try{
+                using(deadline.Token.Register(req.Abort))
+                using(var res=(HttpWebResponse)await req.GetResponseAsync().ConfigureAwait(false)){
+                    if(res.StatusCode!=HttpStatusCode.OK||res.ContentLength>limit)return null;
+                    using(var stream=res.GetResponseStream())
                     using(var body=new MemoryStream()){
-                        var buf=new byte[8192];
+                        byte[] buf=new byte[8192];
                         while(true){
-                            cancel.ThrowIfCancellationRequested();
-                            int n=await stream.ReadAsync(buf,0,buf.Length,cancel).ConfigureAwait(false);
+                            deadline.Token.ThrowIfCancellationRequested();
+                            int n=await stream.ReadAsync(buf,0,buf.Length,deadline.Token).ConfigureAwait(false);
                             if(n==0)break;
                             if(body.Length+n>limit)return null;
                             body.Write(buf,0,n);
                         }
-                        return ShopJson(new UTF8Encoding(false,true).GetString(body.ToArray()));
+                        return body.ToArray();
                     }
                 }
-            }
-        } catch(Exception){return null;} // Each optional feed can fail independently.
+            }catch(WebException ex){if(ex.Response!=null)ex.Response.Close();cancel.ThrowIfCancellationRequested();return null;}
+            catch(IOException){cancel.ThrowIfCancellationRequested();return null;}
+            catch(OperationCanceledException){cancel.ThrowIfCancellationRequested();return null;}
+        }
+    }
+    static async Task<JObject> ReadStoreResponse(string url,CancellationToken cancel) {
+        try {
+            var body=await PublicBytes(url,768*1024,"application/json",cancel).ConfigureAwait(false);
+            return body==null?null:ShopJson(new UTF8Encoding(false,true).GetString(body));
+        }catch(Exception){return null;} // Each optional feed can fail independently.
     }
 
     static JToken ShopToken(JToken o,string path){return o==null?null:o.SelectToken(path);}
@@ -270,7 +283,7 @@ public sealed partial class LumaCollections
         }
     }
 
-    public static async Task<StoreInfo> FetchStoreAsync(StoreInfo input,CancellationToken cancel) {
+    public static async Task<StoreInfo> FetchStoreAsync(StoreInfo input,CancellationToken cancel,bool force=false) {
         cancel.ThrowIfCancellationRequested();
         if(input==null)return null;
         var r=new StoreInfo{Id=input.Id,Title=input.Title,Store=input.Store,Region=MarketCode(input.Region),Key=input.Key,
@@ -283,7 +296,7 @@ public sealed partial class LumaCollections
         await StoreWire.Gate.WaitAsync(cancel).ConfigureAwait(false);
         try{
             StoreInfo cached;
-            if(StoreWire.Cache.TryGetValue(key,out cached)&&DateTime.UtcNow<cached.Expires)return cached.Copy();
+            if(!force&&StoreWire.Cache.TryGetValue(key,out cached)&&DateTime.UtcNow<cached.Expires)return cached.Copy();
             r.Expires=DateTime.UtcNow.AddMinutes(2);
             using(var timeout=CancellationTokenSource.CreateLinkedTokenSource(cancel)){
                 timeout.CancelAfter(TimeSpan.FromSeconds(7));
