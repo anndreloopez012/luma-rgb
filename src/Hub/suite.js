@@ -688,7 +688,7 @@ const Suite=(()=>{
         const prev=area.scrollLeft,top=window.scrollY;
         if(x<r.left+23)area.scrollLeft-=10;
         if(x>r.right-23)area.scrollLeft+=10;
-        const navY=nav.getBoundingClientRect().top;
+        const navY=(document.querySelector('.saveBar60')||nav).getBoundingClientRect().top;
         const floor=navY>innerHeight/2?Math.min(innerHeight,navY):innerHeight;
         if(y<60&&r.top<0)window.scrollBy(0,-10);
         if(y>floor-26&&r.bottom>floor)window.scrollBy(0,10);
@@ -894,15 +894,48 @@ const Suite=(()=>{
       }catch{hint.textContent='Biblioteca no disponible.';}
     }
   }
+  function pages60(p){
+    return Math.max(1,Math.ceil(p.keys.length/(p.cols*p.rows)),p.pageNames?.length||0);
+  }
+  function pageTitle60(p,n){return p.pageNames?.[n]||'Página '+(n+1);}
+  function pageNav60(root,p,total){
+    const panel=node(root,'div','','pager strip60');
+    panel.setAttribute('aria-label','Páginas del panel');
+    panel.setAttribute('role','group');
+    function turn(step){
+      padPage+=step;renderDeck();
+      const nav=el('deckBody').querySelector('.strip60');
+      if(nav){
+        nav.querySelector('.title60')?.focus({preventScroll:true});
+        nav.scrollIntoView({block:'nearest'});
+      }
+    }
+    const previous=button(panel,'‹',()=>turn(-1));
+    previous.setAttribute('aria-label','Página anterior');previous.disabled=padPage===0;
+    const title=node(panel,'div','','title60');title.tabIndex=-1;
+    title.setAttribute('aria-live','polite');
+    node(title,'strong',pageTitle60(p,padPage));
+    node(title,'small',(padPage+1)+' / '+total);
+    const next=button(panel,'›',()=>turn(1));
+    next.setAttribute('aria-label','Página siguiente');next.disabled=padPage+1>=total;
+    if(edit&&total<Math.ceil(90/(p.rows*p.cols))){
+      const add=button(panel,'＋ Página',()=>{
+        const names=p.pageNames??=[];
+        while(names.length<=total)names.push('');
+        turn(total-padPage);
+      },'addPage60');
+      add.setAttribute('aria-label','Añadir página');
+    }
+  }
   function renderDeck(){
     cancel59?.();
     const body=el('deckBody');if(!body||!layout)return;
     body.replaceChildren();
     const data=edit?draft:layout,p=panelFor(data),count=p.cols*p.rows;
     if(!edit||undo59&&undo59.pad!==p)undo59=null;
-    let total=Math.max(1,Math.ceil(p.keys.length/count));
-    if(edit)total=Math.min(Math.ceil(90/count),total+1);
+    const total=pages60(p);
     padPage=Math.max(0,Math.min(padPage,total-1));
+    let buttons;
     const top=node(body,'div','','deckHeading'),header=node(top,'div');
     node(header,'small',edit?'PERSONALIZAR':p.name==='home'?'GENERAL':p.name===profile?'JUEGO ACTIVO':'PANEL DE JUEGO');
     const heading57=node(header,'h2',p.name==='home'?'Mi Deck':p.name);
@@ -914,7 +947,7 @@ const Suite=(()=>{
         if(!name||name.length>96||['auto','home'].includes(name.toLowerCase())||data.panels.some(x=>x.name.toLowerCase()===name.toLowerCase()))return;
         data.panels.push({name,cols:p.cols,rows:p.rows,keys:[]});override=name;moving=-1;padPage=0;renderDeck();
       });
-      const buttons=node(top,'div','','row');
+      buttons=node(body,'div','','saveBar60');
       button(buttons,'Cancelar',()=>{edit=false;draft=null;override="";moving=-1;renderDeck();});
       button(buttons,'Guardar',async()=>{
         for(const item of draft.panels)while(item.keys.length&&!item.keys.at(-1))item.keys.pop();
@@ -927,6 +960,9 @@ const Suite=(()=>{
         x.onchange=()=>{
           const resized={...p,[key]:Number(x.value)},keys=arrange58(resized);
           if(!keys){toast('Reduce primero las teclas que no caben.');x.value=p[key];renderDeck();return;}
+          if((p.pageNames?.length||0)>Math.ceil(90/(resized.rows*resized.cols))){
+            toast('Reduce el número de páginas antes de ampliar la cuadrícula.');x.value=p[key];renderDeck();return;
+          }
           Object.assign(p,resized,{keys});padPage=0;moving=-1;renderDeck();
         };
       };
@@ -947,10 +983,12 @@ const Suite=(()=>{
     }
     if(edit){
       const undo=node(body,'div','','editTip52');
-      node(undo,'span','Arrastra el centro para mover o una esquina para ajustar el tamaño.');
-      if(undo59&&undo59.pad===p&&undo59.after===p.keys)button(undo,'Deshacer',()=>{
+      node(undo,'span','Mueve desde el centro. Ajusta desde las esquinas.');
+      const back=button(buttons,'↶',()=>{
         p.keys=undo59.before;padPage=undo59.page;undo59=null;renderDeck();
       },'undo59');
+      back.setAttribute('aria-label','Deshacer');back.title='Deshacer';
+      back.disabled=!(undo59?.pad===p&&undo59.after===p.keys);
       button(undo,'Vista previa',()=>{
         const dialog=sheet(p.name==='home'?'Mi Deck':p.name);dialog.classList.add('fullPreview52');
         const copy=area.cloneNode(true);
@@ -961,11 +999,19 @@ const Suite=(()=>{
         node(dialog,'small','Vista previa · página '+(padPage+1));
       });
     }
-    const area=node(body,'div','','deckGrid');area.classList.toggle('design52',edit);
+    if(total>1||edit)pageNav60(body,p,total);
+    const stage=node(body,'div','','stage60');
+    const area=node(stage,'div','','deckGrid');area.classList.toggle('design52',edit);
     area.style.setProperty('--cols',p.cols);area.dataset.cols=p.cols;
+    if(edit){
+      const rail=node(stage,'div','','scroll60');
+      rail.setAttribute('aria-hidden','true');
+      node(rail,'span','↕');
+      body.append(buttons);
+    }
     if(p.cols>=4){
       const hint=node(body,'small','Desliza la cuadrícula para ver todas las columnas.','pan57 cols'+p.cols);
-      area.before(hint);
+      stage.before(hint);
     }
     const swap=(a,b)=>{
       const k=p.keys[a],keys=arrange58(p,a,anchor58(p,b,k.wide||1,k.tall||1),k);
@@ -996,7 +1042,11 @@ const Suite=(()=>{
           if(Object.prototype.hasOwnProperty.call(indicators57,k.metric))live57(tile,k.metric);
           else if(k.badge||k.folder)node(tile,'b',k.badge||'▤');else symbol(tile,k.id,a[1]);
           node(tile,'span',k.title);
-          if(k.metric&&(w>1||h>1))node(tile,'small','↗  '+(k.folder||a[0]),'action58');
+          if(k.metric){
+            const action=k.folder?('Abrir '+(k.folder==='home'?'General':k.folder)):a[0];
+            node(tile,'small','↗  '+action,'action58');
+            tile.setAttribute('aria-label',k.title+' · Pulsar para '+action);
+          }
           if(!edit&&(k.hold||k.metric))gestures5(tile,k);
           if(k.hold||k.steps?.length||k.alternate)node(tile,'em',[k.hold?'◷':'',k.steps?.length?'×'+(k.steps.length+1):'',k.alternate?'⇄':''].join(''));
           tile.classList.toggle('flipped',flipped.has(slot));
@@ -1018,11 +1068,7 @@ const Suite=(()=>{
     }
     draw59(p.keys);
     if(edit&&moving<0)direct59(area,p,draw59);
-    if(total>1){
-      const pager=node(body,'div','','pager');
-      button(pager,'‹',()=>{padPage--;renderDeck();}).disabled=padPage===0;
-      node(pager,'small','Página '+(padPage+1)+' de '+total);
-      button(pager,edit&&padPage+1===total-1?'＋':'›',()=>{padPage++;renderDeck();}).disabled=padPage+1===total;
+    if(total>1&&!edit){
       let x=0,y=0;
       area.ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY;};
       area.ontouchend=e=>{

@@ -274,3 +274,46 @@ header button.device511[hidden]{display:none}
 .inventory511 p{font-size:13px;line-height:1.5;color:#bdc6d8;margin:13px 0}
 @media(max-width:390px){header h1{font-size:18px}header .logo{width:23px;height:23px}header button.device511{padding-inline:10px}header #status{padding-inline:6px}header{gap:5px}}
 @media(max-width:335px){header .logo{display:none}}
+
+/* Luma 6 · Paginación anclada al panel y carril de desplazamiento táctil. */
+#suite #deckBody .strip60{
+  display:flex;align-items:center;gap:5px;margin:10px 0 7px;padding:4px;
+  background:linear-gradient(120deg,#272338,#191d2d);border:1px solid #ffffff12;border-radius:18px;
+  scroll-margin-block:82px;
+}
+#suite #deckBody .strip60 button{flex:none;min-height:44px;min-width:44px;padding:0 5px;background:#ffffff0b;color:#dbcfff}
+#suite #deckBody .strip60 .addPage60{width:auto;background:#55458855;color:#dcd3ff;font-size:13px;padding:0 10px}
+#suite .strip60 .title60{min-width:0;flex:1;display:flex;flex-wrap:wrap;gap:1px 9px;align-items:center;justify-content:center;padding:4px;
+  line-height:1.3;font-size:14px;text-align:center;overflow-wrap:anywhere}
+#suite .strip60 .title60 small{margin:0;white-space:nowrap;color:#98ecdf;font-size:12px;font-variant-numeric:tabular-nums}
+#suite .strip60 .title60 strong{min-width:0}
+#suite .saveBar60{margin:12px auto 0;display:flex;align-items:center;gap:6px;padding:6px;position:sticky;bottom:12px;z-index:3;
+  background:#1c2031f7;border:1px solid #ffffff18;border-radius:20px;box-shadow:0 6px 24px #08091482;backdrop-filter:blur(16px)}
+#suite .saveBar60 button{min-height:46px;flex:1;padding:8px;font-size:14px;font-weight:620;background:#ffffff0a;color:#e2e7ff}
+#suite .saveBar60 button.primary{order:4;color:white;background:linear-gradient(120deg,#906df4,#6642d1);box-shadow:inset 0 1px #ffffff2e;flex:2}
+#suite .saveBar60 button:is(.undo59,.redo60){order:-1;flex:0 0 44px;background:#a997ff15;color:#ccbfff;font-size:23px}
+#suite .saveBar60 button:disabled,#suite .strip60 button:disabled{opacity:.36}
+#deckBody .stage60{min-width:0;position:relative}
+#deckBody .scroll60{display:none}
+#deckBody:has(.saveBar60) .deckGrid .padKey{scroll-margin-block:94px}
+@media(max-width:739px){
+  body[data-page="2"]:has(#deckBody .saveBar60) #nav{display:none}
+  body[data-page="2"]:has(#deckBody .saveBar60) main{padding-bottom:calc(101px + var(--bottom))}
+  #suite #deckBody .saveBar60{position:fixed;inset:auto max(9px,env(safe-area-inset-right)) max(8px,var(--bottom)) max(9px,env(safe-area-inset-left));
+    margin:auto;max-width:520px;z-index:5}
+  #suite .deckBar{padding-bottom:10px;flex-wrap:wrap}
+  #suite .deckBar button{min-width:84px;flex:1}
+}
+@media(pointer:coarse),(max-width:739px){
+  #deckBody .stage60:has(.scroll60){display:grid;grid-template-columns:minmax(0,1fr) 26px;gap:4px;margin-right:-9px}
+  #deckBody .scroll60{display:block;position:relative;border-radius:18px;touch-action:pan-y;user-select:none;
+    background:linear-gradient(#b7acff0e,#8d9bff21,#b7acff0e);margin:5px 0}
+  #deckBody .scroll60:before{content:'';position:absolute;inset:20px auto 20px 50%;border-left:1px dashed #c7c0ff47}
+  #deckBody .scroll60 span{display:grid;place-items:center;height:46px;font:600 22px/1 system-ui;color:#d3ccff;
+    border:1px solid #b4b8ff38;border-radius:18px;background:#342e52;position:sticky;top:42vh}
+}
+@media(max-width:360px){
+  #suite #deckBody .strip60 .addPage60{font-size:12px;padding:0 6px}
+  #suite .saveBar60 button{font-size:13px;padding-inline:4px}
+  #suite .strip60 .title60{font-size:13px}
+}
