@@ -11,6 +11,7 @@ internal sealed class Wake
     public string mac { get; set; }
     public string broadcast { get; set; }
     public string address { get; set; }
+    public bool ready { get; set; }
     public string state { get; set; }
 
     static bool Listed(string query, string name)
@@ -52,6 +53,7 @@ internal sealed class Wake
                     w.state = "Windows no confirma Wake-on-LAN en este adaptador.";
                     continue;
                 }
+                w.ready = armed;
                 w.state = armed ? "Ethernet autorizada para despertar la PC. Prueba primero desde suspensión." :
                     "Ethernet compatible. Autoriza el encendido en Administración de energía del adaptador.";
                 w.address = a.Address.ToString();

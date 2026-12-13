@@ -1,12 +1,13 @@
 ﻿'use strict';
 const Suite=(()=>{
   const el=id=>document.getElementById(id), view=el('suite'), nav=el('nav');
-  const pages=['Luces','Monitor','Deck','Juegos','Más'];
+  const pages=['Luces','Monitor','Deck','Juegos','Más','Control'];
   const paths=['M12 3a7 7 0 0 0-4 13v2h8v-2a7 7 0 0 0-4-13ZM9 22h6','M3 12h4l3-8 4 16 3-8h4','M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z','M8 6h8q4 0 5 8l1 4q-1 4-6-2H8q-5 6-6 2l1-4q1-8 5-8ZM6 11h4M8 9v4M15 12h.2M18 10h.2','M4 6h16M4 12h16M4 18h16M9 4v4M14 10v4M8 16v4'];
+  paths.push('M5 10V8a7 7 0 0 1 14 0v8a7 7 0 0 1-14 0ZM12 5v5');
   const presets={gaming:'Gaming',competitive:'Competitivo',code:'Programación',cinema:'Cine',night:'Nocturno',stream:'Streaming',console:'Consola'};
   const signals={off:'Normal',heat:'Temperatura GPU',mic:'Micrófono',download:'Descarga',battery:'Batería',events:'Eventos del juego',music:'Graves · medios · agudos'};
   let page=Number(new URLSearchParams(location.search).get("tab")??2),access=-1,online={},tick=0,version=0,profile='',stats={},reading=false,edit=false;
-  if(!Number.isInteger(page)||page<0||page>4)page=2;
+  if(!Number.isInteger(page)||page<0||page>5)page=2;
   const can=bit=>(access&bit)===bit;
   const node=(parent,tag,text='',cls='')=>{
     const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n;
@@ -70,6 +71,7 @@ const Suite=(()=>{
     }
     if(i===1){if(can(1))monitor();else locked('Activa Estadísticas');}
     if(i===2)deck();
+    if(i===5)remote51();
     if(i===3){if(can(2))games();else locked('Activa Juegos y ventanas');}
     if(i===4){
       if(can(128))modes4();
@@ -251,7 +253,7 @@ const Suite=(()=>{
     down:'M3 9h4l5-4v14l-5-4H3ZM16 12h6',up:'M3 9h4l5-4v14l-5-4H3ZM16 12h6m-3-3v6',
     play:'M5 5v14l10-7ZM18 5v14',next:'M5 5v14l10-7ZM19 5v14',previous:'M19 5v14L9 12ZM5 5v14',
     silent:'M3 9h4l5-4v14l-5-4H3ZM16 9l6 6m0-6l-6 6',
-    monitor:paths[1],lights:paths[0],games:paths[3],tools:paths[4],mix:paths[4],
+    cursor51:'M4 3l16 9-7 1 4 7-3 1-4-7-5 5Z',wake:'M12 2v10M7 5a9 9 0 1 0 10 0',monitor:paths[1],lights:paths[0],games:paths[3],tools:paths[4],mix:paths[4],
     desktop:'M2 4h20v13H2ZM12 17v4M7 21h10',record:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9h6v6H9Z',
     clip:'M4 4v6h6M4 10a8 8 0 1 1 1 7M12 8v5l3 2',toggle:'M12 3v9M7 5a9 9 0 1 0 10 0',
     spotify:'M9 18V6l11-3v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3',
@@ -460,6 +462,7 @@ const Suite=(()=>{
       node(body,'p',moving<0?'Toca una casilla para editarla. En PC puedes arrastrar los botones.':'Toca el destino para intercambiar posiciones.');
     }else{
       if(trail.length)button(header,'‹ Volver',()=>{[override,padPage]=trail.pop();renderDeck();});
+      deckWake(top);
       button(top,'Editar',()=>{draft=clone(layout);override=p.name;edit=true;moving=-1;renderDeck();},'editDeck');
       if(data.panels.length>1||profile){
         const row=node(body,'div','','deckSettings');
@@ -518,7 +521,7 @@ const Suite=(()=>{
     }
     if(!edit){
       const row=node(body,'div','','deckBar');
-      if(can(64))button(row,'Teclado',keyboard);
+      if(can(64))button(row,'Teclado',()=>keyboard());
       if(can(4))button(row,'Mezclador',mixer);
       if(can(128))button(row,'Modos',()=>go(4,true,'Modos inteligentes'));
       if(can(2))button(row,'Ventanas',()=>{go(3);el('windowSwitch')?.scrollIntoView({block:'center'});});
@@ -677,10 +680,120 @@ const Suite=(()=>{
       button(d,'Abrir Luma en RemoteBoot',()=>{location.href='rboot://Luma/';});
     }else node(d,'p','En Wolow abre Luma y toca el botón de encendido.');
   }
-  function keyboard(){
-    const d=sheet('Teclado');
+  let remainingUntil=0, wakeCache, wakeTime=0;
+  async function deckWake(top){
+    if(!can(32))return;
+    try{
+      if(Date.now()>wakeTime){
+        wakeCache=await api('wake');wakeTime=Date.now()+60000;
+        if(!wakeCache.ready){localStorage.removeItem(wakeId);wakeBtn.hidden=true;}
+      }
+      if(!top.isConnected||!wakeCache?.ready||!can(32))return;
+      const b=button(top,'Encender',()=>wakeSheet(wakeCache),'wake51');
+      b.setAttribute('aria-label','Encender equipo · Wake-on-LAN');
+      symbol(b,'wake','power');
+    }catch{}
+  }
+  function remote51(){
+    if(!can(64))return locked('Activa Control remoto');
+    const root=node(view,'section','','remote51 wide');
+    const heading=node(root,'div','','remoteTitle'),left=node(heading,'div');
+    node(left,'small','CONTROL REMOTO');node(left,'h2','Ratón y teclado');
+    const arm=button(heading,'Activar',async()=>{
+      const active=remainingUntil>Date.now();
+      status.textContent=active?'Deteniendo…':'Confirma en Windows…';
+      try{await api('arm',active?'off':'on');remainingUntil=active?0:Date.now()+300000;}
+      finally{paint();}
+    });
+    const status=node(root,'p');
+    function paint(){
+      const seconds=Math.ceil((remainingUntil-Date.now())/1000),ok=seconds>0;
+      root.classList.toggle('armed',ok);
+      arm.textContent=ok?'Detener':'Activar';
+      status.textContent=ok?'Control activo  ·  '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' restantes':'Activa el control y confirma en la PC · 5 min';
+    }
+    paint();
+    api('mouse','status').then(s=>{if(root.isConnected&&!arm.disabled&&Number.isFinite(s.seconds)){remainingUntil=Date.now()+s.seconds*1000;paint();}}).catch(()=>{});
+    const clock=setInterval(()=>{if(!root.isConnected)clearInterval(clock);else if(!arm.disabled)paint();},1000);
+    const tabs=node(root,'div','','switch51'),stage=node(root,'div','','stage51');
+    const selectTab=i=>{
+      [...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));stage.replaceChildren();
+      if(i===1)return keyboard(stage);
+      if(i===2){
+        const card=node(stage,'div','','compose51');
+        const label=node(card,'div','','remoteTitle');node(label,'strong','Enviar texto');
+        const counter=node(label,'small','0 / 300');
+        const input=node(card,'textarea');input.placeholder='Escribe aquí con tu teléfono…';input.maxLength=300;
+        input.autocomplete='off';input.setAttribute('aria-label','Texto para pegar en la PC');
+        node(card,'p','Confirma en Windows para pegar en la ventana seleccionada. Evita enviar contraseñas.');
+        const row=node(card,'div','','switch51');
+        button(row,'Borrar',()=>{input.value='';input.oninput();});
+        const paste=button(row,'Pegar en PC',async()=>{
+          const value=input.value.replace(/[\r\n\t]+/g,' ');
+          if(!value.trim())return;
+          await run('type',value);if(value===input.value)input.value='';input.oninput();toast('Texto enviado');
+        },'primary');
+        input.oninput=()=>{counter.textContent=input.value.length+' / 300';paste.disabled=!input.value.trim();};
+        input.oninput();return;
+      }
+      const pad=node(stage,'div','','surface51');
+      const art=node(pad,'div','','target51');
+      symbol(art,'cursor51','desktop');
+      node(pad,'strong','Desliza para mover');
+      node(pad,'small','Toca para hacer clic');
+      const wheel=node(pad,'div','⌃  ⋮  ⌄','rail51');wheel.setAttribute('aria-label','Desplazamiento vertical');
+      const buttons=node(stage,'div','','click51');
+      const speed=node(stage,'div','','speed51');node(speed,'span','Sensibilidad');
+      const range=node(speed,'input');range.type='range';range.min=5;range.max=35;range.value=stored('luma.speed',16);
+      range.setAttribute('aria-label','Sensibilidad del ratón');
+      const num=node(speed,'b');range.oninput=()=>num.textContent=(range.value/10).toFixed(1)+'×';range.oninput();
+      range.onchange=()=>save('luma.speed',Number(range.value));
+      const send=async value=>{
+        if(!pad.isConnected||document.hidden)return;
+        if(remainingUntil<=Date.now())return toast('Primero activa el control en la PC.');
+        try{await api('mouse',value);}catch{toast('Selecciona otra ventana en Windows o vuelve a activar el control.');}
+      };
+      for(const [id,name] of [['left','Izquierdo'],['middle','Central'],['right','Derecho']])button(buttons,name,()=>send(id));
+      let pointer=null,x,y,dx=0,dy=0,scroll=0,rail=false,moved=false,busy=false;
+      async function flush(){
+        if(busy||!pad.isConnected)return;
+        const clip=n=>Math.min(400,Math.max(-400,Math.round(n)));
+        const a=clip(dx),b=clip(dy);
+        if(Math.abs(scroll)<20&&!a&&!b)return;
+        busy=true;
+        if(Math.abs(scroll)>=20){const dir=Math.sign(scroll);scroll-=dir*20;await send(dir>0?'wheelDown':'wheelUp');}
+        else{dx-=a;dy-=b;await send(a+','+b);}
+        setTimeout(()=>{busy=false;flush();},48);
+      }
+      pad.onpointerdown=e=>{
+        if(pointer!==null)return;
+        if(Date.now()>=remainingUntil)return toast('Pulsa Activar para comenzar.');
+        pad.setPointerCapture(pointer=e.pointerId);x=e.clientX;y=e.clientY;
+        rail=e.target===wheel;moved=false;pad.classList.add('touching');
+      };
+      pad.onpointermove=e=>{
+        if(pointer!==e.pointerId)return;
+        const a=e.clientX-x,b=e.clientY-y;
+        if(!moved&&Math.hypot(a,b)<3)return;
+        x=e.clientX;y=e.clientY;moved=true;
+        if(rail)scroll=Math.max(-100,Math.min(100,scroll+b));
+        else{dx+=a*range.value/10;dy+=b*range.value/10;}
+        flush();
+      };
+      pad.onpointercancel=pad.onpointerup=e=>{
+        if(pointer!==e.pointerId)return;
+        if(e.type==='pointerup'&&!moved&&!rail)send('left');
+        pointer=null;scroll=0;pad.classList.remove('touching');
+      };
+    };
+    ['Ratón','Teclado','Texto'].forEach((name,i)=>button(tabs,name,()=>selectTab(i)));
+    selectTab(0);
+  }
+  function keyboard(host){
+    const d=host?node(host,'div','','inline51'):sheet('Teclado');
     d.classList.add('kbd');
     const row=node(d,'div','','kbrow'),status=node(d,'small','Autoriza el control en tu PC durante 5 minutos.');
+    if(host){row.hidden=true;status.hidden=true;}
     const send=async v=>{try{await api('mouse',v);status.textContent='Control activo · escribe en la ventana seleccionada';}
       catch{status.textContent='Activa el control y selecciona una ventana en la PC.';throw Error(status.textContent);}};
     button(row,'Activar',async()=>{status.textContent='Confirma en la PC…';try{await api('arm','on');status.textContent='Activo por 5 minutos · selecciona la ventana';}catch{status.textContent='Sin autorización';}},'primary');
@@ -710,12 +823,12 @@ const Suite=(()=>{
           if(key==='⇧')b.setAttribute('aria-pressed',!!(flags&1));
           b.onclick=()=>{
             if(key==='⇧'){flags^=1;draw();return;}
-            if(pending>=10||!d.open)return;
+            if(pending>=10||!d.isConnected)return;
             const num=mode===4?'0123456789*+,-./'.indexOf(key):-1;
             const vk=num>=0?96+num:keys[key];
             const cmd='key-'+flags+'-'+(vk?'v'+vk:'u'+key.charCodeAt(0));
             if(flags){flags=0;draw();}
-            pending++;chain=chain.then(()=>d.open&&!document.hidden&&send(cmd)).catch(()=>{}).finally(()=>pending--);
+            pending++;chain=chain.then(()=>d.isConnected&&!document.hidden&&send(cmd)).catch(()=>{}).finally(()=>pending--);
           };
         }
       }
@@ -727,26 +840,8 @@ const Suite=(()=>{
   function tools(){
     if(!can(8)&&!can(16)&&!can(32)&&!can(64))locked('Utilidades del equipo');
     if(can(64)){
-      const card=section('Touchpad','Autoriza cinco minutos en la PC. Un toque hace clic.');
-      button(card,'Abrir teclado completo',keyboard,'primary');
-      const pad=node(card,'div','Desliza para mover el cursor','pad');
-      const box=grid(card);
-      button(box,'Activar',async()=>{await run('arm','on');toast('Ratón y teclado habilitados durante cinco minutos');});
-      button(box,'Detener',()=>run('arm','off'));
-      button(box,'Clic izquierdo',()=>run('mouse','left'));button(box,'Clic derecho',()=>run('mouse','right'));
-      let x,y,dx=0,dy=0,moving=false,moved=false,active=false;
-      async function move(){
-        if(moving||(!dx&&!dy))return;
-        moving=true;const val=[dx,dy].map(v=>Math.max(-400,Math.min(400,Math.round(v)))).join(',');dx=dy=0;
-        try{await api('mouse',val);}catch{active=false;toast('Activa el ratón y cierra el diálogo de Luma.');}
-        finally{moving=false;if(active||dx||dy)setTimeout(move,55);}
-      }
-      pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY;active=true;moved=false;};
-      pad.onpointermove=e=>{if(!active)return;dx+=(e.clientX-x)*1.6;dy+=(e.clientY-y)*1.6;x=e.clientX;y=e.clientY;moved=true;move();};
-      pad.onpointerup=()=>{if(active&&!moved)run('mouse','left').catch(e=>toast(e.message));active=false;};
-      pad.onpointercancel=()=>active=false;
-      const text=node(card,'input');text.placeholder='Texto para la ventana activa';text.maxLength=300;
-      button(card,'Pegar con confirmación',async()=>{await run('type',text.value);text.value='';});
+      const card=section('Touchpad','Usa la nueva pantalla de control remoto.');
+      button(card,'Abrir Control',()=>go(5),'primary');
     }
     if(can(8)){
       const files=section('Archivos y capturas','Hasta 16 MiB por archivo. Elige el destino en Windows. Los archivos recibidos en PC se guardan como .bin.');
@@ -798,6 +893,7 @@ const Suite=(()=>{
   setInterval(()=>{if([1,2,3,4].includes(page))poll();},2500);
   return {busy:()=>edit||saving,reset(){
     try{localStorage.removeItem(wakeId);}catch{}wakeBtn.hidden=true;
+    wakeTime=0;wakeCache=null;remainingUntil=0;
     stop5();trail.length=0;flipped.clear();
     chartSamples.length=0;layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
     view.replaceChildren();

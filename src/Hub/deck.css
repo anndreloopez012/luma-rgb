@@ -228,3 +228,38 @@ body:not([data-page="0"]) #lightActions{display:none}
 .sheet details,.sheet details select,.sheet details input{min-width:0;max-width:100%}
 #suite .deckBar{flex-wrap:wrap}
 #suite .deckBar button{min-width:65px}
+/* Control remoto */
+#suite .remote51{width:min(100%,610px);margin:0 auto;grid-column:1/-1;min-width:0}
+.remoteTitle,.speed51,.click51,.switch51{display:flex;align-items:center;gap:7px}
+.remoteTitle{justify-content:space-between}
+.remoteTitle h2{font-size:clamp(20px,5.8vw,27px);margin:4px 0 0;letter-spacing:-.7px}
+.remoteTitle small{font-weight:700;letter-spacing:1.7px;font-size:10px;color:#b2a1ff}
+.remoteTitle button{padding:0 18px;background:#bca9ff;color:#191531;border-radius:24px;min-height:43px}
+.remote51.armed .remoteTitle button{color:#ffa9c2;background:#451f37}
+.remote51 p{margin:10px 0 16px;color:#a8adc7;font-size:13px;line-height:1.5}
+.armed>p{color:#79ebd1}
+.switch51{padding:4px;background:#191c2a;border-radius:18px;gap:3px}
+.switch51 button,.click51 button{min-width:0;flex:1;background:transparent;color:#b1b7ce;padding:0 4px;font-size:14px;min-height:43px}
+.switch51 button[aria-pressed=true],.switch51 button.primary{color:white;background:#393454;box-shadow:inset 0 0 0 1px #c0abff35}
+.stage51{margin-top:14px}
+.surface51,.compose51{background:radial-gradient(ellipse at 45% 50%,#29274c,#171928 85%);border:1px solid #444662;border-radius:26px;position:relative;overflow:hidden}
+.surface51{height:clamp(190px,34dvh,380px);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;touch-action:none;user-select:none;-webkit-touch-callout:none;padding-right:38px}
+.surface51:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#aeaaff42 1px,transparent 1px) 0 0/18px 18px;mask-image:radial-gradient(ellipse,transparent 28%,black)}
+.surface51 small{color:#b8b7d9}
+.target51{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;color:#c8bcff;background:#9f8cff21;border:1px solid #cabaff44;box-shadow:0 0 42px #977dff40;margin-bottom:6px;transition:transform .18s}
+.target51 svg{width:33px;height:33px;stroke:currentColor;stroke-width:1.4;fill:none;stroke-linejoin:round}
+.surface51.touching .target51{transform:scale(.82);color:#7effe5}
+.rail51{position:absolute;right:6px;top:7px;bottom:7px;width:42px;border-radius:20px;background:#ffffff0c;display:grid;place-content:center;white-space:pre-line;color:#afa6d8;word-spacing:60px;text-align:center;line-height:2.6}
+.click51{margin:9px 0 16px}
+.click51 button{background:#292c41;color:#eeeefc;min-height:55px;border-radius:15px}
+.click51 button:nth-child(2){flex:.74;background:#202338}
+.speed51{font-size:13px;color:#c3c5df;gap:14px}
+.speed51 input{flex:1;min-width:0;accent-color:#ad9bff}
+.compose51{padding:18px}
+.compose51 textarea{font:16px/1.5 system-ui;color:white;width:100%;box-sizing:border-box;resize:vertical;border:none;padding:15px;border-radius:14px;background:#101221;height:22dvh;margin-top:14px}
+.inline51 [hidden]{display:none!important}
+#suite .deckHeading .wake51{display:flex;align-items:center;gap:5px;background:#16362f;color:#90f4d0;min-height:38px;padding:0 10px;font-size:12px}
+.wake51 svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+#suite .deckHeading>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){#nav button{font-size:10px;letter-spacing:-.25px}body[data-page="5"] main{padding-inline:12px}.inline51{margin-inline:-6px}#suite .deckHeading{gap:5px}#suite .deckHeading .wake51{padding:0 7px}}
+@media(max-width:360px){#suite .deckHeading .wake51{font-size:0;gap:0;min-width:38px;justify-content:center}}

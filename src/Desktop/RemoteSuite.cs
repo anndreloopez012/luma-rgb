@@ -447,6 +447,8 @@ partial class Luz
 
     string Mouse4(string id, string value)
     {
+        if (value == "status")
+            return Json4(new {seconds = id == mouseOwner ? Math.Max(0,(int)(mouseEnd-DateTime.UtcNow).TotalSeconds) : 0});
         if (id != mouseOwner || DateTime.UtcNow >= mouseEnd || hubDialog != null)
             return null;
         int pid;
@@ -460,9 +462,9 @@ partial class Luz
             mouse_event(2048, 0, 0, value == "wheelUp" ? 120 : -120, UIntPtr.Zero);
             return "{}";
         }
-        if (value == "left" || value == "right")
+        if (value == "left" || value == "right" || value == "middle")
         {
-            uint flag = value == "left" ? 2u : 8u;
+            uint flag = value == "left" ? 2u : value == "middle" ? 32u : 8u;
             mouse_event(flag, 0, 0, 0, UIntPtr.Zero);
             mouse_event(flag * 2, 0, 0, 0, UIntPtr.Zero);
         }

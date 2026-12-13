@@ -5,6 +5,7 @@
   "categories": ["utilities","entertainment"],
   "shortcuts": [
     {"name":"Mi Deck","url":"/?tab=2"},
+    {"name":"Ratón y teclado","url":"/?tab=5"},
     {"name":"Iluminación","url":"/?tab=0"},
     {"name":"Juegos","url":"/?tab=3"}
   ],
