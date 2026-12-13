@@ -885,9 +885,10 @@ const Suite=(()=>{
     const info=section('Este dispositivo','Permisos asignados desde Luma en Windows.');
     const all=['Estadísticas','Juegos','Audio avanzado','Transferencias','Pantalla','Energía','Control remoto','Automatizaciones'];
     node(info,'p',[online.rgb?'Luces':'',online.media?'Multimedia':'',...all.filter((x,i)=>can(1<<i))].filter(Boolean).join(' · '));
-    button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
+    button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
+      button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 5.1 · '+online.backend);
+    node(info,'small','Luma Hub 5.1.1 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,2,3,4].includes(page))poll();},2500);

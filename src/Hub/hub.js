@@ -44,7 +44,7 @@ function show(s) {
   document.documentElement.style.setProperty('--scene',hex);
   [...$('palette').children].forEach((el,i)=>el.setAttribute('aria-pressed',parseInt(colors[i],16)===s.color));
   if(!editing){$('brightness').value=s.brightness;$('level').textContent=s.brightness+' %';}
-  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 5.1  ·  '+s.backend;
+  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 5.1.1  ·  '+s.backend;
 }
 async function refresh() {
   if(LinkHub.active()||pairing||document.hidden)return;
@@ -119,8 +119,19 @@ async function connectTicket(code){
 if('serviceWorker' in navigator){
   const hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(hadController&&!LinkHub.active()&&!pairing&&!ticket&&!Suite.busy())location.reload();
+    if(!hadController||location.pathname==='/actualizar')return;
+    if(LinkHub.active()||pairing||ticket||Suite.busy()||document.querySelector('dialog[open]')||
+       document.querySelector('textarea:not(:placeholder-shown)')||document.activeElement?.matches('input,textarea,select')){
+      $('message').textContent='Actualización lista. Abre Luma de nuevo cuando termines.';
+      return;
+    }
+    location.reload();
   });
-  navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
+  navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
+    const check=()=>reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+    window.addEventListener('online',check);
+    if(location.pathname==='/actualizar')check();
+  }).catch(()=>{});
 }
 if(ticket&&/^[A-Za-z0-9_-]{43}$/.test(ticket))connectTicket(ticket);else refresh();
