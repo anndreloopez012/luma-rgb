@@ -125,7 +125,7 @@ Copy-Item -LiteralPath $cfg,$db -Destination $backup
 [io.file]::WriteAllText($stamp,$backup)
 "Backup · $backup"
 $content=[IO.File]::ReadAllText($cfg)
-$settings=[ordered]@{Theme='"'+$id+'"';Columns='6';HorizontalLayout='true';ShowGameTitles='false';DarkenUninstalledGamesGrid='true';EnableMainBackgroundImage='true';MainBackgroundImageDarkAmount='14.0';MainBackgroundImageBlurAmount='2';EnableGameControllerSupport='true';GuideButtonFocus='false';SmoothScrolling='true';ShowClock='true';HideMouserCursor='false';BackgroundVolume='0.12';InterfaceVolume='0.38';MuteInBackground='true'}
+$settings=[ordered]@{Theme='"'+$id+'"';Columns='8';HorizontalLayout='true';ShowGameTitles='false';DarkenUninstalledGamesGrid='true';EnableMainBackgroundImage='true';MainBackgroundImageDarkAmount='3.0';MainBackgroundImageBlurAmount='0';EnableGameControllerSupport='true';GuideButtonFocus='false';SmoothScrolling='true';ShowClock='true';HideMouserCursor='false';BackgroundVolume='0.12';InterfaceVolume='0.38';MuteInBackground='true'}
 foreach($property in $settings.Keys){
  $pattern='("'+$property+'"\s*:\s*)("[^"]*"|true|false|[\d.]+)'
  if([regex]::Matches($content,$pattern).Count -ne 1){throw $property}
