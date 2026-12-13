@@ -9,6 +9,33 @@
     document.documentElement.classList.toggle('touch52',!v);
   }
   setZoom(zoom);
+
+  // One vector for the entire Hub. Color follows Luma, not a frame timer.
+  const ns='http://www.w3.org/2000/svg';
+  const shape=(parent,name,attrs)=>{
+    const el=document.createElementNS(ns,name);
+    for(const [key,val] of Object.entries(attrs))el.setAttribute(key,val);
+    parent.append(el);return el;
+  };
+  const wave=shape(document.querySelector('header'),'svg',{class:'prism56','aria-hidden':'true',viewBox:'0 0 320 36',preserveAspectRatio:'none'});
+  document.querySelector('header h1').after(wave);
+  const gradient=shape(shape(wave,'defs',{}),'linearGradient',{id:'spectrum56'});
+  shape(gradient,'stop',{offset:0,'stop-color':'var(--scene,#a697ff)'});
+  shape(gradient,'stop',{offset:'.46','stop-color':'#b08bff'});
+  shape(gradient,'stop',{offset:1,'stop-color':'var(--end56)'});
+  for(let i=0;i<7;i++){
+    const points=Array.from({length:81},(_,n)=>{
+      const t=n/80,y=Math.sin(t*Math.PI)*(7*Math.sin(9*t+i*.44)+(i-3)*2.4);
+      return n*4+','+(18+y).toFixed(2);
+    });
+    shape(wave,'polyline',{points:points.join(' '),fill:'none',stroke:'url(#spectrum56)','stroke-width':i===3?1.7:1,'vector-effect':'non-scaling-stroke',opacity:.95-Math.abs(i-3)*.21});
+  }
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const pulse=()=>{
+    if(!reduced.matches&&!document.hidden&&wave.animate)
+      wave.animate([{opacity:.36,transform:'scaleY(.3)'},{opacity:1,transform:'scaleY(1)'}],{duration:320,easing:'cubic-bezier(.15,.8,.2,1)'});
+  };
+  new MutationObserver(pulse).observe(document.body,{attributes:true,attributeFilter:['data-page']});
   for(const ev of ['gesturestart','gesturechange','dblclick'])document.addEventListener(ev,e=>{
     if(!zoom&&e.cancelable&&!e.target.closest('input,textarea'))e.preventDefault();
   },{passive:false});

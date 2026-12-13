@@ -376,3 +376,49 @@ header button.device511[aria-pressed=true]{color:#171529;background:#c0afff}
  #suite .tool[open] .card .modes55 button{font-size:12px;padding:7px 4px;gap:4px}
  #suite .modes55 svg.mark55{width:20px;height:20px}
 }
+
+/* 5.6 · Light curves, touch feedback and accessible motion */
+body{--end56:#7de9dd;--mist56:#987aff}
+body[data-page="1"]{--mist56:#55dacf}
+body[data-page="2"]{--end56:#c99cff}
+body[data-page="3"]{--end56:#74ceff;--mist56:#689dff}
+body[data-page="4"]{--end56:#ffa6ca;--mist56:#cb83ff}
+body[data-page="5"]{--end56:#90baff}
+body[data-page="6"]{--end56:#68efd1;--mist56:#6abef2}
+header{position:relative;isolation:isolate}
+header:before{content:"";position:absolute;z-index:-1;inset:-15px 0 -58px;pointer-events:none;background:radial-gradient(ellipse at 20% 10%,color-mix(in srgb,var(--mist56) 14%,transparent),transparent 66%)}
+header .prism56{height:33px;flex:1 1 0;min-width:0;max-width:360px;margin-inline:clamp(7px,2vw,28px);align-self:center;pointer-events:none}
+header h1{flex:none}
+header #status{margin-left:auto}
+header .device511[aria-pressed=true]{border-color:#89e6db;background:#244449;color:#b4fff3}
+#nav button{position:relative}
+#nav button[aria-current=page]{background:linear-gradient(135deg,#9874ff36,#8473fc12);box-shadow:inset 0 0 0 1px #bbaaff25}
+#nav button[aria-current=page]:after{content:"";position:absolute;bottom:1px;height:2px;left:33%;right:33%;border-radius:3px;background:linear-gradient(90deg,#a087ff,var(--end56))}
+#nav button[aria-current=page] svg{color:var(--end56)}
+#suite #loadChart circle{stroke:#fff9;stroke-width:.7}
+#suite .padKey:active,#modes button:active{filter:brightness(1.25)}
+#suite .padKey:focus-visible,#suite button:focus-visible,#nav button:focus-visible,.sheet button:focus-visible{outline:2px solid var(--end56);outline-offset:2px}
+#suite .tabs52 button[aria-pressed=true],.switch51 button[aria-pressed=true],#suite .sections42 button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ae9aff63;background:linear-gradient(123deg,#594995,#383560)}
+#suite .tool[open]{box-shadow:0 0 0 1px color-mix(in srgb,var(--tone53) 24%,transparent),0 12px 28px #08081b33}
+#suite .surface51{background-size:auto}
+.sheet[open]:not(.kbd){border-top:1px solid color-mix(in srgb,var(--end56) 28%,#444265)}
+@media(max-width:510px){
+ header{padding-bottom:21px;margin-bottom:8px}
+ header .prism56{position:absolute;bottom:-3px;height:20px;width:100%;left:0;max-width:none;margin:0}
+ header #status{margin-left:0}
+ header h1{margin-right:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+ #suite .tabs52 button,.sections42 button,.switch51 button,#suite .padKey,#suite .launch42,#nav button{transition:transform .14s ease-out,box-shadow .2s ease,background-color .2s ease}
+ #suite .area52>section,#suite .stage51>*:not(.inline51),#suite .tool[open] .card{animation:show56 .19s ease-out}
+ #suite .meter i{transition:width .36s ease-out}
+ #suite .rotor52{animation-iteration-count:2}
+ #gate .halo:after{animation-iteration-count:2}
+ @keyframes show56{from{opacity:.6;transform:translateY(4px)}}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ #suite .padKey:hover,#suite .launch42:hover,.tool:not([open]) summary:hover{background-color:#353653;transform:translateY(-2px)}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

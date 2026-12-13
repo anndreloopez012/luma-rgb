@@ -116,7 +116,9 @@ const Suite=(()=>{
         empty.hidden=!!count;
       };
     }
-    view.classList.remove('enter');void view.offsetWidth;view.classList.add('enter');
+    if(!view.hidden&&view.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      view.animate([{opacity:.58,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});
+    }
     window.scrollTo(0,0);
     poll();
   }
@@ -216,6 +218,8 @@ const Suite=(()=>{
     for(const c of ['#b9a1ff','#5ce2c3']){
       const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('stroke',c);
       path.setAttribute('vector-effect','non-scaling-stroke');svg.append(path);
+      const tip=document.createElementNS(svg.namespaceURI,'circle');
+      tip.setAttribute('fill',c);tip.setAttribute('r',2);svg.append(tip);
     }
     node(chart,'small','Recogiendo muestras…').id='chartCaption';
     const area=node(view,'div','','tiles wide');area.id='liveTiles';
@@ -241,7 +245,7 @@ const Suite=(()=>{
     for(const [id,v] of Object.entries(metrics)){
       const card=el('metric-'+id),n=s[id],cap=s[id+'Max'];
       card.hidden=activeReport===0&&(!main.includes(id)||n==null);
-      if(card.hidden)continue;
+      if(card.hidden||activeReport===2)continue;
       card.querySelector('strong').textContent=n==null?'Sin datos':n+(cap?' / '+cap:'')+v[1];
       card.classList.toggle('dim',n==null);
       card.style.order=n==null?50:main.includes(id)?main.indexOf(id):12;
@@ -250,14 +254,17 @@ const Suite=(()=>{
       card.classList.toggle('dial53',!gauge.hidden);
       if(!gauge.hidden){gauge.style.width=Math.min(100,n*100/(cap||100))+'%';card.style.setProperty('--level53',gauge.style.width);}
     }
-    el('loadChart').querySelectorAll('path').forEach((path,j)=>{
-      let continuous=false,d='';
+    if(activeReport===0)el('loadChart').querySelectorAll('path').forEach((path,j)=>{
+      let continuous=false,d='',end;
       chartSamples.forEach((v,i)=>{
         if(v[j]==null){continuous=false;return;}
         const x=2+i*316/Math.max(1,chartSamples.length-1),y=86-Math.min(100,Math.max(0,v[j]))*.84;
-        d+=(continuous?'L':'M')+x+' '+y+' l.01 0 ';continuous=true;
+        d+=(continuous?'L':'M')+x+' '+y+' l.01 0 ';continuous=true;end=[x,y];
       });
-      path.setAttribute('d',d);
+      if(path.getAttribute('d')!==d)path.setAttribute('d',d);
+      const tip=path.nextElementSibling;
+      tip.style.display=continuous?'':'none';
+      if(continuous){tip.setAttribute('cx',end[0]);tip.setAttribute('cy',end[1]);}
     });
     el('chartCaption').textContent=chartSamples.length<2?'Recogiendo muestras…':'Últimas '+chartSamples.length+' muestras · 0 a 100 %';
     const tips=[];
@@ -269,7 +276,12 @@ const Suite=(()=>{
     if(s.fps==null)tips.push('Los FPS requieren un juego compatible con RivaTuner o un complemento.');
     if(s.cpuTemp==null)tips.push('Las temperaturas y RPM adicionales dependen de los sensores publicados.');
     for(const [id,items] of [['advice',tips],['history',s.history?.length?s.history:['Las partidas aparecerán aquí al salir del juego.']]]){
-      const area=el(id);area.querySelectorAll('p').forEach(x=>x.remove());items.forEach(t=>{const item=node(area,'p');node(item,'span',t);mark55(item,id==='history'?6:2);});
+      const area=el(id);
+      if(area.hidden)continue;
+      const signature=JSON.stringify(items);
+      if(area.dataset.current===signature)continue;
+      area.dataset.current=signature;
+      area.querySelectorAll('p').forEach(x=>x.remove());items.forEach(t=>{const item=node(area,'p');node(item,'span',t);mark55(item,id==='history'?6:2);});
     }
   }
   async function poll(){
@@ -829,7 +841,7 @@ const Suite=(()=>{
     }
     paint();
     api('mouse','status').then(s=>{if(root.isConnected&&!arm.disabled&&Number.isFinite(s.seconds)){remainingUntil=Date.now()+s.seconds*1000;paint();}}).catch(()=>{});
-    const clock=setInterval(()=>{if(!root.isConnected)clearInterval(clock);else if(!arm.disabled)paint();},1000);
+    const clock=setInterval(()=>{if(!root.isConnected)clearInterval(clock);else if(!document.hidden&&!arm.disabled)paint();},1000);
     const tabs=node(root,'div','','switch51'),stage=node(root,'div','','stage51');
     const selectTab=i=>{
       [...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));stage.replaceChildren();
