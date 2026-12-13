@@ -627,10 +627,11 @@ const Suite=(()=>{
         await run(route,route==='power'?(online.on?'0':'1'):value);
         if(route==='automation')afterMode(value);
         if(route==='mode'||route==='power')await refresh();
+        if(route==='microphone'||id==='silent')setTimeout(refresh,2200);
       }
       if(!hold&&k.alternate&&!job.cancel){
         if(alternate)flipped.delete(slot);else flipped.add(slot);
-        tile.classList.toggle('flipped',!alternate);
+        tile.classList.toggle('flipped',!alternate);tile.label60?.();
       }
     }finally{cancel?.remove();tile.classList.remove('firing');running5=null;}
   }
@@ -730,9 +731,22 @@ const Suite=(()=>{
     const desc=tile.querySelector('span')?.textContent||indicators57[id];
     tile.setAttribute('aria-label',desc+' · '+label);
   }
+  function action60(tile,k,slot){
+    const target=tile.querySelector(".action58");if(!target)return;
+    const second=k.alternate&&flipped.has(slot),id=second?k.alternate:k.id;
+    let label=actions[id]?.[0]||"Abrir juego";
+    if(id==="mic"&&can(4)&&online.mic60>=0)label=online.mic60===1?"Activar mic.":"Silenciar mic.";
+    if(id==="silent"&&can(4)&&online.sound60>=0)label=online.sound60===1?"Activar audio":"Silenciar";
+    if(id==="toggle"&&online.rgb)label=online.on?"Apagar luz":"Encender luz";
+    if(!second&&k.steps?.length)label+=" +"+k.steps.length;
+    if(k.folder)label="Abrir "+(k.folder==="home"?"General":k.folder);
+    if(!available(id)&&!k.folder)label="Sin acceso";
+    if(target.textContent!=="↗ "+label)target.textContent="↗ "+label;
+    tile.setAttribute("aria-label",k.title+" · "+label);
+  }
   function updateTiles57(){
     if(document.hidden||page!==2)return;
-    document.querySelectorAll('.padKey[data-metric]').forEach(tile=>read57(tile,tile.querySelector('.value57'),tile.querySelector('.track57')));
+    document.querySelectorAll('.padKey[data-metric]').forEach(tile=>{read57(tile,tile.querySelector('.value57'),tile.querySelector('.track57'));tile.label60?.();});
   }
   function catalog57(pick){
     const dialog=sheet('Widgets');dialog.classList.add('catalog57');
@@ -1469,9 +1483,7 @@ const Suite=(()=>{
           else if(k.badge||k.folder)node(tile,'b',k.badge||'▤');else symbol(tile,k.id,a[1]);
           node(tile,'span',k.title);
           if(k.metric){
-            const action=k.folder?('Abrir '+(k.folder==='home'?'General':k.folder)):a[0];
-            node(tile,'small','↗  '+action,'action58');
-            tile.setAttribute('aria-label',k.title+' · Pulsar para '+action);
+            node(tile,'small','','action58');tile.label60=()=>action60(tile,k,slot);tile.label60();
           }
           if(!edit&&(k.hold||k.metric))gestures5(tile,k);
           if(k.hold||k.steps?.length||k.alternate)node(tile,'em',[k.hold?'◷':'',k.steps?.length?'×'+(k.steps.length+1):'',k.alternate?'⇄':''].join(''));

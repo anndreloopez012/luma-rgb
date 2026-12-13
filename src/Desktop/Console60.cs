@@ -224,7 +224,11 @@ partial class Luz {
                             Title54(g,key.title,new Rectangle(22,r.Height/2-10,r.Width-151,43),30,white);
                             g.ResetClip();
                         }
-                    }else DeckFace(brush,g,key,at==focus,new Rectangle(Point.Empty,r.Size));
+                    }else{
+                        var face=key;
+                        if(swaps.Contains(key)){face=key.Copy59();face.id=key.alternate;face.steps=null;}
+                        DeckFace(brush,g,face,at==focus,new Rectangle(Point.Empty,r.Size));
+                    }
                     if(at==focus)using(var edge=new Pen(mint,3))using(var path=Round(-1,-1,r.Width+1,r.Height+1,16))g.DrawPath(edge,path);
                     g.Restore(state);
                 }

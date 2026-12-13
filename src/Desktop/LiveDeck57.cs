@@ -22,6 +22,19 @@ partial class Luz
         {"gpuTemp"," °C"},{"cpuTemp"," °C"},{"watts"," W"},{"fan"," %"},{"down"," Mbps"},{"up"," Mbps"},{"time",""},{"pump"," RPM"},{"rpm"," RPM"},{"download"," %"}
     };
     void Readout57(Graphics canvas,Rectangle r,HubServer.PadKey item,Color shade){
+        string action;
+        if(!HubServer.Commands.TryGetValue(item.id,out action)){
+            var app=library.FirstOrDefault(x=>"app"+x.id==item.id);
+            action=app==null?"Abrir juego":app.name;
+        }
+        if(item.id=="mic"&&Mic60>=0&&!stale60)action=Mic60==1?"Activar mic.":"Silenciar mic.";
+        if(item.id=="silent"&&Sound60>=0&&!stale60)action=Sound60==1?"Activar audio":"Silenciar";
+        if(item.id=="toggle")action=enabled?"Apagar luz":"Encender luz";
+        if(!string.IsNullOrEmpty(item.folder))action=item.folder=="home"?"General":item.folder;
+        if(item.steps!=null&&item.steps.Length>0&&string.IsNullOrEmpty(item.folder))action+=" +"+item.steps.Length;
+        int footer=r.Height<80?16:22;
+        Title54(canvas,"↗  "+action,new Rectangle(6,r.Height-footer-4,r.Width-12,footer),r.Width<120?10:12,lav,true);
+        r.Height-=footer+2;
         var id=item.metric;
         string reading=Reading57(id);
         if(string.IsNullOrWhiteSpace(reading))reading="—";
@@ -37,7 +50,7 @@ partial class Luz
             Title54(canvas,item.title,new Rectangle(17,9,space,Math.Max(22,baseline/3)),16,white);
             Title54(canvas,reading,new Rectangle(15,9+baseline/3,space,baseline*2/3-5),tall?40:25,shade);
             if(tall){
-                if(data)Plot57(canvas,id,new Rectangle(19,baseline+4,w-38,Math.Max(10,h-baseline-47)),shade);
+                if(data)Plot57(canvas,id,new Rectangle(19,baseline+4,w-38,Math.Max(10,h-baseline-14)),shade);
                 else{
                     double v=Fraction57(id);
                     if(v>=0)using(var b=new SolidBrush(shade))using(var track=new SolidBrush(A(42,shade))){
@@ -45,10 +58,7 @@ partial class Luz
                         canvas.FillRectangle(b,18,baseline+8,(float)((w-36)*v),5);
                     }else if(Group57(id)==4)using(var rgb=new SolidBrush(C(normal)))canvas.FillRectangle(rgb,18,baseline+8,w-36,6);
                 }
-                string target;
-                if(!HubServer.Commands.TryGetValue(item.id,out target))target="Juego";
-                if(!string.IsNullOrEmpty(item.folder))target=item.folder;
-                Title54(canvas,"↗  "+target,new Rectangle(17,h-32,w-36,24),13,lav);
+
             }else if(data)Plot57(canvas,id,new Rectangle(17,h-16,w-35,7),shade);
             return;
         }
@@ -59,7 +69,7 @@ partial class Luz
             if(data)Plot57(canvas,id,new Rectangle(12,h-25,w-24,14),shade);
             return;
         }
-        if(w>142&&h>=76){
+        if(w>142&&h>=65){
             if(data&&Fraction57(id)<0)Plot57(canvas,id,new Rectangle(13,mid-11,38,22),shade);
             else WidgetArt57(canvas,11,mid-22,44,id,shade,1);
             Title54(canvas,reading,new Rectangle(57,7,r.Width-63,mid-4),22,shade,true);
@@ -67,9 +77,9 @@ partial class Luz
             return;
         }
         Title54(canvas,reading,new Rectangle(5,4,r.Width-10,mid),Math.Min(mid-5,25),shade,true);
-        Title54(canvas,item.title,new Rectangle(6,mid+2,r.Width-12,mid-10),r.Width<117?12:14,white,true);
+        Title54(canvas,item.title,new Rectangle(6,mid+2,r.Width-12,Math.Max(14,mid-7)),r.Width<117?12:14,white,true);
         double cap=(id=="cpu"||id=="gpu"||id=="fan")?100:(id=="ram"||id=="vram")?Read42(id+"Max"):0;
-        if(cap>0&&Read42(id)>=0){
+        if(r.Height>=66&&cap>0&&Read42(id)>=0){
             using(var bar=new SolidBrush(A(48,shade)))
             using(var active=new SolidBrush(shade)){
                 w=r.Width-30;

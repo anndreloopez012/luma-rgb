@@ -145,6 +145,14 @@ partial class Luz
     static readonly string DataDir = Path.Combine(HubIdentity.Folder, "Local");
     readonly List<string> history = new List<string>();
     bool historyRead;
+    internal static volatile int Mic60=-1,Sound60=-1;
+    static void AudioSample60(){
+        try{Mic60=Mic(false)?1:0;}catch{Mic60=-1;}
+        try{using(var a=new NAudio.CoreAudioApi.MMDeviceEnumerator())
+            using(var e=a.GetDefaultAudioEndpoint(NAudio.CoreAudioApi.DataFlow.Render,NAudio.CoreAudioApi.Role.Multimedia))
+                Sound60=e.AudioEndpointVolume.Mute?1:0;
+        }catch{Sound60=-1;}
+    }
     void Measure()
     {
         var now = DateTime.UtcNow;
@@ -317,7 +325,7 @@ partial class Luz
         v["smart"] = smart;
         v["profile"] = preset;
         v["timer"] = shutdownAt == DateTime.MinValue ? 0 : Math.Max(0, (int)(shutdownAt - now).TotalSeconds);
-        v["sampleUtc"]=Utc60();
+        AudioSample60();v["sampleUtc"]=Utc60();
         report = Json4(v);
     }
 
