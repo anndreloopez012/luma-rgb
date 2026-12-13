@@ -1,6 +1,6 @@
-# Luma RGB 5.5
+# Luma RGB 5.6
 
-[Guía visual y validación de Windows y Hub 5.5](docs/REVISION-55.md)
+[Guía visual y validación de Windows y Hub 5.6](docs/REVISION-56.md)
 
 [Periféricos, audio y verificación de la interfaz](docs/ESTUDIO-54.md)
 
