@@ -35,7 +35,7 @@ body[data-page="2"]{background:radial-gradient(ellipse at 2% 0,#30275070,transpa
 .padKey svg{filter:drop-shadow(0 2px 8px color-mix(in srgb,var(--inkpad) 34%,transparent))}
 .padKey b{max-width:95%;white-space:nowrap}
 #suite .deckGrid .padKey.flipped{box-shadow:inset 0 -4px #80ffe6}
-#suite .deckGrid.design52 .padKey:not(.empty):after{content:'✎';position:absolute;left:8px;top:5px;font-size:13px;color:var(--inkpad)}
+
 #suite .deckGrid .padKey:active{transform:scale(.96)}
 #suite .deckBar button{min-height:44px}
 #suite .deckHeading h2{font-size:clamp(23px,6vw,31px)}
@@ -602,3 +602,31 @@ body .padKey .trend57 polygon{stroke:none;fill:var(--inkpad);opacity:.13}
  .deckGrid .padKey.firing{animation:key58 .38s ease-out}
  @keyframes key58{40%{box-shadow:inset 0 0 25px var(--inkpad)}}
 }
+
+/* Direct manipulation runs only inside Deck editing. */
+#suite .deckGrid.design52 .padKey[data-slot]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#suite .deckGrid.design52 .padKey[data-slot]:is(:active,:hover){transform:none}
+#suite .deckGrid.design52 .padKey em{right:19px;top:6px}
+#suite .deckGrid.design52 .padKey .grip59{
+ position:absolute;z-index:3;width:min(31px,33%);height:min(31px,33%);cursor:nwse-resize;touch-action:none
+}
+.grip59:before{content:"";position:absolute;left:6px;top:6px;width:8px;height:8px;border-top:2px solid currentColor;border-left:2px solid currentColor;border-radius:5px 0 0;color:var(--inkpad);opacity:.74}
+.grip59[data-edge=nw]{top:0;left:0}
+.grip59[data-edge=ne]{top:0;right:0;transform:rotate(90deg)}
+.grip59[data-edge=se]{bottom:0;right:0;transform:rotate(180deg)}
+.grip59[data-edge=sw]{bottom:0;left:0;transform:rotate(-90deg)}
+#suite .deckGrid.design52 .padKey .grip59:is([data-edge=ne],[data-edge=sw]){cursor:nesw-resize}
+.grip59:hover:before,.target59 .grip59:before{color:#9fffee;opacity:1;filter:drop-shadow(0 0 4px #6cfcd680)}
+#suite .deckGrid.direct59{scroll-snap-type:none;overflow-anchor:none}
+#suite .deckGrid.direct59 .padKey:not(.draw59){visibility:hidden}
+#suite .deckGrid.direct59 .draw59{pointer-events:none;min-height:0;animation:none;transition:none;cursor:grabbing}
+#suite #deckBody .direct59 .padKey.target59:not(.empty){border-color:#78e8d7;box-shadow:inset 0 0 0 1px #7bead6,inset 0 0 18px #60e3c42b,0 0 16px #68f4d133;z-index:2}
+#suite #deckBody .invalid59 .padKey.target59:not(.empty){border-color:#ff849e;box-shadow:inset 0 0 0 1px #ff849e}
+.feedback59{pointer-events:none;position:fixed;z-index:9999;left:50%;transform:translateX(-50%);border:1px solid #85eddd70;background:#11252ff5;color:#a7f9ea;box-shadow:0 6px 26px #06061682;border-radius:18px;padding:11px 16px;font:600 13px/1.2 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+#suite .editTip52{flex-wrap:wrap}
+#suite .editTip52 span{flex:1 1 165px;line-height:1.42}
+#suite .editTip52:has(.undo59) span{flex-basis:100%}
+#suite .editTip52 .undo59{color:#95f1dd;background:#1b3941}
+@media(pointer:coarse){#suite .deckGrid.design52 .padKey .grip59{width:min(36px,33%);height:min(36px,33%)}}
+#deckBody:has(.docked59) .editTip52{visibility:hidden}
+.feedback59{max-width:calc(100vw - 10px);box-sizing:border-box;text-align:center}
