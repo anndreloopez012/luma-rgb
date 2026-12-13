@@ -4,7 +4,7 @@
 
 [Tema de pantalla completa de Playnite y colecciones por tienda y consola](integrations/playnite/README.md) · [Controles y filtros](integrations/playnite/Guia-Playnite.md)
 
-**Playnite en Deck** · Si usas Playnite instalado para tu usuario en `%LOCALAPPDATA%\Playnite`, configura el valor de texto `ConsoleFrontEnd` como `Playnite` en `HKCU\Software\LumaPC` y reinicia Luma. La acción Consola abre Playnite en pantalla completa. Se conservan los nombres personalizados de las teclas. Para volver a Winhanced, elimina solo ese valor y reinicia Luma. En el [instalador con modo consola](installer/Playnite.md) puedes añadir Luma Deck 1.6, descargar Playnite 10.67 si falta y marcar **Usar Playnite al pulsar Consola** para guardar esta preferencia. El instalador normal mantiene sus opciones anteriores.
+**Playnite en Deck** · Si usas Playnite instalado para tu usuario en `%LOCALAPPDATA%\Playnite`, configura el valor de texto `ConsoleFrontEnd` como `Playnite` en `HKCU\Software\LumaPC` y reinicia Luma. La acción Consola abre Playnite en pantalla completa. Se conservan los nombres personalizados de las teclas. Para volver a Winhanced, elimina solo ese valor y reinicia Luma. En el [instalador con modo consola](installer/Playnite.md) puedes añadir Luma Deck 1.7, descargar Playnite 10.67 si falta y marcar **Usar Playnite al pulsar Consola** para guardar esta preferencia. El instalador normal mantiene sus opciones anteriores.
 
 [Arrastre y esquinas interactivas en Windows y Hub 5.9](docs/REVISION-59.md)
 

@@ -1,4 +1,4 @@
-# Luma Deck 1.6 para Playnite
+# Luma Deck 1.7 para Playnite
 
 Tema opcional de pantalla completa y complemento de colecciones. El tema aprovecha los controles de Playnite para mantener la navegación por mando, la búsqueda, las fichas y las acciones de los juegos.
 
@@ -73,7 +73,7 @@ El último comando ajusta la fila a ocho columnas, quita el desenfoque general y
 
 ## Servicios del Centro del juego
 
-Instala el tema y el complemento de colecciones 1.6 juntos para usar el centro desde la ficha. El desplazamiento funciona con la cruceta, ambas palancas, los gatillos y la rueda. El controlador se enlaza a la ficha de Luma. Respeta las animaciones de Windows y deja los controles del carrusel en manos de Playnite. El centro usa el esquema Xbox estándar y recupera el foco al salir. Consulta la [guía de vinculación y controles](Guia-Playnite.md#centro-del-juego).
+Instala el tema y el complemento de colecciones 1.7 juntos para usar el centro desde la ficha. El desplazamiento funciona con la cruceta, ambas palancas, los gatillos y la rueda. El controlador se enlaza a la ficha de Luma. Respeta las animaciones de Windows y deja los controles del carrusel en manos de Playnite. El centro usa el esquema Xbox estándar y recupera el foco al salir. Consulta la [guía de vinculación y controles](Guia-Playnite.md#centro-del-juego).
 
 ### Preparación opcional
 
@@ -105,6 +105,12 @@ La reproducción se inicia 370 ms después de estabilizar la selección. Busca l
 Si no encuentra una pista reproducible genera audio PCM estéreo a 22 050 Hz con una secuencia propia para el identificador del juego. Mantiene hasta seis piezas temporales por sesión y las retira al cerrar normalmente. El fundido dura hasta 650 ms. La salida se pausa al abrir un juego o perder el foco. Respeta el volumen de fondo de Playnite y deja intacto el volumen de Windows.
 
 Steam Friends Fullscreen proporciona el estado de los amigos y los eventos de conexión o inicio de juego. En pantalla completa Luma configura los avisos a través del modelo público del complemento y elige una sola salida según la ventana activa. El panel de prueba usa datos ficticios. No guarda la lista de contactos ni el texto de sus avisos. Los avisos de Windows están sujetos a las preferencias del sistema.
+
+### Contadores del carrusel
+
+El complemento espera a que se estabilice el desplazamiento y lee en segundo plano las portadas visibles. Verifica la identidad de cada tarjeta antes de pintar su recuento. Conserva un máximo de 64 etiquetas en memoria.
+
+Cuando SuccessStory no devuelve logros, el adaptador de Steam lee el resumen de la biblioteca del usuario activo y contrasta los recuentos con los datos y el esquema locales de logros. No escribe en Steam. Una estadística ausente no demuestra que un logro esté pendiente. Por eso el catálogo completo requiere registros o una confirmación explícita del cliente de que el total desbloqueado es cero. Si hay discrepancias se utiliza el resumen y se marca la lista parcial. Los formatos internos de Steam pueden cambiar. Las demás tiendas necesitan sus integraciones de SuccessStory.
 
 ### Pruebas adicionales
 

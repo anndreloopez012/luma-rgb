@@ -8,6 +8,10 @@ La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la
 | --- | --- |
 | L1 / R1, también marcados LB / RB | Cambiar de colección |
 | Pulsar la palanca izquierda | Elegir una colección por su nombre |
+| Inclinar la palanca derecha hacia arriba | Logros de la portada seleccionada |
+| Inclinarla hacia abajo | Amigos y estado de partida |
+| Inclinarla hacia la derecha | Tienda del juego, regalos y ofertas |
+| Inclinarla hacia la izquierda | Música de la portada |
 | Pulsar la palanca derecha | Combinar condiciones de búsqueda |
 | Y | Buscar |
 | A | Abrir la ficha del juego |
@@ -17,7 +21,7 @@ La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la
 
 Las letras corresponden al esquema de Playnite. El mando físico puede llevar otras etiquetas. Si se configura el intercambio de acciones de inicio y detalles, se invierten A y X.
 
-## Aspecto y controles de la versión 1.6
+## Aspecto y controles de la versión 1.7
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -30,7 +34,7 @@ El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selecci
 
 Abre una ficha con **A**. Desplaza la página con la cruceta, cualquiera de las palancas en vertical o la rueda. **LT / RT** avanzan por bloques. La imagen se desplaza con la descripción y las acciones quedan al pie. Al cambiar de juego, la lectura vuelve arriba.
 
-Pulsa **Y** en la ficha o elige **Centro del juego**. Con el ratón también puedes pulsar las pestañas. En la cabecera y en el menú lateral también puedes abrir **Amigos**.
+Pulsa **Y** en la ficha para entrar en **Logros**. Desde la biblioteca, inclina la palanca derecha en la dirección que muestra la guía inferior. También tienes accesos independientes a Logros, Amigos, Tienda y Música en **Back**. En Amigos solo aparecen funciones sociales. Tienda agrupa el precio del juego, Gratis y Ofertas.
 
 | Dentro del centro | Acción |
 | --- | --- |
@@ -54,13 +58,17 @@ En una portada sin instalar pulsa **X**, o elige **Instalar** en su ficha. Tambi
 
 ### Logros
 
+Cuando existen datos, verás el trofeo y tu progreso en la portada y al lado de **Ver ficha**. Selecciona un logro con **A** para leerlo completo. **B** recupera la posición en la lista y **X** alterna entre todos, pendientes y conseguidos. El anillo indica qué parte has completado.
+
+Luma consulta SuccessStory. Cuando está vacío, puede leer los archivos locales de logros de la sesión activa de Steam. Si solo hay un resumen, la lista se identifica como parcial. **Ver logros** sin números significa que todavía no hay un recuento disponible.
+
 En un juego que ya hayas jugado, abre **Logros → Actualizar logros** para solicitar su progreso. Si la lista es larga, baja hasta el final de la página. Verás el porcentaje, la última fecha que se conoce, los objetivos pendientes y los conseguidos. Los secretos bloqueados conservan la sorpresa. Algunas ediciones carecen de logros o no se pueden identificar. Si falla una actualización, puede seguir visible la última copia guardada.
 
 En modo escritorio entra en **F9 → Opciones de la extensión → Genérica → SuccessStory → Bibliotecas**. En Steam, Epic y GOG, despliega el proveedor y usa **Autenticar** con tu propia cuenta cuando haga falta. Guarda al terminar. Xbox aprovecha la conexión de la extensión de biblioteca Xbox. Si caducó, renuévala en sus ajustes. La configuración inicial de Luma deja desactivada la importación masiva. SuccessStory puede actualizar el juego al salir y consultar otros servicios por título. Encontrarás los detalles en la [documentación de servicios](README.md#servicios-del-centro-del-juego).
 
 ### Amigos
 
-Desde la biblioteca, abre **Amigos** en la cabecera. Con el mando, pulsa **Back** para abrir el menú lateral y sube desde la primera opción hasta **Amigos**. También puedes usar **Y** dentro de una ficha y **RB** desde Logros. El contador de la cabecera solo aparece cuando hay datos recientes.
+En la biblioteca inclina la palanca derecha hacia abajo. También puedes abrir **Amigos** desde la cabecera o el menú lateral. El contador de la cabecera solo aparece cuando hay datos recientes.
 
 **X** filtra a quienes están jugando. Las filas indican la plataforma y el juego cuando el amigo comparte esa información. **Y** en esta sección activa o silencia los avisos. **Probar un aviso** muestra un ejemplo local sin contactar a nadie. Steam Friends Fullscreen consulta Steam aproximadamente cada minuto. La primera lista establece el estado inicial sin avisos. Los cambios posteriores se muestran dentro de Playnite o mediante Windows cuando Playnite pierde el foco. El modo No molestar de Windows puede ocultarlos. Steam Friends 2.0 puede pausar la consulta durante los primeros diez minutos de juego. **Actualizar estado** solicita una consulta cuando el proveedor lo admite. La prueba de aviso usa un evento del complemento si está activo, o un ejemplo local si no está disponible.
 
@@ -78,10 +86,12 @@ En **Ofertas** puedes descubrir descuentos para Windows sin buscar un juego conc
 
 ### Música por tarjeta
 
+Inclina la palanca derecha hacia la izquierda y elige **Elegir canción**. **A** entra en una carpeta o asigna una pista. **B** vuelve un nivel. Los permisos de las cuentas y las ventanas externas de otras aplicaciones pueden requerir un teclado o un teléfono.
+
 Deja una portada seleccionada un instante. El ambiente estéreo varía por juego y la mezcla entre portadas dura 650 ms cuando la nueva pista está lista. La barra superior indica **Banda sonora** cuando hay audio local y **Ambiente original** cuando Luma compone una pieza instrumental para esa tarjeta. El ambiente es una alternativa creada por Luma. La música se pausa durante la partida y al cambiar a otra aplicación.
 
 1. Abre la ficha con **A**, pulsa **Y** y busca **Música** con **LB / RB**.
-2. Usa **Elegir canción** para asociar un archivo local de menos de 512 MB. Se admiten MP3, WAV, FLAC y M4A según los códecs de Windows. El selector de archivos puede requerir teclado o ratón.
+2. Usa **Elegir canción** para asociar un archivo local de menos de 512 MB. Se admiten MP3, WAV, FLAC y M4A según los códecs de Windows. El selector de Luma admite el mando.
 3. **Volver a la selección automática** quita la asociación y conserva el archivo. Si mueves el archivo, vuelve a seleccionarlo.
 4. **Silenciar música** se aplica a toda la biblioteca. Para cambiar el volumen usa **Menú → Configuración → Audio**. Los efectos del mando se regulan por separado.
 
