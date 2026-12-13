@@ -1093,7 +1093,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 6.7";
+        Text = "Luma Hub 8.0";
         BackColor = C(KeyColor62(0x111522));
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -1107,6 +1107,7 @@ partial class Luz : Form
         var ctx = DarkMenu();
         ctx.Items.Add("Mando…",null,delegate{OpenPad61();});
         ctx.Items.Add("Apariencia…",null,delegate{if(Start57(4))Appearance62();});
+        ctx.Items.Add("Diagnóstico…",null,delegate{ShowHealth80();});
         ctx.Items.Add("Periféricos…",null,delegate{Devices51();});
         ctx.Items.Add("Consola de esta PC",null,delegate{if(Start57(2)||Current57==2&&Home57())ConsoleDeck60();});
         ctx.Items.Add("Editar Deck y favoritos…",null,delegate{EditDeck();});
@@ -1663,7 +1664,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("6.7", 126, 32, 11, lav, true);
+        Txt("8.0", 126, 32, 11, lav, true);
         Header42();
         using(var edge56=new LinearGradientBrush(new Point(22,55),new Point(900,55),A(160,C(normal)),A(64,mint)))
             g.FillRectangle(edge56,25,58,868,1);
@@ -1682,6 +1683,8 @@ partial class Luz : Form
         }
         if (desktopTab == 1) Monitor42();
         else if (desktopTab == 3) Library42();
+        else if (desktopTab == 4&&(setup80||maintenanceOpen80)) Workspace80();
+        else if (desktopTab == 4&&healthOpen80) HealthScreen80();
         else if (desktopTab == 4) Tools42();
         else PaintLights42();
         Footer42();
@@ -1837,6 +1840,7 @@ partial class Luz : Form
             if(desktopTab!=3)Tab42(3);
             StartSearch42();return true;
         }
+        if(k==Keys.Escape&&(healthOpen80||setup80||maintenanceOpen80)){Navigate57(4);return true;}
         if(findGame!=null && findGame.Visible && k==Keys.Escape){EndSearch42();return true;}
         if(findGame!=null && findGame.Focused)return base.ProcessCmdKey(ref msg,k);
         if (k == Keys.Escape)
@@ -1886,6 +1890,7 @@ partial class Luz : Form
             return;
         }
 
+        ClearPosters80();
         StopInventory66();
         StopMacros51();
         stop = true;
@@ -1902,6 +1907,7 @@ partial class Luz : Form
     static void Main(string[] args)
     {
         SetProcessDPIAware();
+        bool recovering80=Wait80(args);
         bool first;
         show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\LumaPC.Open", out first);
         if (!first)
@@ -1913,6 +1919,9 @@ partial class Luz : Form
 
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+        AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs e){if(e.IsTerminating)Fault80(e.ExceptionObject as Exception);};
+        var restored80=RestorePending80();
         var f = new Luz();
         f.FormClosed += delegate
         {
@@ -1922,8 +1931,11 @@ partial class Luz : Form
         f.StartInventory66();
         if(args.Length==1 && args[0]=="--equipo")f.BeginInvoke((Action)delegate{f.Devices51();});
         f.StartMacros51();
-        if (args.Length == 0)
-            f.Show();
+        if (args.Length == 0||args.Contains("--bienvenida"))f.Show();
+        if(args.Contains("--bienvenida"))f.Tour80();
+        if(f.auto80)f.Updates80(false,true);
+        if(recovering80)f.tray.ShowBalloonTip(7000,"Luma se ha recuperado","Abre Diagnóstico para revisar tus dispositivos.",ToolTipIcon.Info);
+        if(restored80!=null)f.tray.ShowBalloonTip(6000,"Luma · Recuperación",restored80,ToolTipIcon.Info);
         Application.Run();
         GC.KeepAlive(show);
     }

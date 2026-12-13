@@ -93,6 +93,8 @@ static class Checks
         Check(!HubServer.Valid(deck5),"Pausa desconocida");
         k5.steps=Enumerable.Repeat("play",9).ToArray();
         Check(!HubServer.Valid(deck5),"Límite de secuencia");
+        Catalog80Tests.Review(Check);
+        Luz.Test80(Check);
         Hardware60.Review(Check);
         int[] lengths = { 1, 33, 16, 10, 10, 8, 8 };
         int[] actual = new int[12];

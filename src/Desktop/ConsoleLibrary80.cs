@@ -132,7 +132,7 @@ partial class Luz {
             }
             app.game=e;app.favorite=e.favorite;app.platform=e.platform;app.seconds=e.seconds;app.plays=e.plays;app.last=e.last;
             app.unlocked=e.unlocked;app.total=e.total;app.downloading=e.downloading;
-            app.cover=!String.IsNullOrEmpty(e.cover);
+            app.cover=!String.IsNullOrEmpty(e.cover)&&new[]{".jpg",".jpeg",".png"}.Any(x=>e.cover.EndsWith(x,StringComparison.OrdinalIgnoreCase));
             if(app.cover)pictures[app.id]=e;
         }
         covers80=pictures;

@@ -12,10 +12,10 @@ partial class Luz
     {
         "Todos",
         "Favoritos",
-        "Steam",
-        "Epic",
-        "Aplicaciones",
-        "Mis accesos"
+        "Instalados",
+        "Recientes",
+        "Plataformas",
+        "Aplicaciones"
     };
     readonly List<double[]> curves = new List<double[]>();
     Dictionary<string, object> snapshot = new Dictionary<string, object>();
@@ -87,6 +87,7 @@ partial class Luz
         }
 
         EndSearch42();
+        setup80=maintenanceOpen80=healthOpen80=false;
         desktopTab = tab;
         Enter56();
         focus = -1;
@@ -115,6 +116,7 @@ partial class Luz
     internal static bool Old60(long sample,long now){return sample>0&&(now-sample>=7500||now<sample-2000);}
     void Update42()
     {
+        if(healthOpen80&&(DateTime.UtcNow-sampled80).TotalSeconds>=3)Render();
         var received=report;
         if (lastSampleText != received)
         {
@@ -145,6 +147,7 @@ partial class Luz
         if(paused!=stale60){stale60=paused;if(desktopTab==1)Render();}
         if (desktopTab == 3)
         {
+            RefreshLibrary80();
             var d = hub == null ? null : hub.Devices.FirstOrDefault();
             string id = d == null ? "" : d.Id;
             int revision = d == null ? (int)System.IO.File.GetLastWriteTimeUtc(Local60).Ticks : d.Grid == null ? 0 : d.Grid.revision;
@@ -422,8 +425,9 @@ partial class Luz
         for (int i = 0; i < libraryFilters.Length; i++)
         {
             int n = i;
-            Chip(libraryFilters[i], 26 + 145 * i, 131, 137, () =>
+            Chip(i==4&&filterIndex==4?Fit42(source80,13):libraryFilters[i], 26 + 145 * i, 131, 137, () =>
             {
+                if(n==4){ChooseSource80();return;}
                 filterIndex = n;
                 libraryPage = 0;
                 Render();
@@ -431,7 +435,7 @@ partial class Luz
         }
 
         string query = findGame == null ? "" : findGame.Text.Trim();
-        var list = library.Where(a => a.name.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0).OrderBy(a => favOrder.Contains(a.id) ? favOrder.IndexOf(a.id) : int.MaxValue).ThenBy(a => a.name).Where(a => filterIndex == 0 || (filterIndex == 1 ? favOrder.Contains(a.id) : a.source == libraryFilters[filterIndex])).ToArray();
+        var list = LibraryPage80(query);
         int pages = Math.Max(1, (list.Length + 8) / 9);
         libraryPage = Math.Min(libraryPage, pages - 1);
         if (list.Length == 0)
@@ -440,16 +444,11 @@ partial class Luz
         {
             int x = 26 + 292 * (i % 3), y = 187 + 99 * (i / 3);
             var app = list[i + 9 * libraryPage];
-            bool hot = Hit(x, y, 281, 87, () => Launch42(app.id));
-            bool fav = favOrder.Contains(app.id);
+            bool hot = Hit(x, y, 281, 87, () => Launch42(app.installed&&!app.downloading?app.id:"console"));
+            bool fav = favOrder.Contains(app.id)||app.favorite;
             Surface53(x,y,281,87,app.source=="Steam"?C(0x87c5ff):app.source=="Epic"?mint:lav,hot);
             Color ink = app.source == "Steam" ? C(0x87c5ff) : app.source == "Epic" ? mint : lav;
-            Emblem55(g,app.source=="Steam"?6:app.source=="Epic"?1:8,x+10,y+18,49);
-            if(fav)Ico(0xe735,x+256,y+19,15,C(0xffcb77));
-            Txt(app.source, x + 69, y + 21, 13, ink, true);
-            Title54(g,app.name,new Rectangle(x+66,y+32,172,48),16,white);
-            Dot(x+255,y+56,15,A(44,ink));
-            Ico(0xe768, x + 255, y + 56, 13, muted);
+            GameCard80(app,x,y,fav,ink);
         }
 
         Txt(list.Length + " accesos   ·   Página " + (libraryPage + 1) + " de " + pages, 29, 515, 14, muted);
@@ -483,6 +482,7 @@ partial class Luz
     void Tools42()
     {
         Heading56("Modos y herramientas",2,360,240,C(0xfca7d3));
+        Chip("Diagnóstico",697,77,195,ShowHealth80,true,0xe9d9,39);
         string[] modes42 =
         {
             "Gaming",
@@ -516,7 +516,7 @@ partial class Luz
             "Perfiles de juego",
             "Efectos",
             "Apariencia",
-            "Copia local",
+            "Mantenimiento",
         };
         string[] details =
         {
@@ -525,7 +525,7 @@ partial class Luz
             "Iluminación por aplicación",
             "Color y movimiento",
             "Paletas y símbolos del mando",
-            "Guardar ajustes y perfiles",
+            "Copias, actualizaciones y ayuda",
         };
         int[] glyphs =
         {
@@ -546,11 +546,7 @@ partial class Luz
             {
                 Appearance62();
             },
-            () =>
-            {
-                Backup4();
-                MessageBox.Show("Copia guardada en LumaPC · Hub · Local.");
-            },
+            Maintenance80,
         };
         for (int i = 0; i < actions.Length; i++)
         {

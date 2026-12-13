@@ -55,6 +55,13 @@ partial class Luz{
                 }
             }
             click(574);expect(4);snap("tools58");
+            app.ShowHealth80();expect(4);snap("diagnostico80");
+            app.Maintenance80();expect(4);snap("taller80");
+            app.Tour80();expect(4);snap("inicio80");
+            app.Navigate57(4);
+            app.desktopTab=3;app.nextLibrary80=DateTime.MaxValue;
+            app.library[0].seconds=7350;app.library[0].favorite=true;app.library[0].total=64;app.library[0].unlocked=8;
+            app.library[1].installed=false;snap("biblioteca80");app.Navigate57(4);
             click(394);expect(2);snap("edit57");
             var deck=app.Front57.View;
             var entry=LocalDeck60(Path.Combine(dir,"pc.json"));
