@@ -117,6 +117,7 @@ partial class Luz
         {
             lastSampleText = report;
             snapshot = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(lastSampleText);
+            Trends57();
             var points = new[]
             {
                 Read42("cpu"),

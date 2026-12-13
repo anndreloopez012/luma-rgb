@@ -470,3 +470,40 @@ body .pick52:after,.result52[aria-pressed=true]:after{flex:none}
 #suite .deckHeading h2[data-long]{font-size:19px}
 #suite .tool summary div,#suite .chooser52,.sheet .row>div{min-width:0}
 #suite .drawer52 strong,.dialog55 h2,.sheet h3,.sheet .pick52{overflow-wrap:anywhere}
+
+/* Widget gallery */
+.label57{align-items:center;margin-block:8px}
+.label57 label{margin:0}
+.label57 button{background:#224144;color:#9df6e4;padding:8px 12px;min-height:39px}
+.catalog57[open]{width:min(100%,720px);max-height:92dvh}
+.catalog57 p,.catalog57 small{display:block;line-height:1.45;color:#c4cbe4;margin-block:13px}
+.catalog57 .filters57{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.catalog57 .filters57 button{font-size:13px;min-width:0;min-height:41px;flex:1 1 auto;padding:8px 11px}
+.catalog57 .filters57 button[aria-pressed=true]{background:linear-gradient(130deg,#8061ed,#5633bc)}
+.catalogGrid57{display:grid;gap:11px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.catalogGrid57 .padKey{
+ position:relative;display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;aspect-ratio:auto;
+ min-height:141px;min-width:0;gap:6px;text-align:left;padding:14px 12px 23px;font-size:14px;
+ border:1px solid color-mix(in srgb,var(--inkpad) 25%,transparent);
+ background:radial-gradient(ellipse at 85% 5%,color-mix(in srgb,var(--inkpad) 20%,transparent),transparent 70%),linear-gradient(135deg,var(--base),#111627);
+}
+.catalogGrid57 .value57{color:var(--inkpad);font-size:clamp(19px,5vw,28px)}
+.catalogGrid57 .padKey span{line-height:1.24;color:#eceef8}
+.catalog57 .dial57{height:42px;width:42px;color:var(--inkpad);margin-left:auto;position:relative}
+.catalog57 .dial57 .mark55{color:inherit;width:42px;height:42px}
+.dial57.needle57{background:radial-gradient(circle,var(--inkpad) 0 10%,transparent 11%),conic-gradient(from 225deg,var(--inkpad) 0 270deg,transparent 270deg);border-radius:50%}
+.dial57.needle57:before{content:"";position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle,var(--inkpad) 9%,#25293e 11%)}
+.dial57.needle57:after{content:"";position:absolute;top:8px;left:20px;height:14px;width:2px;background:var(--inkpad);transform-origin:50% 100%;transform:rotate(var(--position));border-radius:3px}
+.dial57.bulb57{border:2px solid var(--inkpad);border-radius:50%;background:var(--bulb);box-shadow:0 0 24px color-mix(in srgb,var(--bulb) 40%,transparent),inset 0 0 0 4px #202237}
+.padKey.noSignal57 .value57{font-size:14px;color:#ccd2df}
+.noSignal57 .dial57{opacity:.4}
+.noSignal57 .dial57:after{visibility:hidden}
+@media(min-width:600px){.catalogGrid57:has(>:nth-child(5)),.catalogGrid57:has(>:last-child:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){
+ .catalogGrid57 .padKey{animation:show56 .24s ease-out}
+ .dial57.needle57:after{transition:transform .45s ease-out;animation:turn57 .45s ease-out}
+ @keyframes turn57{from{transform:rotate(-135deg)}}
+}
+body .padKey svg.trend57{width:76%;height:10px;position:absolute;left:12%;bottom:3px;pointer-events:none;stroke:var(--inkpad);stroke-width:2;fill:none;opacity:.9}
+body .catalogGrid57 .padKey svg.trend57{height:25px;top:21px;width:39%;left:10%;stroke-width:2}
+.trend57 polyline{vector-effect:non-scaling-stroke}

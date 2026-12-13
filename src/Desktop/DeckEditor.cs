@@ -83,7 +83,7 @@ partial class Luz
             return;
         }
 
-        if(!string.IsNullOrEmpty(item.metric)&&Units57.ContainsKey(item.metric)){
+        if(!string.IsNullOrEmpty(item.metric)&&HubServer.Indicators57.ContainsKey(item.metric)){
             Readout57(canvas,rect,item,tint);return;
         }
         if(!string.IsNullOrWhiteSpace(item.badge))
@@ -188,10 +188,12 @@ partial class Luz
             var heading = label("Luma Deck", 76, 16, 172);
             heading.ForeColor = white;
             heading.Font = new Font("Segoe UI", 23, FontStyle.Bold, GraphicsUnit.Pixel);
-            var phone = combo(256, 20, 314);
+            var phone = combo(256, 20, 260);
             phone.Items.AddRange(devices);
             phone.SelectedIndex = 0;
-            var save = btn("Guardar en el móvil", 654, 15, 226);
+            var gallery=btn("Widgets",532,15,138);
+            gallery.BackColor=C(0x205653);
+            var save = btn("Guardar en el móvil", 684, 15, 196);
             save.BackColor = accent;
             var choose = combo(24, 84, 222);
             var game = btn("+ Juego", 255, 80, 142);
@@ -291,6 +293,15 @@ partial class Luz
             tones.SelectedIndexChanged+=delegate{showDraft();};
             HubServer.Layout layout = null;
             HubServer.Pad pad = null;
+            gallery.Click+=async delegate{
+                var choice=await Catalog57(f,selected);
+                if(string.IsNullOrEmpty(choice)||f.IsDisposed||pad==null)return;
+                display.SelectedIndex=Array.IndexOf(signals,choice);
+                tones.SelectedIndex=tones57[Group57(choice)];
+                if(selected>=pad.keys.Count||pad.keys[selected]==null)
+                    actions.SelectedIndex=Array.IndexOf(ids,Group57(choice)==4?"lights":"monitor");
+                showDraft();
+            };
             var colors = new[]
             {
                 0x393055,

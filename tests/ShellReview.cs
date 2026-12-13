@@ -51,6 +51,15 @@ partial class Luz{
             if(app.layers57.Count!=2)throw new Exception("picker");
             click(779);expect(2);
             var grid57=deck.Controls.OfType<Panel>().First(c=>c.Controls.Count>=12);
+            deck.Controls.OfType<Button>().First(b=>b.Text=="Widgets").PerformClick();
+            var gallery=app.Front57.View;
+            foreach(var group in categories57){
+                gallery.Controls.OfType<Button>().First(b=>b.Text==group[0]).PerformClick();
+                for(int frame=0;frame<12;frame++){Application.DoEvents();System.Threading.Thread.Sleep(28);}
+                snap("group57-"+Array.IndexOf(categories57,group));
+            }
+            gallery.Controls.OfType<Panel>().First().Controls.OfType<Button>().First().PerformClick();
+            expect(2);
             var selector=deck.Controls.OfType<ComboBox>().First(c=>c.Name=="Widget57");
             foreach(int pos in new[]{0,1,2}){
                 ((Button)grid57.Controls[pos]).PerformClick();

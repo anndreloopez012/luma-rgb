@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const Suite=(()=>{
   const el=id=>document.getElementById(id), view=el('suite'), nav=el('nav');
   const pages=['Luces','Monitor','Deck','Juegos','Más','Control'];
@@ -295,7 +295,7 @@ const Suite=(()=>{
         chartSamples.push([s.cpu,s.gpu]);if(chartSamples.length>30)chartSamples.shift();
       }
       if(page===1)draw();
-      if(page===2)updateTiles57();
+      if(page===2){history57(s);updateTiles57();}
       if(page===2&&different&&!edit){override='';padPage=0;renderDeck();}
       if(el('padState'))el('padState').textContent=s.pad||'Buscando mando…';
     }catch{}finally{reading=false;}
@@ -459,8 +459,37 @@ const Suite=(()=>{
   }
   const indicators57={
     cpu:'CPU',gpu:'GPU',ram:'RAM',vram:'VRAM',fps:'FPS',low:'1 % low',gpuTemp:'Temp. GPU',cpuTemp:'Temp. CPU',
-    watts:'Potencia GPU',fan:'Ventilador GPU',down:'Descarga',up:'Subida',time:'Sesión'
+    watts:'Potencia GPU',fan:'Ventilador GPU',down:'Descarga',up:'Subida',time:'Sesión',clock:'Reloj',
+    rpm:'Ventilador',pump:'Bomba',download:'Descarga Steam',brightness:'Brillo',scene:'Modo RGB',baseColor:'Color base',leds:'LED activos'
   };
+  const groups57=[
+    ['Rendimiento',1,'cpu','gpu','ram','vram'],['Partida',0,'fps','low','time','clock'],
+    ['Sensores',4,'gpuTemp','cpuTemp','fan','watts','pump','rpm'],['Red',2,'down','up','download'],
+    ['Iluminación',3,'brightness','scene','baseColor','leds']
+  ];
+  const group57=id=>groups57.find(g=>g.slice(2).includes(id));
+  const trends57=new Map();
+  function history57(sample){
+    for(const key of ['fps','low','down','up','watts','gpuTemp','cpuTemp','rpm','pump']){
+      if(sample[key]==null){trends57.delete(key);continue;}
+      const series=trends57.get(key)||[];
+      series.push(sample[key]);if(series.length>18)series.shift();trends57.set(key,series);
+    }
+  }
+  function graph57(tile,id){
+    const series=trends57.get(id);
+    let svg=tile.querySelector('.trend57');
+    if(!can(1)||!series||series.length<2){svg?.remove();return;}
+    if(!svg){
+      const ns='http://www.w3.org/2000/svg';
+      svg=document.createElementNS(ns,'svg');svg.setAttribute('class','trend57');
+      svg.setAttribute('viewBox','0 0 100 24');svg.setAttribute('preserveAspectRatio','none');
+      svg.setAttribute('aria-hidden','true');svg.append(document.createElementNS(ns,'polyline'));tile.append(svg);
+    }
+    const low=Math.min(...series),high=Math.max(...series);
+    const data=series.map((v,i)=>i*100/(series.length-1)+','+(high>low?21-18*(v-low)/(high-low):12)).join(' ');
+    if(svg.firstChild.getAttribute('points')!==data)svg.firstChild.setAttribute('points',data);
+  }
   function live57(tile,id){
     tile.dataset.metric=id;
     const number=node(tile,'strong','—','value57');
@@ -469,19 +498,60 @@ const Suite=(()=>{
     read57(tile,number,meter);
   }
   function read57(tile,number,bar){
-    const id=tile.dataset.metric, permitted=can(1);
-    const value=permitted?stats[id]:null;
-    const unit=id==='time'||id==='fps'||id==='low'?'':metrics[id]?.[1]||'';
-    const label=!permitted?'Sin acceso':value==null||value===''?'—':String(value)+unit;
+    const id=tile.dataset.metric,rgb=group57(id)===groups57[4];
+    const permitted=id==='clock'||(rgb?online.rgb:can(1));
+    const now=new Date();
+    let value=stats[id],unit=metrics[id]?.[1]||'';
+    if(id==='fps'||id==='low')unit='';
+    if(id==='time'&&!value)value='Sin juego';
+    if(id==='clock')value=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+    if(id==='scene')value=online.on?['Fijo','Pantalla','Juegos'][online.mode]:'Apagado';
+    if(id==='brightness'){value=online.brightness;unit=' %';}
+    if(id==='baseColor')value='#'+Number(online.color||0).toString(16).padStart(6,'0').toUpperCase();
+    if(id==='leds')value=online.leds;
+    const label=!permitted?'Sin acceso':value==null||value===''?'Sin señal':String(value)+unit;
     if(number.textContent!==label)number.textContent=label;
-    const cap=['cpu','gpu','fan'].includes(id)?100:stats[id+'Max'];
-    bar.hidden=!cap||value==null;
-    if(!bar.hidden)bar.style.setProperty('--amount',Math.min(100,Math.max(0,Number(value)*100/cap))+'%');
+    tile.classList.toggle('noSignal57',!permitted||value==null);
+    const cap=['cpu','gpu','fan','download','brightness'].includes(id)?100:stats[id+'Max'];
+    const amount=cap&&value!=null&&permitted?Math.min(100,Math.max(0,Number(value)*100/cap)):null;
+    bar.hidden=amount===null;
+    if(amount!==null)bar.style.setProperty('--amount',amount+'%');
+    const dial=tile.querySelector('.dial57');
+    if(dial){
+      dial.style.setProperty('--position',((id==='clock'?now.getSeconds()/60:amount/100)*270-135)+'deg');
+      if(rgb&&permitted)dial.style.setProperty('--bulb','var(--scene)');
+    }
+    graph57(tile,id);
     const desc=tile.querySelector('span')?.textContent||indicators57[id];
     tile.setAttribute('aria-label',desc+' · '+label);
   }
   function updateTiles57(){
+    if(document.hidden||page!==2)return;
     document.querySelectorAll('.padKey[data-metric]').forEach(tile=>read57(tile,tile.querySelector('.value57'),tile.querySelector('.track57')));
+  }
+  function catalog57(pick){
+    const dialog=sheet('Widgets');dialog.classList.add('catalog57');
+    node(dialog,'p','Elige qué quieres ver. Puedes cambiar la acción de la tecla por separado.');
+    const tabs=node(dialog,'div','','filters57'),area=node(dialog,'div','','catalogGrid57');
+    function drawWidgets(g){
+      for(const [n,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',groups57[n]===g);
+      area.replaceChildren();
+      for(const id of g.slice(2)){
+        const tile=button(area,'',()=>{pick(id,g[1]);dialog.close();},'padKey');
+        tile.dataset.tone=g[1];
+        const dial=node(tile,'div','','dial57');dial.setAttribute('aria-hidden','true');
+        if(id==='clock'||['cpu','gpu','fan','ram','vram','brightness','download'].includes(id))dial.classList.add('needle57');
+        else if(g===groups57[4])dial.classList.add('bulb57');
+        else mark55(dial,g===groups57[2]?3:g===groups57[1]?6:0);
+        live57(tile,id);
+        node(tile,'span',indicators57[id]);
+      }
+    }
+    groups57.forEach(g=>button(tabs,g[0],()=>drawWidgets(g)));
+    drawWidgets(groups57[0]);
+    node(dialog,'small','Sin señal indica que falta una lectura. Activa los permisos correspondientes si aparece Sin acceso.');
+    const clock=setInterval(()=>{if(!document.hidden&&area.querySelector('[data-metric="clock"]'))updateTiles57();},1000);
+    dialog.addEventListener('close',()=>clearInterval(clock),{once:true});
   }
   async function editKey(p,i){
     const orig=p.keys[i];
@@ -490,7 +560,11 @@ const Suite=(()=>{
     const previewButton=node(preview,'div','','padKey');
     const all=Object.fromEntries(Object.keys(actions).filter(available).map(k=>[k,actions[k][0]]));
     if(orig&&!all[orig.id])all[orig.id]=orig.title;
-    node(d,'label','Mostrar en la tecla');
+    const bar57=node(d,'div','','row label57');node(bar57,'label','Mostrar en la tecla');
+    button(bar57,'Ver widgets',()=>catalog57((id,c)=>{
+      display.value=id;display.dispatchEvent(new Event('change',{bubbles:true}));
+      palette.children[c].click();
+    }));
     const display=select(d,{'':'Icono de la acción',...Object.fromEntries(Object.entries(indicators57).map(([k,v])=>[k,'Widget · '+v]))},'Icono o widget');
     display.value=orig?.metric||'';
     if(!can(1))node(d,'small','Para ver los datos activa Estadísticas en los permisos del teléfono.');
@@ -499,7 +573,10 @@ const Suite=(()=>{
     node(d,'label','Nombre visible');const text=node(d,'input');text.maxLength=60;text.value=orig?.title||picker.selectedOptions[0]?.text||'';
     picker.onchange=()=>{if(!display.value)text.value=picker.selectedOptions[0].text.slice(0,60);};
     display.onchange=()=>{
-      if(display.value&&!orig&&all.monitor)picker.value='monitor';
+      if(display.value&&!orig){
+        const default57=group57(display.value)===groups57[4]?'lights':'monitor';
+        if(all[default57])picker.value=default57;
+      }
       text.value=indicators57[display.value]||picker.selectedOptions[0]?.text.slice(0,60)||'';
     };
     node(d,'label','Color');const palette=node(d,'div','','swatches');let tone=orig?.tone??0;
@@ -548,7 +625,7 @@ const Suite=(()=>{
       const k=picker.value;
       const btn=previewButton;
       btn.replaceChildren();btn.dataset.tone=tone;
-      delete btn.dataset.metric;symbols.hidden=!!display.value;
+      delete btn.dataset.metric;btn.classList.remove('noSignal57');symbols.hidden=!!display.value;
       if(display.value)live57(btn,display.value);
       else if(badge.value.trim()||folder.value)node(btn,'b',badge.value.trim()||'▤');
       else symbol(btn,k,actions[k]?.[1]||'open');
@@ -1072,12 +1149,16 @@ const Suite=(()=>{
     hardware511.hidden=true;
     wakeTime=0;wakeCache=null;remainingUntil=0;
     stop5();trail.length=0;flipped.clear();
-    chartSamples.length=0;layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
+    trends57.clear();chartSamples.length=0;layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
     view.replaceChildren();
   },update(s){
     hardware511.hidden=false;
     online=s;
-    if(access!==s.access){access=s.access||0;go(page,true);}
+    if(page===2)updateTiles57();
+    if(access!==s.access){
+      if(!(s.access&1)){stats={};trends57.clear();chartSamples.length=0;}
+      access=s.access||0;go(page,true);
+    }
     el('lightActions').hidden=page!==0||!el('lightActions').childElementCount;
     if(!layout||layout.revision!==s.revision)loadLayout();
   }};
