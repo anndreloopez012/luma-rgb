@@ -25,6 +25,11 @@ foreach($path in $ordered){
     if((([regex]::Matches($before,$partPattern)|ForEach-Object Value|Sort-Object)-join '|') -ne (([regex]::Matches($raw,$partPattern)|ForEach-Object Value|Sort-Object)-join '|')){throw "PART_ $path"}
     try{
       [xml]$doc=$raw
+      if($path -like '*ListGameItemTemplate.xaml'){
+          if($doc.SelectNodes('//*[local-name()="Style.Triggers"]//*[local-name()="Setter" and @TargetName]').Count){throw 'Named setters must live on the card template'}
+          # Playnite's Settings extension produces a non-shareable expression outside its app.
+          $raw=$raw.Replace('{Settings Fullscreen.ShowGameTitles}', 'Collapsed').Replace('{Settings CoverArtStretch}','UniformToFill').Replace('{Settings Fullscreen.DarkenUninstalledGamesGrid}','{Binding Darken}')
+      }
       $dict=[Windows.Markup.XamlReader]::Parse($raw)
       $context.Add($dict)
       foreach($k in $dict.Keys){$val=$dict[$k];if($val -is [Windows.Style]){$val.Seal()}}
@@ -35,3 +40,18 @@ foreach($path in $ordered){
        throw
     }
 }
+
+# Force construction of the entire generated card, including nested styles.
+# Seal() alone defers target resolution until Playnite realizes its first tile.
+$card=$app.TryFindResource('ListGameItemTemplate')
+if(!$card -or $card.TargetType.Name -ne 'GameListItem'){throw 'Missing game item template'}
+$template=($card.Setters|Where-Object {$_.Property.Name -eq 'Template'}|Select-Object -First 1).Value
+$layout=$template.LoadContent()
+if(!$layout){throw 'Empty game item template'}
+$layout.Measure([Windows.Size]::new(198,258))
+$layout.Arrange([Windows.Rect]::new(0,0,198,258))
+$layout.UpdateLayout()
+foreach($name in 'download','origin','LumaCardAwards','heart','emptyCover','missing'){
+    if(!$layout.FindName($name)){throw "Missing child $name"}
+}
+'PASS instantiated game item template'

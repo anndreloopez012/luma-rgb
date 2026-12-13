@@ -99,7 +99,7 @@ module.exports.cards=function cards(read,write) {
     .replace('<Grid>','<Grid ClipToBounds="True" Background="#0D1D2A">')
     .replace('#AA000000','#29081724')
     .replace(/<TextBlock Text="\{Binding DisplayName\}"[\s\S]+?\/>/,()=>badge)
-    .replace('<MultiDataTrigger>',`
+    .replace(/<ControlTemplate\.Triggers>\s*<MultiDataTrigger>/,`<ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding IsInstalled}" Value="False">
                             <Setter TargetName="download" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
@@ -117,5 +117,6 @@ module.exports.cards=function cards(read,write) {
                             <Setter TargetName="origin" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
                         <MultiDataTrigger>`);
+ if(!cover.includes('<ControlTemplate.Triggers>') || cover.indexOf('TargetName="download"')<cover.indexOf('<ControlTemplate.Triggers>')) throw Error('Invalid card trigger scope');
  write(tile,cover);
 };
