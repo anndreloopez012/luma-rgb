@@ -13,7 +13,7 @@ partial class Luz
         try{
             using(var page=new PadPage61(()=>PadGames61(),s=>Layout62(s),(s,v)=>ChangeMap62(s,v),
                 s=>Virtual62(s),(s,v)=>ChangeVirtual62(s,v),()=>PadStatus61(),()=>PadCalibrate61())){
-                page.Connect62(this);
+                page.Connect62(this);page.Setup63(this);
                 if(standalone57)page.ShowDialog(this);else await Page57(page,9);
             }
         }catch(Exception){MessageBox.Show(this,"No se pudo abrir la configuración del mando.","Luma");}
@@ -155,7 +155,8 @@ partial class Luz
                     }else Copy(g,"ABXY"[n].ToString(),0,0,76,46,19,current?dark:tone,true);
                 });
             }
-            virtualKey=Key61("virtual","Salida Xbox virtual",536,346,327,37,()=>WriteVirtual(!virtualOn),(g,hot,on)=>{
+            virtualKey=Key61("virtual","Salida Xbox virtual",536,346,327,37,OutputDialog63,(g,hot,on)=>{
+                if(host63!=null){RenderOutput63(g,hot);return;}
                 Copy(g,"Salida Xbox virtual",0,0,208,36,16,hot?sea:text);
                 Copy(g,virtualOn?"Activa":"Inactiva",204,0,68,36,13,virtualOn?sea:sub,true);
                 Tile(g,276,6,48,24,12,virtualOn?0x72e9d2:0x3b415a,hot?0xffffff:virtualOn?0x75e9d2:0x505674);
@@ -215,8 +216,8 @@ partial class Luz
                 int other=Map.IndexOf("ABXY"[i]);
                 tips.SetToolTip(outputs[i],other==selected?"Ya está asignado":"Intercambiar con "+positions[other].ToLowerInvariant());
             }
-            virtualKey.Visible=!General;
-            virtualKey.AccessibleName="Salida Xbox virtual "+(virtualOn?"activa":"inactiva");
+            virtualKey.Visible=host63!=null||!General;
+            virtualKey.AccessibleName=host63!=null?"Salida en Windows":"Salida Xbox virtual "+(virtualOn?"activa":"inactiva");
             restore.Enabled=General?general!="xbox":local!="";
             tips.SetToolTip(restore,General?"Recuperar la distribución Xbox":"Usar la distribución general en este juego");
             undo.Enabled=canUndo;
@@ -334,7 +335,7 @@ partial class Luz
             string key=(string)options.Items[index];DismissPicker();SetProfile(key);
         }
         void DismissPicker(){
-            chooser.Hide();picker.Show();virtualKey.Visible=!General;
+            chooser.Hide();picker.Show();virtualKey.Visible=host63!=null||!General;
             foreach(var key in presets.Concat(outputs))key.Show();
             picker.Focus();
         }
@@ -379,7 +380,10 @@ partial class Luz
             Copy(g,Map[selected].ToString(),823,208,34,35,21,C(tones["ABXY".IndexOf(Map[selected])]),true);
             Copy(g,"Elige otra salida para intercambiar los botones.",538,299,323,35,13,sub);
             Rule(g,538,338,862,338,0x34384d);
-            if(General){
+            if(host63!=null){
+                var policy=host63.Policy63(game);
+                Copy(g,policy=="follow"?"Sigue el modo elegido. Xbox tiene prioridad al jugar en su aplicación.":policy=="auto"?"Automática según la aplicación. Abre Salida en Windows para seguir el modo.":"Se usa el mando físico. Xbox tiene prioridad en su aplicación.",538,382,324,57,13,sub);
+            }else if(General){
                 Glyph(g,0xe73e,535,350,22,24,14,sea);
                 Copy(g,"Playnite y Xbox",564,347,292,29,16,text);
                 Copy(g,"Los juegos sin distribución propia también usan este perfil.",538,377,317,51,14,sub);
@@ -388,7 +392,7 @@ partial class Luz
             }
             Rule(g,1,462,882,462,0x303448);
             Copy(g,notice,2,476,400,25,15,failed?C(0xffaba7):sea);
-            Copy(g,"Las etiquetas no cambian el tipo de mando en Windows.",2,500,399,31,13,sub);
+            Copy(g,"Elige el modo antes de abrir el juego.",2,500,399,31,13,sub);
         }
 
         static void Copy(Graphics g,string value,int x,int y,int w,int h,int size,Color color,bool center=false,bool right=false){

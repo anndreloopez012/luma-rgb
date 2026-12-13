@@ -54,7 +54,8 @@ namespace LumaPanel
         readonly Ellipse dot = new Ellipse{Width=10,Height=10};
         readonly LinearGradientBrush light = Blend(0x63eddb,0xb997ff);
         readonly UISettings settings = new UISettings();
-        readonly string state, command, padState, padCommand, lookFile;
+        readonly string state, command, padState, padCommand, lookFile,device63;
+        string current63="";
         DateTime lookStamp;
         int panelAccent=0xbdaaff,panelSecond=0x81f4e1,panelBase=0x121423;
         readonly Action<string> log;
@@ -125,7 +126,7 @@ namespace LumaPanel
         }
 
         internal LightPanel(string dir,Action<string> report) {
-            lookFile=Path.Combine(dir,"look62.txt");
+            lookFile=Path.Combine(dir,"look62.txt");device63=Path.Combine(dir,"device63.txt");
             state=Path.Combine(dir,"state.txt");command=Path.Combine(dir,"click.txt");log=report;
             padState=Path.Combine(dir,"pad61.txt");padCommand=Path.Combine(dir,"padclick61.txt");
             Root.Background=Blend(0x132637,0x0c1120);
@@ -273,7 +274,7 @@ namespace LumaPanel
                     HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,
                     FocusVisualMargin=new Thickness(-1),FocusVisualPrimaryBrush=Ink(0xffffff),FocusVisualSecondaryBrush=Ink(0x16253b),
                     Background=new SolidColorBrush(Windows.UI.Colors.Transparent)};
-                string help=PadHelp[i]+(i==3?"":" Hasta cambiar de juego.");
+                string help=PadHelp[i]+(i==3?"":" Hasta Auto.");
                 AutomationProperties.SetName(key,help);
                 ToolTipService.SetToolTip(key,help);
                 var line=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center,
@@ -349,7 +350,8 @@ namespace LumaPanel
         }
         void PaintPad(){
             string layout=activePad=="xbox"?"Xbox":activePad=="ps"?"PS":activePad=="switch"?"Switch":"Propio";
-            padHint.Text=padError?"Sin respuesta":requested!=null?"Aplicando mando…":"Mando · "+layout;
+            string live=current63=="forced"?"Xbox · auto":current63=="xbox"?"Xbox · XInput":current63=="ps"?"DualShock 4":current63=="switch"?"Nintendo":current63=="native"?"Original":current63=="none"?"Sin mando":current63=="wait"?"Cambiando…":current63=="error"?"Revisar mando":"";
+            padHint.Text=padError?"Sin respuesta":requested!=null?"Aplicando mando…":live==""?"Mando · "+layout:live;
             padHint.Foreground=Ink(padError?0xffc483:panelSecond);
             for(int i=0;i<4;i++){
                 bool on=!padError&&requested==null&&Profiles[i]==activePad;
@@ -408,6 +410,7 @@ namespace LumaPanel
         }
         internal void Poll() {
             ReadLook62();
+            try{var info=new FileInfo(device63);if(info.Exists&&info.Length<=16){var next=File.ReadAllText(device63).Trim();if(next!=current63){current63=next;if(hasPad)PaintPad();}}}catch(IOException){}catch(UnauthorizedAccessException){}
             PollPad();
             try {
                 var modified=File.GetLastWriteTimeUtc(state);

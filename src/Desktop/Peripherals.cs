@@ -87,7 +87,7 @@ partial class Luz
         Mark53(menu,0xe793,22);
         Label51(menu,"Luma",61,21,136,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
-        Label51(menu,"LUMA HUB   /   6.2",24,d.ClientSize.Height-49,170,26,11,false);
+        Label51(menu,"LUMA HUB   /   6.3",24,d.ClientSize.Height-49,170,26,11,false);
         var pages51=new[]{"Iluminación","Salidas de audio","Micrófonos","Ajustes","Botones y teclas","Mi equipo"};
         var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();

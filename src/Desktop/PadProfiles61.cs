@@ -115,7 +115,7 @@ partial class Luz
             var active=gameTitle??"";
             if(active==""){
                 var exe=PadName61(currentPath);
-                if(exe!=""&&(Layout62(exe)!=""||Virtual62(exe)||Prefs62.tuning.ContainsKey(Key62(Id62,exe))))active=exe;
+                if(exe!=""&&(Layout62(exe)!=""||Virtual62(exe)||Prefs62.tuning.ContainsKey(Key62(Id62,exe))||Prefs62.identities.ContainsKey(Key62(Id62,exe))))active=exe;
             }
             if(active!=""&&active.Length<=240&&active.IndexOfAny(Path.GetInvalidFileNameChars())<0){
                 padLastGame61=now;
@@ -127,7 +127,7 @@ partial class Luz
                    (now-padLastGame61).TotalMilliseconds<1500)active=padGame61;
             }
             if(!String.Equals(active,padGame61,StringComparison.OrdinalIgnoreCase)){
-                padTemporary61=loadout62="";padGame61=active;
+                padGame61=active;
             }
             var click=new FileInfo(Path.Combine(wd,"padclick61.txt"));
             if(click.Exists&&click.Length>0&&click.Length<=64&&(click.Attributes&FileAttributes.ReparsePoint)==0&&
@@ -138,8 +138,8 @@ partial class Luz
             var profile=loadout62!=""?loadout62:active;
             var mode=padTemporary61!=""?padTemporary61:Layout62(profile);
             if(mode=="")mode=Layout62("");
-            var next=PadResult61(mode,Calibrated62());
-            var dest=Virtual62(active)?active:"";
+            var next=PadResult61(GetPads62().xboxForced?"xbox":mode,Calibrated62());
+            var dest=Policy63(profile)=="auto"&&Virtual62(active)?active:"";
             var cache=next+"|"+dest;
             if(cache!=padWritten61){
                 Directory.CreateDirectory(PadFolder61);

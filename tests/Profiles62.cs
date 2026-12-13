@@ -26,13 +26,26 @@ partial class Luz {
         check(Resolve62(prefs,a.id,"Other",a).left==140&&Resolve62(prefs,b.id,"Example",b).left==100,"Perfil por mando y herencia");
         check(!(new Tuning62{maxL=89,triggerL=88}).Valid(),"Curva inválida");
         check(GameCode62("Halo")==GameCode62("halo")&&GameCode62("Halo")!=GameCode62("Halo2"),"Perfiles remotos estables");
+        check(OutputFor63("follow","ps","switch")=="ps","DualShock desde Nintendo");
+        check(OutputFor63("follow","switch","switch")=="switch","Nintendo físico");
+        check(OutputFor63("follow","xbox","switch")=="xbox","Xbox 360 desde Nintendo");
+        check(OutputFor63("follow","ps","ps")=="switch","PlayStation nativo");
+        check(OutputFor63("native","ps","switch")=="switch","Siempre original");
+        check(OutputFor63("auto","ps","switch")=="auto","Compatibilidad anterior");
+        check(!Route63("xinput.exe")&&Route63("follow"),"Solo políticas válidas");
         if(folder==null)return;
         var host=(Luz)FormatterServices.GetUninitializedObject(typeof(Luz));
-        host.padFeed62=()=>frame;host.prefs62=prefs;
+        host.padFeed62=()=>frame;host.prefs62=prefs;host.allow63=true;
         Action<Form,string> render=(f,title)=>{
             f.FormBorderStyle=FormBorderStyle.None;f.ClientSize=new Size(884,542);f.Location=new Point(-12000,-12000);f.StartPosition=FormStartPosition.Manual;f.Show();Application.DoEvents();
             using(var bmp=new Bitmap(f.Width,f.Height)){f.DrawToBitmap(bmp,f.ClientRectangle);bmp.Save(Path.Combine(folder,title+".png"));}
         };
+        a.guid="0300bb977e0500000920000000026803";
+        a.virtualOn=true;frame.output="ps";frame.activeOutput="ps";frame.outputStatus="shared";frame.vigemAvailable=true;
+        using(var f=new OutputPage63(host,"Carreras")){render(f,"Salida");f.Close();}
+        using(var f=new PadPage61(()=>new[]{"Carreras"},id=>id==""?"ps":"",(id,v)=>{},id=>false,(id,v)=>{},()=>host.PadStatus61(),()=>{})){
+            f.Connect62(host);f.Setup63(host);render(f,"Mando");f.Close();
+        }
         using(var f=new Tune62(host,"Carreras")){
             foreach(var name in new[]{"Palancas","Gatillos","Movimiento","Vibración"}){
                 if(!f.Visible)render(f,"initial");

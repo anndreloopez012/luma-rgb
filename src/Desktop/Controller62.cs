@@ -19,6 +19,8 @@ partial class Luz {
         public string id="";
         public LivePad62[] pads=new LivePad62[0];
         public long test=0,center=0;
+        public string provider="none",output="auto",activeOutput="none",outputStatus="disconnected";
+        public bool xboxForced=false,outputNeutral=false,vigemAvailable=false,ds4Available=false;
         public bool result=false,centerOk=false,virtualAvailable=false,virtualEnabled=false,gyroEnabled=false;
     }
     internal sealed class Tuning62 {
@@ -36,6 +38,7 @@ partial class Luz {
         public Dictionary<string,Tuning62> tuning=new Dictionary<string,Tuning62>();
         public Dictionary<string,string> calibration=new Dictionary<string,string>();
         public Dictionary<string,string> maps=new Dictionary<string,string>();
+        public Dictionary<string,string> identities=new Dictionary<string,string>();
         public Dictionary<string,bool> outputs=new Dictionary<string,bool>();
     }
     Devices62 prefs62;
@@ -88,6 +91,7 @@ partial class Luz {
                             var p=new JavaScriptSerializer().Deserialize<Devices62>(json);
                             if(p!=null&&p.maps!=null&&p.outputs!=null&&p.tuning!=null&&p.calibration!=null){
                                 if(!GoodId62(p.selected))p.selected="";
+                                if(p.identities==null)p.identities=new Dictionary<string,string>();
                                 prefs62=p;
                             }
                         }
@@ -98,13 +102,13 @@ partial class Luz {
             return prefs62;
         }
     }
-    void Store62(){
+    void Store62(bool changeSelection=true){
         try{
             var json=new JavaScriptSerializer().Serialize(Prefs62);
             if(json.Length>500000)throw new IOException();
             using(var k=Registry.CurrentUser.CreateSubKey(key))k.SetValue("Pads62",json);
         }catch{prefs62=null;throw;}
-        sent62=padWritten61=padWidget61=padTemporary61=loadout62="";
+        sent62=padWritten61=padWidget61="";if(changeSelection)padTemporary61=loadout62="";
         PadTick61();
     }
     LivePad62 CurrentPad62 {
@@ -143,7 +147,7 @@ partial class Luz {
         Store62();
     }
     IEnumerable<string> Games62(){
-        return Prefs62.maps.Keys.Concat(Prefs62.outputs.Keys).Concat(Prefs62.tuning.Keys)
+        return Prefs62.maps.Keys.Concat(Prefs62.outputs.Keys).Concat(Prefs62.tuning.Keys).Concat(Prefs62.identities.Keys)
             .Where(k=>k.Length>25&&k[24]=='|').Select(k=>k.Substring(25));
     }
     string Calibrated62(){
@@ -151,16 +155,21 @@ partial class Luz {
         if(Prefs62.calibration.TryGetValue(Id62,out map)&&PadOrder61(map))return map;
         return Manba62(CurrentPad62)?PadValue61("calibration",Faces61):Faces61;
     }
-    void Publish62(string mode,string map,string profile,string output){
+    void Publish62(string mode,string map,string profile,string previousGame){
         var pad=CurrentPad62;
         string id=Id62;
         var t=Resolve62(Prefs62,id,profile,pad);
         if(test62!=0&&DateTime.UtcNow.Ticks-test62<8000000)t.rumble=previewRumble62;
-        string json=Json4(new{id,map,t.left,t.right,t.deadL,t.deadR,t.triggerL,t.triggerR,t.maxL,t.maxR,
+        var frame=GetPads62();
+        var rule=Policy63(profile);
+        string output=OutputFor63(rule,mode,pad==null?"":pad.family);
+        var allowShared=Allowed63;
+        string json=Json4(new{id,map,output,allowShared,exclusive=false,t.left,t.right,t.deadL,t.deadR,t.triggerL,t.triggerR,t.maxL,t.maxR,
             t.rumble,t.gyro,t.invertX,t.invertY,t.useGyro,game=padGame61,test=test62,center=center62});
         if(sent62!=json&&PadWrite61(PadFolder61,"mando62.json",json))sent62=json;
         face62=mode;
-        PublishLook62(mode,pad);
+        Notify63(frame,pad);
+        PublishLook62(frame.xboxForced?"xbox":mode,pad);
     }
     void SendPulse62(bool center,int intensity){
         if(CurrentPad62==null)return;
@@ -175,7 +184,11 @@ partial class Luz {
     string MobilePad62(string action){
         var games=PadGames61().Where(x=>x.Length<=240&&x.IndexOfAny(Path.GetInvalidFileNameChars())<0)
             .Take(500).Select(x=>new{id=GameCode62(x),name=x}).ToArray();
-        if(action.StartsWith("mode:",StringComparison.Ordinal)){
+        if(action.StartsWith("output:",StringComparison.Ordinal)){
+            var route=action.Substring(7);
+            if(CurrentPad62==null||!Route63(route)||(route=="follow"&&!Allowed63))return null;
+            SetPolicy63(loadout62!=""?loadout62:padGame61,route);
+        }else if(action.StartsWith("mode:",StringComparison.Ordinal)){
             var command=action.Substring(5);
             if(command!="auto"&&command!="xbox"&&command!="ps"&&command!="switch")return null;
             padTemporary61=command=="auto"?"":command;
@@ -189,7 +202,10 @@ partial class Luz {
         PadTick61();
         var pad=CurrentPad62;
         var settings=Resolve62(Prefs62,Id62,loadout62!=""?loadout62:padGame61,pad);
-        return Json4(new{order=PadLayout61(face62),mode=PadOrder61(face62)?"custom":face62,@override=padTemporary61==""?"auto":padTemporary61,
+        var frame=GetPads62();
+        string policy=Policy63(loadout62!=""?loadout62:padGame61);
+        return Json4(new{identity=policy,canFollow=Allowed63,family=pad==null?"generic":pad.family,
+            output=OutputFor63(policy,face62,pad==null?"":pad.family),frame.provider,frame.outputStatus,frame.activeOutput,frame.outputNeutral,frame.xboxForced,order=PadLayout61(face62),mode=PadOrder61(face62)?"custom":face62,@override=padTemporary61==""?"auto":padTemporary61,
             profile=loadout62==""?"auto":GameCode62(loadout62),profiles=games,active=padGame61,connected=pad!=null,
             device=pad==null?"":pad.name,gyro=pad!=null&&pad.gyro,rumble=pad!=null&&pad.rumble,
             settings.left,settings.right,settings.triggerL,settings.triggerR,gyroGain=settings.gyro,
