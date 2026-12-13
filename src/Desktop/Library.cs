@@ -89,6 +89,11 @@ partial class Luz
         public string source { get; set; }
 
         internal string target;
+        internal ConsoleLibrary80.Entry game;
+        public string platform="",last="";
+        public bool installed=true,favorite,downloading,cover;
+        public long seconds;
+        public int plays,unlocked=-1,total=-1;
     }
 
     readonly List<Shortcut> library = new List<Shortcut>();
@@ -172,15 +177,17 @@ partial class Luz
         Directory.CreateDirectory(Shortcuts);
         foreach (var file in Directory.GetFiles(Shortcuts, "*.lnk"))
             AddApp(Path.GetFileNameWithoutExtension(file), "Mis accesos", file);
+        Import80();
     }
 
     bool OpenApp(string id)
     {
-        if (library.Count == 0)
+        if (library.Count == 0 || (id!=null && id.StartsWith("pn") && imported80!=ConsoleLibrary80.Read().stamp))
             LoadLibrary();
         var app = library.Find(x => x.id == id);
         if (app == null)
             return false;
+        if(app.game!=null&&app.target==null)return Play80(app);
         if(app.id=="console"&&app.target==PlaynitePath){
             if(!File.Exists(PlaynitePath))return false;
             Process.Start(new ProcessStartInfo(PlaynitePath,"--startfullscreen --hidesplashscreen"){

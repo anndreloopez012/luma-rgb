@@ -115,6 +115,7 @@ public sealed partial class LumaCollections {
     public override IEnumerable<MainMenuItem> GetMainMenuItems(GetMainMenuItemsArgs args){
         var items=new List<MainMenuItem>();
         if(artActive){
+            items.Add(new MainMenuItem{Description="Mi consola",Action=_=>OpenCenter(null,10)});
             items.Add(new MainMenuItem{Description="Amigos",Action=_=>OpenCenter(null,1)});
             items.Add(new MainMenuItem{Description="Discord",Action=_=>OpenCenter(null,8)});
             items.Add(new MainMenuItem{Description="Logros",Action=_=>OpenCenter(null,0)});
@@ -131,6 +132,7 @@ public sealed partial class LumaCollections {
             if(CanOfferInstall(game))items.Add(new GameMenuItem{Description="Instalar con mando",Action=_=>OpenCenter(game,6)});
             items.Add(new GameMenuItem{Description="Logros",Action=_=>OpenCenter(game,0)});
             items.Add(new GameMenuItem{Description="Tienda y ofertas",Action=_=>OpenCenter(game,2)});
+            items.Add(new GameMenuItem{Description="Mi consola",Action=_=>OpenCenter(game,10)});
             items.Add(new GameMenuItem{Description="Música",Action=_=>OpenCenter(game,5)});
             items.Add(new GameMenuItem{Description="Discord",Action=_=>OpenCenter(game,8)});
         }

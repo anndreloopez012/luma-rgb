@@ -348,7 +348,7 @@ public sealed partial class LumaCollections {
             }
             if(installed)Item("\uE72C","Actualizar logros","Consultar el progreso de este juego en SuccessStory.","Y",RefreshAwards,Mint);
             if(steam&&!partial)Item("\uE8A7","Todos los logros en Steam","Abre la lista completa de este juego.","Abrir",()=>OpenSteamAchievements(),Blue);
-            if(actions.Count==0)Item("\uE72B","Volver al juego","","Volver",Close);
+            Item("\uE9D2","Actividad y logros","Consulta el progreso de tu colección, tiempo de juego e instalaciones.","Mi consola",()=>Load(10),Mint);
             Select(0);
         }
 

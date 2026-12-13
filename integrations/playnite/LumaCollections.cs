@@ -35,6 +35,7 @@ public sealed partial class LumaCollections : GenericPlugin
             api.Database.Games.ItemCollectionChanged+=Changes;
             api.Database.Platforms.ItemCollectionChanged+=Changes;
             Sync();
+            try{StartLibrary70();}catch(Exception ex){logger.Warn("Luma · inicio de biblioteca "+ex.GetType().Name);}
             StartLook62();
             StartArt();
             StartCenter();
@@ -42,7 +43,7 @@ public sealed partial class LumaCollections : GenericPlugin
             CheckSocialSettingsRequest();
         }),DispatcherPriority.ApplicationIdle);
     }
-    private void Changes(object sender,EventArgs e){ Schedule(); }
+    private void Changes(object sender,EventArgs e){ Schedule(); Queue70(); }
     private void Schedule() {
         if (!running||dispatcher.HasShutdownStarted) return;
         dispatcher.BeginInvoke(new Action(delegate {
@@ -51,9 +52,10 @@ public sealed partial class LumaCollections : GenericPlugin
             timer.Start();
         }), DispatcherPriority.Background);
     }
-    public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args){ Schedule(); }
+    public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args){ Schedule(); Queue70(); }
     public override void OnApplicationStopped(OnApplicationStoppedEventArgs args) {
         running=false;
+        try{StopLibrary70();}catch{}
         StopInstallPointer();
         if(lookTimer62!=null)lookTimer62.Stop();
         StopManba();
@@ -208,7 +210,7 @@ public sealed partial class LumaCollections : GenericPlugin
                 File.WriteAllText(marker,"1");
             }
             var ours=db.FilterPresets.Where(x=>x.ShowInFullscreeQuickSelection).Select(x=>x.Name).ToList();
-            logger.Info("Luma Deck 6.0 | added="+changes.Count+" | tabs="+ours.Count+" | stores="+String.Join(",",stores.Values.Where(k=>ours.Contains(k)))+" | installed="+ours.Contains("Instalados"));
+            logger.Info("Luma Deck 1.13.0 | added="+changes.Count+" | tabs="+ours.Count+" | stores="+String.Join(",",stores.Values.Where(k=>ours.Contains(k)))+" | installed="+ours.Contains("Instalados"));
         }catch(Exception ex){logger.Error(ex,"Luma Deck collection sync failed");}
     }
 }

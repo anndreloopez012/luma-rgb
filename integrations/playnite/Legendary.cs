@@ -127,9 +127,10 @@ public sealed partial class LumaCollections {
     }
     async void StartEpic(Guid key,EpicTransfer plan){
         if(epicJob!=null&&!epicJob.Done)return;
-        epicJob=plan;plan.Message="Preparando la descarga";
+        epicJob=plan;Queue70();plan.Message="Preparando la descarga";
         try{await Task.Run(()=>plan.Download());RegisterEpic(key,plan);}
         catch(Exception ex){logger.Warn("Luma · revisión de Epic "+ex.GetType().Name);}
+        finally{Queue70();}
     }
     internal sealed partial class GameCenter {
         EpicTransfer epic;

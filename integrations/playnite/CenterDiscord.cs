@@ -231,6 +231,7 @@ public sealed partial class LumaCollections {
                 SocialItem("ear","\uE7F6","Alternar modo ensordecido","Afecta a la voz y la escucha. Muestra el cliente un instante.","Ctrl + Mayús + D",()=>DiscordVoice(EarVoice),Gold);
             }
             if(installed)SocialItem("open","\uE8F2","Abrir Discord","Elige un canal o conversa desde el cliente.","Abrir cliente",()=>DiscordVoice(OpenVoice),accent);
+            SocialItem("friends","\uE716","Amigos de Steam","Consulta contactos y partidas sin abandonar Playnite.","Conectados",()=>Load(1),Mint);
             Hint62=audio?"X / Y    Volumen      ·      El estado de voz se consulta en Discord.":"LB    Configuración      ·      RB    Conectados";
             Select(Math.Max(0,socialKeys.IndexOf(selected)));
         }

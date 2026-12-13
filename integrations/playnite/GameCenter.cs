@@ -163,9 +163,9 @@ public sealed partial class LumaCollections {
 
     internal sealed partial class GameCenter {
         const string White="#F4FAFF",Ink="#06101B",Mint="#65FFE0",Blue="#83D1FF",Gold="#FFD488",Soft="#B3C9DD",Muted="#819FB5";
-        static readonly string[] Titles={"Logros","Conectados","Tienda","Gratis","Ofertas","Música","Instalar","Configuración","Discord","Páginas"};
-        static readonly string[] Symbols={"\uE735","\uE716","\uE719","\uE7BF","\uE8EC","\uE8D6","\uE896","\uE713","\uE720","\uE774"};
-        static readonly string[] Accents={Gold,Mint,Blue,"#CFACFF","#FFB98C","#F7AADB",Mint,Gold,"#B5B8FF","#77F4C7"};
+        static readonly string[] Titles={"Logros","Conectados","Tienda","Gratis","Ofertas","Música","Instalar","Configuración","Discord","Páginas","Actividad","Instalaciones","Emuladores","Transmitir"};
+        static readonly string[] Symbols={"\uE735","\uE716","\uE719","\uE7BF","\uE8EC","\uE8D6","\uE896","\uE713","\uE720","\uE774","\uE9D2","\uE896","\uE7FC","\uEC15"};
+        static readonly string[] Accents={Gold,Mint,Blue,"#CFACFF","#FFB98C","#F7AADB",Mint,Gold,"#B5B8FF","#77F4C7",Mint,Blue,"#C7ACFF","#FFB98C"};
         readonly LumaCollections owner;
         readonly Game game;
         readonly StoreInfo store;
@@ -336,6 +336,7 @@ public sealed partial class LumaCollections {
             }
         }
         internal static int[] SectionTabs(int page,bool install){
+            if(page>=10)return new[]{10,11,12,13};
             if(page==1||page==7||page==8)return new[]{1,7,8};
             if((page>=2&&page<=4)||page==9)return new[]{2,3,4,9};
             return install?new[]{0,5,6}:new[]{0,5};
@@ -344,9 +345,9 @@ public sealed partial class LumaCollections {
             var pages=SectionTabs(tab,CanOfferInstall(game));
             if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
         }
-        void GoBack(){if(viewer!=null){EndViewer();return;}if(tab==6&&BackFromInstall())return;if(tab==4&&BackFromOffer())return;if(tab==5&&BackFromMusic())return;if(tab!=0||!LeaveAwardDetail())Close();}
+        void GoBack(){if(tab==11&&storeFilter70!=null){storeFilter70=null;ConsolePage70();return;}if(tab==12&&emulatorFilter70!=null){emulatorFilter70=null;ConsolePage70();return;}if(viewer!=null){EndViewer();return;}if(tab==6&&BackFromInstall())return;if(tab==4&&BackFromOffer())return;if(tab==5&&BackFromMusic())return;if(tab!=0||!LeaveAwardDetail())Close();}
         void ExtraAction(){
-            try{if(tab==7)ToggleSocial();else if(tab==8)DiscordShortcut();else if(tab==0)RefreshAwards();}
+            try{if(tab>=10){owner.Queue70();Load(tab);}else if(tab==7)ToggleSocial();else if(tab==8)DiscordShortcut();else if(tab==0)RefreshAwards();}
             catch(Exception ex){Error(ex);}
         }
         Point? lastPointer;
@@ -554,14 +555,14 @@ public sealed partial class LumaCollections {
             EndViewer();
             SavePointer();
             if(next==6&&!CanOfferInstall(game))next=0;
-            if(tab!=next){playingOnly=false;activeDeal=null;}
-            pageTitle.Text=next==9?"Descubre dónde jugar":next==8?"Discord":next==1||next==7?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
+            if(tab!=next){playingOnly=false;activeDeal=null;emulatorFilter70=storeFilter70=null;}
+            pageTitle.Text=next>=10?new[]{"Tu actividad","Instalaciones","Tus consolas","Juego a distancia"}[next-10]:next==9?"Descubre dónde jugar":next==8?"Discord":next==1||next==7?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
             tab=next; int request=++version; timer.Stop();
             if(pending!=null){pending.Cancel();pending.Dispose();}
             pending=new CancellationTokenSource();var ct=pending.Token;
             stage.Children.Clear();tabs.Children.Clear();actions.Clear();
             var pages=SectionTabs(tab,CanOfferInstall(game));
-            section.Text=tab==1||tab==7||tab==8?"  /    Comunidad":(tab>=2&&tab<=4)||tab==9?"  /    Tienda":"  /    Centro del juego";
+            section.Text=tab>=10?"  /    Mi consola":tab==1||tab==7||tab==8?"  /    Comunidad":(tab>=2&&tab<=4)||tab==9?"  /    Tienda":"  /    Centro del juego";
             prev.Visibility=nextButton.Visibility=pages.Length>1?Visibility.Visible:Visibility.Hidden;
             SetControls62("↑ ↓    Recorrer      "+"LB / RB    Sección"+"      "+acceptKey+"    Elegir      "+cancelKey+"    Volver");
             foreach(int i in pages){
@@ -580,7 +581,8 @@ public sealed partial class LumaCollections {
             AddList(right);Put(stage,right,1);
             Hint62="";Info("L U M A",Titles[tab],"Cargando…");Animate(stage);
             try {
-                if(tab==0)await AchievementsPage(request);
+                if(tab>=10)ConsolePage70();
+                else if(tab==0)await AchievementsPage(request);
                 else if(tab==1||tab==7)FriendsPage();
                 else if(tab==8)DiscordPage();
                 else if(tab==9)SourcesPage();

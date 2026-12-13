@@ -133,7 +133,7 @@ public sealed partial class LumaCollections {
             ui.storage=disks;
             ui.clientFolders=Destinations.SteamLibraries(@"D:\Steam","\"path\" \"D:\\\\Steam\"\n\"path\" \"E:\\\\Games\"\n\"path\" \"E:\\\\..\\\\Games\"");
             ui.DrawInstall();ui.Render(folder,"install");
-            AssertUi(ui.TabCount==10&&ui.actions.Count==3&&ui.clientFolders[1]==@"E:\Games\steamapps\common","library folders");
+            AssertUi(ui.TabCount==14&&ui.actions.Count==3&&ui.clientFolders[1]==@"E:\Games\steamapps\common","library folders");
             ui.Invoke(0);AssertUi(!ui.closed,"no API, no installer");
             AssertUi(CanDelegate("Steam","128")&&!CanDelegate("Steam","00128")&&!CanDelegate("GOG","12?23")&&!CanDelegate("Epic","-y")&&!CanDelegate("Other","128"),"store scope");
             var paths=Destinations.EpicPaths("DefaultAppInstallLocation=D:/Juegos", @"{""InstallationList"":[{""InstallLocation"":""D:\\Juegos\\Demo""},{""InstallLocation"":""E:\\Epic\\Game""}]}");
@@ -162,12 +162,29 @@ public sealed partial class LumaCollections {
             ui.installStatus=new InstallBackend.Status("Disponible","Windows usará la unidad de aplicaciones. Puede requerir una licencia gratuita.");ui.DrawInstall();ui.Render(folder,"windows");
             AssertUi(ui.actions.Count==1,"windows only");
             game.PluginId=SteamLibraryId;
-            game.GameId="128";game.IsInstalled=true;AssertUi(ui.TabCount==9&&!CanOfferInstall(game),"play");
+            game.GameId="128";game.IsInstalled=true;AssertUi(ui.TabCount==13&&!CanOfferInstall(game),"play");
             game.IsInstalled=false;game.IsInstalling=true;AssertUi(!CanOfferInstall(game),"busy");
             game.IsInstalling=false;game.PluginId=Guid.Empty;AssertUi(!CanOfferInstall(game),"unknown");
+            AssertUi(CanDelegate("Xbox","9NKX70BBCDRN")&&CanDelegate("Xbox","9nkx70bbcdrn")&&!CanDelegate("Xbox","bad?key"),"Xbox product identifier");
+            AssertUi(SectionTabs(10,false).SequenceEqual(new[]{10,11,12,13}),"console group");
+            game.PluginId=SteamLibraryId;
+            plugin.shelf70=new Shelf70();
+            plugin.shelf70.games.Add(new Game70{id=game.Id.ToString("D"),source="Steam",name=game.Name,storeId="128",unlocked=9,total=17,seconds=8400,favorite=true,plays=8});
+            plugin.shelf70.games.Add(new Game70{id=Guid.NewGuid().ToString("D"),source="Epic",name="Horizonte · El origen",storeId="Horizon",downloading=true});
+            plugin.shelf70.games.Add(new Game70{id=Guid.NewGuid().ToString("D"),source="Playnite",name="El mar y las estrellas",platform="Nintendo Switch",emulation="Consola local",emulatorReady=true,installed=true,size=98200000});
+            ui.Load(10);ui.Render(folder,"activity70");
+            ui.Change(1);ui.Render(folder,"installs70");AssertUi(ui.tab==11,"installs page");
+            ui.Invoke(2);ui.Render(folder,"byStore70");AssertUi(ui.storeFilter70=="Steam"&&ui.actions.Count==2,"store filter");
+            ui.GoBack();AssertUi(ui.tab==11&&ui.storeFilter70==null,"store back");
+            ui.Change(1);ui.Render(folder,"systems70");ui.Invoke(0);
+            AssertUi(ui.emulatorFilter70=="Nintendo Switch"&&ui.actions.Count==2,"emulator filter");
+            ui.GoBack();AssertUi(ui.emulatorFilter70==null&&ui.tab==12,"system reset");
+            ui.stream70=new Stream70{host="Winpollo",active=true,port=47990};
+            ui.Change(1);ui.Render(folder,"stream70");AssertUi(ui.tab==13&&ui.actions.Count==3,"streaming");
+            ui.Change(1);AssertUi(ui.tab==10,"console loop");
             ui.Load(0);ui.Close();WaitLayout();
             AssertUi(parent.Children.Count==0&&!ui.timer.IsEnabled,"release");
-            Console.WriteLine("PASS center · 10 screens, links, achievements, cancellation, navigation");
+            Console.WriteLine("PASS center · 14 screens, links, achievements, cancellation, navigation");
         }
     }
 }

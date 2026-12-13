@@ -117,7 +117,8 @@ public sealed partial class LumaCollections {
         void Tick(object sender,EventArgs args){
             if(closed)return;
             try{
-                if(tab==8)ReadDiscord();
+                if(tab>=10)RefreshConsole70();
+                else if(tab==8)ReadDiscord();
                 else if(tab==1||tab==7)FriendsPage(false);
             }catch(Exception ex){timer.Stop();Error(ex);}
         }
@@ -137,11 +138,11 @@ public sealed partial class LumaCollections {
             var playing=Convert.ToInt32(ThemeData(settings,"InGameCount"));
             var available=(ThemeData(settings,"Friends") as IEnumerable??new object[0]).Cast<object>()
                 .Where(f=>f!=null&&!String.IsNullOrEmpty(Convert.ToString(ThemeData(f,"state")))&&
-                    Convert.ToString(ThemeData(f,"state"))!="offline").Take(15).ToArray();
+                    Convert.ToString(ThemeData(f,"state"))!="offline").Take(500).ToArray();
             bool hasList=!blocked&&(synced||online>0||available.Length>0);
             if(!hasList)playingOnly=false;
             var friends=available.Where(f=>!playingOnly||Convert.ToString(ThemeData(f,"state"))=="ingame"||
-                !String.IsNullOrWhiteSpace(Convert.ToString(ThemeData(f,"game")))).ToArray();
+                !String.IsNullOrWhiteSpace(Convert.ToString(ThemeData(f,"game")))).Take(80).ToArray();
             string fingerprint=tab+"|"+owner.notices+"|"+playingOnly+"|"+busy+"|"+blocked+"|"+loginError+"|"+(settings!=null)+"|"+(synced?((DateTime)stamp).Ticks:0)+"|"+
                 failed+"|"+connected+"|"+stale+"|"+online+"|"+playing+"|"+
                 String.Join("|",friends.Select(f=>ThemeData(f,"steamid")+" "+ThemeData(f,"name")+" "+ThemeData(f,"state")+" "+ThemeData(f,"game")));
@@ -201,7 +202,7 @@ public sealed partial class LumaCollections {
                     Hint62="Consulta solicitada. La lista se actualizará aquí.";
                 },Mint);
             }
-            if(actions.Count==0)SocialItem("settings","\uE713","Ir a Configuración","Cuenta, avisos y otras plataformas.","RB",()=>Load(7),Gold);
+            SocialItem("discord","\uE720","Discord","Audio, micrófono y acceso al cliente de Windows.","Abrir panel",()=>Load(8),"#B5B8FF");
             Hint62=hasList?"X    Filtrar partidas      ·      LT / RT    Pasar página":"RB    Configuración      ·      LB    Discord";
             int restored=socialKeys.IndexOf(selected);
             if(selected!=null&&restored<0)restored=socialKeys.IndexOf("refresh");
@@ -224,6 +225,7 @@ public sealed partial class LumaCollections {
                     "Al guardar tu cuenta vinculada volverás a Conectados.",
                     error?"Revisar sesión":connected?"Escritorio":"Vincular",()=>owner.SwitchSocialMode(true),Mint);
             }
+            SocialItem("console","\uE9D2","Mi consola","Actividad, instalaciones, emuladores y transmisión.","Explorar",()=>Load(10),Mint);
             SocialItem("categories","\uE80A","Categorías de la biblioteca",
                 "Alterna entre nombres e iconos con el mando.",owner.categoryMode,delegate{
                     if(!owner.ToggleCategory()){Hint62="No se pudo guardar el ajuste.";return;}

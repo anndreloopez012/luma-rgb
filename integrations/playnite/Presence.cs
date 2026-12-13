@@ -211,6 +211,7 @@ public sealed partial class LumaCollections {
             if(!running||away||(!notices&&!next.Preview)){HideBanner();return;}
             var parent=ConsoleRoot();
             if(parent==null){HideBanner();return;}
+            if(!next.Preview)Queue70(EventFor70(null,"friend","Steam · Actividad de amigos"));
             banner=GameCenter.BuildBanner(next.Text,next.Preview);
             bannerHost=parent;parent.Children.Add(banner);
             if(next.Preview&&next.Token!=0)logger.Info("Luma · aviso de prueba recibido desde Steam Friends");

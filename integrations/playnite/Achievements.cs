@@ -262,7 +262,17 @@ public sealed partial class LumaCollections
             r["LumaAchievementAvailable"] = total > 0;
             if (artActive && running)
             {
-                if (stats != null) SaveCard(selection.Id, stats.Caption);
+                if (stats != null) {
+                    SaveCard(selection.Id,stats.Caption);
+                    var current=shelf70;
+                    if(current!=null){
+                        string id=selection.Id.ToString("D");
+                        var game=current.games.FirstOrDefault(x=>x.id==id);
+                        if(game!=null&&(game.total!=(stats.Total>0?stats.Total:-1)||game.unlocked!=(stats.Total>0&&!stats.Unknown?stats.Unlocked:-1))){
+                            Invalidate70(selection.Id);Queue70();
+                        }
+                    }
+                }
                 ScheduleCards();
             }
         };

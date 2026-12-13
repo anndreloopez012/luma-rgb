@@ -41,6 +41,8 @@ public sealed partial class LumaCollections {
                 bool busy=g.IsInstalling||g.IsUninstalling||g.IsRunning||g.IsLaunching;
                 if(menu!=null||(!g.IsInstalled&&!(details&&busy))){
                     if(!CanOfferInstall(g)){
+                        // Leave other providers' install commands and custom actions intact.
+                        if(!busy&&Original.CanExecute(p)){Original.Execute(p);return;}
                         owner.api.Dialogs.ShowMessage(busy?"Hay una operación en curso. Consulta la ficha del juego.":"No hay una instalación integrada para esta ficha.");return;
                     }
                     if(menu!=null)menu.Close();
@@ -123,11 +125,14 @@ public sealed partial class LumaCollections {
         }
         internal static bool CanDelegate(string client,string id){
             return (client=="Steam"&&IsSteamApp(SteamLibraryId,id))||(client=="GOG"&&ShopId(id))||
-                (client=="Epic"&&EpicTransfer.SafeId(id))||(client=="Xbox"&&ShopPattern(id,XboxPfn));
+                (client=="Epic"&&EpicTransfer.SafeId(id))||(client=="Xbox"&&(ShopPattern(id,XboxPfn)||ShopPattern((id??"").ToUpperInvariant(),XboxCode)));
         }
         void NativeAction(){
             string client=InstallClient,id=game.GameId;
-            if(!CanDelegate(client,id))return;
+            if(!CanDelegate(client,id)){
+                Item("\uE72B","Ver la ficha en Playnite","La tienda no reconoce el identificador de esta edición. Actualiza la biblioteca antes de volver a intentarlo.",cancelKey,Close,Gold);
+                return;
+            }
             Item("\uE8A7","Continuar en "+client,"Elige la ruta en el instalador. Mantén L3 + R3 para usar el puntero y pulsa RT para hacer clic.","Abrir",delegate{
                 if(!CurrentInstall()||InstallClient!=client||id!=game.GameId){
                     Hint62="La biblioteca cambió. Vuelve a abrir la ficha.";return;
@@ -265,6 +270,7 @@ public sealed partial class LumaCollections {
             }
             var job=new InstallBackend.Job(offer);
             owner.currentWindowsJob=job;
+            owner.Queue70();
             owner.RunWindowsInstall(job,game.Id,region);
             Load(6);
         }
@@ -280,6 +286,6 @@ public sealed partial class LumaCollections {
             g.IsInstalled=true;api.Database.Games.Update(g);
         }catch(Exception ex){
             if(logger!=null)logger.Warn("Luma · sincronizar paquete de Windows "+ex.GetType().Name);
-        }
+        }finally{Queue70();}
     }
 }

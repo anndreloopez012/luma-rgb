@@ -1,5 +1,20 @@
 # Luma Deck para Playnite
 
+## Mi consola
+
+En pantalla completa abre **Menú → Extensiones → Mi consola**. También puedes entrar desde **Amigos → Configuración → Mi consola** y desde el final de la lista de logros. Cambia de sección con **LB / RB**, recorre la lista con la cruceta y pulsa el botón que indique la barra inferior para elegir o volver. **Y** vuelve a consultar el estado.
+
+| Sección | Para qué sirve |
+| --- | --- |
+| **Actividad** | Consulta las horas acumuladas, los juegos instalados, favoritos, logros confirmados y partidas recientes. Abre los logros del título seleccionado. |
+| **Instalaciones** | Elige una tienda y recorre sus juegos. Abre una ficha para ver sus opciones antes de descargar. El botón de vuelta te devuelve a la lista de tiendas. |
+| **Emuladores** | Selecciona una plataforma y comprueba si cada juego tiene un emulador asociado. Para incorporar tus propias ROM usa las herramientas de emulación de Playnite en escritorio. |
+| **Transmitir** | Comprueba si el servicio anfitrión está activo. Abre Moonlight en la otra pantalla y selecciona esta PC. Si Moonlight está instalado aquí, también puede abrirse como cliente. |
+
+El panel de transmisión puede ofrecer **Administrar Winpollo** o **Administrar Sunshine**. Ese acceso abre el navegador para que el propio servidor gestione la vinculación. Si el certificado no coincide con el esperado, detente. El complemento no recibe el código ni confirma que la otra pantalla esté conectada.
+
+La biblioteca visible se actualiza al arrancar Playnite y con los cambios que comunica. Luma conserva una copia privada local para la PC y los controles remotos autorizados. Al ocultar un título, espera a que termine la sincronización antes de cerrar Playnite. **Logros sin datos** indica que aún falta información del proveedor. Si Steam Friends no tiene sesión, vincúlalo desde sus opciones de escritorio. Discord permite acceder al mezclador y los atajos de voz. El chat y los canales siguen en el cliente oficial.
+
 ## Desde el sofá
 
 **Luma → Mando** permite calibrar el mando seleccionado y guardar una distribución general o por juego. **Win + G → Luma RGB** permite cambiarla temporalmente. **Auto** vuelve al perfil guardado.
@@ -37,13 +52,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.12.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.13.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.12.0
+## Aspecto y controles de la versión 1.13.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
