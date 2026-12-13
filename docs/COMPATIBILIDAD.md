@@ -1,4 +1,4 @@
-# Compatibilidad y distribución de Luma 6.5
+# Compatibilidad y distribución de Luma 6.6
 
 Luma se instala por usuario en Windows 10 (compilación 17763 o posterior) y Windows 11 x64 con .NET Framework 4.8. El instalador puede obtener OpenRGB con conexión a Internet. Las funciones dependen del dispositivo, firmware, controladores, permisos y protocolos.
 
@@ -11,6 +11,8 @@ Luma se instala por usuario en Windows 10 (compilación 17763 o posterior) y Win
 | Iluminación | [Catálogo OpenRGB 1.1](https://openrgb.org/devices_1.1.html). | Direct de hasta 512 LED por controlador o aplicación manual en determinados modos Custom. La RAM y algunos buses pueden requerir privilegios o controladores adicionales. |
 
 En Windows abre **Más → Periféricos → Mi equipo**. En web o PWA usa **Periféricos → Inventario**. La lista web es de consulta y requiere Estadísticas. Audio avanzado permite ver las entradas y salidas. La aplicación comparte etiquetas y nombres con los teléfonos autorizados. La consulta de componentes se reutiliza durante 15 segundos.
+
+Consulta la [detección en vivo de componentes, entradas y luces](DETECCION-66.md).
 
 ## Actualizar
 

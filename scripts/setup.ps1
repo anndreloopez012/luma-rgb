@@ -6,14 +6,14 @@ try {
     $extra=@()
     if(!(Test-Path -LiteralPath 'docs\licencias\HidHide-1.5.230.0-MIT.txt' -PathType Leaf)){throw 'Falta la licencia de HidHide'}
     & "$PWD\installer\Deps65.ps1" -Component Prepare
-    $output='build\Luma-Setup-65.exe'
+    $output='build\Luma-Setup-66.exe'
     if($WithPlaynite){
         # Compile and test the Playnite module separately against the supported SDK.
         # Only files from the verified stage can enter the optional installer.
         [void](New-Item -ItemType Directory -Path build -Force)
         $deck = & "$PSScriptRoot\playnite-package.ps1" -Source "$PWD\integrations\playnite" -BuildDirectory "$PWD\build"
         $extra+=("/DPlaynitePath="+$deck)
-        $output='build\Luma-Bundle-65.exe'
+        $output='build\Luma-Bundle-66.exe'
     }
     if($SplitMedia){
         $media=Join-Path "$PWD\build" ('media-'+[guid]::NewGuid().ToString('N'))

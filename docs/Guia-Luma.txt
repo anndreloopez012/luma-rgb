@@ -1,4 +1,8 @@
-LUMA RGB 6.0  ·  Guía rápida
+LUMA HUB 6.6  ·  Guía rápida
+
+Al arrancar, Luma consulta Windows y los motores de iluminación disponibles. En Periféricos → Mi equipo verás el inventario actualizado al conectar y desconectar dispositivos. El panel móvil usa Periféricos → Inventario. Los controles de color se muestran solo cuando el motor admite controlar las luces. Los receptores USB y los indicadores de estado pueden ofrecer únicamente configuración.
+
+En Mando → Salida en Windows selecciona el modo antes de abrir el juego. Entrada única indica que el dispositivo físico está filtrado al emular. Entrada física indica conexión directa. Los juegos que ya tenían abierto un dispositivo pueden conservarlo al cambiar de modo. Si ocurre, cierra el juego y vuelve a abrirlo con el perfil elegido. La aplicación Xbox tiene prioridad mientras está activa.
 
 En Deck, elige Esta PC para editar el perfil local. Pulsa Consola para usar el perfil guardado con mando o teclado. También puedes abrirlo en la bandeja de Windows. En Organizar puedes duplicar páginas e importar una copia JSON de confianza. Los cambios asignados se conservan como borrador hasta que pulses Guardar.
 
