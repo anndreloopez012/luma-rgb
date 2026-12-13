@@ -8,6 +8,7 @@ using System.Runtime.Serialization;
 
 partial class Luz {
     internal static void Check62(Action<bool,string> check,string folder){
+        CheckPad68(check);
         var a=new LivePad62{id="0000aaaa0000bbbb0000cccc",name="Manba  ·  Switch",family="switch",leftStick=true,rightStick=true,
             lt=true,rt=true,gyro=true,face=true,rumble=true,lx=41,ly=-28,rx=17,ry=33,l=66,r=20,gx=28,gy=-36};
         var b=new LivePad62{id="ffffaaaa0000bbbb0000dddd",name="Wireless",family="ps"};

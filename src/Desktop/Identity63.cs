@@ -46,6 +46,8 @@ partial class Luz {
     // establish that this particular controller is hidden.
     static string Input65(LivePad62 pad){
         if(pad==null)return "Sin mando";
+        if(pad.outputStatus=="fallback")return "Solo físico";
+        if(pad.outputStatus=="release")return "Suelta el mando";
         if(pad.outputStatus=="waiting")return "Cambiando";
         if(pad.outputStatus=="shared")return "Compartida";
         if(pad.outputStatus!="ready")return "Revisar";
@@ -59,6 +61,8 @@ partial class Luz {
             case "Sin mando":return "Enciende el mando y comprueba la salida aquí.";
             case "Única":return "HidHide oculta el mando físico a los juegos.";
             case "Física":return "Luma usa el mando físico sin crear otra entrada.";
+            case "Solo físico":return "Revisa HidHide y vuelve a elegir el modo.";
+            case "Suelta el mando":return "Suelta los botones y ambos gatillos.";
             case "Cambiando":return "Espera a que Windows confirme la salida.";
             case "Compartida":
                 switch(status){
@@ -77,6 +81,9 @@ partial class Luz {
     string Actual63(){
         var pads=GetPads62();var p=CurrentPad62;
         if(p==null)return "Sin mando";
+        if(p.outputStatus=="fallback")return "Físico · seguridad";
+        if(p.outputStatus=="waiting")return "Verificando…";
+        if(p.outputStatus=="release")return "En pausa";
         if(pads.xboxForced&&pads.activeOutput=="xbox")return "Xbox · automático";
         if(pads.activeOutput=="xbox")return pads.provider=="vibeshine"?"Xbox Series":pads.provider=="vigem"?"Xbox 360":"Xbox · XInput";
         if(pads.activeOutput=="ps")return DeviceLabel63(pads.activeOutput);
@@ -94,7 +101,7 @@ partial class Luz {
         Store62(false);
     }
     void Notify63(Pads62 pads,LivePad62 pad){
-        string state=pad==null?"none":pads.xboxForced&&pads.activeOutput=="xbox"?"forced":
+        string state=pad==null?"none":pad.outputStatus=="fallback"?"error":pad.outputStatus=="release"?"wait":pads.xboxForced&&pads.activeOutput=="xbox"?"forced":
             pads.outputStatus=="waiting"?"wait":pads.activeOutput=="ps"?"ps":pads.activeOutput=="xbox"?"xbox":
             pads.outputStatus=="driver"||pads.outputStatus=="missing"||pads.outputStatus=="unavailable"?"error":
             pad.family=="switch"?"switch":"native";
@@ -139,7 +146,7 @@ partial class Luz {
         string before="";
         static readonly string[] codes={"follow","native","auto"};
         static readonly string[] names={"Seguir modo","Original","Automática"};
-        static readonly string[] desc={"Xbox, PS o Nintendo según tu selección","Usar la conexión física fuera de Xbox","Compatibilidad anterior por aplicación"};
+        static readonly string[] desc={"Xbox o PS virtual · Nintendo usa el físico","Usar la conexión física fuera de Xbox","Compatibilidad anterior por aplicación"};
         public OutputPage63(Luz host,string key){
             Text="Luma · Salida en Windows";owner=host;game=key;
             Chip("‹  Mando",2,11,106,42,Close);
@@ -163,16 +170,16 @@ partial class Luz {
         protected override void Dispose(bool disposing){if(disposing)refresh.Dispose();base.Dispose(disposing);}
         void Choose(string next){
             if(next=="follow"&&!owner.Allowed63)owner.Enable63();
-            owner.SetPolicy63(game,next);feedback="Guardado · "+(game==""?"General":game);
+            owner.SetPolicy63(game,next);feedback="Guardado · "+(game==""?"General":owner.GameLabel68(game));
         }
         protected override void OnPaint(PaintEventArgs e){
             base.OnPaint(e);var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             var info=owner.GetPads62();var p=owner.CurrentPad62;
             Label62(g,"Salida en Windows",127,1,700,38,25,White);
-            Label62(g,"Perfil   /   "+(game==""?"General":game),127,36,700,22,14,Ink);
+            Label62(g,"Perfil   /   "+(game==""?"General":owner.GameLabel68(game)),127,36,700,22,14,Ink);
             Label62(g,"CÓMO QUIERES JUGAR",5,66,395,28,12,Sea);
             Box62(g,440,76,440,380,19,Surface,Edge);
-            int waiting=info.pads.Count(x=>x.outputStatus!="ready"&&x.outputStatus!="shared");
+            int waiting=info.pads.Count(x=>x.outputStatus!="ready"&&x.outputStatus!="shared"&&x.outputStatus!="fallback");
             string group=info.pads.Length<2?"EN USO AHORA":"MISMO MODO   /   "+info.pads.Length+" MANDOS"+(waiting>0?"   ·   "+waiting+(waiting==1?" PENDIENTE":" PENDIENTES"):"");
             Label62(g,group,462,94,384,28,12,Ink);
             Label62(g,owner.Actual63(),460,121,395,54,29,White);
@@ -180,7 +187,7 @@ partial class Luz {
             int index=Array.FindIndex(entries,q=>p!=null&&q.id==p.id);
             Label62(g,p==null?"Conecta un mando para empezar":(index<0||entries.Length<2?"":"J"+(index+1)+"   ·   ")+p.name,463,171,382,29,15,Muted);
             string input=Input65(p);
-            bool warn=input=="Compartida"||input=="Revisar"||input=="Sin verificar";
+            bool warn=input=="Compartida"||input=="Revisar"||input=="Sin verificar"||input=="Solo físico";
             Color indicator=warn?C(0xffcb89):input=="Única"||input=="Física"?Sea:Muted;
             string heading=input=="Única"||input=="Física"||input=="Compartida"?"Entrada "+input.ToLowerInvariant():input;
             int rows=entries.Length<=1?0:entries.Length<=2?1:2;
@@ -207,7 +214,7 @@ partial class Luz {
             int shared=entries.Count(q=>q.outputStatus=="shared");
             Label62(g,shared>0?(shared==1?"Un mando puede dar dos entradas.":shared+" mandos pueden dar dos entradas."):"Xbox y juego en la nube",463,next,395,28,16,shared>0?C(0xffcb89):Sea);
             Label62(g,shared>0?(info.xboxForced?"Xbox tiene prioridad. Revisa HidHide antes de jugar.":"Comprueba HidHide o elige Original antes de jugar."):"Xbox tiene prioridad. Al salir se recupera tu modo.",463,next+28,395,28,14,White);
-            if(rows==0)Label62(g,"Elige el modo antes de iniciar el juego.",463,398,395,28,14,Muted);
+            if(rows==0)Label62(g,"La salida virtual requiere aislamiento con HidHide.",463,398,395,28,14,Muted);
             Label62(g,feedback==""?"Un modo para todos los mandos. La calibración se guarda por separado.":feedback,6,474,869,49,15,Sea);
         }
     }

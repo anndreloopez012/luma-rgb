@@ -458,7 +458,7 @@ int ButtonState(){
 static void ToggleXbox(){
  autoXbox.Checked=!autoXbox.Checked;
  if(autoXbox.Checked){File.Delete(Path.Combine(folder,"sin-xbox.txt"));contextAt=0;}
- else{File.WriteAllText(Path.Combine(folder,"sin-xbox.txt"),"Xbox desactivado");xboxState="Desactivado";}
+ else{File.WriteAllText(Path.Combine(folder,"sin-xbox.txt"),"Perfiles automáticos pausados fuera de Xbox");contextAt=0;}
 }
 
 // Solo se solicita una vez al iniciar sesión. No se cambia el shell ni la identidad del equipo.
@@ -580,7 +580,8 @@ static string prev="";
  tray=new NotifyIcon{Icon=SystemIcons.Application,Text="Luma Mando",Visible=true};
  var menu=new ContextMenu();gyro=menu.MenuItems.Add("Giroscopio con LT / ZL",delegate{gyro.Checked=!gyro.Checked;Properties(gyro.Checked);});
  gyro.Checked=!File.Exists(Path.Combine(folder,"pausa.txt"));
- autoXbox=menu.MenuItems.Add("Mando Xbox automático",delegate{ToggleXbox();});autoXbox.Checked=!File.Exists(Path.Combine(folder,"sin-xbox.txt"));
+ autoXbox=menu.MenuItems.Add("Xbox en perfiles automáticos de otros juegos",delegate{ToggleXbox();});autoXbox.Checked=!File.Exists(Path.Combine(folder,"sin-xbox.txt"));
+ menu.MenuItems.Add("Xbox y su nube siempre solicitan XInput").Enabled=false;
  menu.MenuItems.Add("Vista de tareas",delegate{Dispatch(ActionKey.TaskView);});
  menu.MenuItems.Add("Abrir Playnite",delegate{ConsoleHome();});
  menu.MenuItems.Add("Aplicación anterior",delegate{Dispatch(ActionKey.PreviousApp);});
@@ -593,7 +594,7 @@ static string prev="";
  timer.Tick+=delegate{Loop();timer.Interval=pads.Count>0?15:500;};timer.Start();
  Application.Run();
  }catch(Exception e){File.WriteAllText(status,e.GetType().Name+" "+e.Message);}
- finally{try{CloseFilter65();}finally{CloseVirtual();EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values)SDL_CloseGamepad(p.dev);SDL_Quit();}}
+ finally{try{CloseVirtual();}finally{CloseFilter65();EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values)SDL_CloseGamepad(p.dev);SDL_Quit();}}
  }}
 static void Properties(bool on){string path=Path.Combine(folder,"pausa.txt");if(on)File.Delete(path);else File.WriteAllText(path,"Giro en pausa");}
 }

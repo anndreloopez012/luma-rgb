@@ -6,6 +6,13 @@ using System.Windows.Forms;
 using System.Collections.Generic;
 
 partial class Luz {
+    // Reject a stick being moved or held away from the centre. A two-point
+    // margin covers integer rounding and small variations in the SDL report.
+    internal static int RestZone68(int x,int y){
+        if(Math.Abs((long)x)>20||Math.Abs((long)y)>20)return -1;
+        double r=Math.Sqrt(x*x+y*y);
+        return r>20?-1:(int)Math.Ceiling(r)+2;
+    }
     sealed partial class PadPage61 {
         internal static void RefreshLook62(){
             purple=C(Accent62);sea=C(Second62);dark=C(Background62);
@@ -40,6 +47,8 @@ partial class Luz {
         string device="",source="";
         int tab,side;
         long awaiting;
+        long idleAt68,lastIdle68;
+        int idleSamples68,idleZone68;
         bool centering,changed,inherit;
         readonly Button select,save;
         static readonly string[] tabs={"Palancas","Gatillos","Movimiento","Vibración"};
@@ -64,7 +73,7 @@ partial class Luz {
         }
         protected override void Dispose(bool disposing){if(disposing)poll.Dispose();base.Dispose(disposing);}
         string Storage {get{return Key62(device,game);}}
-        bool CanSave(){return pad!=null&&device!=""&&model!=null&&model.Valid()&&changed;}
+        bool CanSave(){return idleAt68==0&&pad!=null&&device!=""&&model!=null&&model.Valid()&&changed;}
         void SwitchDevice(){
             var menu=new ContextMenuStrip{ShowImageMargin=false,BackColor=C(Surface),ForeColor=White,Font=new Font("Segoe UI",11)};
             Action<string,string> add=(id,name)=>{
@@ -95,8 +104,35 @@ partial class Luz {
             if(inherit)owner.Prefs62.tuning.Remove(Storage);else owner.Prefs62.tuning[Storage]=model.Copy();
             owner.Store62(false);changed=inherit=false;
             source=owner.Prefs62.tuning.ContainsKey(Storage)?"Perfil propio":game==""?"Ajustes de fábrica":"Hereda de General";
-            feedback="Guardado · "+(game==""?"General":game);
+            feedback="Guardado · "+(game==""?"General":owner.GameLabel68(game));
             save.Enabled=false;
+        }
+        void Rest68(){
+            if(pad==null)return;
+            if(idleAt68!=0){idleAt68=0;feedback="Medición cancelada";save.Enabled=CanSave();Invalidate(true);return;}
+            idleAt68=DateTime.UtcNow.Ticks;lastIdle68=0;idleSamples68=idleZone68=0;
+            save.Enabled=false;feedback="Suelta la palanca durante dos segundos.";Invalidate(true);
+        }
+        void ReadRest68(Pads62 data){
+            if(idleAt68==0||pad==null)return;
+            long elapsed=DateTime.UtcNow.Ticks-idleAt68;
+            if(elapsed<0||elapsed>TimeSpan.TicksPerSecond*5){
+                feedback="Sin muestras recientes. Vuelve a medir.";idleAt68=0;
+            }else if(elapsed>TimeSpan.TicksPerSecond/2&&data.sample68>lastIdle68&&data.sample68>=idleAt68){
+                lastIdle68=data.sample68;
+                int zone=side==0?RestZone68(pad.lx,pad.ly):RestZone68(pad.rx,pad.ry);
+                if(zone<0){idleAt68=0;feedback="Se detectó movimiento. Repite con la palanca en reposo.";}
+                else{
+                    idleZone68=Math.Max(zone,idleZone68);
+                    idleSamples68++;
+                    if(elapsed>=2*TimeSpan.TicksPerSecond&&idleSamples68>=4){
+                        idleAt68=0;
+                        if(side==0)model.deadL=idleZone68;else model.deadR=idleZone68;
+                        Dirty();feedback="Zona sugerida · "+idleZone68+" %   /   Guarda para aplicarla.";
+                    }
+                }
+            }
+            if(idleAt68==0){save.Enabled=CanSave();Invalidate(true);}
         }
         void UpdateLive(){
             string id=owner.Id62;
@@ -105,6 +141,7 @@ partial class Luz {
             var next=id==device?owner.CurrentPad62:null;
             bool reload=(pad==null)!=(next==null);pad=next;
             if(reload){Build();select.Invalidate();}
+            ReadRest68(data);
             if(awaiting!=0){
                 bool ack=(centering?data.center:data.test)==awaiting;
                 if(ack||DateTime.UtcNow.Ticks-awaiting>65000000){
@@ -114,7 +151,7 @@ partial class Luz {
             }
             if(pad!=null)Invalidate(new Rectangle(8,186,403,223));
         }
-        void Dirty(){changed=true;inherit=false;feedback="Vista previa · guarda para aplicar";save.Enabled=CanSave();Invalidate(true);}
+        void Dirty(){idleAt68=0;changed=true;inherit=false;feedback="Vista previa · guarda para aplicar";save.Enabled=CanSave();Invalidate(true);}
         void Axis(string label,int y,int min,int max,Func<int> read,Action<int> write){
             const int w=388;
             Action<int> update=v=>{write(Math.Max(min,Math.Min(max,v)));Dirty();};
@@ -134,6 +171,7 @@ partial class Luz {
             body.Add(b);
         }
         void Build(){
+            if(idleAt68!=0){idleAt68=0;feedback="Medición cancelada";}
             foreach(var c in body){Controls.Remove(c);c.Dispose();}body.Clear();save.Enabled=CanSave();
             if(pad==null){Invalidate(true);return;}
             if(tab<2){
@@ -144,6 +182,7 @@ partial class Luz {
                     var b2=Chip(tab==0?"Derecha":"RT  /  R2",661,159,190,41,()=>{side=1;Build();},()=>side==1);
                     body.Add(b1);body.Add(b2);b1.Enabled=left;b2.Enabled=right;
                     if(tab==0){
+                        body.Add(Chip("Medir zona en reposo",34,402,355,42,Rest68,()=>idleAt68!=0));
                         Axis("Sensibilidad",223,25,200,()=>side==0?model.left:model.right,v=>{if(side==0)model.left=v;else model.right=v;});
                         Axis("Zona muerta",325,0,45,()=>side==0?model.deadL:model.deadR,v=>{if(side==0)model.deadL=v;else model.deadR=v;});
                     }else{
@@ -194,7 +233,7 @@ partial class Luz {
         protected override void OnPaint(PaintEventArgs e){
             base.OnPaint(e);var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
             Label62(g,"Ajustes del mando",125,1,374,38,24,White);
-            Label62(g,(game==""?"General":game)+"   ·   "+source,125,35,368,24,14,Ink);
+            Label62(g,(game==""?"General":owner.GameLabel68(game))+"   ·   "+source,125,35,368,24,14,Ink);
             Box62(g,3,138,420,326,18,Surface,Edge);Box62(g,436,138,445,326,18,Surface,Edge);
             if(body.Count==0){
                 Label62(g,pad==null?"Elige un mando conectado":"Función no disponible",16,227,393,63,22,White,true);
@@ -226,10 +265,10 @@ partial class Luz {
                     }
                     Label62(g,"Intensidad elegida    "+model.rumble+" %",18,369,393,32,15,White,true);
                 }
-                Label62(g,new[]{"Punto blanco · entrada    /    Color · vista previa","Entrada física   →   salida ajustada","El centrado se aplica a esta conexión.","Pulso corto para localizar el mando."}[tab],14,412,396,35,14,Muted,true);
-                Label62(g,new[]{"Se aplica a la salida Xbox virtual del juego.","Los gatillos digitales solo envían 0 o 100 %.","Actívalo en el perfil del juego para apuntar.","El juego debe enviar vibración al mando virtual."}[tab],449,412,419,35,13,Muted,true);
+                if(tab!=0)Label62(g,new[]{"","Entrada física   →   salida ajustada","El centrado se aplica a esta conexión.","Pulso corto para localizar el mando."}[tab],14,412,396,35,14,Muted,true);
+                Label62(g,new[]{"Los ajustes se aplican a Xbox o PS virtual.","Los gatillos digitales solo envían 0 o 100 %.","Actívalo en el perfil del juego para apuntar.","El juego debe enviar vibración al mando virtual."}[tab],449,412,419,35,13,Muted,true);
             }
-            Label62(g,feedback!=""?feedback:pad==null?"Sin señal":pad.virtualOn?"Salida Xbox virtual activa":!owner.GetPads62().virtualAvailable?"Sin bus virtual · los ajustes XInput requieren ViGEmBus":!owner.GetPads62().virtualEnabled?"Activa la salida virtual para usar los ajustes de ejes":pad.serial?"Identificado por número de serie":"Identificación por conexión · conserva el mismo puerto",5,480,508,51,14,Sea);
+            Label62(g,feedback!=""?feedback:pad==null?"Sin señal":pad.outputStatus=="fallback"?"Salida física por seguridad · revisa HidHide":pad.outputNeutral?"Salida en pausa · revisa Salida en Windows":pad.virtualOn?owner.Actual63()+" · salida virtual":"Salida física · los ajustes de ejes requieren emulación",5,480,508,51,14,Sea);
         }
     }
 }

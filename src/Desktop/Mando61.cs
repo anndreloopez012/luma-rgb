@@ -112,7 +112,7 @@ partial class Luz
                 Tile(g,0,0,363,61,14,hot?0x292943:0x1b1e30,hot?0xa897f8:0x393d57);
                 Glyph(g,General?0xe77b:0xe7fc,12,12,36,36,20,purple);
                 Copy(g,General?"PERFIL":"PERFIL DE JUEGO",52,5,264,18,11,purple);
-                Copy(g,General?"General":game,52,22,266,36,16,text);
+                Copy(g,DisplayKey(game),52,22,266,36,16,text);
                 Glyph(g,0xe70d,326,13,28,34,15,sub);
             });
             for(int i=0;i<3;i++){
@@ -207,7 +207,7 @@ partial class Luz
             }catch{Feedback("No se pudo leer el perfil.",true);}
         }
         void RefreshUI(){
-            picker.AccessibleName="Perfil · "+(General?"General":game);
+            picker.AccessibleName="Perfil · "+DisplayKey(game);
             tips.SetToolTip(picker,picker.AccessibleName+"  ·  Ctrl + F");
             for(int i=0;i<4;i++){
                 buttons[i].AccessibleName=positions[i]+" · envía "+Map[i];
@@ -322,14 +322,16 @@ partial class Luz
             using(var dialog=new OpenFileDialog{Title="Selecciona el ejecutable del juego",Filter="Ejecutables de juegos (*.exe)|*.exe",
                 CheckFileExists=true,CheckPathExists=true,Multiselect=false,DereferenceLinks=false,RestoreDirectory=true}){
                 if(dialog.ShowDialog(TopLevelControl)!=DialogResult.OK)return;
-                string key=PadFile61(dialog.FileName);
+                string key;
+                try{key=host63==null?PadFile61(dialog.FileName):host63.BindPath68(dialog.FileName,true);}
+                catch{Feedback("No se pudo guardar el perfil del juego.",true);return;}
                 DismissPicker();
                 if(key==""){Feedback("Selecciona un archivo de juego .exe válido.",true);return;}
                 SetProfile(key);
                 if(!failed&&local==""&&!virtualOn)Feedback("Elige una distribución para guardar el perfil.",false);
             }
         }
-        static string DisplayKey(string key){return key==""?"General":key=="General"?"General  ·  Juego":key;}
+        string DisplayKey(string key){return key==""?"General":key=="General"?"General  ·  Juego":host63==null?key:host63.GameLabel68(key);}
         void ChooseProfile(int index){
             if(index<0||index>=options.Items.Count)return;
             string key=(string)options.Items[index];DismissPicker();SetProfile(key);

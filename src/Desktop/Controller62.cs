@@ -19,6 +19,7 @@ partial class Luz {
     }
     internal sealed class Pads62 {
         public string id="";
+        [ScriptIgnore] public long sample68;
         public LivePad62[] pads=new LivePad62[0];
         public long test=0,center=0;
         public string provider="none",output="auto",activeOutput="none",outputStatus="disconnected",hideStatus="off";
@@ -42,6 +43,7 @@ partial class Luz {
         public Dictionary<string,string> maps=new Dictionary<string,string>();
         public Dictionary<string,string> identities=new Dictionary<string,string>();
         public Dictionary<string,bool> outputs=new Dictionary<string,bool>();
+        public Dictionary<string,string> names68=new Dictionary<string,string>();
     }
     Devices62 prefs62;
     string loadout62="",sent62="",face62="",display62="",published62="";
@@ -76,7 +78,10 @@ partial class Luz {
                     if(t==0)continue;
                     if(t>now.Ticks+10000000||now.Ticks-t>25000000L||size<2||size>32756)break;
                     var bytes=new byte[size];r.ReadArray(12,bytes,0,size);
-                    if(r.ReadInt64(0)==t)return latest62=Decode62(bytes)??new Pads62();
+                    if(r.ReadInt64(0)==t){
+                        var snapshot=Decode62(bytes)??new Pads62();
+                        snapshot.sample68=t;return latest62=snapshot;
+                    }
                 }
                 if(latest62!=null&&r.ReadInt64(0)==0)return latest62;
             }
@@ -94,6 +99,7 @@ partial class Luz {
                             if(p!=null&&p.maps!=null&&p.outputs!=null&&p.tuning!=null&&p.calibration!=null){
                                 if(!GoodId62(p.selected))p.selected="";
                                 if(p.identities==null)p.identities=new Dictionary<string,string>();
+                                if(p.names68==null)p.names68=new Dictionary<string,string>();
                                 prefs62=p;
                             }
                         }
@@ -186,12 +192,12 @@ partial class Luz {
         var frame=GetPads62();
         var rule=Policy63(profile);
         string output=OutputFor63(rule,mode,pad==null?"":pad.family);
-        var allowShared=Allowed63;
+        var exclusive=Allowed63;
         var devices=Routes64(frame,mode,profile,rule);
         var group=Group64(frame,mode);
         if(group!=lastGroup64&&PadWrite61(PadFolder61,"mando64.grupo",group))lastGroup64=group;
-        string json=Json4(new{id,map,output,devices,allowShared,exclusive=false,t.left,t.right,t.deadL,t.deadR,t.triggerL,t.triggerR,t.maxL,t.maxR,
-            t.rumble,t.gyro,t.invertX,t.invertY,t.useGyro,game=padGame61,test=test62,center=center62});
+        string json=Json4(new{id,map,output,devices,allowShared=false,exclusive,t.left,t.right,t.deadL,t.deadR,t.triggerL,t.triggerR,t.maxL,t.maxR,
+            t.rumble,t.gyro,t.invertX,t.invertY,t.useGyro,game=GameName68(padGame61),test=test62,center=center62});
         if(sent62!=json&&PadWrite61(PadFolder61,"mando62.json",json))sent62=json;
         face62=mode;
         Notify63(frame,pad);
@@ -208,8 +214,9 @@ partial class Luz {
             return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(name.ToLowerInvariant())),0,8).Replace("-","").ToLowerInvariant();
     }
     string MobilePad62(string action){
-        var games=PadGames61().Where(x=>x.Length<=240&&x.IndexOfAny(Path.GetInvalidFileNameChars())<0)
-            .Take(500).Select(x=>new{id=GameCode62(x),name=x}).ToArray();
+        var keys=PadGames61().Where(x=>x.Length<=240&&x.IndexOfAny(Path.GetInvalidFileNameChars())<0)
+            .Take(500).ToArray();
+        var games=keys.Select(x=>new{id=GameCode62(x),name=GameLabel68(x)}).ToArray();
         if(action.StartsWith("output:",StringComparison.Ordinal)){
             var route=action.Substring(7);
             if(CurrentPad62==null||!Route63(route)||(route=="follow"&&!Allowed63))return null;
@@ -220,9 +227,9 @@ partial class Luz {
             padTemporary61=command=="auto"?"":command;
         }else if(action.StartsWith("profile:",StringComparison.Ordinal)){
             string code=action.Substring(8);
-            var item=games.FirstOrDefault(x=>x.id==code);
-            if(item==null&&code!="auto")return null;
-            loadout62=item==null?"":item.name;
+            var idx=Array.FindIndex(games,x=>x.id==code);
+            if(idx<0&&code!="auto")return null;
+            loadout62=idx<0?"":keys[idx];
             padTemporary61="";
         }else if(action!="")return null;
         PadTick61();
@@ -234,7 +241,7 @@ partial class Luz {
         return Json4(new{players,frame.hideStatus,hidden=pad!=null&&pad.hidden,compatibleHide=pad!=null&&pad.compatibleHide,
             identity=policy,canFollow=Allowed63,family=pad==null?"generic":pad.family,
             output=OutputFor63(policy,face62,pad==null?"":pad.family),frame.provider,frame.outputStatus,frame.activeOutput,frame.outputNeutral,frame.xboxForced,order=PadLayout61(face62),mode=PadOrder61(face62)?"custom":face62,@override=padTemporary61==""?"auto":padTemporary61,
-            profile=loadout62==""?"auto":GameCode62(loadout62),profiles=games,active=padGame61,connected=pad!=null,
+            profile=loadout62==""?"auto":GameCode62(loadout62),profiles=games,active=GameLabel68(padGame61),connected=pad!=null,
             device=pad==null?"":pad.name,gyro=pad!=null&&pad.gyro,rumble=pad!=null&&pad.rumble,
             settings.left,settings.right,settings.triggerL,settings.triggerR,gyroGain=settings.gyro,
             lt=pad==null?0:pad.l,rt=pad==null?0:pad.r,virtualOn=pad!=null&&pad.virtualOn});

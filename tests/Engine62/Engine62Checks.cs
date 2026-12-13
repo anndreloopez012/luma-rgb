@@ -222,11 +222,18 @@ public partial class Pad
             var b=SDL_GetGamepadJoystick(second.dev);
             SDL_SetJoystickVirtualButton(a,0,0);
             SDL_SetJoystickVirtualButton(b,0,0);
+            foreach(var pad in pads.Values){
+                var stick=SDL_GetGamepadJoystick(pad.dev);
+                SDL_SetJoystickVirtualAxis(stick,4,-32768);
+                SDL_SetJoystickVirtualAxis(stick,5,-32768);
+            }
             SDL_SetJoystickVirtualAxis(a,0,8192);
             SDL_SetJoystickVirtualAxis(b,0,8192);
-            Until(()=>pads.Values.Count(p=>p.Live)==4&&TestSink.active==4,"one DS4 per non-PS device");
+            Until(()=>pads.Values.Count(p=>p.Live)==3&&TestSink.active==3,"one DS4 per identifiable non-PS device");
+            var ambiguous=pads.Values.Single(p=>p.collection65=="");
+            Assert(!ambiguous.Live&&ambiguous.currentStatus=="fallback","unknown HID keeps physical input");
             Until(()=>requested.SequenceEqual(new[]{"private-A","private-B","private-C"}),"submit physical devices with ready outputs only");
-            Assert(first.currentStatus=="shared"&&!first.hidden65,"do not infer hidden from request");
+            Assert(first.currentStatus=="waiting"&&!first.hidden65&&first.isNeutral&&outputs.All(p=>p.keys==0&&p.axis==0),"unverified physical collection stays neutral");
             confirmed=requested;
             Until(()=>first.currentStatus=="ready"&&second.hidden65&&xboxDevice.hidden65,"acknowledge complete group");
             Assert(!StateJson().Contains("private-")&&StateJson().Contains("\"compatibleHide\":true")&&
@@ -238,53 +245,71 @@ public partial class Pad
             playnite=false;overlay=true;
             Until(()=>!first.isNeutral&&!second.isNeutral,"overlay uses hidden players' virtual inputs");
             overlay=false;confirmed=new string[0];
-            Until(()=>first.currentStatus=="shared"&&!second.hidden65,"do not report missing protection");
+            Until(()=>first.currentStatus=="waiting"&&first.isNeutral&&second.isNeutral&&outputs.All(p=>p.keys==0&&p.axis==0),"neutralize on protection loss");
             Assert(!sonyDevice.Live&&first.Live&&second.Live&&xboxDevice.Live,"no cloned physical PS");
             Assert(first.buttonMap=="ABXY"&&second.buttonMap=="BAYX","calibration per player");
             SDL_SetJoystickVirtualButton(a,0,1);
             SDL_SetJoystickVirtualButton(b,0,1);
+            confirmed=requested;
+            Until(()=>first.currentStatus=="release"&&second.currentStatus=="release"&&outputs.All(p=>p.keys==0),"do not replay held button when protection resumes");
+            SDL_SetJoystickVirtualButton(a,0,0);
+            SDL_SetJoystickVirtualButton(b,0,0);
+            Until(()=>first.currentStatus=="ready"&&second.currentStatus=="ready","rearm after release");
+            SDL_SetJoystickVirtualButton(a,0,1);
+            SDL_SetJoystickVirtualButton(b,0,1);
             Until(()=>outputs.Count(p=>p.keys==4096&&p.axis==10240)==1&&
                 outputs.Count(p=>p.keys==8192&&p.axis==4096)==1,"independent simultaneous reports");
-            Assert(StateJson().Split(new[]{"\"provider\":\"memory\""},StringSplitOptions.None).Length==6,
-                "selected plus four active providers in telemetry");
+            Assert(StateJson().Split(new[]{"\"provider\":\"memory\""},StringSplitOptions.None).Length==5,
+                "selected plus three active providers in telemetry");
             var source=first.worker;
             var next=second.worker;
             SelectDevice(second);
             OutputTick(clock.ElapsedMilliseconds);
-            Assert(first.worker==source&&second.worker==next&&outputs.Count==4,"selection preserves other players");
-            overlay=true;
-            Until(()=>outputs.All(p=>p.keys==0&&p.axis==0),"neutralize every player during overlay");
+            Assert(first.worker==source&&second.worker==next&&outputs.Count==3,"selection preserves other players");
+            overlay=true;confirmed=new string[0];
+            Until(()=>outputs.All(p=>p.keys==0&&p.axis==0),"neutralize every unverified player during overlay");
+            SDL_SetJoystickVirtualButton(a,0,0);
+            SDL_SetJoystickVirtualButton(b,0,0);
             overlay=false;xboxForced=true;
-            Until(()=>pads.Values.Count(p=>p.Live&&p.worker.kind=="xbox")==4&&TestSink.active==4,
+            Until(()=>pads.Values.Count(p=>p.Live&&p.worker.kind=="xbox")==3&&TestSink.active==3,
                 "Xbox prioritizes every player");
             Until(()=>requested.SequenceEqual(new[]{"private-A","private-B","private-D"}),"exclude physical Xbox on forced Xbox");
             Assert(!xboxDevice.Live&&sonyDevice.Live&&settings.devices.All(t=>t.output=="ps"),"Xbox original and saved modes");
             xboxForced=false;
-            Until(()=>pads.Values.Count(p=>p.Live&&p.worker.kind=="ps")==4&&TestSink.active==4,"restore all modes");
+            Until(()=>pads.Values.Count(p=>p.Live&&p.worker.kind=="ps")==3&&TestSink.active==3,"restore all modes");
             var old=second.worker;
             first.ReleaseTarget();
             pads.Remove(first.id);
             try{
                 SelectDevice(Choose(settings.id)??Choose(""));
-                Until(()=>TestSink.active==3&&retiring.Count==0,"detach only the sleeping player");
+                Until(()=>TestSink.active==2&&retiring.Count==0,"detach only the sleeping player");
                 Assert(requested.SequenceEqual(new[]{"private-B","private-C"}),"drop one sleeping player's filter");
                 Assert(second.worker==old&&second.Live,"remaining players keep their worker");
             }finally{pads.Add(first.id,first);}
-            Until(()=>TestSink.active==4&&first.Live,"reattach one player");
+            Until(()=>TestSink.active==3&&first.Live,"reattach one player");
             Until(()=>requested.Length==3,"rejoin filter");
             confirmed=requested;
+            Until(()=>first.currentStatus=="ready","restored physical filter");
+            confirmed=requested.Where(id=>id!="private-A").ToArray();
+            Until(()=>first.currentStatus=="waiting"&&second.currentStatus=="ready","one missing acknowledgement");
+            OutputTick(clock.ElapsedMilliseconds+VerifyTimeout68+1);
+            Until(()=>first.currentStatus=="fallback"&&!first.Live&&TestSink.active==2&&requested.Length==2,"timeout returns only that player to the physical route");
+            Assert(second.worker==old&&second.Live&&second.currentStatus=="ready","isolated players stay active");
+            int before=outputs.Count;
+            for(int i=0;i<12;i++)OutputTick(clock.ElapsedMilliseconds);
+            Assert(outputs.Count==before,"no fallback reconnect loop");
             foreach(var p in settings.devices)p.output="switch";
             Until(()=>TestSink.active==0&&pads.Values.All(p=>p.currentOutput=="switch"),"native devices only");
-            Assert(requested.Length==0&&first.currentStatus=="waiting","wait for native access before reporting ready");
+            Assert(requested.Length==0&&second.currentStatus=="waiting","wait for native access before reporting ready");
             confirmed=requested;
-            Until(()=>first.currentStatus=="ready"&&!first.hidden65,"native input restored");
+            Until(()=>second.currentStatus=="ready"&&!second.hidden65&&first.currentStatus=="ready","native input restored");
             xboxForced=true;
-            Until(()=>TestSink.active==4&&requested.Length==3,"forced Xbox before app closes");
+            Until(()=>TestSink.active==3&&requested.Length==3,"forced Xbox before app closes");
             appActive=false;
             Until(()=>TestSink.active==0&&requested.Length==0&&!AnyVirtual(),"stop emulation when Luma exits");
             Assert(first.currentOutput=="switch"&&settings.devices.All(p=>p.output=="switch"),"native mode while Luma sleeps");
             appActive=true;
-            Until(()=>TestSink.active==4&&requested.Length==3,"resume emulation when Luma returns");
+            Until(()=>TestSink.active==3&&requested.Length==3,"resume emulation when Luma returns");
             for(int n=0;n<6;n++){
                 xboxForced=n%2==0;
                 OutputTick(clock.ElapsedMilliseconds);
@@ -405,7 +430,7 @@ public partial class Pad
             Algorithms();
             OutputRoutes();
             VirtualSDL();
-            Console.WriteLine("PASS Engine 6.5 | {0} checks, 32768 trigger values, 5 process-local SDL devices, XUSB + DS4 + isolation",count);
+            Console.WriteLine("PASS Engine 6.8 | {0} checks, 32768 trigger values, 5 process-local SDL devices, XUSB + DS4 + strict isolation",count);
             return 0;
         }catch(Exception error){Console.WriteLine("FAIL #{0}: {1}",count,error);return 1;}
     }

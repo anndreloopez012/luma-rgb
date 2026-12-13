@@ -22,6 +22,56 @@ partial class Luz
     static string PadName61(string path){
         try{return Path.GetFileNameWithoutExtension(path??"")??"";}catch{return "";}
     }
+    // Only an explicit executable selection creates a path profile. An older
+    // name rule continues to cover any other installation, even on a new PC.
+    static string PathId68(string file){
+        try{
+            if(String.IsNullOrWhiteSpace(file)||!Path.IsPathRooted(file)||PadFile61(file)==""||
+               PadName61(file).Length>240||Path.GetPathRoot(file).Length<=1)return "";
+            string full=Path.GetFullPath(file);
+            // Keep the public profile key short and opaque. Never serialize
+            // the install folder or username.
+            return "@path68-"+GameCode62(full);
+        }catch{return "";}
+    }
+    string GameName68(string id){
+        string name;
+        if(!String.IsNullOrEmpty(id)&&Prefs62.names68.TryGetValue(id,out name)&&
+           !String.IsNullOrWhiteSpace(name)&&name.Length<=240&&name.IndexOfAny(Path.GetInvalidFileNameChars())<0)
+            return name;
+        return id??"";
+    }
+    string GameLabel68(string id){
+        var name=GameName68(id);
+        return name==id||String.IsNullOrEmpty(id)?name:name+"  ·  "+id.Substring(Math.Max(0,id.Length-6)).ToUpperInvariant();
+    }
+    string ProfileKey68(string file){
+        string id=PathId68(file);
+        return id!=""&&Prefs62.names68.ContainsKey(id)?id:PadName61(file);
+    }
+    static void MigrateValues68<T>(Dictionary<string,T> rows,string from,string to,Func<T,T> copy){
+        string suffix=Key62("",from);
+        foreach(var pair in rows.Where(p=>p.Key.EndsWith(suffix,StringComparison.OrdinalIgnoreCase)).ToArray()){
+            var target=Key62(pair.Key.Substring(0,pair.Key.Length-suffix.Length),to);
+            if(!rows.ContainsKey(target))rows[target]=copy(pair.Value);
+        }
+    }
+    string BindPath68(string file,bool persist){
+        string id=PathId68(file),name=PadFile61(file);
+        if(id==""||name=="")return "";
+        var p=Prefs62;
+        if(p.names68.ContainsKey(id))return id;
+        MigrateValues68(p.maps,name,id,x=>x);
+        MigrateValues68(p.identities,name,id,x=>x);
+        MigrateValues68(p.tuning,name,id,x=>x==null?null:x.Copy());
+        MigrateValues68(p.outputs,name,id,x=>x);
+        string legacy=PadRead61(name);
+        if(!p.maps.ContainsKey(Key62("",id))&&PadSelect61(legacy))p.maps[Key62("",id)]=legacy;
+        if(PadVirtual61(name)&&Id62!=""&&!p.outputs.ContainsKey(Key62(Id62,id)))p.outputs[Key62(Id62,id)]=true;
+        p.names68[id]=name;
+        if(persist)Store62(false);
+        return id;
+    }
     internal static bool PadOrder61(string value){
         return value!=null&&value.Length==4&&Faces61.All(c=>value.Contains(c));
     }
@@ -54,7 +104,7 @@ partial class Luz
     string[] PadGames61(){
         ReadPad61();
         var games=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach(var name in more.Concat(profiles.Keys).Select(PadName61))games.Add(name);
+        foreach(var name in more.Concat(profiles.Keys).Select(ProfileKey68))games.Add(name);
         if(rules!=null)foreach(var name in rules.Keys)games.Add(name);
         foreach(var name in padPrefs61.Keys){
             if(name.StartsWith("g:")||name.StartsWith("v:"))games.Add(name.Substring(2));
@@ -65,8 +115,10 @@ partial class Luz
                 foreach(var name in File.ReadAllLines(path))if(name.Length>0&&name.Length<240)games.Add(name);
         }catch(IOException){}catch(UnauthorizedAccessException){}
         foreach(var title in Games62())games.Add(title);
-        games.Add(gameTitle);games.Add(padGame61);
-        return games.Where(x=>!String.IsNullOrWhiteSpace(x)).OrderBy(x=>x,StringComparer.CurrentCultureIgnoreCase).ToArray();
+        foreach(var name in Prefs62.names68.Keys)games.Add(name);
+        if(!String.IsNullOrEmpty(gameTitle))games.Add(ProfileKey68(currentPath));
+        games.Add(padGame61);
+        return games.Where(x=>!String.IsNullOrWhiteSpace(x)).OrderBy(GameLabel68,StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
     string PadRead61(string game){
         return String.IsNullOrEmpty(game)?PadValue61("default","xbox"):PadValue61("g:"+game,"");
@@ -112,9 +164,12 @@ partial class Luz
         padWriting61=true;
         try{
             var now=DateTime.UtcNow;
+            var path=currentPath;
             var active=gameTitle??"";
+            var exact=PathId68(path);
+            if(exact!=""&&Prefs62.names68.ContainsKey(exact))active=exact;
             if(active==""){
-                var exe=PadName61(currentPath);
+                var exe=PadName61(path);
                 if(exe!=""&&(Layout62(exe)!=""||Virtual62(exe)||GetPads62().pads.Any(p=>Prefs62.tuning.ContainsKey(Key62(p.id,exe)))||Prefs62.identities.ContainsKey(Key62("",exe))||Prefs62.identities.ContainsKey(Key62(Id62,exe))))active=exe;
             }
             if(active!=""&&active.Length<=240&&active.IndexOfAny(Path.GetInvalidFileNameChars())<0){
@@ -139,7 +194,7 @@ partial class Luz
             var mode=padTemporary61!=""?padTemporary61:Layout62(profile);
             if(mode=="")mode=Layout62("");
             var next=PadResult61(GetPads62().xboxForced?"xbox":mode,Calibrated62());
-            var dest=Policy63(profile)=="auto"&&Virtual62(active)?active:"";
+            var dest=Policy63(profile)=="auto"&&Virtual62(active)?GameName68(active):"";
             var cache=next+"|"+dest;
             if(cache!=padWritten61){
                 Directory.CreateDirectory(PadFolder61);
@@ -167,7 +222,7 @@ partial class Luz
     string PadStatus61(){
         var p=CurrentPad62;
         if(p==null)return Prefs62.selected==""?"Conecta un mando compatible":"Dispositivo sin conexión · revisa Ajustes";
-        return Fit42(p.name,34)+(padTemporary61!=""?"  ·  Temporal":p.virtualOn?"  ·  Xbox virtual":"  ·  Conectado");
+        return Fit42(p.name,34)+(padTemporary61!=""?"  ·  Temporal":p.outputStatus=="fallback"?"  ·  Físico":p.virtualOn?(p.activeOutput=="ps"?"  ·  DualShock 4":"  ·  Xbox virtual"):"  ·  Conectado");
     }
 
     void PadCalibrate61(){
@@ -186,8 +241,8 @@ partial class Luz
             var cancel=new Button{Text="Cancelar",Bounds=new Rectangle(34,274,130,42),FlatStyle=FlatStyle.Flat,DialogResult=DialogResult.Cancel};
             var reset=new Button{Text="Restablecer",Bounds=new Rectangle(174,274,150,42),FlatStyle=FlatStyle.Flat};
             dialog.Controls.AddRange(new Control[]{apply,cancel,reset});dialog.CancelButton=cancel;
-            reset.Click+=delegate{Prefs62.calibration[target]="ABXY";Store62();dialog.Close();};
-            apply.Click+=delegate{if(done&&PadOrder61(sequence)&&Id62==target&&CurrentPad62!=null){Prefs62.calibration[target]=sequence;Store62();dialog.Close();}};
+            reset.Click+=delegate{if(Id62==target&&CurrentPad62!=null){Prefs62.calibration[target]="ABXY";Store62(false);dialog.Close();}};
+            apply.Click+=delegate{if(done&&PadOrder61(sequence)&&Id62==target&&CurrentPad62!=null){Prefs62.calibration[target]=sequence;Store62(false);dialog.Close();}};
             dialog.Paint+=delegate(object sender,PaintEventArgs e){
                 var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                 using(var small=new Font("Segoe UI Semibold",11))
@@ -206,9 +261,10 @@ partial class Luz
                 }
             };
             timer.Tick+=delegate{
-                int count;int bits=ReadFace61(out count);
+                var physical=GetPads62().pads.FirstOrDefault(p=>p.id==target);
+                int bits=physical==null?-1:physical.bits;
                 var last=notice;var before=step;
-                if(count!=1||bits<0||Id62!=target||CurrentPad62==null){notice="Vuelve a conectar el mando seleccionado.";released=false;}
+                if(bits<0||Id62!=target){notice="Vuelve a conectar el mando seleccionado.";released=false;}
                 else if(bits==0){released=true;notice="Pulsa y suelta el botón indicado en tu mando.";}
                 else if(released){
                     released=false;

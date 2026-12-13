@@ -300,6 +300,14 @@ public partial class Pad
     VirtualWorker worker;
     long retryVirtual;
     bool isNeutral=true;
+    // Never forward a held press twice across the physical -> virtual handoff.
+    // A target is visible first with an empty report, then the out-of-process
+    // verifier acknowledges this specific HID collection. Timeouts latch a
+    // physical fallback until the route changes or the controller reconnects.
+    string guardedRoute68="";
+    long verificationStarted68=-1;
+    bool fallback68,armed68;
+    const int VerifyTimeout68=4200;
     string currentOutput="none",currentStatus="waiting",buttonMap="ABXY";
     bool Live{get{return worker!=null&&!worker.stopping&&worker.ready&&!worker.done;}}
     string Provider{get{return Live?worker.Provider:"none";}}
@@ -325,6 +333,7 @@ public partial class Pad
     }
     void ReleaseTarget()
     {
+        guardedRoute68="";armed68=fallback68=false;verificationStarted68=-1;
         if(worker==null)return;
         worker.RequestStop();
         retiring.Add(worker);
@@ -428,8 +437,15 @@ public partial class Pad
     }
     static bool Neutral65(bool hidden,bool canReadPlaynite)
     {
-        if(overlay)return !hidden;
-        return playnite&&(!hidden||canReadPlaynite);
+        return !hidden||(!overlay&&playnite&&canReadPlaynite);
+    }
+
+    bool SafeCollection68()
+    {
+        if(String.IsNullOrWhiteSpace(collection65))return false;
+        foreach(var p in pads.Values)
+            if(p!=this&&String.Equals(collection65,p.collection65,StringComparison.OrdinalIgnoreCase))return false;
+        return true;
     }
 
     // All paths, including pre-6.4 automatic profiles, share this single
@@ -456,9 +472,13 @@ public partial class Pad
         // route. Never clone it when promoting an automatic Xbox profile.
         bool native=desired==family&&(family=="xbox"||family=="ps");
         bool emulate=!native&&(desired=="xbox"||desired=="ps");
+        if(desired!=guardedRoute68){
+            guardedRoute68=desired;armed68=fallback68=false;verificationStarted68=-1;
+        }
+        if(emulate&&!SafeCollection68())fallback68=true;
         bool permitted=settings.exclusive||settings.allowShared||xboxForced||gameProfile;
         if(bits==0)buttonMap=t.map!=""?t.map:this==selected?faceMap:"ABXY";
-        bool motion=emulate&&permitted&&desired=="ps";
+        bool motion=emulate&&!fallback68&&permitted&&desired=="ps";
         SetAccelerometer(motion);
         if(this!=selected){
             SetGyro(motion);
@@ -469,9 +489,15 @@ public partial class Pad
             retryVirtual=worker.failed&&worker.kind==desired?now+3000:0;
             worker.Close();worker=null;outputCooldown=now+2400;
         }
-        if(worker!=null&&(worker.stopping||!emulate||!permitted||worker.kind!=desired)){
+        if(worker!=null&&(worker.stopping||!emulate||!permitted||worker.kind!=desired||fallback68)){
+            armed68=false;verificationStarted68=-1;
             worker.RequestStop();
             currentStatus="waiting";return;
+        }
+        if(fallback68){
+            currentOutput="switch";
+            currentStatus=hidden65?"waiting":"fallback";
+            isNeutral=hidden65;return;
         }
         if(!emulate){
             currentOutput=native?desired:desired=="switch"?(active&&xboxForced?"xbox":"switch"):"none";
@@ -482,13 +508,28 @@ public partial class Pad
         if(worker==null){
             if(now<retryVirtual){currentStatus="unavailable";return;}
             foreach(var old in retiring)if(old.key==key){currentStatus="waiting";return;}
+            armed68=false;verificationStarted68=-1;
             worker=new VirtualWorker(desired,key);
         }
-        isNeutral=Neutral65(hidden65,playnite&&hidden65&&filterPlaynite65());
-        worker.Submit(isNeutral?new InputFrame():VirtualFrame(desired=="ps",now),now);
         if(!Live){currentStatus="waiting";return;}
         currentOutput=desired;
-        currentStatus=hidden65?"ready":"shared";
+        if(!hidden65){
+            armed68=false;currentStatus="waiting";
+            worker.Submit(new InputFrame(),now);
+            if(verificationStarted68<0)verificationStarted68=now;
+            if(now-verificationStarted68>=VerifyTimeout68){
+                fallback68=true;currentOutput="none";worker.RequestStop();
+            }
+            return;
+        }
+        verificationStarted68=-1;
+        bool muted=Neutral65(hidden65,playnite&&filterPlaynite65());
+        if(muted)armed68=false;
+        else if(!armed68&&ButtonState()==0&&ltOut<30&&rtOut<30)armed68=true;
+        isNeutral=muted||!armed68;
+        // Drop feedback as well as input during the transition.
+        worker.Submit(isNeutral?new InputFrame():VirtualFrame(desired=="ps",now),now);
+        currentStatus=!muted&&!armed68?"release":"ready";
         int feedback=worker.Feedback();
         if(feedback>=0&&rumble&&!isNeutral&&now>=pulseUntil){
             ushort low=(ushort)((feedback&255)*257*t.rumble/100);
