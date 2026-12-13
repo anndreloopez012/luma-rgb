@@ -268,3 +268,111 @@ header button.device511[aria-pressed=true]{color:#171529;background:#c0afff}
 #suite .games42 .library .pair{min-height:72px;height:auto}
 #suite .hub52 .chooser52{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 #suite .hub52 .chooser52 .pick52{min-width:0;width:100%}
+/* Luma 5.5 · jerarquía compartida por las vistas del Hub */
+#suite svg.mark55,.sheet svg.mark55{
+ display:block;flex:none;width:44px;height:44px;padding:0;stroke:currentColor;stroke-width:3.1;stroke-linecap:round;stroke-linejoin:round;fill:none;
+ color:var(--tone53,#b8a4ff);border:0;border-radius:50%;background:radial-gradient(circle,#b7a0ff36 0 61%,transparent 64%);box-shadow:none;pointer-events:none
+}
+.mark55 path:first-child{opacity:.43;stroke-width:1.4}
+#suite .group42 .mark55{background:radial-gradient(circle,color-mix(in srgb,currentColor 18%,transparent) 0 61%,transparent 64%)}
+#suite .group42 .tool summary{min-height:80px}
+#suite .group42 .tool[open]{background:linear-gradient(130deg,#252942,#191a2c)}
+#suite .group42 .tool[open] summary{border-bottom:1px solid #ffffff12;margin:0 12px 12px;padding-inline:3px}
+#suite .tool[open] .card>p:first-child{font-size:14px;color:#c6c9dc;line-height:1.55}
+#suite .tool[open] .card button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#suite .tool[open] .card .modes55 button{display:flex;align-items:center;gap:6px;text-align:left;min-width:0;font-size:13px;padding:9px}
+#suite .modes55 svg.mark55{width:29px;height:29px}
+#suite .library55{gap:10px;justify-content:flex-start}
+#suite .library55 h2{margin:0;flex:1}
+#suite .library55 .mark55{color:#91c9ff}
+#suite .library55 button{margin-left:auto}
+#suite .library .pair i{background:none;box-shadow:none}
+#suite .launch42 svg.mark55{width:39px;height:39px}
+#suite .launch42[data-store=Steam] svg.mark55{color:#8dcaff}
+#suite .launch42[data-store=Epic] svg.mark55{color:#76f2de}
+#suite .launch42 strong,#suite .tool summary strong{letter-spacing:-.24px;font-weight:660}
+#suite .deckHeading>div:first-child{position:relative;padding-left:55px}
+#suite .deckHeading .mark55{position:absolute;left:0;top:50%;transform:translateY(-50%);height:46px;width:46px}
+#suite .more42>.mark55{float:left;margin:-5px 10px 4px 0}
+#suite .more42 input{clear:both;display:block}
+#suite #gameInfo{position:relative;padding-left:86px;background:radial-gradient(ellipse at 0 10%,#46397c88,transparent 70%),linear-gradient(120deg,#252743,#161c2f)}
+#suite #gameInfo .mark55{position:absolute;width:57px;height:57px;left:16px;top:50%;transform:translateY(-50%)}
+#gameInfo .row>div{min-width:0}
+#suite #sessionTitle{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:clamp(18px,4vw,26px)}
+#suite #playTime{white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+#suite #loadChart svg{border-radius:10px;background:repeating-linear-gradient(0deg,#a0acd518 0 1px,transparent 1px 25%),linear-gradient(#15192733,#8290ff0a)}
+#suite #loadChart path{filter:drop-shadow(0 3px 4px #9980ff38)}
+#suite #liveTiles .mark55{display:none}
+#suite #liveTiles .meter:not(.dial53):not(.dim) .mark55{display:block;position:absolute;width:30px;height:30px;right:9px;top:11px}
+#suite #liveTiles .meter:not(.dim) small{display:block;padding-right:26px;white-space:normal}
+#suite #liveTiles .meter{height:auto;min-height:84px}
+#suite #liveTiles .meter strong{overflow-wrap:anywhere;white-space:normal}
+#suite #liveTiles .dim{opacity:.75}
+#suite #advice p,#suite #history p{display:flex;align-items:center;gap:10px;padding-block:13px;line-height:1.4;color:#d4d9ed}
+#suite #advice .mark55,#suite #history .mark55{color:#8eeadd;width:31px;height:31px}
+#suite .remoteTitle{padding:15px 16px;border:1px solid #b8aaed35;border-radius:21px;background:linear-gradient(130deg,#32294f,#1a1e34)}
+#suite .remote51.armed .remoteTitle{background:linear-gradient(130deg,#14454a,#1a1e34);border-color:#6ee5d863}
+#suite .remote51.armed .remoteTitle small{color:#80eddd}
+#suite .remoteTitle h2{font-size:clamp(17px,4.6vw,24px);letter-spacing:-.55px}
+#suite .remote51 .surface51{isolation:isolate;background:radial-gradient(ellipse at 45% 44%,#41336a66,transparent 62%),linear-gradient(150deg,#212641,#191e32)}
+#suite .surface51 .target51{background:transparent;box-shadow:0 0 0 11px #987bee0d,0 0 0 23px #9985ff08;margin-bottom:10px}
+#suite .target51 svg.mark55{width:60px;height:60px;color:inherit}
+#suite .surface51.touching .target51{box-shadow:0 0 24px #64ffdb52}
+.sheet .dialog55{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.sheet .dialog55 h2{flex:1;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:clamp(18px,4.5vw,24px);margin:0}
+.sheet .dialog55 button{flex:none}
+.sheet .dialog55 .mark55{width:34px;height:34px}
+.sheet .mix55{display:grid;gap:10px;margin:15px 0}
+.channel55{display:grid;grid-template-columns:38px 1fr;align-items:center;column-gap:13px;border-radius:16px;background:#13192e;border:1px solid #a3abed26;padding:12px}
+.channel55 label{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.channel55 .mark55{grid-row:span 2;color:#7ae9da}
+.channel55 input{grid-column:2;width:100%;min-width:0}
+.wake55 .row:not(.dialog55){background:#14192a;padding:8px 10px;margin:6px 0;border-radius:15px}
+#gate{overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 20%,#3b3566,#191b2d 60%);border:1px solid #ad9aff3f}
+#gate .halo{border:0;position:relative;background:conic-gradient(from 120deg,#a28eff,#72eee0,#6e68fc,#a28eff);box-shadow:0 0 40px #826aff45}
+#gate .halo:after{content:'';position:absolute;inset:7px;border-radius:50%;background:#232440;box-shadow:inset 0 0 15px #a395ff33,0 0 0 19px #b6a1ff0d,0 0 0 31px #b6a1ff08}
+#gate #pin{letter-spacing:.16em;font-variant-numeric:tabular-nums}
+#gate #hint{line-height:1.55;color:#cdd2e8}
+#rgb .orb{position:relative;box-shadow:0 0 0 6px #ffffff08,0 0 25px color-mix(in srgb,var(--scene) 45%,transparent)}
+#rgb .orb:before{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px dashed #dedaff52}
+#rgb .hero{gap:19px}
+#rgb #scene{overflow-wrap:anywhere}
+#media .transport button{background:linear-gradient(165deg,#32364e,#24283e);border:1px solid #ffffff10}
+@media(max-width:480px){
+ #suite #gameInfo{padding:16px}
+ #suite #gameInfo .mark55{width:38px;height:38px;left:14px;top:16px;transform:none}
+ #gameInfo .row>div{padding-left:45px}
+ #gameInfo #padLine{margin:11px 0 0}
+ #suite .deckHeading h2{font-size:22px}
+ #suite .deckHeading>div:first-child{padding-left:40px}
+ #suite .deckHeading .mark55{width:34px;height:34px}
+ #suite .deckHeading:has(.editDeck) .mark55{display:none}
+ #suite .deckHeading:has(.editDeck)>div:first-child{padding-left:0}
+}
+@media(max-width:365px){
+ .sheet .dialog55 .mark55,#suite .deckHeading .mark55{display:none}
+ #suite .deckHeading>div:first-child{padding-left:0}
+ #suite .modes55 svg.mark55{width:22px;height:22px}
+}
+@media(min-width:960px){
+ #suite #liveTiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #suite .games42 .library .keys:not(.sortFav){grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+}
+@media(prefers-reduced-motion:no-preference){
+ #gate .halo:after{animation:glow55 3.6s ease-in-out infinite}
+ @keyframes glow55{50%{inset:11px;box-shadow:0 0 0 25px #b6a1ff0c,0 0 0 39px #b6a1ff06}}
+}
+#controls #lightActions:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#controls #lightActions button{white-space:normal;overflow-wrap:anywhere;min-width:0;height:auto;line-height:1.32;min-height:45px;padding:8px;font-size:13px}@media(min-width:760px){#controls #lightActions:not([hidden]){grid-template-columns:1.35fr 1fr 1fr 1fr}}
+.kbd .kbrow:has(+.kbboard) button:nth-child(3){flex-grow:1.48}
+#suite .kbd .kbrow button,dialog.kbd .kbrow button{padding:0 1px;min-width:0;margin:0;flex-basis:0;font-size:clamp(11px,3.2vw,15px)}
+#suite .kbd .kbboard button,dialog.kbd .kbboard button{font-size:clamp(13px,4vw,18px)}
+@media(max-width:370px){#suite .kbd .kbboard button,dialog.kbd .kbboard button{font-size:12px}}
+#suite .tool[open] .card button.file55{width:100%;display:flex;gap:10px;align-items:center;justify-content:center;background:#55e8d40b;color:#93f8eb;border:1px dashed #83e5d975;margin:0 0 8px;padding:12px}
+#suite .file55 .mark55{width:30px;height:30px}
+#suite .filename55:not(:empty){display:block;overflow-wrap:anywhere;margin:6px 0 12px}
+#suite .tool summary:after{line-height:1;flex:0 0 20px;text-align:center}
+@media(max-width:360px){
+ #suite .tool summary{padding:12px;gap:9px}
+ #suite .tool[open] .card .modes55 button{font-size:12px;padding:7px 4px;gap:4px}
+ #suite .modes55 svg.mark55{width:20px;height:20px}
+}

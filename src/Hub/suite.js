@@ -82,7 +82,7 @@ const Suite=(()=>{
       tools();
       const groups=[...view.children];
       const intro=document.createElement('div');intro.className='more42';
-      node(intro,'h2','Herramientas','heading42');
+      node(intro,'h2','Herramientas','heading42');mark55(intro,2);
       const search=node(intro,'input');search.type='search';search.placeholder='Buscar un ajuste';search.setAttribute('aria-label',search.placeholder);
       view.prepend(intro);
       const cats=['Ambiente','Control remoto','Sistema','Luma'];
@@ -97,7 +97,7 @@ const Suite=(()=>{
           const wrap=node(view,'section','','group42');node(wrap,'h4',cats[category]);categories.set(category,wrap);
         }
         d.className='tool';d.dataset.section=String(category);d.open=expand===name;
-        const summary=node(d,'summary');symbol(summary,icon,'tools');
+        const summary=node(d,'summary');mark55(summary,({'Modos inteligentes':2,'Luz reactiva':0,'Al entrar en un juego':6,'Touchpad':13,'Archivos y capturas':9,'Texto y enlaces':10,'Monitor principal':11,'Configuración':7,'Energía':12,'Este dispositivo':5})[name]);
         const title=node(summary,'div');node(title,'strong',name);node(title,'small',toolTitles[name]||'Permisos y ajustes');
         h.remove();categories.get(category).append(d);d.append(g);
         d.ontoggle=()=>{if(d.open)[...view.querySelectorAll('details')].filter(x=>x!==d).forEach(x=>x.open=false);};
@@ -173,6 +173,30 @@ const Suite=(()=>{
     button(d,'Volver a consultar',draw,'primary');
     await draw();
   }
+  // Motivos de línea compartidos con el panel de Windows.
+  function mark55(parent,index){
+    const paths=[
+      'M12 31v4m5-12v20m5-25v29m5-21v12m5-24v36m5-29v22m5-16v10m5-14v18m5-11v4',
+      'M15 22l17-10 17 10v20L32 52 15 42z M15 22l17 10 17-10M32 32v20',
+      'M14 21h36M14 32h36M14 43h36 M20 17v8m21 3v8m-14 3v8',
+      'M36 27a12 12 0 1 0 0 .1M44 32a12 12 0 1 0 0 .1M52 37a12 12 0 1 0 0 .1',
+      'M13 21h38v21H13zM19 28h1m7 0h1m7 0h1m7 0h1M22 36h20',
+      'M22 12H42Q45 12 45 16V48Q45 52 41 52H23Q19 52 19 48V16Q19 12 22 12ZM24 29q8-8 16 0m-12 5q4-4 8 0M32 39h.2',
+      'M13 27Q16 16 26 20Q32 22 38 20Q48 16 51 27L55 42Q54 51 44 42L39 37H25L20 42Q10 51 9 42ZM18 29h10m-5-5v10m17-3h.5m4.5-5h.5',
+      'M13 24a19 19 0 1 1 1 18M11 15v10h10M32 20v13l9 6',
+      'M15 15h13v13H15zM36 15h13v13H36zM15 36h13v13H15zM36 36h13v13H36z',
+      'M14 18h13l4 5h19v22H14ZM32 28v12m-5-5 5 5 5-5',
+      'M24 35l16-6M22 39l17 6M17 36a5 5 0 1 0 .1 0M45 19a5 5 0 1 0 .1 0M44 42a5 5 0 1 0 .1 0',
+      'M13 17h38v25H13ZM32 42v6M23 48h18',
+      'M32 13v20M21 20a18 18 0 1 0 22 0',
+      'M17 12l32 19-15 3 8 14-8 4-8-15-9 10Z'
+    ];
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('class','mark55');svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
+    const path=d=>{const p=document.createElementNS(ns,'path');p.setAttribute('d',d);svg.append(p);};
+    path('M32 2a30 30 0 1 1-22 51');path(paths[index]||paths[0]);parent.prepend(svg);
+    return svg;
+  }
   function monitor(){
     node(view,'h2','Rendimiento','wide heading42');
     tabs42(view,['Resumen','Sensores','Sesiones'],i=>{activeReport=i;draw();},activeReport);
@@ -182,7 +206,7 @@ const Suite=(()=>{
     const left=node(name,'div');
     node(left,'small','AHORA','eyebrow42');node(left,'strong','','big').id='sessionTitle';
     node(name,'span','','sessionTime').id='playTime';
-    node(top,'p').id='padLine';
+    node(top,'p').id='padLine';mark55(top,6);
     const chart=section('Actividad','',true);chart.id='loadChart';
     const legend=node(chart,'div','','legend42');
     node(legend,'span','CPU');node(legend,'span','GPU');
@@ -198,7 +222,7 @@ const Suite=(()=>{
     for(const [id,v] of Object.entries(metrics)){
       const box=node(area,'div','','card meter');box.id='metric-'+id;
       node(box,'small',({cpuTemp:'Temp. CPU',gpuTemp:'Temp. GPU',cpu:'Uso de CPU',gpu:'Uso de GPU',ram:'Memoria RAM',vram:'Memoria gráfica'})[id]||v[0]);
-      node(box,'strong','—');node(box,'i');
+      node(box,'strong','—');node(box,'i');mark55(box,/fps|low/.test(id)?6:/Temp/.test(id)?3:/rpm|pump|fan/.test(id)?7:/up|down|rtt|ping/.test(id)?2:0);
     }
     section('Diagnóstico','',true).id='advice';
     section('Últimas sesiones','',true).id='history';
@@ -245,7 +269,7 @@ const Suite=(()=>{
     if(s.fps==null)tips.push('Los FPS requieren un juego compatible con RivaTuner o un complemento.');
     if(s.cpuTemp==null)tips.push('Las temperaturas y RPM adicionales dependen de los sensores publicados.');
     for(const [id,items] of [['advice',tips],['history',s.history?.length?s.history:['Las partidas aparecerán aquí al salir del juego.']]]){
-      const area=el(id);area.querySelectorAll('p').forEach(x=>x.remove());items.forEach(t=>node(area,'p',t));
+      const area=el(id);area.querySelectorAll('p').forEach(x=>x.remove());items.forEach(t=>{const item=node(area,'p');node(item,'span',t);mark55(item,id==='history'?6:2);});
     }
   }
   async function poll(){
@@ -356,7 +380,7 @@ const Suite=(()=>{
   }
   function sheet(title){
     const d=node(document.body,'dialog','','sheet');
-    const bar=node(d,'div','','row');node(bar,'h2',title);
+    const bar=node(d,'div','','row');node(bar,'h2',title);bar.classList.add('dialog55');mark55(bar,title==='Mezclador'?0:title==='Encendido remoto'?12:title==='Teclado'?4:title==='Mi equipo'?1:8);
     button(bar,'Cerrar',()=>d.close());
     d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close();};
     d.showModal();return d;
@@ -518,7 +542,7 @@ const Suite=(()=>{
     padPage=Math.max(0,Math.min(padPage,total-1));
     const top=node(body,'div','','deckHeading'),header=node(top,'div');
     node(header,'small',edit?'PERSONALIZAR':p.name==='home'?'GENERAL':p.name===profile?'JUEGO ACTIVO':'PANEL DE JUEGO');
-    node(header,'h2',p.name==='home'?'Mi Deck':p.name);
+    node(header,'h2',p.name==='home'?'Mi Deck':p.name);mark55(header,8);
     if(edit){
       if(data.panels.length<32)button(header,'＋ Crear panel',()=>{
         const name=prompt('Nombre del panel')?.trim();
@@ -624,12 +648,13 @@ const Suite=(()=>{
   }
   function mixer(){
     const mix=sheet('Mezclador');
-      const sliders=node(mix,'div');
+      const sliders=node(mix,'div','','mix55');
       const reload=async()=>{
         const rows=await api('mix');sliders.replaceChildren();
         rows.forEach(x=>{
-          const label=node(sliders,'label',x.name+' · '+x.level+' %');
-          const range=node(sliders,'input');range.type='range';range.max=100;range.value=x.level;range.setAttribute('aria-label',x.name);
+          const channel=node(sliders,'div','','channel55');mark55(channel,0);
+          const label=node(channel,'label',x.name+' · '+x.level+' %');
+          const range=node(channel,'input');range.type='range';range.max=100;range.value=x.level;range.setAttribute('aria-label',x.name);
           range.oninput=()=>label.textContent=x.name+' · '+range.value+' %';
           range.onchange=()=>run('volume',x.id+':'+range.value).catch(e=>toast(e.message));
         });
@@ -644,8 +669,8 @@ const Suite=(()=>{
   }
   function modes4(){
     const card=section('Modos inteligentes','El modo nocturno ajusta el volumen al 15 %. Consola abre Winhanced.');
-    const box=grid(card);
-    for(const [id,name] of Object.entries(presets))button(box,name,async()=>{await run('automation',id);afterMode(id);});
+    const box=grid(card);box.classList.add('modes55');
+    Object.entries(presets).forEach(([id,name],i)=>mark55(button(box,name,async()=>{await run('automation',id);afterMode(id);}),[6,2,4,1,7,0,8][i]));
     const signal=section('Luz reactiva','Temporales. Elige Normal para detener la reacción.');
     const choice=select(signal,signals,'Fuente de color');choice.value=stats.smart||'off';
     button(signal,'Aplicar',async()=>{await run('smart',choice.value);toast('Luz reactiva actualizada');});
@@ -654,7 +679,7 @@ const Suite=(()=>{
     button(rule,'Guardar para '+(profile||'el juego activo'),async()=>{await run('rules',choose.value);toast('Regla guardada');});
   }
   function games(){
-    const title=node(view,'div','','row wide');
+    const title=node(view,'div','','row wide');title.classList.add('library55');mark55(title,6);
     node(title,'h2','Juegos','heading42');
     button(title,'Winhanced',()=>run('open','console'),'primary');
     const card=node(view,'section','','wide games42');
@@ -702,7 +727,7 @@ const Suite=(()=>{
             continue;
           }
           const launch=button(pair,'',async()=>{await run('open',x.id);toast('Abriendo '+x.name);},'launch42');
-          const icon=node(launch,'i');symbol(icon,x.source==='Aplicaciones'?'open':'games');
+          const icon=node(launch,'i');mark55(icon,x.source==='Aplicaciones'?8:x.source==='Epic'?1:6);
           launch.dataset.store=x.source;
           const info=node(launch,'span');node(info,'strong',x.name);node(info,'small',x.source);
           const star=button(pair,fav.includes(x.id)?'★':'☆',async()=>{
@@ -750,7 +775,7 @@ const Suite=(()=>{
   wakeBtn.hidden=!stored(wakeId,null);
   function wakeSheet(w){
     if(!w)return;
-    const d=sheet('Encendido remoto');
+    const d=sheet('Encendido remoto');d.classList.add('wake55');
     node(d,'p',w.state);
     if(!w.mac)return;
     node(d,'p','En la misma Wi-Fi, crea un equipo llamado Luma en RemoteBoot WOL (iPhone) o Wolow (Android). Toca un dato para copiarlo.');
@@ -828,7 +853,7 @@ const Suite=(()=>{
       }
       const pad=node(stage,'div','','surface51');
       const art=node(pad,'div','','target51');
-      symbol(art,'cursor51','desktop');
+      mark55(art,13);
       node(pad,'strong','Desliza para mover');
       node(pad,'small','Toca para hacer clic');
       const wheel=node(pad,'div','⌃  ⋮  ⌄','rail51');wheel.setAttribute('aria-label','Desplazamiento vertical');
@@ -935,10 +960,13 @@ const Suite=(()=>{
     }
     if(can(8)){
       const files=section('Archivos y capturas','Hasta 16 MiB por archivo. Elige el destino en Windows. Los archivos recibidos en PC se guardan como .bin.');
-      const input=node(files,'input');input.type='file';
+      const input=node(files,'input');input.type='file';input.hidden=true;
+      const choose=button(files,'Elegir archivo',()=>input.click(),'file55');mark55(choose,9);
+      const selected=node(files,'small','','filename55');selected.setAttribute('aria-live','polite');
+      input.onchange=()=>{selected.textContent=input.files[0]?.name||'';};
       button(files,'Enviar a la PC',async()=>{
         const f=input.files[0];if(!f||!f.size||f.size>16777216)throw Error('Selecciona un archivo de hasta 16 MiB.');
-        toast('Elige dónde guardarlo en la PC');await api('upload',f.name,f);input.value='';toast('Archivo guardado');
+        toast('Elige dónde guardarlo en la PC');await api('upload',f.name,f);input.value='';selected.textContent='';toast('Archivo guardado');
       });
       button(files,'Recibir de la PC',()=>receive(files,'download'));button(files,'Capturar pantalla',()=>receive(files,'capture'));
       const shared=section('Texto y enlaces','Solicita permiso en Windows en cada intercambio.');
