@@ -21,7 +21,8 @@ if($LASTEXITCODE){throw 'Rail'}
 & "$PSScriptRoot\collections-update.ps1" -Trial
 
 . "$PSScriptRoot\compile.ps1"
-foreach($name in "SteamArtTests","SteamProgressTests","AchievementsTests","StoreDataTests","DealsTests","DetailsTests","CenterTests","MusicTests","InstallPointerTests"){
+Copy-Item "$pn\SDL2.dll","$pn\SDL3.dll","$pn\CefSharp.dll","$pn\CefSharp.Core.dll","$pn\CefSharp.Wpf.dll" "$PSScriptRoot\test" -Force
+foreach($name in "ManbaGenericTests","SteamArtTests","SteamProgressTests","AchievementsTests","StoreDataTests","DealsTests","DetailsTests","CenterTests","MusicTests","InstallPointerTests"){
     Build-LumaModule -Output "$PSScriptRoot\test\$name.exe" -Fixture "$name.cs"
     Copy-Item -LiteralPath "$pn\Playnite.FullscreenApp.exe.config" -Destination "$PSScriptRoot\test\$name.exe.config" -Force
     & "$PSScriptRoot\test\$name.exe"
