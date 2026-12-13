@@ -28,6 +28,12 @@ public sealed partial class LumaCollections {
             Check(SelectedGuid(look+id)==id,"selected GUID");
             Check(SelectedGuid(look+"-")==""&&SelectedGuid(look+id+"z")==""&&
                 SelectedGuid(look+id+" more")==""&&SelectedGuid("foo")==""&&SelectedGuid(look+new string('0',32))=="","invalid selection");
+            var lines=id+" ABXY\r\n"+SwitchGuid+" BAYX";
+            Check(ParseGroup(lines).Count==2&&ParseGroup(lines)[SwitchGuid]=="BAYX","two models");
+            Check(ParseGroup(lines+"\n"+id+" ABXY").Count==2,"twins");
+            Check(ParseGroup(lines+"\n"+id+" BAYX").Count==1&&!ParseGroup(lines+"\n"+id+" BAYX").ContainsKey(id),"distinct calibrations");
+            Check(ParseGroup("").Count==0&&ParseGroup("bad").Count==0&&ParseGroup(lines+"!").Count==0,"invalid group ignored");
+            Check(ParseGroup(new string('x',701)).Count==0,"oversized group");
             Check(Rebind(baseMap,id,Face)==baseMap,"identity");
             Check(Rebind(baseMap,id,"BAYX")==baseMap.Replace("a:b3,b:b6,x:b5,y:b1","a:b6,b:b3,x:b1,y:b5"),"swap");
             Check(Rebind(baseMap,id,"YABX")==baseMap.Replace("a:b3,b:b6,x:b5,y:b1","a:b6,b:b5,x:b1,y:b3"),"arbitrary layout");
@@ -103,6 +109,39 @@ public sealed partial class LumaCollections {
                 Check(Change(handle,guid,instance,Read(handle),switchTarget)==Result.Applied,"return to Nintendo layout");
                 SDL_JoystickSetVirtualButton(joystick,0,1);SDL_GameControllerUpdate();
                 Check(Held(handle)==2,"south sends B when managed as Nintendo");
+                SDL_JoystickSetVirtualButton(joystick,0,0);SDL_GameControllerUpdate();
+                int twin=SDL_JoystickAttachVirtual(1,6,16,0);
+                IntPtr second=IntPtr.Zero;
+                try{
+                    Check(twin>=0&&DeviceGuid(twin)==guid,"two controllers with identical GUID");
+                    second=SDL_GameControllerOpen(twin);
+                    Check(second!=IntPtr.Zero,"second gamepad");
+                    int twinId=SDL_JoystickGetDeviceInstanceID(twin);
+                    Check(Group(guid+" ABXY") == Result.Incompatible,"production skips both virtual inputs");
+                    Func<Model> group=delegate{
+                        var model=new Model();
+                        model.Collect(instance,handle,false);model.Collect(twinId,second,false);
+                        return model;
+                    };
+                    var secondJs=SDL_GameControllerGetJoystick(second);
+                    var pair=group();
+                    Check(!pair.Blocked&&pair.Count==2,"same model accepted");
+                    Check(ApplyModel(guid,pair,"ABXY")==Result.Applied,"group change");
+                    SDL_JoystickSetVirtualButton(joystick,0,1);SDL_JoystickSetVirtualButton(secondJs,0,1);SDL_GameControllerUpdate();
+                    Check(Held(handle)==1&&Held(second)==1,"both emit A");
+                    SDL_JoystickSetVirtualButton(joystick,0,0);SDL_GameControllerUpdate();
+                    Check(ApplyModel(guid,group(),"BAYX")==Result.Held,"holding only second blocks writes");
+                    SDL_JoystickSetVirtualButton(secondJs,0,0);SDL_GameControllerUpdate();
+                    Check(ApplyModel(guid,group(),"BAYX")==Result.Applied,"both change after release");
+                    SDL_JoystickSetVirtualButton(joystick,0,1);SDL_JoystickSetVirtualButton(secondJs,0,1);SDL_GameControllerUpdate();
+                    Check(Held(handle)==2&&Held(second)==2,"both emit B");
+                    SDL_JoystickSetVirtualButton(joystick,0,0);SDL_JoystickSetVirtualButton(secondJs,0,0);SDL_GameControllerUpdate();
+                    Check(ApplyModel(guid,group(),"ABXY")==Result.Applied,"return to A");
+                    Check(ApplyModel(guid,group(),null)==Result.Missing&&Equivalent(Read(handle),switchBase,guid)&&Equivalent(Read(second),switchBase,guid),"both restored");
+                }finally{
+                    if(second!=IntPtr.Zero)SDL_GameControllerClose(second);
+                    if(twin>=0)SDL_JoystickDetachVirtual(twin);
+                }
             }finally{
                 Stop();
                 if(handle!=IntPtr.Zero)SDL_GameControllerClose(handle);
