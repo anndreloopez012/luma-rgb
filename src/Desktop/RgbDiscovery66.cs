@@ -10,11 +10,66 @@ partial class Motor
     // The first six SDK versions addressed controllers by array index. Since
     // protocol 6 the IDs returned beside the count are stable for a connection.
     // https://codeberg.org/OpenRGB/OpenRGB/src/tag/release_1.1/Documentation/OpenRGBSDK.md
-    internal sealed class Changed66 : IOException { }
+    internal sealed class Changed66 : IOException
+    {
+        internal Changed66() : base("OpenRGB cambió la lista de dispositivos. Actualizando las luces…") { }
+    }
     int version66;
     int[] addresses66;
     internal bool Pending66 { get { return !offline && c.Available > 0; } }
     internal bool Legacy66 { get { return version66 < 6; } }
+
+    // SDK 6 replies are interleaved with ACKs, scan progress and asynchronous
+    // LED updates. A count request itself produces an ACK. Never send another
+    // request just to drain notifications or normal frames cause a feedback loop.
+    // https://codeberg.org/OpenRGB/OpenRGB/src/tag/release_1.1/NetworkProtocol.h
+    internal void Drain66()
+    {
+        if(Pending66)Receive66(0,-1);
+    }
+    BinaryReader Receive66(int id,int op)
+    {
+        int budget=8*1024*1024;
+        for(int packets=0;op>=0||Pending66;packets++){
+            if(packets>=1024||r.ReadInt32()!=0x4247524f)
+                throw new IOException("OpenRGB no envió una respuesta válida.");
+            int dev=r.ReadInt32(),code=r.ReadInt32(),n=r.ReadInt32();
+            if(n<0||n>4000000||n>budget)
+                throw new IOException("Longitud de mensaje de OpenRGB no válida.");
+            budget-=n;
+            // Discard this connection rather than send to superseded IDs.
+            if(code==100||code==103)throw new Changed66();
+            if(code==10){
+                if(n!=8)throw new IOException("Confirmación de OpenRGB incompleta.");
+                int request=r.ReadInt32(),status=r.ReadInt32();
+                if(status==4)throw new Changed66(); // unknown device ID
+                if(status!=0)throw new IOException("OpenRGB rechazó la operación "+request+" (estado "+status+").");
+                continue;
+            }
+            byte[] body=r.ReadBytes(n);
+            if(body.Length!=n)throw new EndOfStreamException();
+            if(op>=0&&code==op&&dev==id)
+                return new BinaryReader(new MemoryStream(body));
+            // Reason zero is a color echo. Mode, visibility or layout changes
+            // can invalidate the map even if the device ID stays the same.
+            if(code==1150&&(n<8||BitConverter.ToInt32(body,4)!=0))throw new Changed66();
+        }
+        return null;
+    }
+    internal void OpenStable66(bool ram=false,int port=16842)
+    {
+        Open(ram,port,true);
+        // A USB device can appear or disappear while we read descriptions.
+        // Check every ID before publishing the inventory or the first frame.
+        Count();
+    }
+    internal bool NeedsReopen66()
+    {
+        // Index-based servers cannot distinguish swaps with equal counts.
+        if(offline||Legacy66)return true;
+        Count(); // Throws Changed66 if any address changed.
+        return false;
+    }
 
     internal static string Capability66(Accessory d)
     {
@@ -46,17 +101,20 @@ partial class Motor
     {
         using(var answer=Packet(0,40,BitConverter.GetBytes(6),true)){
             int supported=answer.ReadInt32();
-            if(supported<0||answer.BaseStream.Position!=answer.BaseStream.Length)throw new IOException();
+            if(supported<0||answer.BaseStream.Position!=answer.BaseStream.Length)
+                throw new IOException("Versión del protocolo de OpenRGB no válida.");
             version66=Math.Min(6,supported);
         }
     }
     int ReadAddresses66(BinaryReader b)
     {
         int n=b.ReadInt32();
-        if(n>80||n<0||b.BaseStream.Length!=4+(version66>=6?n*4:0))throw new IOException();
+        if(n>80||n<0||b.BaseStream.Length!=4+(version66>=6?n*4:0))
+            throw new IOException("Tabla de dispositivos de OpenRGB no válida.");
         var next=new int[n];
         for(int i=0;i<n;i++)next[i]=version66<6?i:b.ReadInt32();
-        if(next.Any(x=>x<0)||next.Distinct().Count()!=n)throw new IOException();
+        if(next.Any(x=>x<0)||next.Distinct().Count()!=n)
+            throw new IOException("La tabla de OpenRGB tiene identificadores inválidos o repetidos.");
         if(addresses66!=null&&!addresses66.SequenceEqual(next))throw new Changed66();
         addresses66=next;
         return n;
@@ -164,6 +222,14 @@ partial class Luz
         rescan=true;
         wake.Set();
     }
+    // A virtual pad also announces itself as HID when a game starts. Keep
+    // established RGB sessions and frame caches if the SDK table is unchanged.
+    int probe66;
+    void ProbeRgb66()
+    {
+        System.Threading.Interlocked.Exchange(ref probe66,1);
+        wake.Set();
+    }
     void DropExtra66()
     {
         if(extra!=null)extra.Dispose();
@@ -187,15 +253,21 @@ partial class Luz
     }
     bool Reconnect66(Motor primary)
     {
+        bool probe=System.Threading.Interlocked.Exchange(ref probe66,0)!=0;
         if(rescan){
             rescan=false;
             DropExtra66();
-            if(SeparateRam51&&ram!=null){
-                ram.Dispose();ram=null;retryRam=0;
+            if(SeparateRam51){
+                if(ram!=null)ram.Dispose();
+                ram=null;retryRam=0;
             }
             return true;
         }
-        if(primary.Pending66)primary.Count();
+        if(probe){
+            nextScan=0; // revalidate the optional external endpoint too
+            if(primary.NeedsReopen66())return true;
+        }
+        primary.Drain66();
         return false;
     }
 }

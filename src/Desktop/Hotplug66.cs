@@ -115,6 +115,7 @@ partial class Luz
     readonly Stopwatch uptime66=Stopwatch.StartNew();
     IntPtr usb66,hid66;
     Timer changesTimer66;
+    bool resumed66;
     internal int InventoryVersion66{get{return inventory66.Version;}}
     void RefreshInventory66(){inventory66.Refresh();}
     void Subscribe66(object sender,EventArgs args)
@@ -159,6 +160,7 @@ partial class Luz
         if(changesTimer66==null||m.Msg!=0x0219&&m.Msg!=0x007e&&m.Msg!=0x0218)return;
         int flags=DeviceChanges66.Classify(m.Msg,unchecked((int)m.WParam.ToInt64()),usb66!=IntPtr.Zero&&hid66!=IntPtr.Zero);
         if(flags==0)return;
+        if(m.Msg==0x0218)resumed66=true;
         long now=uptime66.ElapsedMilliseconds;
         changes66.Signal(now,flags);
         // Keep the first timer. A burst of driver messages cannot starve it.
@@ -174,7 +176,11 @@ partial class Luz
         int flags=changes66.Drain(now);
         int next=changes66.Remaining(now);
         if(next>0){changesTimer66.Interval=next;changesTimer66.Start();}
-        if((flags&DeviceChanges66.Lighting)!=0)RefreshRgb66();
+        if((flags&DeviceChanges66.Lighting)!=0){
+            if(resumed66)RefreshRgb66();
+            else ProbeRgb66();
+            resumed66=false;
+        }
         if((flags&DeviceChanges66.Inventory)!=0)RefreshInventory66();
     }
 }

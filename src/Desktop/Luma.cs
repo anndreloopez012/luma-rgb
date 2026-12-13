@@ -57,7 +57,7 @@ partial class Motor : IDisposable
             }
         }
         int n=total=Count();
-        if(ram&&n==0)throw new IOException();
+        if(ram&&n==0)throw new IOException("El servidor de RAM todavía no tiene dispositivos.");
         foreach(int id in addresses66)
         {
             int type60;
@@ -138,7 +138,7 @@ partial class Motor : IDisposable
 
     BinaryReader Packet(int id, int op, byte[] data, bool response=false)
     {
-        if(data!=null&&!response&&Pending66)Count();
+        if(data!=null&&!response)Drain66();
         w.Write(0x4247524f);
         w.Write(id);
         w.Write(op);
@@ -149,21 +149,7 @@ partial class Motor : IDisposable
             if(!response)return null;
         }
 
-        for (int k = 0; k < 5; k++)
-        {
-            if (r.ReadInt32() != 0x4247524f)
-                throw new IOException();
-            int dev = r.ReadInt32(), code = r.ReadInt32(), n = r.ReadInt32();
-            if (n < 0 || n > 4000000)
-                throw new IOException();
-            if(code==100)throw new Changed66();
-            byte[] body = r.ReadBytes(n);
-            if(body.Length!=n)throw new EndOfStreamException();
-            if (code == op && dev == id)
-                return new BinaryReader(new MemoryStream(body));
-        }
-
-        throw new IOException();
+        return Receive66(id,op);
     }
 
     byte[][] history = new byte[7][];
@@ -296,8 +282,10 @@ partial class Luz : Form
             m.Set(i, pixels);
         }
 
-        if (!m.offline && SeparateRam51) Memory(frame);
-        else if(!SeparateRam51)for(int i=3;i<7;i++)if(m.leds[i]>0)m.Set(i,Shade(i+5,frame));
+        // RAM may keep streaming through its own endpoint while the bundled
+        // GPU/USB server is still enumerating or temporarily unavailable.
+        if (SeparateRam51) Memory(frame,!m.offline);
+        else for(int i=3;i<7;i++)if(m.leds[i]>0)m.Set(i,Shade(i+5,frame));
         Extras(m, frame);
     }
 
@@ -381,16 +369,10 @@ partial class Luz : Form
         return Color.FromArgb((int)Math.Round(red[best] * f), (int)Math.Round(green[best] * f), (int)Math.Round(blue[best] * f));
     }
 
-    static string[] roots =
+    // Libraries may live on any drive, including after moving a game.
+    static readonly string[] gameFolders66 =
     {
-        @"D:\SteamLibrary\steamapps\common\",
-        @"D:\Epic\",
-        @"D:\GOG\",
-        @"C:\Program Files (x86)\Steam\steamapps\common\",
-        @"C:\XboxGames\",
-        @"D:\XboxGames\",
-        @"D:\XBOX\",
-        @"C:\Program Files\Epic Games\"
+        @"\steamapps\common\", @"\XboxGames\", @"\Epic Games\", @"\GOG Games\"
     };
     public static bool Game(string name, string path, bool full)
     {
@@ -429,17 +411,26 @@ partial class Luz : Form
             "anticheat"
         }.Any(n.Contains))
             return false;
-        return roots.Any(x => path.StartsWith(x, StringComparison.OrdinalIgnoreCase)) || n.EndsWith("-win64-shipping");
+        if(n.EndsWith("-win64-shipping",StringComparison.Ordinal))return true;
+        if(string.IsNullOrEmpty(path))return false;
+        string file=path.Replace('/','\\');
+        if(file.IndexOf(@"\Epic Games\Launcher\",StringComparison.OrdinalIgnoreCase)>=0)return false;
+        return gameFolders66.Any(x=>file.IndexOf(x,StringComparison.OrdinalIgnoreCase)>=0)||
+            file.Length>3&&file[1]==':'&&(
+                file.IndexOf(@"\Epic\",StringComparison.OrdinalIgnoreCase)==2||
+                file.IndexOf(@"\GOG\",StringComparison.OrdinalIgnoreCase)==2||
+                file.IndexOf(@"\XBOX\",StringComparison.OrdinalIgnoreCase)==2);
     }
 
     bool Playing(IntPtr h, Rectangle s)
     {
-        currentPath = "";
+        // The gamepad profile reader runs on the UI thread. Publish only
+        // the completed lookup, never a temporary empty path during polling.
+        string path = "";
         int pid;
         GetWindowThreadProcessId(h, out pid);
         Rectangle r;
-        GetWindowRect(h, out r);
-        bool full = r.X <= s.Left + 2 && r.Y <= s.Top + 2 && r.Width >= s.Right - 2 && r.Height >= s.Bottom - 2;
+        bool full = GetWindowRect(h, out r) && r.X <= s.Left + 2 && r.Y <= s.Top + 2 && r.Width >= s.Right - 2 && r.Height >= s.Bottom - 2;
         try
         {
             using (var p = Process.GetProcessById(pid))
@@ -447,20 +438,21 @@ partial class Luz : Form
                 string n = p.ProcessName;
                 try
                 {
-                    currentPath = p.MainModule.FileName ?? "";
+                    path = p.MainModule.FileName ?? "";
                 }
                 catch
                 {
                     return Game(n, "", full);
                 }
 
-                return profiles.ContainsKey(currentPath) || more.Contains(currentPath, StringComparer.OrdinalIgnoreCase) || Game(n, currentPath, full);
+                return profiles.ContainsKey(path) || more.Contains(path, StringComparer.OrdinalIgnoreCase) || Game(n, path, full);
             }
         }
         catch
         {
             return false;
         }
+        finally { currentPath=path; }
     }
 
     internal static readonly bool SeparateRam51 = File.Exists(root + @"Memoria\OpenRGB.json") && File.Exists(root + @"Motor\OpenRGB.exe");
@@ -473,8 +465,13 @@ partial class Luz : Form
         try
         {
             if (!Portable) { m.offline = true; return m; }
-            m.Open();
+            m.OpenStable66();
             return m;
+        }
+        catch(Motor.Changed66)
+        {
+            m.Dispose();
+            throw;
         }
         catch
         {
@@ -506,7 +503,7 @@ partial class Luz : Form
     volatile int ramLeds;
     long retryRam;
     volatile bool requested;
-    void Memory(Color[] frame)
+    void Memory(Color[] frame,bool primaryConnected)
     {
         if (!SeparateRam51) return;
         if (requested)
@@ -522,33 +519,33 @@ partial class Luz : Form
             if (ram == null)
             {
                 retryRam = DateTime.UtcNow.AddSeconds(8).Ticks;
-                if (Process.GetProcessesByName("OpenRGB").Length < 2)
+                if(primaryConnected && Process.GetProcessesByName("OpenRGB").Length < 2)
                     return;
                 ram = new Motor();
-                ram.Open(true);
+                ram.OpenStable66(true);
                 ram.Configure60(true,true,new string[0]);
                 Profiles60(ram,true);
                 if (ramLeds == 0)
-                    throw new IOException();
+                    throw new IOException("El servidor de RAM aún no tiene zonas disponibles.");
             }
 
-            if (ram.Pending66 || DateTime.UtcNow.Ticks >= retryRam)
+            ram.Drain66();
+            if (DateTime.UtcNow.Ticks >= retryRam)
             {
-                if (ram.Count() != ram.total)
-                    throw new IOException();
+                ram.Count();
                 retryRam = DateTime.UtcNow.AddSeconds(8).Ticks;
             }
 
             for (int k = 0; k < 4; k++)
                 ram.Set(k+3, Shade(k + 8, frame));
         }
-        catch
+        catch(Exception e)
         {
             if (ram != null)
                 ram.Dispose();
             ram = null;
             Profiles60(null,true);
-            retryRam = DateTime.UtcNow.AddSeconds(6).Ticks;
+            retryRam = DateTime.UtcNow.AddMilliseconds(e is Motor.Changed66?200:6000).Ticks;
         }
     }
 
@@ -604,7 +601,7 @@ partial class Luz : Form
                         counts = m.leds.Take(3).ToArray();
                         nextScan = 0;
                         var watch = Stopwatch.StartNew();
-                        long next = 0, check = 0;
+                        long next = 0, check = 8000;
                         Rectangle area = Screen.PrimaryScreen.Bounds;
                         Color[] frame = null;
                         IntPtr seen = IntPtr.Zero;
@@ -617,8 +614,7 @@ partial class Luz : Form
                             {
                                 if (m.offline && Portable && watch.ElapsedMilliseconds >= 8000) break;
                                 if (!m.offline && m.Legacy66 && watch.ElapsedMilliseconds >= 16000) break;
-                                if (!m.offline && m.Count() != m.total)
-                                    throw new IOException();
+                                if (!m.offline)m.Count();
                                 check = watch.ElapsedMilliseconds + 8000;
                             }
 
@@ -686,7 +682,7 @@ partial class Luz : Form
                         active = null;
                         runningEffect = 0;
                         identify = -1;
-                        if(stop&&!rescan&&!m.Pending66)Push(m, null);
+                        if(stop&&!rescan){m.Drain66();Push(m, null);}
                     }
                 }
                 catch(Motor.Changed66)
@@ -1097,7 +1093,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 6.6";
+        Text = "Luma Hub 6.7";
         BackColor = C(KeyColor62(0x111522));
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -1667,7 +1663,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("6.6", 126, 32, 11, lav, true);
+        Txt("6.7", 126, 32, 11, lav, true);
         Header42();
         using(var edge56=new LinearGradientBrush(new Point(22,55),new Point(900,55),A(160,C(normal)),A(64,mint)))
             g.FillRectangle(edge56,25,58,868,1);

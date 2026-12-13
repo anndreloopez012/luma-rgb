@@ -64,7 +64,7 @@ partial class Motor
     internal static void SendOnce51(Accessory target, Color[] colors)
     {
         using(var fresh=new Motor()){
-            fresh.Open(false,target.Port);
+            fresh.OpenStable66(false,target.Port);
             var current=fresh.Devices.FirstOrDefault(d=>d.Manual&&d.Key==target.Key&&d.Id==target.Id);
             if(!SameMap62(target,current,colors.Length))
                 throw new IOException("Cambió el dispositivo o su mapa de color. Actualiza el inventario antes de guardar.");
@@ -90,7 +90,7 @@ partial class Motor
         if(offline||!Devices.Any(d=>d.Port==16842&&!d.Zoned60&&!d.Direct))return;
         try{
             using(var fresh=new Motor()){
-                fresh.Open(false,16842);
+                fresh.OpenStable66(false,16842);
                 ReplaceManual62(fresh.Devices);
             }
         }
@@ -128,10 +128,10 @@ partial class Luz
     {
         long time = rhythm.ElapsedMilliseconds;
         if(rescan)return;
-        if (extra != null && (!external||extra.Pending66))
+        if (extra != null)
         {
             if(!external)DropExtra66();
-            else try {extra.Count();}catch{DropExtra66();}
+            else try {extra.Drain66();}catch{DropExtra66();}
         }
 
         if (time >= nextScan)
@@ -150,7 +150,7 @@ partial class Luz
                     if (extra == null)
                     {
                         extra = new Motor();
-                        extra.Open(false, 6742);
+                        extra.OpenStable66(false, 6742);
                     }
 
                     sdkStatus = "Conectado";
