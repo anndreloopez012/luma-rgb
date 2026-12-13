@@ -278,6 +278,7 @@ internal sealed partial class HubServer : IDisposable
             case "wake":
             case "energy":
                 return 32;
+            case "input52":
             case "arm":
             case "mouse":
             case "type":

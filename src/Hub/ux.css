@@ -148,3 +148,17 @@ header button.device511[aria-pressed=true]{color:#171529;background:#c0afff}
 @media(max-width:799px){.hub52 .display52:has(.map52){position:relative!important;top:auto}}
 #suite .hub52 .map52 button[aria-pressed=true]{color:#fff!important}
 #suite .hub52 .level52 input{width:0}
+.hotkey52,.settingKeys52,.flow52{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;padding:15px 4px}
+.hotkey52 kbd,.settingKeys52 b{border-radius:12px;background:linear-gradient(#51477a,#292944);padding:14px 18px;font:bold 16px system-ui;border:1px solid #a698ff67;box-shadow:0 4px #090d1b}
+.display52>.hotkey52+strong{display:block;text-align:center;font-size:13px;color:#91f5dc}
+.flow52 span{font-size:13px;background:#8473eb28;border-radius:10px;padding:10px}
+.inputCard52{font-size:14px}
+.inputCard52 .row input{flex:1;width:0;min-width:0;accent-color:#a38aff}
+#suite .inputCard52 button{min-height:43px;font-size:13px}
+.settingKeys52{display:grid;grid-template-columns:repeat(6,1fr)}
+.settingKeys52 b{padding:10px 3px;text-align:center}
+.settingKeys52 b:nth-child(8){background:#674cd2;color:white}
+@media(max-width:740px){.tabs52{display:grid;grid-template-columns:repeat(3,1fr)}#suite .hub52 .tabs52 button{font-size:13px;min-height:42px}}
+#suite .hub52 .tabs52{max-width:none}
+#suite .inputCard52 .row{gap:8px}
+#suite .hub52 .settings52 .pick52{margin:4px 0}

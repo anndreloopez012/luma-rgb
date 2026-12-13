@@ -286,6 +286,7 @@ partial class Luz
             inDialog = true;
             try
             {
+                if (action == "input52")return InputStudio52(id,value);
                 if (action == "lights52")return Lights52(value,id);
                 if (action == "mouse")
                     return Mouse4(id, value);

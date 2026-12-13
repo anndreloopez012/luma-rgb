@@ -304,25 +304,99 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       paint();
     }
   }
+  let trigger=0;
+  function inputs(data,macro){
+    const [hero,form]=form52();
+    const msg=note(form,'Al aplicar, confirma el cambio en la PC. Se detendrá la sesión de control remoto.');
+    async function commit(value){
+      if(writing)return;
+      writing=true;msg.textContent='Esperando confirmación en la PC…';
+      try{await api('input52',value);dirty=false;await load(screen,true);toast('Ajustes guardados en Windows');}
+      catch{msg.textContent='No se guardó. Revisa la confirmación y si el atajo está disponible.';}
+      finally{writing=false;}
+    }
+    if(!macro){
+      let choice=data.settings.find(x=>x.available);
+      if(!choice){note(hero,'Windows no proporcionó ajustes de entrada.');return;}
+      const display=node(hero,'div','','map52 settingArt52');
+      const legend=node(hero,'div','','legend52');
+      const label=node(legend,'span'),value=node(legend,'b');
+      const show=s=>{
+        display.replaceChildren();
+        if(s.id===0||s.id===3){mouse(display);display.style.setProperty('--accent','#72ebdc');}
+        else{
+          const keys=node(display,'div','','settingKeys52');
+          for(const x of 'QWERTYASDFGHZXCVBN')node(keys,'b',x);
+        }
+        label.textContent=s.title;value.textContent=s.value+' / '+s.max;
+      };
+      for(const s of data.settings){
+        if(!s.available)continue;
+        const card=node(form,'div','','inputCard52');
+        node(card,'strong',s.title);
+        const line=node(card,'div','','row'),range=node(line,'input');range.type='range';
+        range.setAttribute('aria-label',s.title);range.min=s.min;range.max=s.max;range.value=s.value;
+        const n=node(line,'b',s.value);
+        const save=button(line,'Aplicar',()=>commit('setting:'+s.id+':'+range.value));
+        save.disabled=true;
+        range.oninput=()=>{
+          data.settings.forEach(o=>{if(o!==s)o.restore?.();});
+          n.textContent=range.value;save.disabled=Number(range.value)===s.value;
+          dirty=!save.disabled;show({...s,value:range.value});
+        };
+        s.restore=()=>{range.value=s.value;n.textContent=s.value;save.disabled=true;};
+      }
+      form.append(msg);note(hero,'Ajustes globales de Windows. La velocidad del puntero es independiente del DPI del sensor.');
+      show(choice);return;
+    }
+    const active=data.bindings[trigger];
+    const keycap=node(hero,'div','','hotkey52');
+    active.title.split(' + ').forEach(x=>node(keycap,'kbd',x));
+    node(hero,'strong',active.active?'Atajo activo':active.steps.length?'En conflicto':'Atajo disponible');
+    const flow=node(hero,'div','','flow52');
+    node(form,'label','Activador');
+    picker(form,data.bindings.map(b=>b.title),trigger,'Activador',v=>{trigger=Number(v);inputs(data,true);});
+    const picks=node(form,'div'),buttons=[];
+    const actions=()=>buttons.map(b=>b.value).filter(Boolean);
+    const render=()=>{
+      flow.replaceChildren();
+      const chosen=actions();
+      chosen.forEach((s,i)=>node(flow,'span',(i+1)+'  ·  '+data.actions[s]));
+      if(!chosen.length)note(flow,'Elige un paso para ver la secuencia.');
+      save.disabled=!chosen.some(s=>!s.startsWith('wait'));
+      add.hidden=buttons.length>=6;
+    };
+    const step=s=>{
+      const label='Paso '+(buttons.length+1);
+      node(picks,'label',label);
+      const b=select(picks,data.actions,label);buttons.push(b);b.value=s;
+      b.onchange=()=>{changed();render();};
+    };
+    const add=button(form,'＋ Añadir paso',()=>{if(buttons.length<6)step('');render();});
+    const save=button(form,'Guardar macro',()=>commit('macro:'+trigger+':'+actions().join(',')),'primary');
+    if(active.steps.length)button(form,'Eliminar macro',()=>commit('macro:'+trigger+':remove'),'danger');
+    if(trigger>=11)note(hero,'El botón lateral conserva su función original.');
+    (active.steps.length?active.steps:['']).forEach(step);form.append(msg);render();
+  }
   async function load(i,force=false){
     if(!force&&!leave())return;
     dirty=false;screen=i;const id=++revision;setTabs(i);
     area.className='area52';area.replaceChildren();
-    if(i<2?!online.rgb:!can(4)){
-      note(area,'Activa '+(i<2?'Iluminación':'Audio avanzado')+' en Luma para Windows → Conectar móvil → Permisos.');return;
+    if(i<2?!online.rgb:i<4?!can(4):!can(64)){
+      note(area,'Activa '+(i<2?'Iluminación':i<4?'Audio avanzado':'Control remoto')+' en Luma para Windows → Conectar móvil → Permisos.');return;
     }
     note(area,'Consultando Windows…');
     try{
-      const data=await api(i<2?'lights52':'sound52');
+      const data=await api(i<2?'lights52':i<4?'sound52':'input52');
       if(!root.isConnected||revision!==id)return;
       area.replaceChildren();
-      if(i===0)cabinet(data);else if(i===1)accessories(data);else audio(data,i===3);
+      if(i===0)cabinet(data);else if(i===1)accessories(data);else if(i<4)audio(data,i===3);else inputs(data,i===5);
     }catch(e){if(revision===id){area.replaceChildren();note(area,e.message);button(area,'Reintentar',()=>load(i));}}
   }
-  ['Gabinete','Accesorios','Audio','Micrófono'].forEach((v,i)=>button(tabs,v,()=>load(i)));
+  ['Gabinete','Accesorios','Audio','Micrófono','Entrada','Macros'].forEach((v,i)=>button(tabs,v,()=>load(i)));
   const bottom=node(root,'div','','bottom52');
   button(bottom,'Actualizar dispositivos',()=>load(screen),'secondary52');
   button(bottom,'Ratón y teclado',()=>go(5),'secondary52');
-  note(root,'Macros y ajustes del puntero en Windows → Más → Periféricos.');
-  load(online.rgb?0:2,true);
+  note(root,'Los controles disponibles dependen del dispositivo y de los permisos de este teléfono.');
+  load(online.rgb?0:can(4)?2:4,true);
 };
