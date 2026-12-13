@@ -46,3 +46,8 @@ Desde la bandeja selecciona **Diagnóstico** o abre **Más → Diagnóstico**. E
 ## Repetir las pruebas
 
 Desde Windows x64 con PowerShell 7, .NET Framework 4.8, Node.js, Edge y playwright-core, ejecuta `./scripts/validate80.ps1`. Con Playnite 10.67 instalado añade `-WithPlaynite` para probar también el módulo específico. La revisión visual del escritorio se ejecuta con `.\build\Checks.exe --review-shell`. Sus capturas locales pueden reflejar datos del equipo. Revisa cada captura antes de publicarla.
+
+
+### Verificar la publicación desde Windows
+
+El cliente de actualización usa TLS 1.2 y comprueba el certificado HTTPS. Una vez publicado el canal, ejecuta `.\tests\UpdateChannel80.ps1 -PackageDirectory "C:\Ruta\Paquete"` con el directorio donde extrajiste el EXE y los tres archivos BIN. La prueba usa el mismo código .NET Framework que Luma y comprueba que cada parte coincide con la huella publicada. No ejecuta el instalador.
