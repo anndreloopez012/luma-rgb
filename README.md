@@ -1,13 +1,13 @@
 # Luma Hub 8.0 · Luma Deck 1.13.0
 
-[Descarga para Windows x64](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-8.0-playnite-1.13.0.zip) · [Código de esta versión](https://github.com/anndreloopez012/luma-rgb/tree/713c43e65aa8720f0cd195b298afb5bb110b878f) · [Créditos](docs/TERCEROS.md) · [Huellas](SHA256.txt)
+[Descarga para Windows x64](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-8.0-playnite-1.13.0.zip) · [Código de esta versión](https://github.com/anndreloopez012/luma-rgb/tree/1585971e3488c5b7c3552652e9614e362360266a) · [Créditos](docs/TERCEROS.md) · [Huellas](SHA256.txt)
 
-Esta edición preliminar incorpora el centro de diagnóstico, la biblioteca de Playnite, aislamiento del mando, copias y soporte de Luma Wake. Los proyectos móviles requieren instalación independiente. El código propio tiene licencia [MIT](LICENSE). [Pruebas y recuperación](https://github.com/anndreloopez012/luma-rgb/blob/713c43e65aa8720f0cd195b298afb5bb110b878f/docs/VALIDACION-80.md).
+Esta edición preliminar incorpora el centro de diagnóstico, la biblioteca de Playnite, aislamiento del mando, copias y soporte de Luma Wake. Los proyectos móviles requieren instalación independiente. El código propio tiene licencia [MIT](LICENSE). [Pruebas y recuperación](https://github.com/anndreloopez012/luma-rgb/blob/1585971e3488c5b7c3552652e9614e362360266a/docs/VALIDACION-80.md).
 
 1. Extrae todo el ZIP en una carpeta local. Conserva juntos el ejecutable y los tres archivos .bin.
 2. Comprueba [SHA256.txt](SHA256.txt) antes de abrir el asistente. Luma aún no tiene firma de editor.
-3. Abre **Luma-Bundle-80.exe**. Para la biblioteca de pantalla completa, marca **Añadir Luma Deck**. Sigue la [guía de instalación](https://github.com/anndreloopez012/luma-rgb/blob/713c43e65aa8720f0cd195b298afb5bb110b878f/installer/Playnite.md).
-4. Si has elegido instalar HidHide, reinicia Windows antes de [probar la entrada del mando](https://github.com/anndreloopez012/luma-rgb/blob/713c43e65aa8720f0cd195b298afb5bb110b878f/docs/MANDO-65.md).
+3. Abre **Luma-Bundle-80.exe**. Para la biblioteca de pantalla completa, marca **Añadir Luma Deck**. Sigue la [guía de instalación](https://github.com/anndreloopez012/luma-rgb/blob/1585971e3488c5b7c3552652e9614e362360266a/installer/Playnite.md).
+4. Si has elegido instalar HidHide, reinicia Windows antes de [probar la entrada del mando](https://github.com/anndreloopez012/luma-rgb/blob/1585971e3488c5b7c3552652e9614e362360266a/docs/MANDO-65.md).
 
 El asistente permite descargar OpenRGB, Playnite, Legendary, Steam Friends Fullscreen y SuccessStory desde sus proyectos originales. La descarga de ViGEmBus 1.22.0 se ofrece si falta. Es opcional y ya no recibe mantenimiento. El widget incluido requiere que el equipo permita registrar la versión de desarrollo. Las cuentas se vinculan de forma individual.
 
