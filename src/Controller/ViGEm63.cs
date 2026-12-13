@@ -112,7 +112,17 @@ public partial class Pad
         return report;
     }
 
-    internal sealed class NativeBus : IDisposable
+    internal interface IBus : IDisposable
+    {
+        bool Connect(bool sony);
+        bool Send(InputFrame input);
+        int Feedback();
+        string Provider {get;}
+        bool MotionSupported {get;}
+    }
+    static Func<IBus> makeBus=delegate{return new NativeBus();};
+
+    internal sealed class NativeBus : IBus
     {
         const string Lib="ViGEmClient.dll";
         const uint Ok=0x20000000;
@@ -143,12 +153,15 @@ public partial class Pad
         // Nothing on the native callback stack can call SDL or the Windows UI.
         static readonly XFeedback xFeedback=delegate(IntPtr c,IntPtr p,byte l,byte s,byte led,IntPtr state){Motors(c,p,l,s);};
         static readonly PsFeedback psFeedback=delegate(IntPtr c,IntPtr p,byte l,byte s,Rgb led,IntPtr state){Motors(c,p,l,s);};
-        static volatile NativeBus receiver;
+        static readonly System.Collections.Generic.Dictionary<IntPtr,NativeBus> receivers=
+            new System.Collections.Generic.Dictionary<IntPtr,NativeBus>();
         static void Motors(IntPtr c,IntPtr p,byte low,byte high)
         {
-            var bus=receiver;
-            if(bus!=null&&bus.client==c&&bus.target==p)
-                Interlocked.Exchange(ref bus.motor,low|(high<<8));
+            lock(receivers){
+                NativeBus bus;
+                if(receivers.TryGetValue(p,out bus)&&bus.client==c)
+                    Interlocked.Exchange(ref bus.motor,low|(high<<8));
+            }
         }
         int motor=-1;
         public int Feedback(){return Interlocked.Exchange(ref motor,-1);}
@@ -191,7 +204,7 @@ public partial class Pad
             target=ps?vigem_target_ds4_alloc():vigem_target_x360_alloc();
             if(target==IntPtr.Zero||vigem_target_add(client,target)!=Ok)return false;
             attached=true;
-            receiver=this;
+            lock(receivers)receivers.Add(target,this);
             registered=ps?vigem_target_ds4_register_notification(client,target,psFeedback,IntPtr.Zero)==Ok:
                 vigem_target_x360_register_notification(client,target,xFeedback,IntPtr.Zero)==Ok;
             return true;
@@ -217,7 +230,7 @@ public partial class Pad
         public void Dispose()
         {
             if(vhf!=null){vhf.Dispose();vhf=null;}
-            if(receiver==this)receiver=null;
+            if(attached)lock(receivers)receivers.Remove(target);
             if(registered){
                 if(ps)vigem_target_ds4_unregister_notification(target);
                 else vigem_target_x360_unregister_notification(target);
@@ -236,16 +249,17 @@ public partial class Pad
 
     // Device creation can block while Windows enumerates the controller.
     // Serialize attach, reports, neutralization and detach on one worker.
-    // Never queue obsolete button presses or overlap two virtual targets.
+    // Never overlap two targets for one physical device.
     sealed class VirtualWorker
     {
         readonly object gate=new object();
         readonly AutoResetEvent wake=new AutoResetEvent(false);
         readonly Thread thread;
-        readonly NativeBus bus=new NativeBus();
+        readonly IBus bus=makeBus();
         public readonly string kind,key;
         public volatile bool ready,done,failed;
         volatile bool stop;
+        public bool stopping{get{return stop;}}
         InputFrame frame;
         long last;
         public VirtualWorker(string kind,string key)
@@ -283,13 +297,55 @@ public partial class Pad
         }
     }
 
-    static VirtualWorker virtualWorker;
-    static string outputStatus="waiting",activeOutput="none";
-    static bool vigemAvailable,outputNeutral,xboxForced,overlay,playnite;
-    static long retryVirtual;
-    static bool VirtualLive{get{return virtualWorker!=null&&virtualWorker.ready&&!virtualWorker.done;}}
-    static void StopVirtual(){if(virtualWorker!=null)virtualWorker.RequestStop();}
-    static void CloseVirtual(){if(virtualWorker!=null)virtualWorker.Close();virtualWorker=null;}
+    VirtualWorker worker;
+    long retryVirtual;
+    bool isNeutral=true;
+    string currentOutput="none",currentStatus="waiting",buttonMap="ABXY";
+    bool Live{get{return worker!=null&&!worker.stopping&&worker.ready&&!worker.done;}}
+    string Provider{get{return Live?worker.Provider:"none";}}
+    bool MotionRequested{get{return worker!=null&&!worker.stopping&&worker.kind=="ps";}}
+    static bool vigemAvailable,xboxForced,overlay,playnite;
+
+    // The selected player is the legacy single-player view of the same state.
+    static VirtualWorker virtualWorker{get{return selected==null?null:selected.worker;}}
+    static bool VirtualLive{get{return selected!=null&&selected.Live;}}
+    static string activeOutput{get{return selected==null?"none":selected.currentOutput;}}
+    static string outputStatus{get{return selected==null?"disconnected":selected.currentStatus;}}
+    static bool outputNeutral{get{return selected==null||selected.isNeutral;}}
+
+    // Defer joining detached workers. SDL must continue polling other players
+    // while Windows retires a target. A reconnect cannot reuse the key early.
+    static readonly System.Collections.Generic.List<VirtualWorker> retiring=
+        new System.Collections.Generic.List<VirtualWorker>();
+    static bool AnyVirtual()
+    {
+        if(retiring.Count!=0)return true;
+        foreach(var p in pads.Values)if(p.worker!=null)return true;
+        return false;
+    }
+    void ReleaseTarget()
+    {
+        if(worker==null)return;
+        worker.RequestStop();
+        retiring.Add(worker);
+        worker=null;
+    }
+    static void CloseVirtual()
+    {
+        foreach(var p in pads.Values)p.ReleaseTarget();
+        foreach(var w in retiring)w.Close();
+        retiring.Clear();
+    }
+    static void CollectTargets(long now)
+    {
+        for(int i=retiring.Count-1;i>=0;i--){
+            var target=retiring[i];
+            if(!target.done)continue;
+            target.Close();
+            retiring.RemoveAt(i);
+            outputCooldown=now+2400;
+        }
+    }
 
     [DllImport(lib)] static extern int SDL_GetGamepadPowerInfo(IntPtr device,out int percent);
     bool accelerometer;
@@ -304,7 +360,8 @@ public partial class Pad
     }
     InputFrame VirtualFrame(bool sony,long now)
     {
-        var f=new InputFrame{buttons=Report(ButtonState(),faceMap)};
+        var tuning=TuningFor();
+        var f=new InputFrame{buttons=Report(ButtonState(),buttonMap)};
         if(!sony)return f;
         if(now>=nextPower){
             SDL_GetGamepadPowerInfo(dev,out battery);
@@ -312,10 +369,10 @@ public partial class Pad
         }
         f.battery=battery;
         f.touch=SDL_GetGamepadButton(dev,20)!=0;
-        if(sensor&&now-sensorSampleAt<=80&&gyro.Checked&&(settings.useGyro??manba)&&settings.gyro>0&&pendingCenter==0){
-            double scale=settings.gyro/100.0;
-            f.gx=(data[0]-bx)*scale*(settings.invertY?-1:1);
-            f.gy=(data[1]-by)*scale*(settings.invertX?-1:1);
+        if(sensor&&now-sensorSampleAt<=80&&gyro!=null&&gyro.Checked&&(tuning.useGyro??manba)&&tuning.gyro>0&&pendingCenter==0){
+            double scale=tuning.gyro/100.0;
+            f.gx=(data[0]-bx)*scale*(tuning.invertY?-1:1);
+            f.gy=(data[1]-by)*scale*(tuning.invertX?-1:1);
             f.gz=(data[2]-bz)*scale;
             f.motion=true;
         }
@@ -331,52 +388,63 @@ public partial class Pad
         if(profile&&t.output=="auto")return "xbox";
         return t.output;
     }
-    // A saved per-game Xbox selection explicitly enables legacy translation.
-    // The unrelated permission to share a persistent virtual cannot disable it.
-    static bool UseLegacy{get{return settings.output=="auto"&&!xboxForced&&!vigemAvailable&&busPresent;}}
+    // All paths, including pre-6.4 automatic profiles, share this single
+    // lifecycle. A change of the editing selection cannot reconnect a pad.
     static void OutputTick(long now)
     {
-        bool gameProfile=settings.output=="auto"&&xboxWindow&&autoXbox!=null&&autoXbox.Checked;
-        string desired=DesiredOutput(settings,xboxForced,selected!=null&&selected.family=="xbox",gameProfile);
-        bool explicitOutput=desired=="xbox"||desired=="ps";
+        CollectTargets(now);
+        bool profile=xboxWindow&&autoXbox!=null&&autoXbox.Checked;
+        if(selected!=null)selected.Route(now,profile);
+        foreach(var p in pads.Values)if(p!=selected)p.Route(now,profile);
+        xboxState=activeOutput=="xbox"?"Activo":outputStatus=="unavailable"?"Reconectando":"En espera";
+    }
+    void Route(long now,bool profile)
+    {
+        var t=TuningFor();
+        bool gameProfile=profile&&t!=defaults&&t.output=="auto";
+        string desired=DesiredOutput(t,xboxForced,family=="xbox",gameProfile);
+        // A physical member of the requested family already satisfies the
+        // route. Never clone it when promoting an automatic Xbox profile.
+        bool native=desired==family&&(family=="xbox"||family=="ps");
+        bool emulate=!native&&(desired=="xbox"||desired=="ps");
         bool permitted=settings.exclusive||settings.allowShared||xboxForced||gameProfile;
-        bool current=selected!=null&&(settings.id==""||settings.id==selected.key);
-        if(selected!=null)selected.SetAccelerometer(current&&permitted&&desired=="ps");
-        outputNeutral=true;activeOutput="none";
-        if(virtualWorker!=null&&virtualWorker.done){
-            retryVirtual=virtualWorker.failed?now+3000:0;
-            virtualWorker.Close();virtualWorker=null;outputCooldown=now+2400;
+        if(bits==0)buttonMap=t.map!=""?t.map:this==selected?faceMap:"ABXY";
+        bool motion=emulate&&permitted&&desired=="ps";
+        SetAccelerometer(motion);
+        if(this!=selected){
+            SetGyro(motion);
+            if(sensor)ReadMotion(now);
         }
-        if(virtualWorker!=null&&(!explicitOutput||!current||!permitted||
-            virtualWorker.kind!=desired||virtualWorker.key!=selected.key)){
-            StopVirtual();outputStatus="waiting";return;
+        isNeutral=true;currentOutput="none";
+        if(worker!=null&&worker.done){
+            retryVirtual=worker.failed&&worker.kind==desired?now+3000:0;
+            worker.Close();worker=null;outputCooldown=now+2400;
         }
-        if(!current){outputStatus="disconnected";return;}
-        if(desired=="switch"){
-            activeOutput=xboxForced?"xbox":"switch";
-            outputStatus="ready";outputNeutral=false;return;
+        if(worker!=null&&(worker.stopping||!emulate||!permitted||worker.kind!=desired)){
+            worker.RequestStop();
+            currentStatus="waiting";return;
         }
-        if(!explicitOutput||UseLegacy){
-            bool live=selected.xbox!=null&&selected.xbox.Connected;
-            activeOutput=live?"xbox":"none";outputStatus=live?"shared":gameProfile?"unavailable":"ready";
-            outputNeutral=!live||selected.neutral;return;
+        if(!emulate){
+            currentOutput=native?desired:desired=="switch"?(xboxForced?"xbox":"switch"):"none";
+            currentStatus="ready";isNeutral=false;return;
         }
-        if(!permitted){outputStatus="hide-required";return;}
-        if(!vigemAvailable&&!busPresent){outputStatus="driver";return;}
-        if(virtualWorker==null){
-            if(now<retryVirtual){outputStatus="unavailable";return;}
-            virtualWorker=new VirtualWorker(desired,selected.key);
+        if(!permitted){currentStatus="hide-required";return;}
+        if(!vigemAvailable&&!busPresent){currentStatus="driver";return;}
+        if(worker==null){
+            if(now<retryVirtual){currentStatus="unavailable";return;}
+            foreach(var old in retiring)if(old.key==key){currentStatus="waiting";return;}
+            worker=new VirtualWorker(desired,key);
         }
-        outputNeutral=overlay||(playnite&&!settings.exclusive);
-        virtualWorker.Submit(outputNeutral?new InputFrame():selected.VirtualFrame(desired=="ps",now),now);
-        if(!VirtualLive){outputStatus="waiting";return;}
-        activeOutput=desired;
-        outputStatus=settings.exclusive?"ready":"shared";
-        int feedback=virtualWorker.Feedback();
-        if(feedback>=0&&selected.rumble&&!outputNeutral&&now>=selected.pulseUntil){
-            ushort low=(ushort)((feedback&255)*257*settings.rumble/100);
-            ushort high=(ushort)((feedback>>8)*257*settings.rumble/100);
-            SDL_RumbleGamepad(selected.dev,low,high,(uint)((low|high)==0?0:350));
+        isNeutral=overlay||(playnite&&!settings.exclusive);
+        worker.Submit(isNeutral?new InputFrame():VirtualFrame(desired=="ps",now),now);
+        if(!Live){currentStatus="waiting";return;}
+        currentOutput=desired;
+        currentStatus=settings.exclusive?"ready":"shared";
+        int feedback=worker.Feedback();
+        if(feedback>=0&&rumble&&!isNeutral&&now>=pulseUntil){
+            ushort low=(ushort)((feedback&255)*257*t.rumble/100);
+            ushort high=(ushort)((feedback>>8)*257*t.rumble/100);
+            SDL_RumbleGamepad(dev,low,high,(uint)((low|high)==0?0:350));
         }
     }
 }

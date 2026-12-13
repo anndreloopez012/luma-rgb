@@ -147,6 +147,106 @@ public partial class Pad
         Assert(!NativeBus.Verified("not-a-client.dll"),"missing DLL");
     }
 
+    // In-memory transport, but real worker threads and SDL hardware abstraction.
+    // Nothing in this test opens a bus or publishes input to Windows.
+    sealed class TestSink : IBus
+    {
+        public static int active;
+        public volatile int keys,axis;
+        bool sony;
+        public bool Connect(bool ps){sony=ps;System.Threading.Interlocked.Increment(ref active);return true;}
+        public void Dispose(){System.Threading.Interlocked.Decrement(ref active);}
+        public int Feedback(){return -1;}
+        public string Provider {get{return "memory";}}
+        public bool MotionSupported {get{return sony;}}
+        public bool Send(InputFrame frame){axis=frame.buttons.lx;keys=frame.buttons.keys;return true;}
+    }
+
+    static void Until(Func<bool> success,string message)
+    {
+        long end=clock.ElapsedMilliseconds+2000;
+        while(clock.ElapsedMilliseconds<end){
+            SDL_UpdateGamepads();
+            foreach(var pad in pads.Values)pad.Sample(pad.TuningFor());
+            OutputTick(clock.ElapsedMilliseconds);
+            if(success()){Assert(true,message);return;}
+            System.Threading.Thread.Sleep(5);
+        }
+        throw new Exception("Timeout "+message+" "+StateJson());
+    }
+
+    static void Multiplayer(Pad first,Pad second,Pad xboxDevice,Pad sonyDevice)
+    {
+        string firstId=first.key;
+        var config=new Tuning{id=firstId,allowShared=true,output="ps",devices=pads.Values.Select(
+            p=>new Tuning{id=p.key,output="ps",map=p==second?"BAYX":"ABXY",left=p==second?50:125}).ToArray()};
+        var parsed=Tuning.Parse(serializer.Serialize(config));
+        Assert(parsed!=null&&parsed.devices.Length==5&&parsed.devices.All(t=>t.allowShared),"per-device schema");
+        var duplicate=new Tuning{devices=new[]{config.devices[0],config.devices[0]}};
+        Assert(Tuning.Parse(serializer.Serialize(duplicate))==null,"reject repeated device");
+        var tooMany=Enumerable.Range(0,17).Select(i=>new Tuning{id=i.ToString("x24")}).ToArray();
+        Assert(Tuning.Parse(serializer.Serialize(new Tuning{devices=tooMany}))==null,"reject too many");
+        Assert(Tuning.Parse(serializer.Serialize(new Tuning{devices=tooMany.Take(16).ToArray()}))!=null,"support 16 rows");
+        Assert(Tuning.Parse(serializer.Serialize(new Tuning{devices=new[]{config}}))==null,"reject recursive settings");
+        var busFactory=makeBus;
+        var outputs=new System.Collections.Generic.List<TestSink>();
+        makeBus=delegate{var sink=new TestSink();outputs.Add(sink);return sink;};
+        try{
+            settings=parsed;
+            xboxDevice.family="xbox";sonyDevice.family="ps";
+            SelectDevice(first);
+            busPresent=true;
+            var a=SDL_GetGamepadJoystick(first.dev);
+            var b=SDL_GetGamepadJoystick(second.dev);
+            SDL_SetJoystickVirtualButton(a,0,0);
+            SDL_SetJoystickVirtualButton(b,0,0);
+            SDL_SetJoystickVirtualAxis(a,0,8192);
+            SDL_SetJoystickVirtualAxis(b,0,8192);
+            Until(()=>pads.Values.Count(p=>p.Live)==4&&TestSink.active==4,"one DS4 per non-PS device");
+            Assert(!sonyDevice.Live&&first.Live&&second.Live&&xboxDevice.Live,"no cloned physical PS");
+            Assert(first.buttonMap=="ABXY"&&second.buttonMap=="BAYX","calibration per player");
+            SDL_SetJoystickVirtualButton(a,0,1);
+            SDL_SetJoystickVirtualButton(b,0,1);
+            Until(()=>outputs.Count(p=>p.keys==4096&&p.axis==10240)==1&&
+                outputs.Count(p=>p.keys==8192&&p.axis==4096)==1,"independent simultaneous reports");
+            Assert(StateJson().Split(new[]{"\"provider\":\"memory\""},StringSplitOptions.None).Length==6,
+                "selected plus four active providers in telemetry");
+            var source=first.worker;
+            var next=second.worker;
+            SelectDevice(second);
+            OutputTick(clock.ElapsedMilliseconds);
+            Assert(first.worker==source&&second.worker==next&&outputs.Count==4,"selection preserves other players");
+            overlay=true;
+            Until(()=>outputs.All(p=>p.keys==0&&p.axis==0),"neutralize every player during overlay");
+            overlay=false;xboxForced=true;
+            Until(()=>pads.Values.Count(p=>p.Live&&p.worker.kind=="xbox")==4&&TestSink.active==4,
+                "Xbox prioritizes every player");
+            Assert(!xboxDevice.Live&&sonyDevice.Live&&settings.devices.All(t=>t.output=="ps"),"Xbox original and saved modes");
+            xboxForced=false;
+            Until(()=>pads.Values.Count(p=>p.Live&&p.worker.kind=="ps")==4&&TestSink.active==4,"restore all modes");
+            var old=second.worker;
+            first.ReleaseTarget();
+            pads.Remove(first.id);
+            try{
+                SelectDevice(Choose(settings.id)??Choose(""));
+                Until(()=>TestSink.active==3&&retiring.Count==0,"detach only the sleeping player");
+                Assert(second.worker==old&&second.Live,"remaining players keep their worker");
+            }finally{pads.Add(first.id,first);}
+            Until(()=>TestSink.active==4&&first.Live,"reattach one player");
+            foreach(var p in settings.devices)p.output="switch";
+            Until(()=>TestSink.active==0&&pads.Values.All(p=>p.currentOutput=="switch"),"native devices only");
+            for(int n=0;n<6;n++){
+                xboxForced=n%2==0;
+                OutputTick(clock.ElapsedMilliseconds);
+            }
+            Until(()=>TestSink.active==0&&!AnyVirtual(),"rapid focus updates leave no duplicate targets");
+        }finally{
+            CloseVirtual();
+            makeBus=busFactory;busPresent=overlay=xboxForced=false;
+            SelectDevice(null);settings=defaults;
+        }
+    }
+
     static void VirtualSDL()
     {
         SDL_SetHint("SDL_JOYSTICK_HIDAPI","0");
@@ -228,6 +328,7 @@ public partial class Pad
             Requests(4650);
             Assert(!rumbleResult&&!centerResult&&centered==settings.center&&tested==settings.test,"negative acknowledgements");
             SelectDevice(null);
+            Multiplayer(primary,pads[b],pads[d],pads[e]);
         }finally{
             EndTelemetry();
             foreach(var p in pads.Values){
@@ -245,7 +346,7 @@ public partial class Pad
             Algorithms();
             OutputRoutes();
             VirtualSDL();
-            Console.WriteLine("PASS Engine 6.3 | {0} checks, 32768 trigger values, 5 process-local SDL devices, XUSB + DS4",count);
+            Console.WriteLine("PASS Engine 6.4 | {0} checks, 32768 trigger values, 5 process-local SDL devices, XUSB + DS4",count);
             return 0;
         }catch(Exception error){Console.WriteLine("FAIL #{0}: {1}",count,error);return 1;}
     }

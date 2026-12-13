@@ -66,6 +66,25 @@ public partial class Pad
         return false;
     }
 
+    static bool HasPhysicalParent(string path)
+    {
+        if(!path.StartsWith(@"\\?\",StringComparison.Ordinal))return false;
+        var parts=path.Substring(4).Split('#');
+        uint child;
+        if(parts.Length<4||CM_Locate_DevNodeW(out child,String.Join(@"\",parts,0,3),0)!=0)return false;
+        var sb=new StringBuilder(512);
+        for(int i=0;i<12;i++){
+            uint parent;
+            if(CM_Get_Parent(out parent,child,0)!=0||CM_Get_Device_IDW(parent,sb,(uint)sb.Capacity,0)!=0)break;
+            string name=sb.ToString();
+            if(name.StartsWith(@"USB\",StringComparison.OrdinalIgnoreCase)||
+               name.StartsWith(@"BTHENUM\",StringComparison.OrdinalIgnoreCase)||
+               name.StartsWith(@"BTHLEDEVICE\",StringComparison.OrdinalIgnoreCase))return true;
+            child=parent;
+        }
+        return false;
+    }
+
     static string HashKey(string text)
     {
         using(var sha=SHA256.Create())
@@ -101,7 +120,9 @@ public partial class Pad
             (vid==0x054c&&(pid==0x05c4||pid==0x09cc))||
             (path==""&&(Family(type)=="xbox"||Family(type)=="ps"))||
             path.IndexOf("HID_DEVICE_SYSTEM_VHF",StringComparison.OrdinalIgnoreCase)>=0;
-        if(suspect&&(virtualWorker!=null||pads.Values.Any(p=>p.xbox!=null)||clock.ElapsedMilliseconds<outputCooldown))return null;
+        // A HID path leading to a physical USB/Bluetooth devnode wins over VID/PID.
+        // Keep ambiguous XInput-only identities out while our own pads are enumerating.
+        if(suspect&&!HasPhysicalParent(path)&&(AnyVirtual()||clock.ElapsedMilliseconds<outputCooldown))return null;
         var dev=SDL_OpenGamepad(index);
         if(dev==IntPtr.Zero)return null;
         try{
@@ -131,6 +152,7 @@ public partial class Pad
     {
         public string id="",game="",map="",output="auto";
         public bool allowShared=false,exclusive=false;
+        public Tuning[] devices=null;
         public int left=100,right=100,deadL=0,deadR=0,triggerL=0,triggerR=0,maxL=100,maxR=100,rumble=100,gyro=100;
         public bool invertX=false,invertY=false;
         public bool? useGyro=null;
@@ -138,32 +160,46 @@ public partial class Pad
 
         internal static Tuning Parse(string content)
         {
-            if(String.IsNullOrEmpty(content)||content.Length>4096||content.Contains("__type"))return null;
+            if(String.IsNullOrEmpty(content)||content.Length>32768||content.Contains("__type"))return null;
             try{
                 var p=serializer.Deserialize<Tuning>(content);
-                if(p==null||p.id==null||p.game==null||p.map==null)return null;
-                if(p.output=="native")p.output="switch";
-                if(p.output!="auto"&&p.output!="ps"&&p.output!="xbox"&&p.output!="switch")return null;
-                if(p.id!=""&&(p.id.Length!=24||p.id.Any(c=>!Uri.IsHexDigit(c))))return null;
-                if(p.map!=""&&(p.map.Length!=4||!"ABXY".All(c=>p.map.Contains(c))))return null;
-                if(p.game.Length>240||p.game.IndexOfAny(Path.GetInvalidFileNameChars())>=0)return null;
-                p.id=p.id.ToLowerInvariant();
-                p.left=Clamp(p.left,25,200);p.right=Clamp(p.right,25,200);
-                p.deadL=Clamp(p.deadL,0,45);p.deadR=Clamp(p.deadR,0,45);
-                p.triggerL=Clamp(p.triggerL,0,90);p.triggerR=Clamp(p.triggerR,0,90);
-                p.maxL=Clamp(p.maxL,p.triggerL+10,100);
-                p.maxR=Clamp(p.maxR,p.triggerR+10,100);
-                p.rumble=Clamp(p.rumble,0,100);p.gyro=Clamp(p.gyro,0,200);
+                if(!Normalize(p))return null;
+                if(p.devices!=null){
+                    if(p.devices.Length>16)return null;
+                    var seen=new HashSet<string>(StringComparer.Ordinal);
+                    foreach(var entry in p.devices){
+                        if(!Normalize(entry)||entry.id==""||entry.devices!=null||!seen.Add(entry.id))return null;
+                        // Only the root can authorize a virtual device or a test pulse.
+                        entry.allowShared=p.allowShared;entry.exclusive=p.exclusive;
+                        entry.game=p.game;entry.test=entry.center=0;
+                    }
+                }
                 return p;
             }catch(Exception){
-                // The .NET numeric converter wraps overflows in System.Exception.
-                // Keep the current tuning during any malformed or partial write.
+                // Invalid or partial writes must not change live routing.
                 return null;
             }
         }
+        static bool Normalize(Tuning p)
+        {
+            if(p==null||p.id==null||p.game==null||p.map==null)return false;
+            if(p.output=="native")p.output="switch";
+            if(p.output!="auto"&&p.output!="ps"&&p.output!="xbox"&&p.output!="switch")return false;
+            if(p.id!=""&&(p.id.Length!=24||p.id.Any(c=>!Uri.IsHexDigit(c))))return false;
+            if(p.map!=""&&(p.map.Length!=4||!"ABXY".All(c=>p.map.Contains(c))))return false;
+            if(p.game.Length>240||p.game.IndexOfAny(Path.GetInvalidFileNameChars())>=0)return false;
+            p.id=p.id.ToLowerInvariant();
+            p.left=Clamp(p.left,25,200);p.right=Clamp(p.right,25,200);
+            p.deadL=Clamp(p.deadL,0,45);p.deadR=Clamp(p.deadR,0,45);
+            p.triggerL=Clamp(p.triggerL,0,90);p.triggerR=Clamp(p.triggerR,0,90);
+            p.maxL=Clamp(p.maxL,p.triggerL+10,100);
+            p.maxR=Clamp(p.maxR,p.triggerR+10,100);
+            p.rumble=Clamp(p.rumble,0,100);p.gyro=Clamp(p.gyro,0,200);
+            return true;
+        }
     }
 
-    static readonly JavaScriptSerializer serializer=new JavaScriptSerializer{MaxJsonLength=32756,RecursionLimit=8};
+    static readonly JavaScriptSerializer serializer=new JavaScriptSerializer{MaxJsonLength=32768,RecursionLimit=8};
     static Tuning settings=new Tuning();
     static readonly Tuning defaults=new Tuning();
     static string lastConfig="";
@@ -245,7 +281,7 @@ public partial class Pad
         try{
             var file=new FileInfo(Path.Combine(profileDir,"mando62.json"));
             if(!file.Exists){settings=defaults;lastConfig="";lastWritten=0;return;}
-            if(file.Length<2||file.Length>4096||(file.Attributes&FileAttributes.ReparsePoint)!=0)return;
+            if(file.Length<2||file.Length>32768||(file.Attributes&FileAttributes.ReparsePoint)!=0)return;
             long stamp=file.LastWriteTimeUtc.Ticks;
             if(stamp==lastWritten)return;
             var content=File.ReadAllText(file.FullName);
@@ -267,30 +303,44 @@ public partial class Pad
         return first;
     }
 
-    void Leave()
+    // Settings not present in a legacy file apply only to the selected pad.
+    // A disconnected selection must not stop the other players.
+    Tuning TuningFor()
     {
-        SetAccelerometer(false);
-        StopVirtual();
-        RemoveXbox();
-        if(sensor)SDL_SetGamepadSensorEnabled(dev,2,0);
+        if(settings.devices!=null)
+            foreach(var entry in settings.devices)if(entry.id==key)return entry;
+        if(settings.id==key||(settings.id==""&&this==selected))return settings;
+        return defaults;
+    }
+
+    void Deselect()
+    {
+        if(pendingCenter>0)FinishCenter(false);
         if(rumble&&pulseUntil>0)SDL_RumbleGamepad(dev,0,0,0);
-        if(pendingCenter>0){FinishCenter(false);}
-        pulseUntil=0;stable=0;rx=ry=bx=by=bz=0;sensorSampleAt=-500;
-        rawGx=rawGy=0;
-        sensor=ready=home=square=aim=false;
+        pulseUntil=0;rx=ry=0;
+        ready=home=square=aim=false;
         gesture=new SquareGesture();
         if(owner==id)owner=0;
+    }
+
+    void SetGyro(bool use)
+    {
+        if(!hasSensor||use==sensor)return;
+        if(SDL_SetGamepadSensorEnabled(dev,2,(byte)(use?1:0))!=0)sensor=use;
+        sensorSampleAt=-500;
     }
 
     static void SelectDevice(Pad candidate)
     {
         if(candidate==selected)return;
-        if(selected!=null)selected.Leave();
+        if(selected!=null){
+            selected.Deselect();
+            if(!selected.MotionRequested)selected.SetGyro(false);
+        }
         selected=candidate;
-        allowed=false;checkGame=0;contextAt=0;grace=0;scanAt=0;
-        xboxActive=false;lastBits=-1;nextTelemetry=0;
-        if(selected!=null&&selected.hasSensor)
-            selected.sensor=SDL_SetGamepadSensorEnabled(selected.dev,2,1)!=0;
+        allowed=false;checkGame=0;contextAt=0;scanAt=0;
+        lastBits=-1;nextTelemetry=0;
+        if(selected!=null)selected.SetGyro(true);
     }
 
     static long tested,centered;
@@ -316,6 +366,12 @@ public partial class Pad
     static void Requests(long now)
     {
         if(settings.test<=tested&&settings.center<=centered)return;
+        if(selected!=null&&settings.id!=""&&settings.id!=selected.key){
+            if(settings.test>tested){tested=settings.test;rumbleResult=false;}
+            if(settings.center>centered){centered=settings.center;centerResult=false;}
+            nextTelemetry=0;
+            return;
+        }
         long utc=DateTime.UtcNow.Ticks;
         if(settings.test>tested){
             bool recent=Fresh(settings.test,tested,utc);
@@ -374,12 +430,14 @@ public partial class Pad
     object Snapshot()
     {
         return new{
+            output=TuningFor().output,activeOutput=currentOutput,outputStatus=currentStatus,outputNeutral=isNeutral,
+            provider=Provider,motionSupported=Live&&worker.MotionSupported,
             id=key,name=display,family=family,serial=hasSerial,guid=guid,sdl=true,
             hardware=hardware,
             gyro=hasSensor&&(this!=selected||sensor),rumble=rumble,leftStick=left,rightStick=right,
             lt=hasLt,rt=hasRt,face=hasFace,lx=Pct(ax),ly=Pct(ay),rx=Pct(cx),ry=Pct(cy),
             l=Pct(ltRaw),r=Pct(rtRaw),gx=rawGx,gy=rawGy,bits=bits,stable=stable>=30&&pendingCenter==0,
-            virtualOn=(xbox!=null&&!neutral)||(this==selected&&VirtualLive),tx=Pct(axOut),ty=Pct(ayOut),ux=Pct(cxOut),uy=Pct(cyOut),
+            virtualOn=Live,tx=Pct(axOut),ty=Pct(ayOut),ux=Pct(cxOut),uy=Pct(cyOut),
             tl=(int)Math.Round(ltOut*100.0/255),tr=(int)Math.Round(rtOut*100.0/255)
         };
     }
@@ -397,8 +455,8 @@ public partial class Pad
         return serializer.Serialize(new{id=selected==null?"":selected.key,pads=list,virtualAvailable=busPresent||vigemAvailable,
             output=settings.output,activeOutput=activeOutput,outputStatus=outputStatus,
             outputNeutral=outputNeutral,vigemAvailable=vigemAvailable,ds4Available=vigemAvailable||busPresent,xboxForced=xboxForced,
-            provider=VirtualLive?virtualWorker.Provider:selected!=null&&selected.xbox!=null?"vibeshine":"none",
-            motionSupported=VirtualLive&&virtualWorker.MotionSupported,
+            provider=selected==null?"none":selected.Provider,
+            motionSupported=VirtualLive&&selected.worker.MotionSupported,
             virtualEnabled=autoXbox!=null&&autoXbox.Checked,gyroEnabled=gyro!=null&&gyro.Checked,
             test=tested,result=rumbleResult,center=centered,centerOk=centerResult});
     }

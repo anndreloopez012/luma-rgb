@@ -390,8 +390,8 @@ static bool allowed;
 
 // Compatibilidad XInput de la aplicación Xbox mediante libvirtualgamepad de Winpollo.
 [DllImport(lib)] static extern byte SDL_RumbleGamepad(IntPtr pad,ushort low,ushort high,uint duration);
-static bool xboxActive,xboxWindow;
-static long contextAt,grace;
+static bool xboxWindow;
+static long contextAt;
 static IntPtr contextHandle;
 static string xboxState="En espera";
 static MenuItem autoXbox;
@@ -442,58 +442,23 @@ static void UpdateContext(long now){
    xboxForced=IsXboxWindow(h);
    xboxWindow=selected!=null&&(selected.manba||settings.id==selected.key)&&ProfileOn(h);
   }
-  xboxActive=autoXbox.Checked&&xboxWindow&&!overlay;
-  grace=xboxWindow&&overlay&&autoXbox.Checked?now+500:0;
  }
- if(!autoXbox.Checked){xboxActive=false;grace=0;}
 }
 static readonly int[] flags={4096,8192,16384,32768,32,0,16,64,128,256,512,1,2,4,8};
 public static int ButtonMask(int bits){
  int output=0;for(int i=0;i<flags.Length;i++)if((bits&(1<<i))!=0)output|=flags[i];return output;
 }
 public static int Invert(int x){return x==-32768?32767:-x;}
-XboxPad xbox;
-long retryXbox;
-bool neutral;long pollAt;
-void RemoveXbox(){
- if(xbox==null)return;
- if(xbox.Connected)outputCooldown=clock.ElapsedMilliseconds+2800;
- xbox.Dispose();xbox=null;neutral=false;
-}
 int ButtonState(){
  int buttons=bits;
  for(int i=4;i<15;i++)if(i!=5&&SDL_GetGamepadButton(dev,i)!=0)buttons|=1<<i;
  if(square)buttons&=~16;
  return buttons;
 }
-void XboxTick(long now){
- if(!xboxActive){
-  if(xbox==null)return;
-  if(now>=grace){RemoveXbox();xboxState="En espera";return;}
-  if(!neutral){xbox.Send();neutral=true;}
-  return;
- }
- if(xbox==null){
-  if(now<retryXbox)return;
-  xbox=new XboxPad();xboxState=xbox.Connect();
-  if(!xbox.Connected){RemoveXbox();retryXbox=now+5000;return;}
- }
- neutral=false;
- var output=Report(ButtonState(),faceMap);
- if(!xbox.Send(output.keys,output.lx,output.ly,output.rx,output.ry,output.l,output.r)){
-  RemoveXbox();retryXbox=now+4000;xboxState="Reconectando";return;
- }
- ushort low,high;
- if(!rumble||now<pollAt||now<pulseUntil)return;pollAt=now+30;
- if(xbox.Rumble(out low,out high)){
-  low=(ushort)(low*settings.rumble/100);high=(ushort)(high*settings.rumble/100);
-  SDL_RumbleGamepad(dev,low,high,(uint)((low|high)==0?0:220));
- }
-}
 static void ToggleXbox(){
  autoXbox.Checked=!autoXbox.Checked;
  if(autoXbox.Checked){File.Delete(Path.Combine(folder,"sin-xbox.txt"));contextAt=0;}
- else{File.WriteAllText(Path.Combine(folder,"sin-xbox.txt"),"Xbox desactivado");foreach(var p in pads.Values)p.RemoveXbox();xboxState="Desactivado";}
+ else{File.WriteAllText(Path.Combine(folder,"sin-xbox.txt"),"Xbox desactivado");xboxState="Desactivado";}
 }
 
 // Solo se solicita una vez al iniciar sesión. No se cambia el shell ni la identidad del equipo.
@@ -543,6 +508,15 @@ static void Scan(){
  tray.Text="Luma Mando | Mandos: "+pads.Count;
 }
 static double Trim(double x){return Math.Sign(x)*Math.Max(0,Math.Abs(x)-0.034);}
+bool ReadMotion(long now){
+ if(!sensor||SDL_GetGamepadSensorData(dev,2,data,3)==0)return false;
+ double x=data[0],y=data[1],r=data[2];
+ if(Double.IsNaN(x+y+r)||Math.Abs(x)+Math.Abs(y)+Math.Abs(r)>80)return false;
+ sensorSampleAt=now;
+ peak=Math.Max(peak,Math.Abs(x)+Math.Abs(y)+Math.Abs(r));
+ Measure(x,y,r);
+ return true;
+}
 void Tick(long now){
  bool h=manba&&SDL_GetGamepadButton(dev,5)!=0,s=manba&&SDL_GetGamepadButton(dev,15)!=0,z=ltOut>=117;
  if(ready && !home && h){down=now;homes++;}
@@ -554,19 +528,15 @@ void Tick(long now){
  if(z&&owner==0)owner=id;
  double dt=Math.Min(0.033,Math.Max(0,now-last)*0.001);last=now;
  home=h;square=s;aim=z;ready=true;
- if(UseLegacy&&virtualWorker==null)XboxTick(now);else RemoveXbox();
- if(!sensor||SDL_GetGamepadSensorData(dev,2,data,3)==0)return;
- double x=data[0],y=data[1],r=data[2];
- if(Double.IsNaN(x+y+r)||Math.Abs(x)+Math.Abs(y)+Math.Abs(r)>80)return;
- sensorSampleAt=now;
- peak=Math.Max(peak,Math.Abs(x)+Math.Abs(y)+Math.Abs(r));
- Measure(x,y,r);
+ if(!ReadMotion(now))return;
+ double x=data[0],y=data[1];
+ var tuning=TuningFor();
  if(!z||owner!=id||!gyro.Checked||stable<30||pendingCenter!=0||
-    (settings.output=="ps"&&!xboxForced)||
-    settings.gyro==0||!(settings.useGyro??manba)){rx=ry=0;return;}
+    (tuning.output=="ps"&&!xboxForced)||
+    tuning.gyro==0||!(tuning.useGyro??manba)){rx=ry=0;return;}
  if(now>=checkGame){allowed=GyroGame(Foreground())&&!BarOpen();checkGame=now+90;}
  if(!allowed){rx=ry=0;return;}
- int dx,dy;GyroStep(settings,x,y,dt,out dx,out dy);
+ int dx,dy;GyroStep(tuning,x,y,dt,out dx,out dy);
  if(dx!=0||dy!=0)mouse_event(1,dx,dy,0,UIntPtr.Zero);
 }
 static void Loop(){
@@ -581,13 +551,14 @@ static void Loop(){
  }
  if(gone!=null)foreach(var id in gone){
   if(pads[id]==selected)SelectDevice(null);
+  pads[id].ReleaseTarget();
   SDL_CloseGamepad(pads[id].dev);pads.Remove(id);nextScan=0;
  }
  if(pads.Count==0&&now>=retry){SDL_Quit();Init();retry=clock.ElapsedMilliseconds+24000;nextScan=0;}
  if(now>=nextScan){Scan();nextScan=now+2000;}
  LoadTuning(now);
- SelectDevice(Choose(settings.id));
- foreach(var p in pads.Values)if(p==selected||now>=nextTelemetry)p.Sample(p==selected?settings:defaults);
+ SelectDevice(Choose(settings.id)??(settings.devices!=null?Choose(""):null));
+ foreach(var p in pads.Values)p.Sample(p.TuningFor());
  Link61(now);
  Requests(now);
  if(selected!=null){UpdateContext(now);selected.Tick(now);}else xboxForced=false;
@@ -622,7 +593,7 @@ static string prev="";
  timer.Tick+=delegate{Loop();timer.Interval=pads.Count>0?15:500;};timer.Start();
  Application.Run();
  }catch(Exception e){File.WriteAllText(status,e.GetType().Name+" "+e.Message);}
- finally{CloseVirtual();EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values){p.RemoveXbox();SDL_CloseGamepad(p.dev);}SDL_Quit();}
+ finally{CloseVirtual();EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values)SDL_CloseGamepad(p.dev);SDL_Quit();}
  }}
 static void Properties(bool on){string path=Path.Combine(folder,"pausa.txt");if(on)File.Delete(path);else File.WriteAllText(path,"Giro en pausa");}
 }
@@ -652,7 +623,9 @@ public sealed class XboxPad : IDisposable {
   Guid g=new Guid("27debbf5-1d1e-4e9c-906d-d104b1418b2b");uint n;
   if(CM_Get_Device_Interface_List_SizeW(out n,ref g,null,0)!=0||n<2)return "Sin interfaz";
   var chars=new char[n]; if(CM_Get_Device_Interface_ListW(ref g,null,chars,n,0)!=0)return "Sin dispositivo";
-  handle=CreateFileW(new string(chars).Split('\0')[0],0xc0000000,0,IntPtr.Zero,3,128,IntPtr.Zero);
+  // Each worker owns a separate protocol connection and controller slot.
+  // Permit other connections, including Winpollo, to open the same source.
+  handle=CreateFileW(new string(chars).Split('\0')[0],0xc0000000,3,IntPtr.Zero,3,128,IntPtr.Zero);
   if(handle.IsInvalid)return "Bus ocupado o sin acceso "+Marshal.GetLastWin32Error();
   var info=new byte[28];
   if(!Call(0,Request(8,0),info))return "Consulta "+Marshal.GetLastWin32Error();
