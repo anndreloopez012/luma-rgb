@@ -24,7 +24,9 @@
 <Border x:Name="heart" Background="#E4091524" Padding="9" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="19" Margin="9">
  <TextBlock Text="&#xEB52;" FontSize="20" FontFamily="Segoe MDL2 Assets" Foreground="#FFCB70"/>
 </Border>
-<Border x:Name="origin" Visibility="Collapsed" CornerRadius="8" Padding="11,5" Margin="10,0,10,10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="#E50B1926" BorderBrush="#35DBF7FF" BorderThickness="1">
+<Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="9,0,9,9" IsHitTestVisible="False">
+ <StackPanel Orientation="Horizontal">
+<Border x:Name="origin" Visibility="Collapsed" CornerRadius="9" Padding="10,5" Margin="0,0,6,0" Background="#F10B1926" BorderBrush="#35DBF7FF" BorderThickness="1">
  <Viewbox StretchDirection="DownOnly">
   <StackPanel Orientation="Horizontal">
    <Ellipse Width="9" Height="9" Margin="0,2,9,0">
@@ -42,7 +44,31 @@
   </StackPanel>
  </Viewbox>
 </Border>
-<Border x:Name="missing" Visibility="{Settings Fullscreen.ShowGameTitles}" VerticalAlignment="Bottom" Padding="14,32,14,17">
+  <Border x:Name="cup" CornerRadius="9" Padding="9,5" BorderThickness="1" BorderBrush="#91FAD199" Background="#F40C1828">
+   <Border.Style>
+    <Style TargetType="Border">
+     <Style.Triggers>
+      <MultiDataTrigger>
+       <MultiDataTrigger.Conditions>
+        <Condition Binding="{Binding Text,ElementName=LumaCardAwards}" Value="—"/>
+        <Condition Binding="{Binding IsSelected,RelativeSource={RelativeSource AncestorType=ListBoxItem},FallbackValue=False}" Value="False"/>
+       </MultiDataTrigger.Conditions>
+       <Setter Property="Visibility" Value="Collapsed"/>
+      </MultiDataTrigger>
+      <DataTrigger Binding="{Binding Text,ElementName=LumaCardAwards}" Value="—"><Setter Property="Opacity" Value=".74"/></DataTrigger>
+     </Style.Triggers>
+    </Style>
+   </Border.Style>
+   <StackPanel Orientation="Horizontal">
+    <Path Width="19" Height="18" Stretch="Uniform" VerticalAlignment="Center" Fill="#FFDA8E"
+      Data="M5 1H19V3H23V5C23 10 20 12 17 12.5 Q15.6 14.7 13.5 15V18H17L18 21H6L7 18H10.5V15 Q8.4 14.7 7 12.5 C4 12 1 10 1 5V3H5Z M3.2 5C3.4 8 4.5 9.2 6 9.8 L5 5Z M19 5L18 9.8 Q20.5 8.8 20.8 5Z"/>
+    <TextBlock x:Name="LumaCardAwards" Text="—" Tag="{Binding Game,NotifyOnTargetUpdated=True,Mode=OneWay}"
+      Margin="7,0,0,0" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#FFF3D6" FontSize="19" VerticalAlignment="Center"/>
+   </StackPanel>
+  </Border>
+ </StackPanel>
+</Viewbox>
+<Border x:Name="missing" Visibility="{Settings Fullscreen.ShowGameTitles}" VerticalAlignment="Bottom" Padding="14,32,14,17" Margin="0,0,0,43">
  <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
    <GradientStop Offset="0" Color="#00132330"/><GradientStop Offset=".43" Color="#D3102130"/><GradientStop Offset="1" Color="#FB0B1720"/>
  </LinearGradientBrush></Border.Background>

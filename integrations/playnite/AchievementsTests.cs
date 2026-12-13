@@ -6,6 +6,7 @@ using System.Runtime.Serialization;
 using System.Text;
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using Playnite.SDK.Models;
 
@@ -74,6 +75,17 @@ public sealed partial class LumaCollections
             Console.WriteLine("JSON, owner, dates, ordering, malformed files and spoiler masking: OK");
 
             var app = new Application();
+            var award = new TextBlock { Tag = new Game("Test") { Id = first } };
+            var counts = TrophyCounts(new AchievementSelection((Game)award.Tag));
+            CheckAchievement(counts.Caption == "3 / 6", "card progress");
+            CheckAchievement(TrophyCounts(new AchievementSelection(new Game("Other") { Id = second })).Caption == "—", "unavailable");
+            CheckAchievement(new TrophyStats { Total = 3 }.Caption == "0 / 3", "none unlocked");
+            CheckAchievement(new TrophyStats { Total = 3, Unlocked = 3 }.Caption == "3 / 3", "complete");
+            CheckAchievement(SetCard(award, first, counts.Caption) && award.Text == "3 / 6", "correct card");
+            award.Tag = new Game("Other") { Id = second };
+            award.Text = "—";
+            CheckAchievement(!SetCard(award, first, "3 / 6") && award.Text == "—", "late result discarded after reuse");
+            Console.WriteLine("Card counts, unavailable, zero, completed and recycled visual: OK");
             var test = (LumaCollections)FormatterServices.GetUninitializedObject(typeof(LumaCollections));
             test.running = true;
             test.dispatcher = Dispatcher.CurrentDispatcher;
