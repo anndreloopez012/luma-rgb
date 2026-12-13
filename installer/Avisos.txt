@@ -15,6 +15,8 @@ ViGEmBus 1.22.0 es opcional y ya no recibe mantenimiento. Si falta y marcas su c
 
 En la edición Bundle, Playnite 10.67 y Legendary 0.21.1 para Epic son descargas opcionales verificadas desde GitHub. Su instalación no inicia sesión ni vincula cuentas. Código y licencia de Legendary (GPL v3) en https://github.com/legendary-gl/legendary/tree/0.21.1.
 
+Amigos y logros. Si eliges esta opción, se descargan directamente de los proyectos originales Steam Friends Fullscreen 2.0 de Mike-Aniki y SuccessStory 3.7.1 de Lacro59. Los complementos de terceros se ejecutan dentro de Playnite. Las descargas se verifican por SHA-256 y se conservan las instalaciones existentes. Consulta los proyectos y sus condiciones en Licencias\TERCEROS.md antes de vincular tus cuentas.
+
 Consulta la carpeta Licencias para más información sobre los componentes distribuidos.
 La instalación es local para tu cuenta. El acceso móvil es opcional. Al desinstalar se conservan los ajustes, las vinculaciones y los certificados locales. Desvincula los teléfonos desde Luma si deseas retirar su acceso.
 

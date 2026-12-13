@@ -48,6 +48,7 @@ Name: "playnite"; GroupDescription: "Modo consola opcional"; Description: "Añad
 Name: "playnite\download"; GroupDescription: "Modo consola opcional"; Description: "Descargar Playnite 10.67 de GitHub y abrir su instalador oficial (159 MB)"; Check: PlayniteMissing; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\frontend"; GroupDescription: "Modo consola opcional"; Description: "Usar Playnite al pulsar Consola en Luma Hub si está instalado"; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\legendary"; GroupDescription: "Modo consola opcional"; Description: "Descargar Legendary para instalar juegos de Epic (18 MB)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
+Name: "playnite\addons"; GroupDescription: "Modo consola opcional"; Description: "Descargar Steam Friends Fullscreen y SuccessStory para amigos y logros"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 #endif
 #ifdef PlaynitePath
 [Registry]
@@ -69,6 +70,7 @@ Source: "..\docs\TERCEROS.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "{#PlaynitePath}\bundle\*"; DestDir: "{app}\Integraciones\Playnite\bundle"; Tasks: playnite; Flags: ignoreversion recursesubdirs
 Source: "{#PlaynitePath}\package.sha256"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "{#PlaynitePath}\deploy.ps1"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
+Source: "PlayniteAddons.ps1"; DestDir: "{tmp}"; Tasks: playnite\addons; Flags: deleteafterinstall
 Source: "{#PlaynitePath}\Guia-Playnite.md"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "{#PlaynitePath}\Playnite-license.txt"; DestDir: "{app}\Licencias"; Tasks: playnite; Flags: ignoreversion
 #endif
@@ -124,6 +126,7 @@ end;
 
 var
   WakeNote: String;
+  FinalStatus: String;
 #ifdef PlaynitePath
   PlayniteDownload: TDownloadWizardPage;
   PlayniteVerified: Boolean;
@@ -239,9 +242,35 @@ begin
         Note := Note + #13#10 + 'Legendary pendiente. Reintenta con conexión.';
     end;
     Note := Note + #13#10 + ConfigureDeck();
+    if (not WizardSilent) and WizardIsTaskSelected('playnite\addons') then
+      Note := Note + #13#10 + ConfigurePlayniteAddons();
   end;
 #endif
-  WizardForm.FinishedLabel.Caption := Note;
+  FinalStatus := Note;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+var
+  Summary: TNewMemo;
+  Y: Integer;
+begin
+  if (CurPageID <> wpFinished) or (FinalStatus = '') then Exit;
+  { Keep the launch checkbox below the report even with large text. }
+  WizardForm.FinishedLabel.Visible := False;
+  Y := WizardForm.FinishedLabel.Top;
+  Summary := TNewMemo.Create(WizardForm);
+  Summary.Parent := WizardForm.FinishedPage;
+  Summary.Left := WizardForm.FinishedLabel.Left;
+  Summary.Width := WizardForm.FinishedLabel.Width;
+  Summary.Top := Y;
+  Summary.Height := WizardForm.FinishedPage.ClientHeight - Y - ScaleY(54);
+  Summary.ReadOnly := True;
+  Summary.ScrollBars := ssVertical;
+  Summary.WordWrap := True;
+  Summary.Text := FinalStatus;
+  WizardForm.RunList.Top := Y + Summary.Height + ScaleY(8);
+  WizardForm.RunList.Height := ScaleY(42);
+  FinalStatus := '';
 end;
 
 function InitializeSetup(): Boolean;

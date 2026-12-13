@@ -1,4 +1,4 @@
-﻿// Optional Playnite support. The normal installer has no network dependency on GitHub.
+﻿// Optional Playnite support. Its downloads are limited to the Deck bundle.
 // The digest is the one published for Playnite1067.exe in JosefNemec/Playnite, tag 10.67.
 const
   PlayniteSource = 'https://github.com/JosefNemec/Playnite/releases/download/10.67/Playnite1067.exe';
@@ -86,5 +86,22 @@ begin
       3: Result := 'Abre Playnite en ambos modos, ciérralo y elige Inicio → Configurar Luma Deck.';
       4: Result := 'Se necesita Playnite 10.67 por usuario. Consulta la guía de Luma Deck en Inicio.';
     end;
+  end;
+end;
+
+function ConfigurePlayniteAddons(): String;
+var
+  Code: Integer;
+  Params: String;
+begin
+  Result := 'Amigos y logros pendientes. Cierra Playnite y repite la instalación con conexión.';
+  if not PlayniteAvailable() then Exit;
+  WizardForm.StatusLabel.Caption := 'Comprobando Steam Friends Fullscreen y SuccessStory…';
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' +
+    ExpandConstant('{tmp}\PlayniteAddons.ps1') + '" -Apply';
+  if ExecAsOriginalUser(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), Params,
+    ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code) then begin
+    Log('Resultado de amigos y logros ' + IntToStr(Code));
+    if Code = 0 then Result := 'Amigos y logros disponibles. Vincula tus cuentas en Playnite.';
   end;
 end;
