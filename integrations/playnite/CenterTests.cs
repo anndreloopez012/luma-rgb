@@ -82,9 +82,10 @@ public sealed partial class LumaCollections {
             AssertUi(ui.shownDeals.Count==2,"all offers");
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="Steam","steam offers");
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="GOG","gog offers");
+            ui.Load(5);ui.Render(folder,"music");
             ui.Load(0);ui.Close();WaitLayout();
             AssertUi(parent.Children.Count==0&&!ui.timer.IsEnabled,"release");
-            Console.WriteLine("PASS center · 5 screens, links, achievements, cancellation, navigation");
+            Console.WriteLine("PASS center · 6 screens, links, achievements, cancellation, navigation");
         }
     }
 }

@@ -119,9 +119,9 @@ public sealed partial class LumaCollections {
 
     internal sealed partial class GameCenter {
         const string White="#F4FAFF",Ink="#06101B",Mint="#65FFE0",Blue="#83D1FF",Gold="#FFD488",Soft="#B3C9DD",Muted="#819FB5";
-        static readonly string[] Titles={"Logros","Amigos","Tienda","Gratis","Ofertas"};
-        static readonly string[] Symbols={"\uE735","\uE716","\uE719","\uE7BF","\uE8EC"};
-        static readonly string[] Accents={Gold,Mint,Blue,"#CFACFF","#FFB98C"};
+        static readonly string[] Titles={"Logros","Amigos","Tienda","Gratis","Ofertas","Música"};
+        static readonly string[] Symbols={"\uE735","\uE716","\uE719","\uE7BF","\uE8EC","\uE8D6"};
+        static readonly string[] Accents={Gold,Mint,Blue,"#CFACFF","#FFB98C","#F7AADB"};
         readonly LumaCollections owner;
         readonly Game game;
         readonly StoreInfo store;
@@ -384,7 +384,7 @@ public sealed partial class LumaCollections {
             for(int i=0;i<Titles.Length;i++){
                 var r=Row();r.Children.Add(Icon(Symbols[i],28,tab==i?Ink:Soft));
                 var txt=T(Titles[i],29,tab==i?Ink:White,true);txt.Margin=new Thickness(16,0,0,0);r.Children.Add(txt);
-                var t=Box(r,tab==i?Blend(accent,"#A5F5FF"):B("#AE1B2A3D"),17,42,17);
+                var t=Box(r,tab==i?Blend(accent,"#A5F5FF"):B("#AE1B2A3D"),17,37,17);
                 t.Margin=new Thickness(0,0,20,0);int page=i;Click(t,()=>Load(page));tabs.Children.Add(t);
             }
             feature=new StackPanel{Margin=new Thickness(40)};
@@ -401,7 +401,8 @@ public sealed partial class LumaCollections {
                 else if(tab==1)FriendsPage();
                 else if(tab==2)await PricesPage(request,ct);
                 else if(tab==3)await FreePage(request,ct);
-                else await DealsPage(request,ct);
+                else if(tab==4)await DealsPage(request,ct);
+                else MusicPage();
                 if(!closed&&request==version)Select(0);
             }catch(OperationCanceledException){}catch(Exception ex){if(!closed&&request==version)Error(ex);}
         }

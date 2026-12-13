@@ -24,6 +24,7 @@ public sealed partial class LumaCollections
     {
         if (!running || dispatcher == null || api.ApplicationInfo.Mode != ApplicationMode.Fullscreen) return;
         artActive = true;
+        StartMusic();
         StartAchievements();
         var games = api.MainView.SelectedGames;
         SelectArt(games == null ? null : games.FirstOrDefault());
@@ -32,6 +33,7 @@ public sealed partial class LumaCollections
     private void StopArt()
     {
         if (!artActive) return;
+        StopMusic();
         artActive = false;
         StopAchievements();
         PublishArt(Interlocked.Increment(ref artGeneration), null);
@@ -46,6 +48,7 @@ public sealed partial class LumaCollections
 
     private void SelectArt(Game game)
     {
+        SelectMusic(game);
         SelectAchievements(game);
         int generation = Interlocked.Increment(ref artGeneration);
         // Clear immediately, including when navigating to a different store or an empty tab.
