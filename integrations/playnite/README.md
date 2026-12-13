@@ -1,8 +1,8 @@
-# Luma Deck 1.7.1 para Playnite
+# Luma Deck 1.8.0 para Playnite
 
 ## Inicio y transición al juego
 
-Esta revisión corrige un cierre de la 1.7.0 al dibujar la primera portada. Actualiza juntos el tema y el complemento. El perfil conserva Playnite detrás del juego en pantalla completa. El estado y el botón de cierre pertenecen a Playnite. La escena muestra el arte del juego que se inició y utiliza las imágenes de la biblioteca si faltan los recursos de Steam.
+Esta versión incorpora una apertura animada, los iconos de logro disponibles, áreas independientes para Conectados, Configuración y Discord, y una vista de instalación que distingue las capacidades de cada proveedor. Actualiza juntos el tema y el complemento. El perfil conserva Playnite detrás del juego en pantalla completa. El estado y el botón de cierre pertenecen a Playnite. La escena muestra el arte del juego que se inició y utiliza las imágenes de la biblioteca si faltan los recursos de Steam.
 
 Durante los primeros ocho segundos de un inicio en Luma, la extensión puede minimizar una sola vez el cliente que pase al primer plano en el mismo monitor. Comprueba la ruta del ejecutable, la ventana, el título y la ausencia de otra interacción. Solo admite las ventanas principales reconocidas de Steam, Epic, GOG y Xbox y títulos explícitos de inicio de Steam para ese juego. Deja pasar los diálogos con propietario, los avisos desconocidos y otras aplicaciones. Se detiene al comenzar el juego, cancelar, cerrar o cambiar de ventana. Una ventana pequeña con el título genérico Steam puede seguir apareciendo. La extensión no acepta diálogos, altera accesos directos ni instala servicios.
 
@@ -14,7 +14,7 @@ La cabecera indica cuántos títulos coinciden con la selección. Los botones su
 
 ## Modo consola para Luma Hub
 
-La [guía del instalador opcional](../../installer/Playnite.md) explica cómo preparar el bundle y el primer arranque. Consulta los [controles de instalación desde el sofá](Guia-Playnite.md#instalar-desde-el-mando). La vista de instalación conserva los botones configurados en Playnite. El cursor solo se arma tras elegir el instalador original. La opción de Big Picture usa la navegación del cliente de Steam, que puede cambiar entre versiones.
+La [guía del instalador opcional](../../installer/Playnite.md) explica cómo preparar el bundle y el primer arranque. Consulta los [controles de instalación desde el sofá](Guia-Playnite.md#instalar-desde-el-mando). La vista de instalación conserva los botones configurados en Playnite. Consulta la disponibilidad por tienda antes de instalar. Para el mando, abre la pantalla Mando en Luma Hub 6.1.
 
 El botón de configuración de Steam Friends solicita los ajustes de Playnite en el escritorio. La solicitud local caduca en dos minutos y se consume una sola vez. No contiene información de la cuenta. Steam Friends mantiene su propia sesión. El aviso de ejemplo verifica la entrega del complemento sin simular una conexión en la lista de amigos.
 

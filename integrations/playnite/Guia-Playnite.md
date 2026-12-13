@@ -2,6 +2,8 @@
 
 ## Desde el sofá
 
+**Luma → Mando** permite calibrar un Manba en modo Switch y guardar una distribución general o por juego. **Win + G → Luma RGB** permite cambiarla temporalmente. **Auto** vuelve al perfil guardado.
+
 La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la misma fila de portadas. El número de la cabecera cuenta solo los resultados visibles. El fondo y el resumen cambian al mover la selección. Las tarjetas sin instalar llevan una flecha de descarga y las favoritas muestran un corazón.
 
 | Control en la pantalla principal | Acción |
@@ -23,13 +25,13 @@ Las letras corresponden al esquema de Playnite. El mando físico puede llevar ot
 
 ## De la biblioteca al juego
 
-En la versión 1.7.1, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.8.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.7.1
+## Aspecto y controles de la versión 1.8.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -51,20 +53,31 @@ Pulsa **Y** en la ficha para entrar en **Logros**. Desde la biblioteca, inclina 
 | A | Ejecutar la acción seleccionada o desplegar un logro |
 | X en Logros | Alternar todos, pendientes y conseguidos |
 | X en Amigos | Filtrar a quienes están jugando |
-| Y en Amigos | Activar o silenciar los avisos |
+| Y en Configuración de Amigos | Activar o silenciar los avisos |
 | X en Ofertas | Filtrar por tienda |
 | B | Cerrar el centro y recuperar el foco anterior |
 
 ### Instalar desde el mando
 
-En una portada sin instalar pulsa **X**, o elige **Instalar** en su ficha. También puedes abrir **Opciones del juego → Instalar con mando**. El panel se ofrece para Steam, Epic, GOG y Xbox en juegos disponibles que no estén en proceso de instalación. Si cambiaste los botones en Playnite, sigue las indicaciones en pantalla.
+En una portada sin instalar pulsa **X** o elige **Instalar** en la ficha. El panel indica la fuente y las operaciones disponibles para ese título. Con **B** regresas a la biblioteca. Una oferta o el acceso a un catálogo de suscripción por sí solos no acreditan que tengas la licencia.
 
-- **Steam Big Picture** abre la biblioteca de Steam y después pide la ficha del juego. Dale unos diez segundos sin cambiar de ventana. Pulsa **Instalar** allí y elige la unidad y las opciones del cliente. Para salir usa **Steam → Iniciar/Apagar → Salir del modo Big Picture**. Si queda en Inicio, usa la biblioteca o vuelve a Luma y elige el instalador original.
-- **Instalador original** entrega la solicitud a la integración de Playnite. Steam administra su diálogo, Epic puede abrir la biblioteca y GOG puede abrir la ficha en GALAXY. Xbox depende de la aplicación Xbox o de Microsoft Store. Cada servicio controla las descargas, licencias, unidades, idioma y confirmaciones que ofrece.
-- **Cursor temporal** sirve para los clientes de escritorio compatibles. Al abrir el instalador original mantén **L3 + R3** un segundo dentro de la ventana de la tienda y suelta ambos. Mueve el stick izquierdo para posicionar el cursor. El derecho desplaza, **RT / ZR** hace clic y **LT / ZL** envía Esc y desactiva el cursor. Para salir sin pulsar Esc vuelve a mantener **L3 + R3**.
-- El cursor se limita a las rutas y ventanas reconocidas. Se detiene al cambiar de ventana una vez activado, tras 90 segundos sin usarlo o a los cinco minutos. No está disponible en Microsoft Store. Usa teclado o ratón para cuentas, pagos y avisos de administrador. Si la tienda no admite el mando ni el cursor, también puedes usar la pantalla **Control** de Luma Hub en tu teléfono vinculado para la navegación normal.
+| Origen | Qué puedes hacer desde el panel |
+| --- | --- |
+| Epic | Con Legendary autenticado y el identificador exacto del juego, revisar espacio, elegir unidad y confirmar la descarga del juego base. |
+| Microsoft Store y Xbox para PC | Con WinGet y un identificador de producto compatible, consultar el origen msstore y solicitar la instalación si hay coincidencia exacta. Un juego de Game Pass puede faltar en ese catálogo. |
+| Steam y GOG | Consultar el espacio y la instalación local. Las descargas nuevas por estas dos vías todavía no están disponibles dentro del panel. |
+
+La vista de instalación no abre por su cuenta otras tiendas. Las compras y los canjes requieren una acción explícita y los servicios de cada proveedor. Luma no acepta acuerdos ni confirma pagos por ti. WinGet puede requerir una licencia gratuita, acuerdos o permisos adicionales. [Documentación de WinGet](https://learn.microsoft.com/windows/package-manager/winget/install).
+
+### Preparar Epic una vez
+
+Descarga el ejecutable de Windows de [Legendary 0.21.1](https://github.com/legendary-gl/legendary/releases/tag/0.21.1) y guárdalo como `%LOCALAPPDATA%\LumaConsole\Tools\Legendary\legendary-0.21.1.exe`. Comprueba su SHA-256 con Get-FileHash. La versión admitida tiene la huella `6BE77857DC0A6DD33EA7442CE8B5291944EC6DA53757F81CA95B57CE794BAF5B`. Es opcional y se distribuye por separado.
+
+Usa la opción de vincular en el panel de Epic. La sesión de Legendary es independiente de la de Playnite. Realiza la autenticación en la herramienta y en el navegador. Al terminar, vuelve a la ficha y consulta de nuevo la disponibilidad. El flujo cubre el juego base. El primer inicio puede requerir componentes previos, contenido opcional, otro lanzador o una autorización. Tras completar y comprobar la instalación, Luma añade la acción de inicio mediante Legendary en Playnite.
 
 ### Logros
+
+La ficha utiliza la imagen del proveedor cuando está disponible y se puede asociar al identificador del logro. Si falta la imagen o el objetivo sigue oculto se usa un símbolo de reserva.
 
 Cuando existen datos, verás el trofeo y tu progreso en la portada y al lado de **Ver ficha**. Selecciona un logro con **A** para leerlo completo. **B** recupera la posición en la lista y **X** alterna entre todos, pendientes y conseguidos. El anillo indica qué parte has completado.
 
@@ -78,7 +91,7 @@ En modo escritorio entra en **F9 → Opciones de la extensión → Genérica →
 
 En la biblioteca inclina la palanca derecha hacia abajo. También puedes abrir **Amigos** desde la cabecera o el menú lateral. El contador de la cabecera solo aparece cuando hay datos recientes.
 
-**X** filtra a quienes están jugando. Las filas indican la plataforma y el juego cuando el amigo comparte esa información. **Y** en esta sección activa o silencia los avisos. **Probar un aviso** muestra un ejemplo local sin contactar a nadie. Steam Friends Fullscreen consulta Steam aproximadamente cada minuto. La primera lista establece el estado inicial sin avisos. Steam Friends 2.0 puede emitir un único aviso por consulta. Luma muestra en orden los avisos que recibe, con hasta cuatro pendientes. Los cambios posteriores se muestran dentro de Playnite o mediante Windows cuando Playnite pierde el foco. El modo No molestar de Windows puede ocultarlos. Steam Friends 2.0 puede pausar la consulta durante los primeros diez minutos de juego. **Actualizar estado** solicita una consulta cuando el proveedor lo admite. La prueba de aviso usa un evento del complemento si está activo, o un ejemplo local si no está disponible.
+**X** filtra a quienes están jugando. Las filas indican la plataforma y el juego cuando el amigo comparte esa información. Con **RB** pasas de Conectados a Configuración y otro **RB** abre Discord. **Y** en Configuración activa o silencia los avisos. **Probar un aviso** muestra un ejemplo local sin contactar a nadie. Steam Friends Fullscreen consulta Steam aproximadamente cada minuto. La primera lista establece el estado inicial sin avisos. Steam Friends 2.0 puede emitir un único aviso por consulta. Luma muestra en orden los avisos que recibe, con hasta cuatro pendientes. Los cambios posteriores se muestran dentro de Playnite o mediante Windows cuando Playnite pierde el foco. El modo No molestar de Windows puede ocultarlos. Steam Friends 2.0 puede pausar la consulta durante los primeros diez minutos de juego. **Actualizar estado** solicita una consulta cuando el proveedor lo admite. La prueba de aviso usa un evento del complemento si está activo, o un ejemplo local si no está disponible.
 
 Si ves **Falta vincular**, elige **Configurar Steam Friends**. Luma solicita los ajustes propios del complemento en el escritorio. También puedes entrar desde **F9 → Opciones de la extensión → Genérica → Steam Friends Fullscreen**. Conecta con Steam Guard desde la ventana del complemento. Confirma solo una solicitud iniciada por ti para ese complemento. Espera a ver la cuenta y guarda. Si abriste los ajustes desde Luma y el complemento confirma la sesión, volverás automáticamente a Amigos. Si cancelas o sigue faltando la sesión, Playnite permanece en el escritorio. **Amigos** muestra hasta 15 personas visibles de Steam y su actividad disponible. Al elegir una, se abre su chat en el cliente. Si ves «Datos anteriores», la última consulta pudo fallar.
 
@@ -106,6 +119,8 @@ Deja una portada seleccionada un instante. El ambiente estéreo varía por juego
 En la biblioteca usa **Ver ficha** para leer la descripción. Con un teclado, Enter juega o abre las opciones de instalación en las bibliotecas compatibles.
 
 ## Discord
+
+En **Back → Discord** o en la pestaña **Discord** de Amigos puedes ajustar la sesión de audio de Discord con **X / Y** en pasos de diez puntos, silenciarla y copiar un enlace público al juego. Para el mezclador, Discord necesita una sesión de audio en Windows. El panel no lee conversaciones ni envía mensajes.
 
 En **Menú → Extensiones → Discord** puedes abrir la aplicación, silenciar o activar tu micrófono y desactivar o activar el audio de voz. También se puede llegar desde las opciones de un juego. Abre primero el cliente estable de Discord para Windows y deja una única ventana. Si Discord está en la bandeja, utiliza **Abrir Discord**. La integración comprueba el foco antes de enviar los atajos predeterminados. El estado real del micrófono y del audio aparece en Discord.
 
