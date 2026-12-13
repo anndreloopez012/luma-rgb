@@ -26,7 +26,7 @@ partial class Luz {
                 if(selected!=null)selected.Reset(owner.GetPads62());
             });
             copy=Chip("Copiar resumen",205,396,184,44,CopyReport);
-            pulse=Chip("Enviar pulso",448,305,167,43,RequestPulse);
+            pulse=Chip("Probar motores",448,305,167,43,RequestPulse);
             yes=Chip("Lo sentí",627,305,108,43,()=>Confirm(true),()=>selected!=null&&selected.vibration==3);
             no=Chip("No lo sentí",747,305,112,43,()=>Confirm(false),()=>selected!=null&&selected.vibration==4);
             refresh.Tick+=delegate{if(Visible)Read(true);};
@@ -73,7 +73,7 @@ partial class Luz {
                 else StopLease();
             }
             previous.Enabled=next.Enabled=players.Count>1;
-            pulse.Enabled=valid&&selected.live.rumble&&selected.vibration!=1&&utc-selected.pulse>TimeSpan.TicksPerSecond;
+            pulse.Enabled=valid&&selected.live.rumble&&selected.vibration!=1&&utc-selected.pulse>TimeSpan.TicksPerMillisecond*1600;
             yes.Enabled=no.Enabled=valid&&selected.vibration>=2&&selected.vibration<=4;
             retry.Enabled=valid&&selected.live.hasDown81;
             copy.Enabled=players.Count>0;
@@ -82,7 +82,7 @@ partial class Luz {
         void RequestPulse(){
             if(selected==null||!selected.Supported||!selected.live.rumble||!Visible)return;
             long now=DateTime.UtcNow.Ticks;
-            if(now-selected.pulse<TimeSpan.TicksPerSecond)return;
+            if(now-selected.pulse<TimeSpan.TicksPerMillisecond*1600)return;
             selected.pulse=now;selected.vibration=1;
             owner.ProbeLease81(selected.live,now);
             Read(true);
@@ -158,7 +158,7 @@ partial class Luz {
             Label62(g,q==null?"—":q.reconnects+" observadas",669,382,185,26,15,Sea,true);
             Label62(g,p==null?"Vuelve a conectar el mismo dispositivo.":"Opcional · desconecta y vuelve al mismo puerto.",446,412,415,32,14,White);
             Label62(g,copiedUntil>elapsed.ElapsedMilliseconds?feedback:"Prueba local · el bus informa de los envíos. El juego puede procesarlos de otra manera.",5,474,870,25,14,Sea);
-            Label62(g,p!=null&&p.family=="switch"?"Nintendo usa tu mando físico. Si el juego requiere XInput, cambia a Xbox.":"En el menú del juego, un toque de la cruceta debe avanzar una sola opción.",5,503,870,26,14,Muted);
+            Label62(g,valid?q.MotorPath:"En el menú del juego, un toque de la cruceta debe avanzar una sola opción.",5,503,870,26,14,Muted);
         }
     }
 }

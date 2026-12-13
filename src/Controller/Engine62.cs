@@ -394,8 +394,8 @@ public partial class Pad
     void Deselect()
     {
         if(pendingCenter>0)FinishCenter(false);
-        if(rumble&&pulseUntil>0)SDL_RumbleGamepad(dev,0,0,0);
-        pulseUntil=0;rx=ry=0;
+        if(rumble&&pulseUntil>clock.ElapsedMilliseconds)SDL_RumbleGamepad(dev,0,0,0);
+        second101=pulseUntil=0;rx=ry=0;
         ready=home=square=aim=false;
         gesture=new SquareGesture();
         if(owner==id)owner=0;
@@ -444,6 +444,7 @@ public partial class Pad
     static void Requests(long now)
     {
         VerifyDevice81(now);
+        foreach(var player in pads.Values)player.ContinueProbe101(now);
         if(settings.test<=tested&&settings.center<=centered)return;
         if(selected!=null&&settings.id!=""&&settings.id!=selected.key){
             if(settings.test>tested){tested=settings.test;rumbleResult=false;}
@@ -456,10 +457,10 @@ public partial class Pad
             bool recent=Fresh(settings.test,tested,utc);
             tested=settings.test;
             rumbleResult=false;
-            if(recent&&selected!=null&&selected.rumble&&settings.rumble>0){
-                ushort pulse=(ushort)(settings.rumble*420);
-                rumbleResult=SDL_RumbleGamepad(selected.dev,pulse,(ushort)(pulse/2),260)!=0;
-                if(rumbleResult)selected.pulseUntil=now+270;
+            if(recent&&selected!=null&&selected.rumble&&settings.rumble>0&&now>=selected.pulseUntil){
+                ushort pulse=(ushort)(settings.rumble*65535/100);
+                rumbleResult=SDL_RumbleGamepad(selected.dev,pulse,pulse,480)!=0;
+                if(rumbleResult)selected.pulseUntil=now+530;
             }
             nextTelemetry=0;
         }
@@ -480,7 +481,13 @@ public partial class Pad
 
     static void VerifyDevice81(long now)
     {
+        var old=probing81;
         probing81=null;
+        VerifyLease81(now);
+        if(old!=null&&old!=probing81){old.accel101=-1;old.window101=0;old.second101=0;}
+    }
+    static void VerifyLease81(long now)
+    {
         if(probeView81==null)return;
         long stamp=probeView81.ReadInt64(0);
         if(stamp==0)return;
@@ -497,12 +504,7 @@ public partial class Pad
         // A stale test command must never fire after a reconnect or restart.
         bool current=Fresh(pulse,pulseAck81,utc)&&utc-pulse<TimeSpan.TicksPerSecond*2;
         pulseAck81=pulse;
-        // A brief low-amplitude signal can be imperceptible on a wireless
-        // receiver. Test both bands independently of the game's gain, keeping
-        // pending game feedback from cancelling this explicit, bounded test.
-        pulseAccepted81=current&&target.rumble&&now>=target.pulseUntil&&
-            SDL_RumbleGamepad(target.dev,40500,40500,560)!=0;
-        if(pulseAccepted81)target.pulseUntil=now+610;
+        pulseAccepted81=current&&target.StartProbe101(now);
         nextTelemetry=0;
     }
 
@@ -539,7 +541,8 @@ public partial class Pad
     object Snapshot()
     {
         return new{
-            session81,hasDown81,down81,downEdges81,edgeAt81,motion81,gz81,
+            session81,hasDown81,down81,downEdges81,edgeAt81,motion81,gz81,accel101,
+            feedback81,motor81,motorStops81,motorErrors81,rumbleLink81,
             route81=Live?worker.session81:0,
             sentEdges81=Live?worker.sentEdges81:0,
             hidden=hidden65,compatibleHide=collection65!="",

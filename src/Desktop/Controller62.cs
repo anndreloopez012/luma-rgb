@@ -13,6 +13,8 @@ partial class Luz {
     internal sealed class LivePad62 {
         public long session81=0,route81=0,edgeAt81=-1;
         public int downEdges81=0,sentEdges81=0,motion81=0,gz81=0;
+        public int feedback81=0,motor81=0,motorErrors81=0,motorStops81=0,accel101=-1;
+        public string rumbleLink81="";
         public bool down81=false,hasDown81=false;
         public string id="",name="",family="",guid="";
         public string activeOutput="none",provider="none",outputStatus="disconnected",output="auto";

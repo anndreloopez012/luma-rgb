@@ -6,10 +6,16 @@ En **Luma → Mando → Probar mandos** puedes comprobar cada control antes de e
 |---|---|---|
 | Cruceta | Suelta los botones, pulsa ↓ una vez y espera a que termine la medición. | En una salida virtual se espera una pulsación física y un envío. Con salida directa el segundo contador muestra un guion. |
 | Giro | Inclina el mando y vuelve a dejarlo quieto. | Un giro medido de 20 °/s o más activa el indicador. Valores a partir de 100 °/s se muestran agrupados. |
-| Vibración | Pulsa **Enviar pulso**, sujeta el mando y marca **Lo sentí** o **No lo sentí**. | SDL puede aceptar una orden aunque los motores estén desactivados en el dispositivo o su receptor. La confirmación física corresponde al jugador. |
+| Vibración | Pulsa **Probar motores**, sujeta el mando y marca **Lo sentí** o **No lo sentí**. | SDL puede aceptar una orden aunque los motores estén desactivados en el dispositivo o su receptor. La confirmación física corresponde al jugador. |
 | Reconexión | Desconecta el mando y vuelve a conectarlo al mismo puerto. | Una nueva sesión de la misma identidad añade una reconexión y reinicia la prueba de ese jugador. Un receptor que permanece enumerado mientras el control duerme puede conservar la sesión. |
 
 **Repetir toque** vuelve a tomar la referencia de los contadores. **Copiar resumen** copia resultados al portapapeles solo cuando se lo pides. El resumen excluye números de serie, rutas, nombres de usuario e identificadores. Los resultados corresponden a la sesión abierta de esta pantalla.
+
+## Retorno de vibración desde 10.1
+
+La prueba manual identifica al jugador sin modificar la intensidad guardada. El control de intensidad del perfil sí se aplica a las órdenes de los juegos en salidas virtuales. La vista distingue órdenes recibidas, envíos al mando, paradas y errores. Un efecto sostenido puede necesitar varios envíos. Si el proveedor deja de enviar órdenes, Luma limita cada efecto a cuatro segundos sin renovación. Detiene el efecto al cambiar de ruta o perder aislamiento. En Nintendo directo la aplicación no intercepta el retorno del juego.
+
+El acelerómetro solo se utiliza para esta medición con la prueba abierta o para los perfiles que ya envían movimiento. El valor accel101 es la variación RMS de aceleración en mm/s² durante una ventana corta. Un valor de −1 significa que faltan muestras. El movimiento de las manos o de la mesa también puede alterar la medición. Solo el jugador puede confirmar el tacto.
 
 ## Cómo interpretar los avisos
 
@@ -65,7 +71,7 @@ El tipo emulado es **Switch 2 Pro**. Un título que solo acepta XInput o que ún
 .\tests\Engine62.ps1
 ~~~
 
-Para medir un equipo real, cierra la vista **Probar mandos**, deja los juegos cerrados y enciende los mandos. La primera orden observa seis segundos por jugador. La segunda añade un pulso de 560 ms al 62 % en las dos bandas por cada mando compatible. El comando solo usa memoria compartida en la sesión local. La reserva caduca a los seis segundos sin renovación.
+Para medir un equipo real, cierra la vista **Probar mandos**, deja los juegos cerrados y enciende los mandos. La primera orden observa seis segundos por jugador. La segunda añade dos pulsos en las dos bandas por mando compatible. Si la sesión de diagnóstico sigue activa, el primer pulso dura 460 ms y el segundo 480 ms, separados por unos 340 ms de reposo. El comando solo usa memoria compartida en la sesión local. La reserva caduca a los seis segundos sin renovación.
 
 ~~~powershell
 .\tests\Engine62\Measure81.ps1 -Seconds 6 -Verbose

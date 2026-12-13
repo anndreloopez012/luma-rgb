@@ -542,7 +542,7 @@ void Tick(long now){
 static void Loop(){
  long now=clock.ElapsedMilliseconds;
  if(pads.Count>0&&now>=nextWatch){ObserveGame();nextWatch=now+300;}
- SDL_PumpEvents();SDL_FlushEvents(0,65535);
+ SDL_PumpEvents();ReadProbe101(now);SDL_FlushEvents(0,65535);
  VerifyAction(now);AtLogin(now);
  List<uint> gone=null;
  foreach(var entry in pads)if(SDL_GamepadConnected(entry.Value.dev)==0){
@@ -608,6 +608,9 @@ public sealed class XboxPad : IDisposable {
  Microsoft.Win32.SafeHandles.SafeFileHandle handle;
  byte[] report,feedback=new byte[48],motion;
  bool sony,motionSupported;
+ bool feedbackSupported;
+ volatile bool feedbackFault;
+ public bool FeedbackSupported{get{return feedbackSupported&&!feedbackFault;}}
  public bool MotionSupported{get{return sony&&motionSupported;}}
  int slot=-1;
  public bool Connected{get{return slot>=0;}}
@@ -632,6 +635,8 @@ public sealed class XboxPad : IDisposable {
   if(!Call(0,Request(8,0),info))return "Consulta "+Marshal.GetLastWin32Error();
   if(BitConverter.ToUInt16(info,8)>2||BitConverter.ToUInt16(info,10)<2||(info[12]&(sony?16:8))==0)return "Perfil no disponible";
   motionSupported=(info[16]&8)!=0;
+  feedbackSupported=(info[16]&2)!=0;
+  feedbackFault=false;
   for(int i=Math.Min(16,BitConverter.ToInt32(info,20))-1;i>=0;i--){
    var req=Request(16,i);req[12]=(byte)(sony?5:4);
    if(Call(1,req)){slot=i;report=Request(28,i);motion=Request(28,i);return sony?"DualShock 4":"Xbox Series";}
@@ -657,11 +662,35 @@ public sealed class XboxPad : IDisposable {
   return Call(3,report);
  }
  byte[] poll;
+ // Protocol 2. A feedback type is not a controller profile. The Xbox
+ // payload is four unsigned 16-bit actuators, the PS one is 32 bytes.
+ internal static bool DecodeRumble81(byte[] message,int id,bool playstation,out ushort low,out ushort high){
+  low=high=0;
+  if(message==null||message.Length!=48||id<0||
+     BitConverter.ToUInt32(message,0)!=48||BitConverter.ToUInt16(message,4)!=2||
+     BitConverter.ToUInt16(message,6)!=0||BitConverter.ToInt32(message,8)!=id||
+     BitConverter.ToUInt16(message,12)!=(playstation?5:4)||
+     BitConverter.ToUInt16(message,14)!=(playstation?32:8))return false;
+  low=BitConverter.ToUInt16(message,16);high=BitConverter.ToUInt16(message,18);
+  if(!playstation){
+   // A Switch-style physical pad has two body motors. Keep trigger-only
+   // effects tactile without summing or clipping intensities.
+   low=Math.Max(low,BitConverter.ToUInt16(message,20));
+   high=Math.Max(high,BitConverter.ToUInt16(message,22));
+  }
+  return true;
+ }
  public bool Rumble(out ushort low,out ushort high){
-  low=high=0;if(slot<0)return false;
+  low=high=0;if(slot<0||!feedbackSupported)return false;
   if(poll==null)poll=Request(12,slot);
-  if(!Call(4,poll,feedback)||feedback[8]!=slot||feedback[12]!=(sony?5:4)||feedback[14]<4)return false;
-  low=BitConverter.ToUInt16(feedback,16);high=BitConverter.ToUInt16(feedback,18);return true;
+  if(!Call(4,poll,feedback)){
+   // STATUS_NO_MORE_ENTRIES maps to ERROR_NO_MORE_ITEMS. It means there
+   // was no new feedback, not that the game requested a motor stop.
+   if(Marshal.GetLastWin32Error()!=259)feedbackFault=true;
+   return false;
+  }
+  feedbackFault=!DecodeRumble81(feedback,slot,sony,out low,out high);
+  return !feedbackFault;
  }
  public void Dispose(){
   if(slot>=0){Send();Call(2,Request(12,slot));slot=-1;}

@@ -170,7 +170,13 @@ public partial class Pad
         public string Provider{get{return vhf!=null?"vibeshine":attached?"vigem":"none";}}
         public bool MotionSupported{get{var output=vhf;return ps&&(output==null?attached:output.MotionSupported);}}
         IntPtr client,target;
-        bool connected,attached,ps,registered;
+        bool connected,attached,ps;
+        volatile bool registered;
+        int registrations;
+        long retryNotifications;
+        public bool FeedbackAvailable{
+            get{var output=vhf;return output==null?registered:output.FeedbackSupported;}
+        }
         int sequence;
 
         internal static bool Verified(string path)
@@ -206,9 +212,20 @@ public partial class Pad
             if(target==IntPtr.Zero||vigem_target_add(client,target)!=Ok)return false;
             attached=true;
             lock(receivers)receivers.Add(target,this);
-            registered=ps?vigem_target_ds4_register_notification(client,target,psFeedback,IntPtr.Zero)==Ok:
-                vigem_target_x360_register_notification(client,target,xFeedback,IntPtr.Zero)==Ok;
+            RegisterFeedback81();
             return true;
+        }
+        void RegisterFeedback81()
+        {
+            // Register only from this target's worker. A failure in the
+            // return channel must not unplug a working controller.
+            if(registered||registrations>=3||clock.ElapsedMilliseconds<retryNotifications)return;
+            registrations++;
+            try{
+                registered=ps?vigem_target_ds4_register_notification(client,target,psFeedback,IntPtr.Zero)==Ok:
+                    vigem_target_x360_register_notification(client,target,xFeedback,IntPtr.Zero)==Ok;
+            }catch(EntryPointNotFoundException){registrations=3;}
+            retryNotifications=clock.ElapsedMilliseconds+1500;
         }
         public bool Send(InputFrame input)
         {
@@ -224,12 +241,14 @@ public partial class Pad
                 return ok;
             }
             if(!attached)return false;
+            if(!registered)RegisterFeedback81();
             long micros=(long)(clock.ElapsedTicks*(1000000.0/Stopwatch.Frequency));
             return ps?vigem_target_ds4_update_ex(client,target,ToDs4(input,micros,sequence++))==Ok:
                 vigem_target_x360_update(client,target,ToXbox(input.buttons))==Ok;
         }
         public void Dispose()
         {
+            registrations=3;
             if(vhf!=null){vhf.Dispose();vhf=null;}
             if(attached)lock(receivers)receivers.Remove(target);
             if(registered){
@@ -281,6 +300,9 @@ public partial class Pad
             wake.Set();
         }
         public int Feedback(){return bus.Feedback();}
+        public bool FeedbackAvailable{
+            get{var native=bus as NativeBus;return native==null||native.FeedbackAvailable;}
+        }
         public string Provider{get{return bus.Provider;}}
         public bool MotionSupported{get{return bus.MotionSupported;}}
         void Run()
@@ -343,6 +365,7 @@ public partial class Pad
     }
     void ReleaseTarget()
     {
+        HaltMotor81(clock.ElapsedMilliseconds);
         guardedRoute68="";armed68=fallback68=false;verificationStarted68=-1;
         if(worker==null)return;
         worker.RequestStop();
@@ -472,6 +495,14 @@ public partial class Pad
     }
     void Route(long now,bool profile,bool active)
     {
+        RouteOutput81(now,profile,active);
+        bool live=Live;
+        int signal=live?worker.Feedback():-1;
+        RouteMotor81(now,live?worker.session81:0,signal,live&&worker.FeedbackAvailable,
+            live&&!isNeutral&&hidden65&&currentStatus=="ready",TuningFor().rumble);
+    }
+    void RouteOutput81(long now,bool profile,bool active)
+    {
         var t=TuningFor();
         hidden65=collection65!=""&&filterHidden65(collection65);
         bool gameProfile=profile&&t!=defaults&&t.output=="auto";
@@ -494,7 +525,7 @@ public partial class Pad
         bool permitted=settings.exclusive||settings.allowShared||xboxForced||gameProfile;
         if(bits==0)buttonMap=t.map!=""?t.map:this==selected?faceMap:"ABXY";
         bool motion=emulate&&!fallback68&&permitted&&(desired=="ps"||nintendo);
-        SetAccelerometer(motion);
+        SetAccelerometer(motion||this==probing81);
         if(this!=selected){
             SetGyro(motion||this==probing81);
             if(sensor)ReadMotion(now);
@@ -546,11 +577,63 @@ public partial class Pad
         // Drop feedback as well as input during the transition.
         worker.Submit(isNeutral?new InputFrame():VirtualFrame(desired=="ps"||nintendo,now),now);
         currentStatus=!muted&&!armed68?"release":"ready";
-        int feedback=worker.Feedback();
-        if(feedback>=0&&rumble&&!isNeutral&&now>=pulseUntil){
-            ushort low=(ushort)((feedback&255)*257*t.rumble/100);
-            ushort high=(ushort)((feedback>>8)*257*t.rumble/100);
-            SDL_RumbleGamepad(dev,low,high,(uint)((low|high)==0?0:350));
+    }
+
+    // Each physical connection owns its state, including a new independent
+    // return channel on a mode change. The callback never invokes SDL.
+    static Func<IntPtr,ushort,ushort,uint,byte> sendMotor81=SDL_RumbleGamepad;
+    int feedback81,motor81,motorStops81,motorErrors81;
+    string rumbleLink81="waiting";
+    int requestedMotor81,appliedMotor81,appliedGain81;
+    long motorSession81,motorExpires81,motorRefresh81,motorRetry81;
+    const int MotorLimit81=4000,MotorDuration81=460,MotorRefresh81=180;
+    void HaltMotor81(long now)
+    {
+        requestedMotor81=0;motorExpires81=motorRefresh81=motorRetry81=0;
+        // A direct diagnostic pulse replaces the game's last SDL effect.
+        // Its own duration and stop belong to the diagnostics code.
+        if(appliedMotor81!=0&&now>=pulseUntil){
+            if(sendMotor81(dev,0,0,0)!=0)motorStops81++;
+            else motorErrors81++;
         }
+        appliedMotor81=0;
+    }
+    void RouteMotor81(long now,long session,int signal,bool available,bool forward,int gain)
+    {
+        if(motorSession81!=session){HaltMotor81(now);motorSession81=session;}
+        if(signal>0)feedback81++;
+        if(!rumble||session==0||!available||!forward||gain<=0){
+            HaltMotor81(now);
+            rumbleLink81=!rumble?"unsupported":session==0?(currentStatus=="ready"||currentStatus=="fallback"?"native":"waiting"):
+                !available?"unavailable":!forward?"paused":"muted";
+            return;
+        }
+        // -1 means that nothing changed. A zero is an explicit stop and
+        // cancels any effect awaiting the end of a manual test.
+        if(signal>=0){
+            requestedMotor81=signal;
+            motorExpires81=signal==0?0:now+MotorLimit81;
+        }
+        if(now<pulseUntil){
+            appliedMotor81=0;rumbleLink81="paused";return;
+        }
+        if(requestedMotor81==0||now>=motorExpires81){
+            int old=motorErrors81;
+            HaltMotor81(now);
+            rumbleLink81=motorErrors81==old?"ready":"error";return;
+        }
+        if(now<motorRetry81){rumbleLink81="error";return;}
+        if(appliedMotor81!=requestedMotor81||appliedGain81!=gain||now>=motorRefresh81){
+            // Some games send a state once and only send its stop later.
+            // Renew a bounded SDL effect, never leave a motor latched on.
+            ushort low=(ushort)((requestedMotor81&255)*257*gain/100);
+            ushort high=(ushort)(((requestedMotor81>>8)&255)*257*gain/100);
+            uint duration=(uint)Math.Min(MotorDuration81,motorExpires81-now);
+            if(sendMotor81(dev,low,high,duration)==0){
+                motorErrors81++;motorRetry81=now+250;rumbleLink81="error";return;
+            }
+            motor81++;appliedMotor81=requestedMotor81;appliedGain81=gain;motorRefresh81=now+MotorRefresh81;
+        }
+        rumbleLink81="active";
     }
 }

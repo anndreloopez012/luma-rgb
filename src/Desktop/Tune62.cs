@@ -152,7 +152,7 @@ partial class Luz {
             if(awaiting!=0){
                 bool ack=(centering?data.center:data.test)==awaiting;
                 if(ack||DateTime.UtcNow.Ticks-awaiting>65000000){
-                    feedback=ack?((centering?data.centerOk:data.result)?(centering?"Giroscopio centrado":"Pulso aceptado por el mando"):"El dispositivo rechazó la prueba"):"El mando no respondió. Revisa la conexión.";
+                    feedback=ack?((centering?data.centerOk:data.result)?(centering?"Giroscopio centrado":"Señal enviada. ¿Sentiste el pulso?"):"El dispositivo rechazó la prueba"):"El mando no respondió. Revisa la conexión.";
                     awaiting=0;Invalidate();
                 }
             }
