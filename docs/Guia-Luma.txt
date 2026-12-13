@@ -1,4 +1,4 @@
-LUMA RGB 5.4  ·  Guía rápida
+LUMA RGB 5.4.1  ·  Guía rápida
 
 Periféricos
 En el móvil pulsa Periféricos → Inventario para consultar el inventario si tienes permiso de Estadísticas. Para actualizar el panel, abre Más → Este dispositivo → Actualizar aplicación o añade /actualizar a la dirección HTTPS de tu equipo. En la bandeja de Windows abre Luma → Periféricos o entra en Más → Periféricos. En Iluminación vincula el dispositivo compatible, elige seguir el color de Luma o asigna uno propio. Abre Mapa de luces para elegir LED o teclas, pulsa un color y guarda. Heredar elimina la excepción de las luces seleccionadas. Evita controlar la misma luz simultáneamente con otras aplicaciones.

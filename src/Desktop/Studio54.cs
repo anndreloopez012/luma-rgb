@@ -92,11 +92,12 @@ partial class Luz
             bool sync=item.Direct&&linked.Contains(item.Key);
             string name=Friendly54(item.Name);
             Color tint54=sync?C(0x60eada):item.Manual?C(0xffbe86):C(0xb198ff);
-            int offset=Math.Max(0,Height54(name,318,17,true)-31);
+            int nameWidth=channels.Length>1?170:318;
+            int offset=Math.Max(0,Height54(name,nameWidth,17,true)-31);
             int h=78+offset+(sync?70:0);
-            var tile=Tile54(body,y,h+(channels.Length>1?48:0),tint54);
+            var tile=Tile54(body,y,h,tint54);
             Accessory52(tile,item,sync);
-            Text54(tile,name,143,13,318,17,true,Color.White);
+            Text54(tile,name,143,13,nameWidth,17,true,Color.White);
             string kind=sync?"Sincronizado":item.Manual?"Mapa manual":item.Direct?"Disponible":"Solo detección";
             Text54(tile,kind+"   ·   "+item.Count+" LED",143,47+offset,306,13,true,tint54);
             if(item.Manual)Btn51(tile,"Editar mapa",466,22,132,38,()=>{Map51(item);tile.Invalidate(true);});
@@ -119,10 +120,10 @@ partial class Luz
                 Btn51(tile,"Editar mapa",418,101+offset,178,38,()=>{Map51(item);tile.Invalidate(true);});
             }
             if(channels.Length>1){
-                Text54(tile,"Interfaz activa",18,h,178,14,true,Color.White);
-                var selector=new ComboBox{Bounds=new Rectangle(211,h,385,32),DropDownStyle=ComboBoxStyle.DropDownList};
+                // The selector sits beside the model so connecting another interface does not move other cards.
+                var selector=new ComboBox{Bounds=new Rectangle(317,26,139,32),DropDownStyle=ComboBoxStyle.DropDownList};
                 tile.Controls.Add(selector);
-                selector.Items.AddRange(channels.Select((a,i)=>"Canal "+(i+1)+" de "+channels.Length+"   ·   "+a.Count+" LED").ToArray());
+                selector.Items.AddRange(channels.Select((a,i)=>"Canal "+(i+1)+" de "+channels.Length).ToArray());
                 selector.SelectedIndex=Array.IndexOf(channels,item);Picker52(tile,selector);
                 selector.SelectedIndexChanged+=delegate{if(selector.SelectedIndex>=0){channels54[family.Key]=channels[selector.SelectedIndex].Key;refresh51();}};
             }
