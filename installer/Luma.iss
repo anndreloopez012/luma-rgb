@@ -42,6 +42,7 @@ Source: "..\build\QRCoder.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\Guia-Luma.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Avisos.txt"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "*-license.txt"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\src\Hub\fuse-license.txt"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\build\package\LICENSE"; DestDir: "{app}\Licencias"; DestName: "jsQR-license.txt"; Flags: ignoreversion
 [Icons]
 Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"

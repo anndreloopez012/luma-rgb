@@ -1,0 +1,24 @@
+html{overscroll-behavior:none;text-size-adjust:100%;-webkit-text-size-adjust:100%}
+.touch52 body,.touch52 .deckGrid{touch-action:pan-x pan-y}
+body{-webkit-tap-highlight-color:transparent}
+body:has(dialog[open]){overflow:hidden}
+button,summary,nav{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+body select.source52{display:none!important}
+body button.pick52{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;min-height:46px;max-width:100%;padding:10px 14px;text-align:left;font:550 15px/1.25 system-ui;color:#f1efff;overflow-wrap:anywhere;background:#222638;border:1px solid #ffffff18;border-radius:14px}
+.pick52:after{content:'';width:7px;height:7px;border:solid #b3abda;border-width:0 2px 2px 0;transform:rotate(45deg);flex-shrink:0;margin:-4px 3px 0 0}
+.sheet .pick52,.card>.pick52,.tool .pick52{width:100%;margin:5px 0 12px}
+.deckSettings .pick52{flex:1}
+dialog.pickDialog52{width:min(460px,100%);max-width:100%;max-height:min(80dvh,670px);padding:18px 16px calc(12px + env(safe-area-inset-bottom));border-radius:24px;color:#f3f2ff;background:#181b2a;border:1px solid #ffffff18;box-shadow:0 14px 55px #0007}
+.pickDialog52[open]{display:flex;flex-direction:column;gap:13px}
+.pickDialog52::backdrop{background:#080916b8;backdrop-filter:blur(8px)}
+.pickDialog52 h2{font-size:20px;line-height:1.15}
+.pickDialog52 .row button{font-size:14px;background:#ffffff0d;min-height:44px}
+.pickDialog52 .query52{width:100%;color:white;background:#0f1120;border:1px solid #4a486b;padding:13px 14px;font-size:16px;border-radius:15px;min-height:46px;color-scheme:dark}
+.results52{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.results52 button.result52{display:flex;justify-content:space-between;align-items:center;min-height:48px;width:100%;text-align:left;border-radius:12px;background:none;padding:10px 12px;font-size:15px;color:#e6e5f7;overflow-wrap:anywhere}
+.results52 button.result52[aria-pressed=true]{background:#8877ff32;color:#cfc4ff}
+.result52[aria-pressed=true]:after{content:'✓';padding-left:14px;color:#7cf0db}
+.results52 button.result52:focus-visible,.results52 button.result52:hover{background:#858aff21;outline-offset:-2px}
+.count52,.group52{color:#adb3d5;font-size:13px;padding:6px 12px;display:block}
+@media(max-width:640px){.pickDialog52[open]{margin:auto auto 0;border-radius:24px 24px 0 0}body input:not([type=range]),body textarea,body .sheet input:not([type=range]){font-size:16px!important}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:lift52 .21s ease-out}@keyframes lift52{from{opacity:.3;transform:translateY(14px)}}}

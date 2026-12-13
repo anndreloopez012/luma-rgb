@@ -375,7 +375,7 @@ internal sealed partial class HubServer : IDisposable
                 // Match only known navigation links and versioned public assets.
                 if (path == "/actualizar" || System.Text.RegularExpressions.Regex.IsMatch(path, @"^/\?tab=[0-5]$"))
                     path = "/";
-                if (path.EndsWith("?v=511", StringComparison.Ordinal))
+                if (path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal))
                     path = path.Substring(0, path.Length - 6);
                 string type = null;
                 switch (path)
@@ -385,9 +385,12 @@ internal sealed partial class HubServer : IDisposable
                         type = "text/html; charset=utf-8";
                         break;
                     case "/deck.css":
+                    case "/ux.css":
                     case "/hub.css":
                         type = "text/css";
                         break;
+                    case "/fuse.js":
+                    case "/ux.js":
                     case "/jsQR.js":
                     case "/connect.js":
                     case "/suite.js":
@@ -395,6 +398,7 @@ internal sealed partial class HubServer : IDisposable
                     case "/sw.js":
                         type = "text/javascript";
                         break;
+                    case "/fuse-license.txt":
                     case "/jsQR-license.txt":
                         type = "text/plain; charset=utf-8";
                         break;

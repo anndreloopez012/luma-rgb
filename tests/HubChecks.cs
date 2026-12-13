@@ -35,6 +35,10 @@ static class HubChecks
         {
             "/",
             "/actualizar",
+            "/fuse.js?v=520",
+            "/ux.js?v=520",
+            "/ux.css?v=520",
+            "/fuse-license.txt",
             "/?tab=0",
             "/?tab=1",
             "/?tab=2",
