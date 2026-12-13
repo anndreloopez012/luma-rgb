@@ -1,12 +1,12 @@
-# Compatibilidad y distribución de Luma 6.7
+# Compatibilidad y distribución de Luma 8.0
 
-Consulta [las comprobaciones de la versión 6.7](VALIDACION-67.md) para distinguir las pruebas locales de las que requieren tu propio equipo.
+Consulta [las comprobaciones de la versión 8.0](VALIDACION-80.md) para distinguir las pruebas locales de las que requieren tu propio equipo.
 
 Luma se instala por usuario en Windows 10 (compilación 17763 o posterior) y Windows 11 x64 con .NET Framework 4.8. El instalador puede obtener OpenRGB con conexión a Internet. Las funciones dependen del dispositivo, firmware, controladores, permisos y protocolos.
 
 | Área | Detección | Controles disponibles |
 | --- | --- | --- |
-| Mandos | SDL y perfiles individuales. | [Salidas físicas y virtuales, requisitos y filtro](MANDO-65.md). |
+| Mandos | SDL y perfiles individuales. | [Salidas físicas y virtuales, requisitos y filtro](MANDO-68.md). |
 | PC | WMI consulta placa, CPU, GPU, memorias, discos, red, pantallas y otras interfaces USB. | Inventario. Las métricas, el brillo y la iluminación requieren compatibilidad específica. |
 | Teclado y ratón | Windows HID puede enumerar varias interfaces del mismo dispositivo. | Controles del sistema y macros de Windows. Sin programación de firmware. |
 | Audio | Entradas y salidas activas de Windows. | Nivel y silencio donde lo permita el controlador. |
@@ -20,7 +20,7 @@ Consulta la [detección en vivo de componentes, entradas y luces](DETECCION-66.m
 
 1. Cierra Luma desde la bandeja e instala la versión nueva con la misma cuenta de Windows.
 2. En el teléfono vuelve a abrir la aplicación. Si la cabecera conserva otra versión, abre la dirección HTTPS de la PC con la ruta `/actualizar` desde el navegador vinculado. Si el certificado no es válido, comprueba la huella en la PC antes de continuar.
-3. Los accesos directos `/?tab=0` hasta `/?tab=5` funcionan también sin caché. La pantalla Control usa el índice 5. El acceso móvil depende de una red local IPv4 /24, del certificado y de las reglas de firewall del equipo.
+3. Los accesos directos `/?tab=0` hasta `/?tab=8` funcionan también sin caché. La pantalla Control usa el índice 5. El acceso móvil depende de una red local IPv4 /24, del certificado y de las reglas de firewall del equipo.
 
 ## Compartir
 

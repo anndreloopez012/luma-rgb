@@ -1,8 +1,8 @@
-﻿# Luma Hub 6.0
+﻿# Luma Hub 8.0
 
 ## Instalación y detección
 
-Usa Luma-Setup-60.exe en Windows 10 u 11 x64 con .NET Framework 4.8. El paquete contiene OpenRGB 1.1 x64 con su código fuente y se instala para el usuario actual. Al abrir Luma, el proceso incluido escucha en la interfaz local 127.0.0.1 y el puerto 16842. La detección puede tardar durante el arranque. El motor de RAM de instalaciones anteriores se conserva en el puerto 16843. En una PC nueva, el acceso a ciertos buses exige controladores y permisos específicos que el instalador no concede. El puerto 6742 sigue siendo opcional para quien ya tiene un servidor propio.
+Usa Luma-Bundle-80.exe en Windows 10 u 11 x64 con .NET Framework 4.8. El asistente descarga y comprueba OpenRGB si seleccionas la opción de iluminación. Para revisar los modelos abre [el catálogo](CATALOGO-80.md). Al abrir Luma, el proceso incluido escucha en la interfaz local 127.0.0.1 y el puerto 16842. La detección puede tardar durante el arranque. El motor de RAM de instalaciones anteriores se conserva en el puerto 16843. En una PC nueva, el acceso a ciertos buses exige controladores y permisos específicos que el instalador no concede. El puerto 6742 sigue siendo opcional para quien ya tiene un servidor propio.
 
 Abre **Más → Periféricos** o el menú de la bandeja. Tras conectar un accesorio, pulsa Actualizar. Algunos modelos se enumeran solo al arrancar el motor. Si dos utilidades compiten por el mismo dispositivo, elige cuál controla su iluminación. Consulta el [catálogo de compatibilidad de OpenRGB](https://openrgb.org/devices_1.1.html). Se necesita modo Direct para el control por Luma.
 

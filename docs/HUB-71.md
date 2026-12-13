@@ -1,6 +1,6 @@
 # Luma Hub 8.0 · Panel móvil
 
-[Primera conexión](HUB.md) · [Paneles del Deck](DECK-MOVIL-60.md) · [Mandos](MANDO-65.md)
+[Primera conexión](HUB.md) · [Paneles del Deck](DECK-MOVIL-60.md) · [Mandos](MANDO-68.md)
 
 ## Qué puedo hacer desde el móvil
 
@@ -12,7 +12,7 @@
 | **Monitor o Deck → Avisos** | Consulta los eventos nuevos de partidas, amigos, instalaciones y logros. Puedes silenciar el aviso flotante y vaciar la lista. | Juegos y ventanas |
 | **Control → Texto** | Confirma el pegado en Windows. Al terminar se vuelve a consultar si el control de teclado y ratón sigue habilitado. | Control remoto |
 | **Mando** | Comprueba la salida real por jugador. Si aparece **Físico por seguridad**, cambia de modo o reconecta para reintentar. Si ves **Suelta botones y gatillos**, deja el mando en reposo. | Control remoto |
-| **Deck → Encender** | Guarda los datos de conexión y abre una aplicación del teléfono capaz de enviar la señal Wake-on-LAN. | Energía y Ethernet preparada |
+| **Deck → Encender** | Guarda los datos de conexión y abre [Luma Wake](../companions/wake/README.md) u otra aplicación del teléfono capaz de enviar la señal Wake-on-LAN. | Energía y Ethernet preparada |
 
 **Biblioteca.** Los favoritos del Hub mantienen el orden que asignes desde el teléfono. El filtro **Favoritos de Playnite** muestra los marcados en esa biblioteca sin alterar el orden del Hub. Si un juego está descargándose o pendiente de instalación, su tarjeta abre la consola de la PC. No inicia una instalación. Las portadas se piden a la PC a medida que se acercan a la zona visible. Sin miniatura verás el icono de la categoría.
 

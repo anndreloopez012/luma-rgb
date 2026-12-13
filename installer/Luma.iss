@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=6.7
+AppVersion=8.0
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,9 +23,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-67
+OutputBaseFilename=Luma-Bundle-80
 #else
-OutputBaseFilename=Luma-Setup-67
+OutputBaseFilename=Luma-Setup-80
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -47,6 +47,7 @@ Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Fl
 Name: "playnite"; GroupDescription: "Modo consola opcional"; Description: "Añadir Luma Deck a Playnite 10.67 en pantalla completa"; Flags: unchecked
 Name: "playnite\download"; GroupDescription: "Modo consola opcional"; Description: "Descargar Playnite 10.67 de GitHub y abrir su instalador oficial (159 MB)"; Check: PlayniteMissing; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\frontend"; GroupDescription: "Modo consola opcional"; Description: "Usar Playnite al pulsar Consola en Luma Hub si está instalado"; Flags: unchecked dontinheritcheck checkedonce
+Name: "playnite\startup"; GroupDescription: "Modo consola opcional"; Description: "Iniciar Playnite en pantalla completa al entrar en Windows"; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\legendary"; GroupDescription: "Modo consola opcional"; Description: "Descargar Legendary para instalar juegos de Epic (18 MB)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\addons"; GroupDescription: "Modo consola opcional"; Description: "Descargar Steam Friends Fullscreen y SuccessStory para amigos y logros"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 #endif
@@ -55,8 +56,10 @@ Name: "playnite\addons"; GroupDescription: "Modo consola opcional"; Description:
 Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "ConsoleFrontEnd"; ValueData: "Playnite"; Tasks: playnite\frontend; Check: PlayniteAvailable
 #endif
 [Files]
+Source: "..\LICENSE"; DestDir: "{app}\Licencias"; DestName: "Luma-MIT.txt"; Flags: ignoreversion
 Source: "..\build\WakeScan.exe"; Flags: dontcopy
 Source: "..\build\Controller\ManbaConsola.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
+Source: "..\build\Controller\ManbaConsola.exe"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall onlyifdestfileexists; Tasks: mando; Check: ExistingManba
 Source: "..\build\Controller\LumaFilter.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "..\build\Controller\SDL3.dll"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "..\build\Controller\ViGEmClient.dll"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
@@ -100,6 +103,7 @@ Source: "..\build\package\LICENSE"; DestDir: "{app}\Licencias"; DestName: "jsQR-
 [Icons]
 Name: "{userstartup}\Luma Mando"; Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Check: not ExistingManba
 #ifdef PlaynitePath
+Name: "{userstartup}\Luma Playnite"; Filename: "{localappdata}\Playnite\Playnite.FullscreenApp.exe"; Parameters: "--startfullscreen --hidesplashscreen"; WorkingDir: "{localappdata}\Playnite"; Tasks: playnite\startup; Check: CanStartConsole80
 Name: "{userprograms}\Luma Deck\Jugar con Luma Deck"; Filename: "{localappdata}\Playnite\Playnite.FullscreenApp.exe"; Parameters: "--startfullscreen --hidesplashscreen"; WorkingDir: "{localappdata}\Playnite"; IconFilename: "{app}\Luma.exe"; Tasks: playnite; Check: PlayniteAvailable
 Name: "{userprograms}\Luma Deck\Configurar Luma Deck"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File ""{app}\Integraciones\Playnite\deploy.ps1"" -Apply -Interactive"; WorkingDir: "{app}\Integraciones\Playnite"; IconFilename: "{app}\Luma.exe"; Tasks: playnite
 Name: "{userprograms}\Luma Deck\Guía de Luma Deck"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\Integraciones\Playnite\Guia-Playnite.md"""; IconFilename: "{app}\Luma.exe"; Tasks: playnite
@@ -112,7 +116,7 @@ Filename: "{app}\Controller\LumaFilter.exe"; Parameters: "--disable"; WorkingDir
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.5\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"
 [Run]
 Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait; Check: not ExistingManba
-Filename: "{app}\Luma.exe"; Description: "Abrir Luma Hub"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Luma.exe"; Parameters: "--bienvenida"; Description: "Abrir Luma y configurar el equipo"; Flags: nowait postinstall skipifsilent
 [Code]
 function MissingBus: Boolean;
 begin
@@ -120,8 +124,17 @@ begin
 end;
 
 function ExistingManba: Boolean;
+var Shell, Shortcut: Variant;
 begin
-  Result := FileExists(ExpandConstant('{userstartup}\Manba Consola.lnk'));
+  Result := False;
+  if not FileExists(ExpandConstant('{userstartup}\Manba Consola.lnk')) then Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Shortcut := Shell.CreateShortcut(ExpandConstant('{userstartup}\Manba Consola.lnk'));
+    Result := (CompareText(Shortcut.TargetPath, ExpandConstant('{localappdata}\ManbaConsola\ManbaConsola.exe'))=0) and FileExists(Shortcut.TargetPath);
+  except
+    Log('No se pudo validar la ruta de Manba.');
+  end;
 end;
 
 var
@@ -132,6 +145,10 @@ var
   PlayniteVerified: Boolean;
 
 #include "Playnite.iss"
+function CanStartConsole80(): Boolean;
+begin
+  Result := PlayniteAvailable() and not FileExists(ExpandConstant('{userstartup}\Playnite Consola.lnk'));
+end;
 #endif
 
 function Dependency(Name: String): Integer;
@@ -188,6 +205,7 @@ var
 begin
   Result := 'HidHide pendiente. Repite la instalación con el puente de mandos.';
   Helper := ExpandConstant('{app}\Controller\LumaFilter.exe');
+  if ExistingManba() then Helper := ExpandConstant('{localappdata}\ManbaConsola\LumaFilter.exe');
   if not FileExists(Helper) then Exit;
   WizardForm.StatusLabel.Caption := 'Verificando HidHide y preparando los mandos…';
   State := Dependency('HidHide');

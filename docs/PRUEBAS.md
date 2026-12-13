@@ -1,5 +1,7 @@
 # Validación y próximos pasos
 
+Para la edición actual consulta la [verificación de Luma 8.0](VALIDACION-80.md). Las notas siguientes documentan las pruebas anteriores.
+
 ## Luma Hub
 
 Las pruebas levantan un servidor temporal en bucle local, comparan el certificado exacto y usan un controlador simulado. Cubren recursos web, acceso anónimo, QR de un uso, autorización pendiente, permisos, brillo y revocación persistente.

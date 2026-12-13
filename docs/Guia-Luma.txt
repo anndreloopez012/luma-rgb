@@ -1,6 +1,10 @@
-LUMA HUB 6.7  ·  Guía rápida
+LUMA HUB 8.0  ·  Guía rápida
 
-Si actualizas desde 6.6, termina tu partida y vuelve a abrir Playnite para cargar el tema 1.12.0. Para ver la versión en el teléfono, comprueba que la cabecera indique 6.7. Guarda primero los cambios en el Deck y abre Más → Este dispositivo → Actualizar aplicación si aún ves la versión anterior.
+En Más → Diagnóstico consulta el estado del equipo, los mandos y la biblioteca. Reconectar servicios vuelve a consultar las luces y el acceso móvil. Más → Mantenimiento incluye Primeros pasos, Compatibilidad, copias y comprobación de actualizaciones. Las copias .luma pertenecen a tu cuenta de Windows. Los paneles móviles se exportan por separado. El aviso de versión nueva es opcional.
+
+En Playnite abre la biblioteca para sincronizar juegos visibles, portadas, actividad y logros disponibles. El panel web requiere permiso de biblioteca para acceder a estos datos. Los juegos sin instalar se gestionan en la consola de Playnite.
+
+Si actualizas desde una edición anterior, termina tu partida y vuelve a abrir Playnite para cargar el tema 1.13.0. Para ver la versión en el teléfono, comprueba que la cabecera indique 8.0. Guarda primero los cambios en el Deck y abre Más → Este dispositivo → Actualizar aplicación si aún ves la versión anterior.
 
 Al arrancar, Luma consulta Windows y los motores de iluminación disponibles. En Periféricos → Mi equipo verás el inventario actualizado al conectar y desconectar dispositivos. El panel móvil usa Periféricos → Inventario. Los controles de color se muestran solo cuando el motor admite controlar las luces. Los receptores USB y los indicadores de estado pueden ofrecer únicamente configuración.
 

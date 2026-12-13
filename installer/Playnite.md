@@ -1,10 +1,12 @@
 # Luma Hub con Luma Deck
 
-La variante `Luma-Bundle-67.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante habitual `Luma-Setup-67.exe` mantiene sus componentes anteriores.
+La variante `Luma-Bundle-80.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante habitual `Luma-Setup-80.exe` mantiene sus componentes anteriores.
+
+Para entrar directamente en la biblioteca al iniciar sesión, activa **Iniciar Playnite en pantalla completa**. El asistente conserva el acceso anterior si ya existe. Al terminar abre **Primeros pasos** para revisar los módulos. [Pruebas y recuperación](../docs/VALIDACION-80.md) · [Firma de publicación](../docs/FIRMA-80.md)
 
 ## Descargar desde GitHub
 
-La [edición para distribución](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.7-playnite-1.12.0.zip) lleva el instalador por volúmenes. Extrae el ZIP completo, mantén el ejecutable y los archivos .bin juntos y abre **Luma-Bundle-67.exe**. No necesitas unir los archivos. Esta edición no tiene firma de editor. Comprueba las huellas de SHA256.txt.
+La [edición para distribución](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-8.0-playnite-1.13.0.zip) lleva el instalador por volúmenes. Extrae el ZIP completo, mantén el ejecutable y los archivos .bin juntos y abre **Luma-Bundle-80.exe**. No necesitas unir los archivos. Esta edición no tiene firma de editor. Comprueba las huellas de SHA256.txt.
 
 ## Mando y Game Bar
 
@@ -62,7 +64,7 @@ $root = (Get-Location).Path
 & "$root\scripts\setup.ps1" -WithPlaynite -Compiler 'ISCC.exe'
 ```
 
-Para incluir el paquete firmado del widget, añade `-WidgetMsix` con la ruta de ese archivo a la última orden. El resultado se guarda en `build\Luma-Bundle-67.exe` y se devuelve su SHA-256. Comprueba la firma de distribución y ensaya una instalación en un equipo limpio antes de publicar el ejecutable. Si ejecutas `setup.ps1` sin `-WithPlaynite`, el empaquetado básico funciona sin el SDK ni los recursos de Playnite.
+Para incluir el paquete firmado del widget, añade `-WidgetMsix` con la ruta de ese archivo a la última orden. El resultado se guarda en `build\Luma-Bundle-80.exe` y se devuelve su SHA-256. Comprueba la firma de distribución y ensaya una instalación en un equipo limpio antes de publicar el ejecutable. Si ejecutas `setup.ps1` sin `-WithPlaynite`, el empaquetado básico funciona sin el SDK ni los recursos de Playnite.
 
 ## Integridad de la descarga opcional
 

@@ -6,14 +6,14 @@ try {
     $extra=@()
     if(!(Test-Path -LiteralPath 'docs\licencias\HidHide-1.5.230.0-MIT.txt' -PathType Leaf)){throw 'Falta la licencia de HidHide'}
     & "$PWD\installer\Deps65.ps1" -Component Prepare
-    $output='build\Luma-Setup-67.exe'
+    $output='build\Luma-Setup-80.exe'
     if($WithPlaynite){
         # Compile and test the Playnite module separately against the supported SDK.
         # Only files from the verified stage can enter the optional installer.
         [void](New-Item -ItemType Directory -Path build -Force)
         $deck = & "$PSScriptRoot\playnite-package.ps1" -Source "$PWD\integrations\playnite" -BuildDirectory "$PWD\build"
         $extra+=("/DPlaynitePath="+$deck)
-        $output='build\Luma-Bundle-67.exe'
+        $output='build\Luma-Bundle-80.exe'
     }
     if($SplitMedia){
         $media=Join-Path "$PWD\build" ('media-'+[guid]::NewGuid().ToString('N'))
@@ -25,13 +25,14 @@ try {
     & "$PSScriptRoot\controller.ps1"
     if($WidgetMsix){
         $signed=(Resolve-Path -LiteralPath $WidgetMsix).Path
-        if((Get-AuthenticodeSignature -LiteralPath $signed).Status -ne 'Valid'){throw 'Firma de widget no válida'}
+        $firma=Get-AuthenticodeSignature -LiteralPath $signed
+        if($firma.Status -ne 'Valid'){throw 'Firma de widget no válida'}
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip=[IO.Compression.ZipFile]::OpenRead($signed)
         try{
             $reader=[IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open())
             try{[xml]$xml=$reader.ReadToEnd()}finally{$reader.Dispose()}
-            if($xml.Package.Identity.Name -ne 'Luma.RGB.Widget' -or $xml.Package.Identity.Version -ne '6.5.0.0' -or $xml.Package.Applications.Application.Id -ne 'Panel'){throw 'Identidad o versión del widget incorrecta'}
+            if($xml.Package.Identity.Publisher -cne $firma.SignerCertificate.Subject -or $xml.Package.Identity.Publisher -eq 'CN=LumaLocal' -or $xml.Package.Identity.ProcessorArchitecture -ne 'x64' -or $xml.Package.Identity.Name -ne 'Luma.RGB.Widget' -or $xml.Package.Identity.Version -ne '6.5.0.0' -or $xml.Package.Applications.Application.Id -ne 'Panel'){throw 'Identidad o versión del widget incorrecta'}
         }finally{$zip.Dispose()}
         $extra+=("/DSignedWidget="+$signed)
     }
