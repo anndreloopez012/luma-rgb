@@ -225,6 +225,13 @@ html body dialog.sheet{max-width:min(100%,100vw);box-sizing:border-box;overflow-
  .mouse58 small{grid-column:1/-1}
 }
 @media(max-width:370px){#suite .hub52 .group53 button{font-size:11px}.side53 .thumb58{gap:3px}}
+.angles58{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-radius:14px;padding:4px;background:#111422}
+#suite .hub52 .angles58 button{font-size:12px;padding-inline:2px;min-height:38px;min-width:0;background:transparent}
+#suite .hub52 .angles58 button[aria-pressed=true]{background:#423c68;color:white}
+.tower52 [role=button]:focus-visible{outline:2px solid #94ffed}
+@media(prefers-reduced-motion:no-preference){.tower52 svg [data-z]:hover{filter:drop-shadow(0 0 6px currentColor)}}
+.tower52.detail58 svg{height:clamp(245px,36dvh,360px)}
+@media(prefers-reduced-motion:no-preference){.tower52 svg{transition:height .23s ease-out}}
 #suite .tool[data-section="1"],#liveTiles #metric-gpu,.sound52{--tone53:#72efcf}
 #suite .tool[data-section="2"],#liveTiles #metric-ram{--tone53:#82c4ff}
 #suite .tool[data-section="3"],#liveTiles #metric-vram,.sound52.muted53{--tone53:#ffa3cf}

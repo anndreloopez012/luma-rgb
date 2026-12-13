@@ -7,8 +7,9 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     if(doc.documentElement.localName==='svg')p.append(document.importNode(doc.documentElement,true));
   };
   const tower=p=>{
+    const mounts=[[-27,-27],[27,-27],[-27,27],[27,27]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.1" fill="#101525" stroke="#98a5c1" stroke-width=".8"/>').join('');
     const blades=Array.from({length:9},(_,i)=>'<path transform="rotate('+i*40+')" d="M-3 -6 Q-14 -17 -6 -24 Q8 -26 13 -20 Q2 -17 4 -6Z" fill="currentColor" opacity=".38" stroke="currentColor" stroke-width=".5"/>').join('');
-    const fan=(x,y,z,r)=>'<g data-z="'+z+'" transform="translate('+x+' '+y+') scale('+r+')"><rect x="-32" y="-32" width="64" height="64" rx="8" fill="#111827" stroke="#444c65"/><circle r="29" stroke="currentColor" stroke-width="6" opacity=".7" fill="none" filter="url(#glow52)"/><circle r="28" stroke="currentColor" stroke-width="3.2" fill="#101227"/><circle r="25" stroke="white" stroke-width=".7" opacity=".85" fill="none"/><g class="rotor52">'+blades+'</g><circle r="8" fill="#191e2e" stroke="#424e69"/><circle r="5" fill="currentColor" opacity=".45"/></g>';
+    const fan=(x,y,z,r)=>'<g data-z="'+z+'" transform="translate('+x+' '+y+') scale('+r+')"><rect x="-32" y="-32" width="64" height="64" rx="8" fill="#111827" stroke="#444c65"/><circle r="29" stroke="currentColor" stroke-width="6" opacity=".7" fill="none" filter="url(#glow52)"/><circle r="28" stroke="currentColor" stroke-width="3.2" fill="#101227"/><circle r="25" stroke="white" stroke-width=".7" opacity=".85" fill="none"/>'+mounts+'<g class="rotor52">'+blades+'</g><circle r="8" fill="#191e2e" stroke="#424e69"/><circle r="5" fill="currentColor" opacity=".45"/></g>';
     const ram=Array.from({length:4},(_,i)=>'<g data-z="'+(8+i)+'" transform="translate('+(111+i*8)+' 35)"><rect width="6" height="63" rx="2" fill="#373856"/><path d="M3 3V58" stroke="currentColor" stroke-width="4"/><path d="M3 5V47" stroke="#fff" stroke-width=".9"/></g>').join('');
     const fins=Array.from({length:27},(_,i)=>'<path d="M'+(8+i*5)+' 3v10" stroke="#5f6680" stroke-width="1.5"/>').join('');
     svg(p,`
@@ -28,20 +29,21 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
         <rect x="6" y="6" width="160" height="161" rx="3" fill="#090e1c" stroke="#070918" stroke-width="3"/>
         <rect x="14" y="27" width="133" height="107" rx="4" fill="#191d34" stroke="#52576a"/>
         <path d="M18 74h34l20 17h50m-103-9h29l20 17h43M10 20h146" fill="none" stroke="#44486a" stroke-width="2"/>
-        ${fan(33,52,1,.73)}${ram}
+        ${fan(33,52,6,.73)}${ram}
         <path d="M80 54C46 19 60 9 111 16S162 26 153 54M85 53C70 27 74 23 114 24S147 38 145 55" fill="none" stroke="#49546b" stroke-width="6"/>
         <path d="M80 54C46 19 60 9 111 16S162 26 153 54M85 53C70 27 74 23 114 24S147 38 145 55" fill="none" stroke="#171c29" stroke-width="4"/>
         <circle cx="81" cy="60" r="25" fill="#161d36" stroke="#485170" stroke-width="2"/>
-        ${[1,2,3,4].map((z,i)=>'<circle data-z="'+z+'" cx="81" cy="60" r="21" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="32 100" stroke-dashoffset="'+(-i*33)+'"/>').join('')}
+        <g data-z="4"><circle cx="81" cy="60" r="22" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="81" cy="60" r="18" fill="none" stroke="currentColor" stroke-width=".9"/></g>
         <g data-z="5" fill="currentColor"><path d="M71 60l10-9 10 9-10 9zM76 60l5 5 5-5-5-5z" fill-rule="evenodd"/></g>
         <g transform="translate(9 103)" data-z="0"><rect width="146" height="28" rx="3" fill="url(#metal52)" stroke="#75809b"/>${fins}<rect x="3" y="15" width="139" height="4" rx="2" fill="currentColor"/><path d="M22 15H131" stroke="#fff" opacity=".6"/></g>
-        <path d="M10 142H160V164H10Z" fill="url(#metal52)"/><path data-z="7" d="M12 144H158" stroke="currentColor" stroke-width="2"/>
+        <path d="M10 142H160V164H10Z" fill="url(#metal52)"/><path d="M18 154h49" stroke="#090e19" stroke-width="10" stroke-dasharray="2 1.5"/><path data-z="7" d="M12 144H158" stroke="currentColor" stroke-width="2"/>
+        <path d="M6 9v153M166 9v153" stroke="#91a1ba" stroke-width=".8"/>
         <path d="M7 7H166V166H7Z" fill="url(#glass52)"/><path d="M7 7H69L7 104Z" fill="white" opacity=".035"/>
       </g>
       <g transform="matrix(.99 -.286 0 .93 226 46)">
         <rect width="79" height="177" rx="4" fill="url(#metal52)" stroke="#435171"/>
         <rect x="5" y="5" width="69" height="166" rx="3" fill="#090f1c"/>
-        ${fan(39,34,6,.84)}${fan(39,88,6,.84)}${fan(39,142,7,.84)}
+        ${fan(39,34,1,.84)}${fan(39,88,2,.84)}${fan(39,142,3,.84)}
         <rect x="5" y="5" width="69" height="166" fill="url(#glass52)"/>
         <path d="M6 6H47L6 145Z" fill="#fff" opacity=".055"/>
       </g>`);
@@ -114,6 +116,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     }catch(e){feedback.textContent=e.message;}
     finally{writing=false;}
   }
+  let view58=0;
   function cabinet(data){
     const parts=data.parts;
     if(!parts.length){note(area,'Sin zonas de gabinete detectadas. Revisa Accesorios o actualiza cuando termine la detección.');return;}
@@ -124,8 +127,23 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       const item=parts.find(x=>x.id===Number(target.dataset.z));
       if(!item)continue;
       target.style.cursor='pointer';
+      const surface=target.closest('svg');surface.removeAttribute('aria-hidden');
+      target.setAttribute('role','button');target.setAttribute('tabindex','0');
+      target.setAttribute('aria-label',item.name);target.setAttribute('aria-pressed',String(item===z));
+      target.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();target.onclick();}};
       target.onclick=()=>{if(item!==z&&leave()){dirty=false;part=item.id;cabinet(data);}};
     }
+    const angles=node(hero,'div','','angles58');
+    const scene=figure.querySelector('svg');
+    const views58=['0 0 350 222','38 16 199 204','207 11 120 210'];
+    function frame58(i){
+      figure.classList.toggle('detail58',i!==0);
+      scene.setAttribute('viewBox',views58[i]);
+      [...angles.children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i));
+    }
+    ['Gabinete','Interior','Frente'].forEach((name,i)=>button(angles,name,()=>{view58=i;frame58(i);}));
+    if(view58!==0)view58=z.id>=1&&z.id<=3?2:1;
+    frame58(view58);
     const label=node(hero,'div','','legend52');
     node(label,'span','TOCA UNA ZONA');const light=node(label,'b',z.name);
     node(form,'label','Zona de iluminación');
