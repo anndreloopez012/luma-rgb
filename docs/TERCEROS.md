@@ -1,4 +1,4 @@
-# Componentes de terceros · Luma 8.0 para Windows x64
+# Componentes de terceros · Luma 10.0 para Windows x64
 
 El instalador separa los archivos que entrega Luma de las descargas que el usuario selecciona. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
 
@@ -72,3 +72,7 @@ El ZIP de OpenRGB 1.1 incluye bibliotecas adicionales. El archivo de fuentes de 
 2. Comprobar en una instalación limpia los avisos, la firma del widget público, la selección de componentes y la recuperación ante una descarga no disponible. Excluir la caché, herramientas de desarrollo, claves, sesiones, imágenes de juegos y configuraciones personales.
 3. Mantener los avisos del motor de [Inno Setup](https://jrsoftware.org/files/is/license.txt), de Jordan Russell y Martijn Laan. Los paquetes de compilación [Roslyn 4.8.0](https://www.nuget.org/packages/Microsoft.Net.Compilers.Toolset/4.8.0), [Windows SDK Contracts 10.0.26100.3916](https://www.nuget.org/packages/Microsoft.Windows.SDK.Contracts/10.0.26100.3916) y [UWP 6.2.15](https://www.nuget.org/packages/Microsoft.NETCore.UniversalWindowsPlatform/6.2.15) se usan para compilar.
 4. Revisar las condiciones de cada versión antes de cambiar un origen, incluir un nuevo binario o crear un espejo de descargas. Los avisos de terceros son independientes de la licencia MIT del código propio de Luma.
+
+## Proveedores opcionales para Switch 2 Pro
+
+El cliente de Luma puede conectarse a [VIIPER 0.10.0](https://github.com/Alia5/VIIPER/tree/v0.10.0) de Peter Repukat y colaboradores por la interfaz local con [usbip-win2 0.9.8.1](https://github.com/vadimgrn/usbip-win2/tree/v.0.9.8.1) de Vadym Hrynchyshyn y colaboradores. Son proyectos independientes con sus propias licencias. No se redistribuyen los binarios, controladores ni herramientas de Microsoft en este paquete. [Requisitos y pruebas](MANDO-81.md).
