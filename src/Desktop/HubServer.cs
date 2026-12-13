@@ -575,7 +575,7 @@ internal sealed partial class HubServer : IDisposable
                         issued = "";
                     }
                     else if (path == "/state")
-                        result = dispatch("state", "").TrimEnd('}') + ",\"revision\":" + (phone.Grid == null ? 0 : phone.Grid.revision) + ",\"access\":" + phone.Access + ",\"rgb\":" + (phone.Rgb ? "true" : "false") + ",\"media\":" + (phone.Media ? "true" : "false") + "}";
+                        result = dispatch("state", "").TrimEnd('}') + ",\"deckScope\":\"" + Scope60(hash) + "\",\"revision\":" + (phone.Grid == null ? 0 : phone.Grid.revision) + ",\"access\":" + phone.Access + ",\"rgb\":" + (phone.Rgb ? "true" : "false") + ",\"media\":" + (phone.Media ? "true" : "false") + "}";
                     else if ((path == "/media" && phone.Media) || (phone.Rgb && new[]
                     {
                         "/power",

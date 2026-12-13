@@ -163,7 +163,7 @@ partial class Luz
         return Json4(new { name = name, data = Convert.ToBase64String(data) });
     }
 
-    static string Backup4()
+    string Backup4()
     {
         Directory.CreateDirectory(DataDir);
         var dict = new Dictionary<string, object>();
@@ -173,7 +173,8 @@ partial class Luz
                     dict[name] = k.GetValue(name);
         string path = Path.Combine(DataDir, "Luma-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".json");
         File.WriteAllText(path, Json4(dict));
-        return Json4(new { note = "Copia local guardada en LumaPC · Hub · Local" });
+        BackupDeck60(path);
+        return Json4(new { note = "Ajustes y Deck guardados en LumaPC · Hub · Local" });
     }
 
     static string Transfer(string route, string value, byte[] data)

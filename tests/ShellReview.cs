@@ -57,6 +57,13 @@ partial class Luz{
             click(574);expect(4);snap("tools58");
             click(394);expect(2);snap("edit57");
             var deck=app.Front57.View;
+            var entry=LocalDeck60(Path.Combine(dir,"pc.json"));
+            var hist=new History60(Path.Combine(dir,"draft-test.json"),entry);
+            entry.panels[0].keys[0].title="Uno";hist.Push(entry);
+            entry.panels[0].keys[0].title="Dos";hist.Push(entry);hist.Store();
+            if(Decode60(File.ReadAllText(hist.path)).panels[0].keys[0].title!="Dos"||hist.Step(false).panels[0].keys[0].title!="Uno")throw new Exception("Draft recovery");
+            hist.SaveConflict();hist.Step(true);hist.SaveConflict();
+            if(Directory.GetFiles(dir,"Conflicto-*.json").Length!=2||hist.Redo||!hist.Undo)throw new Exception("Conflict copies");
             var sofaTask=app.SofaView60(LocalDeck60(Path.Combine(dir,"pc.json")));
             snap("sofa60");((Sofa60)app.Front57.View).Go(Keys.Right);snap("sofa60-focus");
             app.Back57();Application.DoEvents();if(app.Front57.View!=deck)throw new Exception("Volver al editor");

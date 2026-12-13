@@ -317,3 +317,17 @@ header button.device511[hidden]{display:none}
   #suite .saveBar60 button{font-size:13px;padding-inline:4px}
   #suite .strip60 .title60{font-size:13px}
 }
+
+/* Borradores e historial */
+#suite .local60{display:block;font:600 12px/1.4 system-ui;color:#86e1c9}
+#suite .resume60,.history60 .snapshot60{border:1px solid #74beff25;background:linear-gradient(120deg,#203440,#25273f);
+  padding:14px;margin:12px 0;border-radius:17px;font-size:14px;overflow-wrap:anywhere}
+#suite .resume60{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#suite .resume60 button,.history60 .snapshot60 button{min-height:44px;flex:none;font-size:13px;padding:0 12px}
+#suite .resume60 small,.history60 .snapshot60 small{color:#c1d2e4;display:block;line-height:1.4;margin-top:3px}
+.history60 .snapshot60 button+button{margin-left:8px}
+.sheet.history60>button{display:block;width:100%;margin-top:10px;min-height:46px}
+#suite #deckBody .historyLink60{display:block;margin:10px auto 0;min-height:44px;color:#c6c5ee;background:none;font-size:13px}
+#suite #deckBody .deckHeading .editDeck{min-height:44px}
+#suite #deckBody .deckSettings>*{min-width:0;overflow-wrap:anywhere}
+#suite .saveBar60 button:is(.undo59,.redo60){line-height:1}

@@ -29,6 +29,7 @@ internal sealed partial class HubServer
         public string name { get; set; }
         public int cols { get; set; }
         public int rows { get; set; }
+        public string[] pageNames { get; set; }
         public List<PadKey> keys { get; set; }
     }
 
@@ -259,6 +260,7 @@ internal sealed partial class HubServer
         {
             if (p == null || string.IsNullOrWhiteSpace(p.name) || p.name.Length > 96 || p.name.Any(char.IsControl) || !names.Add(p.name) || p.cols < 2 || p.cols > 5 || p.rows < 2 || p.rows > 6 || p.keys == null || p.keys.Count > 90)
                 return false;
+            if(p.pageNames!=null&&(p.pageNames.Length>1+89/(p.cols*p.rows)||p.pageNames.Any(t=>t!=null&&(t.Length>48||t.Any(char.IsControl)))))return false;
             if (!Fits58(p)) return false;
             foreach (var k in p.keys)
             {

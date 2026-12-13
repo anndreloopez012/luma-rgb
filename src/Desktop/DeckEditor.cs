@@ -282,10 +282,11 @@ partial class Luz
                 tabKey.BackColor=fav?card:accent;tabFav.BackColor=fav?accent:card;
             };
             tabKey.Click+=delegate{side(false);};tabFav.Click+=delegate{side(true);};side(false);
-            var info = label("Arrastra el centro para mover o una esquina para cambiar el tamaño.",24,553,700);
-            var undo59=btn("Deshacer",742,550,137);
+            var info = label("Arrastra el centro para mover o una esquina para cambiar el tamaño.",24,553,513);
+            var undo59=btn("Deshacer",661,550,106);
             undo59.Visible=false;
-            Action revert59=null;
+            var redo60=btn("Rehacer",775,550,105);redo60.Visible=false;
+            History60 log=null;Action<bool> step60=null;
             info.ForeColor = lav;
             int index = 0, page = 0, selected = 0;
             int wide=1,tall=1,moving=-1;
@@ -293,11 +294,12 @@ partial class Luz
             Func<HubServer.PadKey> draft58=()=>null;
             Action render=null;
             bool loading = false, dirty = false, preview=false;
-            undo59.Click+=delegate{if(!preview&&revert59!=null)revert59();};
+            undo59.Click+=delegate{if(!preview&&log!=null&&log.Undo)step60(false);};
+            redo60.Click+=delegate{if(!preview&&log!=null&&log.Redo)step60(true);};
             Action showDraft=()=>{
                 if(loading||actions.SelectedIndex<0||tones.SelectedIndex<0)return;
                 if(moving>=0){moving=-1;move58.Text="Mover";}
-                preview=true;undo59.Visible=false;clear.Text="Deshacer";
+                preview=true;undo59.Visible=redo60.Visible=false;clear.Text="Deshacer";
                 board.Invalidate(true);
                 info.Text="Vista previa de la tecla "+(selected+1)+"   ·   Pulsa Asignar y luego Guardar.";
             };
@@ -333,12 +335,12 @@ partial class Luz
                 0x223e34,
                 0x303240
             };
-            Action changed = () =>
-            {
-                revert59=null;undo59.Visible=false;
-                dirty = true;
-                info.Text = "Cambios sin guardar";
+            Action record=()=>{
+                dirty=log.Dirty;undo59.Visible=log.Undo;redo60.Visible=log.Redo;
+                try{log.Store();info.Text=dirty?"Borrador local guardado   ·   Pendiente de aplicar":"Sin cambios pendientes";}
+                catch{info.Text="No se guardó el borrador. Guarda antes de salir."; }
             };
+            Action changed=()=>{log.Push(layout);record();};
             Action<int> showFav = i =>
             {
                 favorites.Items.Clear();
@@ -376,7 +378,7 @@ partial class Luz
                 int start = page * count;
                 if (selected < start || selected >= Math.Min(start + count, 90))
                     selected = start;
-                undo59.Visible=revert59!=null&&!sizing;
+                undo59.Visible=log.Undo&&!sizing;redo60.Visible=log.Redo&&!sizing;
                 var matrix=pad.keys;
                 var current=selected<pad.keys.Count?pad.keys[selected]:null;
                 int focus=selected;
@@ -476,16 +478,8 @@ partial class Luz
                         size58.Text="Tamaño    "+wide+" × "+tall+"    ▾";
                         var original=preview?draft58():key;
                         if(!commit||plan==null||plan.Item==null||plan.At==at&&plan.Item.wide==HubServer.Width58(original)&&plan.Item.tall==HubServer.Height58(original))return;
-                        var previous=pad.keys;
-                        int before=preview?selected:at;
-                        bool hadChanges=dirty;
                         pad.keys=plan.Keys;selected=plan.At;
                         side(false);changed();
-                        revert59=()=>{
-                            pad.keys=previous;selected=before;page=selected/count;moving=-1;
-                            revert59=null;dirty=hadChanges;render();
-                            info.Text="Cambio deshecho.";
-                        };
                         render();info.Text="Vista previa   ·   "+plan.Item.wide+" × "+plan.Item.tall+"   ·   Guarda para aplicar.";
                     };
                     cell.Click += delegate
@@ -513,9 +507,14 @@ partial class Luz
                 tones.SelectedIndex = current == null ? 0 : current.tone;
                 loading = false;
             };
+            Action<int> refresh60=n=>{
+                loading=true;choose.Items.Clear();choose.Items.AddRange(layout.panels.Select(v=>v.name=="home"?"General":v.name).ToArray());
+                n=Math.Max(0,Math.Min(n,layout.panels.Count-1));choose.SelectedIndex=n;pad=layout.panels[n];moving=-1;
+                showFav(0);render();
+            };
+            step60=redo=>{int n=choose.SelectedIndex;layout=log.Step(redo);record();refresh60(n);};
             Action load = () =>
             {
-                revert59=null;
                 bool pc=devices[index].Id=="local";save.Text=pc?"Guardar en la PC":"Guardar en el móvil";
                 try{layout = pc?LocalDeck60(Local60):server.ReadLayout(devices[index].Id);}catch{layout=null;MessageBox.Show("No se pudo leer el Deck. Conservamos el archivo original.");}
                 if (layout == null)
@@ -524,17 +523,23 @@ partial class Luz
                     return;
                 }
 
-                loading = true;
-                choose.Items.Clear();
-                choose.Items.AddRange(layout.panels.Select(p => p.name == "home" ? "General" : p.name).ToArray());
-                choose.SelectedIndex = 0;
-                moving=-1;pad = layout.panels[0];
-                page = selected = 0;
-                showFav(0);
-                dirty = false;
-                render();
+                log=new History60(pc?System.IO.Path.Combine(DataDir,"Draft-PC.json"):server.Draft60(devices[index].Id),layout);
+                dirty=false;page=selected=0;
+                if(System.IO.File.Exists(log.path))try{
+                    var draft=Decode60(System.IO.File.ReadAllText(log.path));
+                    if(draft!=null){
+                        bool conflict=draft.revision!=layout.revision;
+                        var answer=MessageBox.Show(conflict?"Hay una versión más reciente. ¿Recuperar el borrador para compararlo? Conservaremos una copia de cada versión.":"¿Recuperar la última edición sin guardar? Se guardará una copia si eliges No.","Luma Deck",MessageBoxButtons.YesNo);
+                        if(conflict||answer==DialogResult.No){
+                            var archived=new History60(log.path,layout);archived.Push(draft);archived.SaveConflict();
+                            if(conflict)log.SaveConflict();
+                        }
+                        if(answer==DialogResult.Yes){draft.revision=layout.revision;layout=draft;changed();}else log.Store();
+                    }
+                }catch{info.Text="No se pudo recuperar el borrador local."; }
+                refresh60(0);
             };
-            Func<bool> discard = () => (!dirty&&!preview) || MessageBox.Show(f, "¿Descartar los cambios sin guardar?", "Luma Deck", MessageBoxButtons.YesNo) == DialogResult.Yes;
+            Func<bool> discard = () => (!dirty&&!preview) || MessageBox.Show(f, "¿Salir de la edición? Se conservarán los cambios asignados en el borrador. La vista previa sin asignar se perderá.", "Luma Deck", MessageBoxButtons.YesNo) == DialogResult.Yes;
             sofa.Click+=delegate{if(dirty||preview){info.Text="Guarda tus cambios antes de abrir la consola de esta PC.";return;}ConsoleDeck60();};
             phone.SelectedIndexChanged += delegate
             {
@@ -554,7 +559,7 @@ partial class Luz
                 if(!loading&&preview){loading=true;choose.SelectedIndex=layout.panels.IndexOf(pad);loading=false;info.Text="Asigna o descarta los cambios primero.";return;}
                 if (loading || choose.SelectedIndex < 0)
                     return;
-                revert59=null;moving=-1;pad = layout.panels[choose.SelectedIndex];
+                moving=-1;pad = layout.panels[choose.SelectedIndex];
                 page = selected = 0;
                 render();
             };
@@ -719,15 +724,15 @@ partial class Luz
                     bool pc=devices[index].Id=="local";int result = pc?SaveLocal60(Local60,layout):server.WriteLayout(devices[index].Id, layout);
                     if (result == 200)
                     {
-                        revert59=null;undo59.Visible=false;dirty = false;
+                        log=new History60(log.path,layout);dirty=false;undo59.Visible=redo60.Visible=false;log.Store();
                         info.Text = pc?"Guardado en esta PC.":"Guardado. El móvil se actualiza automáticamente.";
                         return;
                     }
 
-                    if (result == 409 && MessageBox.Show(f, "El móvil hizo cambios. ¿Recargar su versión y descartar esta edición?", "Luma Deck", MessageBoxButtons.YesNo) == DialogResult.Yes)
+                    if(result==409)
                     {
-                        load();
-                        info.Text = "Versión del móvil cargada.";
+                        log.SaveConflict();log=new History60(log.path,layout);log.Store();load();
+                        info.Text="Hay otra versión. Tu edición se guardó en Hub · Local como Conflicto.";
                         return;
                     }
 

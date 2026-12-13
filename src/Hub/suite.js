@@ -36,7 +36,7 @@ const Suite=(()=>{
     try{
       const r=await fetch('/'+route,{method:'POST',signal:ctrl.signal,body,
         headers:{'X-Luma':'3','X-Value':encodeURIComponent(value)},credentials:'same-origin',cache:'no-store'});
-      if(!r.ok)throw Error(r.status===409?'conflict':r.status===403?'Revisa los permisos en la PC.':r.status===429?'Espera un momento.':'Acción cancelada o función no disponible en esta PC.');
+      if(!r.ok)throw Error(r.status===409?'conflict':r.status===413?'El Deck excede el tamaño permitido. Exporta un panel y libera espacio.':r.status===403?'Revisa los permisos en la PC.':r.status===429?'Espera un momento.':'Acción cancelada o función no disponible en esta PC.');
       return await r.json();
     }catch(e){if(e instanceof TypeError||e.name==='AbortError')throw Error('Sin respuesta de la PC.');throw e;}
     finally{clearTimeout(timeout);}
@@ -50,8 +50,10 @@ const Suite=(()=>{
   }
   function go(i,internal=false,expand=''){
     if(page===6&&!internal&&window.leave52&&!window.leave52())return;
-    if(edit&&!internal&&!confirm('¿Salir sin guardar los cambios del Deck?'))return;
-    if(edit){cancel59?.();undo59=null;draft=null;override='';moving=-1;}
+    if(edit&&saving)return toast('Espera a que termine el guardado.');
+    if(edit&&!internal&&past60.length&&!confirm(durable60?'¿Salir del editor y conservar el borrador en este dispositivo?':'¿Salir del editor y mantener el borrador solo en esta sesión?'))return;
+    if(edit)clearHistory60();
+    if(edit){cancel59?.();draft=null;override='';moving=-1;}
     if(page!==i)padPage=0;
     document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
     document.body.dataset.page=i;
@@ -362,9 +364,10 @@ const Suite=(()=>{
   }
   async function loadLayout(){
     if(loading||saving||edit)return;
-    loading=true;
+    loading=true;const session=generation60;
     try{
       let data=await api('layout');
+      if(session!==generation60)return;
       if(!data.revision){
         try{
           const migrated=legacy(data);
@@ -372,24 +375,179 @@ const Suite=(()=>{
             data=await api('layout','',JSON.stringify(migrated));
         }catch{}
       }
+      if(session!==generation60||saving||edit)return;
       layout=data;
       if(!edit&&(page===2||page===3))go(page,true);
     }catch(e){toast(e.message);}
     finally{loading=false;}
   }
+  // Only the Deck is stored. The opaque scope separates users of the same browser.
+  let scope60='',generation60=0,durable60=true;
+  let past60=[],future60=[],current60=null;
+  const memory60=new Map();
+  function setScope60(s){
+    const scope=typeof s==='string'&&/^[\w.-]{8,128}$/.test(s)?s:'';
+    if(scope===scope60)return;
+    generation60++;scope60=scope;memory60.clear();clearHistory60();
+    cancel59?.();stop5();flipped.clear();trail.length=0;
+    layout=draft=null;override='';edit=false;moving=-1;padPage=0;
+    document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
+    if(el('deckBody'))el('deckBody').replaceChildren();
+  }
+  function slot60(k){return 'luma.deck6.'+scope60+'.'+k;}
+  function keep60(k,data){
+    const raw=data&&JSON.stringify({at:Date.now(),data});
+    memory60.set(k,raw);
+    if(!scope60)return false;
+    try{
+      if(raw)localStorage.setItem(slot60(k),raw);
+      else localStorage.removeItem(slot60(k));
+      return true;
+    }catch{return false;}
+  }
+  function own60(obj,key){return Object.prototype.hasOwnProperty.call(obj,key);}
+  function validateDeck60(value){
+    const check=(ok,msg='Formato de Deck no válido.')=>{if(!ok)throw Error(msg);};
+    const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+    const label=(t,max)=>typeof t==='string'&&t.length<=max&&!/[\u0000-\u001f\u007f-\u009f]/.test(t);
+    const fields=(item,list)=>item&&typeof item==='object'&&!Array.isArray(item)&&Object.keys(item).every(x=>list.includes(x));
+    const command=id=>typeof id==='string'&&(own60(actions,id)||/^app[\w-]{1,48}$/.test(id));
+    const app=id=>typeof id==='string'&&/^[\w-]{1,48}$/.test(id);
+    check(fields(value,['revision','favorites','panels'])&&integer(value.revision,0,2147483647));
+    const {favorites,panels}=value;
+    check(Array.isArray(favorites)&&favorites.length<=250&&favorites.every(app)&&new Set(favorites).size===favorites.length);
+    check(Array.isArray(panels)&&integer(panels.length,1,32)&&panels[0]?.name==='home');
+    const seen=new Set();
+    for(const p of panels){
+      check(fields(p,['name','cols','rows','keys','pageNames'])&&label(p.name,96)&&p.name.trim()&&!seen.has(p.name.toLowerCase()));
+      seen.add(p.name.toLowerCase());
+      check(integer(p.cols,2,5)&&integer(p.rows,2,6)&&Array.isArray(p.keys)&&p.keys.length<=90);
+      check(p.pageNames==null||(Array.isArray(p.pageNames)&&p.pageNames.length<=Math.ceil(90/(p.cols*p.rows))&&p.pageNames.every(t=>t===null||label(t,48))));
+      const cells=new Set();
+      for(const [i,k] of p.keys.entries()){
+        if(k==null)continue;
+        check(fields(k,['id','title','tone','wide','tall','metric','badge','hold','alternate','folder','steps']));
+        check(command(k.id)&&label(k.title,60)&&integer(k.tone,0,6));
+        check(integer(k.wide??0,0,p.cols)&&integer(k.tall??0,0,p.rows));
+        check([k.hold,k.alternate].every(x=>x==null||x===''||command(x))&&(k.badge==null||label(k.badge,8)));
+        check(k.metric==null||k.metric===''||(typeof k.metric==='string'&&own60(indicators57,k.metric)));
+        check(k.steps==null||Array.isArray(k.steps)&&k.steps.length<=8&&k.steps.every(x=>command(x)||['wait250','wait500','wait1000','wait2000'].includes(x)));
+        check(k.folder==null||k.folder===''||typeof k.folder==='string'&&k.folder!==p.name&&panels.some(dest=>dest?.name===k.folder),'Hay una tecla que enlaza a un panel inexistente o al mismo panel.');
+        const slots=slots58(p,i,k);
+        check(slots&&!slots.some(n=>cells.has(n)),'Revisa el tamaño y la posición de las teclas.');
+        slots.forEach(n=>cells.add(n));
+      }
+    }
+    return value;
+  }
+  function recover60(k){
+    try{
+      const raw=memory60.has(k)?memory60.get(k):scope60&&localStorage.getItem(slot60(k));
+      if(!raw||raw.length>1200000)return;
+      const item=JSON.parse(raw);validateDeck60(item.data);
+      if(Number.isFinite(item.at))return item;
+    }catch{}
+  }
+  function clearHistory60(){past60=[];future60=[];current60=null;}
+  function snapshot60(){
+    if(!edit||!draft)return;
+    const text=JSON.stringify(draft);
+    if(!current60)current60={text:JSON.stringify(layout),name:override,at:padPage};
+    if(text!==current60.text){
+      past60.push(current60);if(past60.length>25)past60.shift();future60=[];
+      durable60=keep60('draft',text===JSON.stringify(layout)?null:draft);
+    }
+    current60={text,name:override,at:padPage};
+  }
+  function travel60(back){
+    const from=back?past60:future60,to=back?future60:past60;
+    if(saving||!edit||!from.length)return;
+    to.push(current60);current60=from.pop();
+    draft=JSON.parse(current60.text);padPage=current60.at;override=current60.name;moving=-1;
+    durable60=keep60('draft',current60.text===JSON.stringify(layout)?null:draft);
+    renderDeck();
+  }
+  document.addEventListener('keydown',e=>{
+    if(!edit||!(e.ctrlKey||e.metaKey)||e.altKey||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,[contenteditable]'))return;
+    const key=e.key.toLowerCase();
+    if(key==='z'||key==='y'){e.preventDefault();travel60(key==='z'&&!e.shiftKey);}
+  });
+  function leaveEdit60(){
+    clearHistory60();edit=false;draft=null;moving=-1;override='';padPage=0;
+    trail.length=0;flipped.clear();
+    renderDeck();
+  }
+  function begin60(p,change){
+    if(saving)return false;
+    const saved=recover60('draft');
+    if(saved&&!confirm('Hay un borrador local. ¿Apartarlo como copia e iniciar otra edición?'))return false;
+    if(saved){keep60('apartado',saved.data);keep60('draft',null);}
+    clearHistory60();moving=-1;edit=true;draft=clone(layout);override=p.name;durable60=true;
+    snapshot60();change?.();renderDeck();return true;
+  }
+  function restore60(data){
+    const retained=recover60('draft');
+    if(retained&&JSON.stringify(retained.data)!==JSON.stringify(data))keep60('apartado',retained.data);
+    clearHistory60();moving=-1;edit=true;draft=clone(data);override='home';padPage=0;
+    draft.revision=layout.revision;
+    renderDeck();
+  }
+  function short60(data){
+    const count=data.panels.reduce((n,x)=>n+x.keys.filter(Boolean).length,0);
+    return data.panels.length+' '+(data.panels.length===1?'panel':'paneles')+' · '+count+' teclas · '+data.favorites.length+' favoritos';
+  }
+  function history60(){
+    const d=sheet('Copias en este dispositivo');d.classList.add('history60');
+    node(d,'p','Elige una copia para revisarla en el editor. Solo Guardar cambia el Deck de la PC.');
+    for(const [id,title] of [['draft','Borrador'],['apartado','Borrador anterior'],['saved','Antes de guardar'],['conflict','Versión de la PC']]){
+      const item=recover60(id);if(!item)continue;
+      const card=node(d,'div','','snapshot60');
+      node(card,'strong',title);
+      node(card,'small',new Date(item.at).toLocaleString()+' · rev. '+item.data.revision);
+      node(card,'p',short60(item.data));
+      button(card,'Revisar',()=>{d.close();restore60(item.data);});
+      button(card,'Borrar',()=>{if(confirm('¿Borrar únicamente esta copia local?')){keep60(id,null);d.close();renderDeck();}},'danger');
+    }
+  }
+  function conflict60(remote){
+    keep60('conflict',remote);
+    const d=sheet('Hay cambios en la PC');d.classList.add('history60');
+    node(d,'p','Nadie ha sobrescrito tu trabajo. Puedes revisar cualquiera de las dos versiones antes de guardar.');
+    for(const [title,data] of [['Mi borrador',draft],['Deck de la PC',remote]]){
+      const card=node(d,'div','','snapshot60');
+      node(card,'strong',title+' · rev. '+data.revision);node(card,'p',short60(data));
+      node(card,'small',data.panels.map(p=>p.name==='home'?'General':p.name).join(' · '));
+    }
+    button(d,'Revisar mi borrador',()=>{
+      layout=remote;draft.revision=remote.revision;clearHistory60();
+      d.close();renderDeck();toast('Revisa tu edición. Guardar sustituirá la versión de la PC.');
+    },'primary');
+    button(d,'Usar la PC y conservar mi borrador',()=>{
+      keep60('draft',draft);layout=remote;d.close();leaveEdit60();
+    });
+  }
   async function writeLayout(value){
     if(saving)throw Error('Espera a que termine el guardado.');
-    saving=true;
-    try{layout=await api('layout','',JSON.stringify(value));online.revision=layout.revision;}
-    catch(e){
-      if(e.message==='conflict'){
-        if(confirm('La distribución cambió en la PC. ¿Recargarla y descartar tu edición?')){
-          edit=false;draft=null;layout=null;setTimeout(loadLayout,0);
-        }
-        throw Error('Hay cambios en la PC.');
+    const session=generation60;
+    const body=JSON.stringify(validateDeck60(value));
+    if(new TextEncoder().encode(body).length>65000)throw Error('El Deck excede 65 kB. Exporta un panel y libera espacio.');
+    saving=true;const surface=el('deckBody');if(surface)surface.inert=true;
+    try{
+      const next=await api('layout','',body);
+      if(session!==generation60)throw Error('Cambió la sesión. Abre el Deck de nuevo.');
+      keep60('saved',layout);layout=next;online.revision=layout.revision;
+    }catch(e){
+      if(e.message==='conflict'&&session===generation60){
+        const remote=await api('layout');
+        if(session!==generation60)throw Error('Cambió la sesión.');
+        if(edit){conflict60(remote);return false;}
+        layout=remote;
+        if(page===3)go(3,true);
+        throw Error('Los favoritos cambiaron en la PC. Revisa la lista e inténtalo de nuevo.');
       }
       throw e;
-    }finally{saving=false;}
+    }finally{saving=false;if(surface)surface.inert=false;}
+    return true;
   }
   function sheet(title){
     const d=node(document.body,'dialog','','sheet');
@@ -626,7 +784,7 @@ const Suite=(()=>{
     const keys=arrange58(p,i,at,{...original,wide:w,tall:h});
     return {at,keys,x,y,w,h,changed:at!==i||w!==(original.wide||1)||h!==(original.tall||1)};
   }
-  let undo59=null,cancel59=null;
+  let cancel59=null;
   function direct59(area,p,draw){
     let gesture=null,blockUntil=0;
     area.addEventListener('click',e=>{
@@ -735,7 +893,7 @@ const Suite=(()=>{
         if(!commit||!area.isConnected)return;
         if(!plan?.keys){toast('Sin espacio. Conservamos el diseño.');return;}
         if(!plan.changed)return;
-        undo59={pad:p,before:p.keys,after:plan.keys,page:padPage};
+
         p.keys=plan.keys;
         const scroll=area.scrollLeft;
         renderDeck();
@@ -880,7 +1038,7 @@ const Suite=(()=>{
     if(orig){
       const manage=node(d,'div','','manage52');d.insertBefore(manage,footer);
       button(manage,'Mover',()=>{moving=i;d.close();renderDeck();});
-      button(manage,'Vaciar',()=>{undo59=null;p.keys[i]=null;d.close();renderDeck();},'danger');
+      button(manage,'Vaciar',()=>{p.keys[i]=null;d.close();renderDeck();},'danger');
     }
     if(can(2)){
       const hint=node(d,'small','Buscando juegos y aplicaciones…');d.insertBefore(hint,footer);
@@ -932,7 +1090,7 @@ const Suite=(()=>{
     const body=el('deckBody');if(!body||!layout)return;
     body.replaceChildren();
     const data=edit?draft:layout,p=panelFor(data),count=p.cols*p.rows;
-    if(!edit||undo59&&undo59.pad!==p)undo59=null;
+    if(edit)snapshot60();
     const total=pages60(p);
     padPage=Math.max(0,Math.min(padPage,total-1));
     let buttons;
@@ -948,10 +1106,15 @@ const Suite=(()=>{
         data.panels.push({name,cols:p.cols,rows:p.rows,keys:[]});override=name;moving=-1;padPage=0;renderDeck();
       });
       buttons=node(body,'div','','saveBar60');
-      button(buttons,'Cancelar',()=>{edit=false;draft=null;override="";moving=-1;renderDeck();});
+      button(buttons,'Cancelar',()=>{
+        if(JSON.stringify(draft)!==JSON.stringify(layout)&&!confirm('¿Descartar los cambios de esta edición?'))return;
+        keep60('draft',null);leaveEdit60();
+      });
       button(buttons,'Guardar',async()=>{
-        for(const item of draft.panels)while(item.keys.length&&!item.keys.at(-1))item.keys.pop();
-        await writeLayout(draft);edit=false;draft=null;override="";moving=-1;renderDeck();toast('Panel sincronizado');
+        const copy=clone(draft);
+        for(const item of copy.panels)while(item.keys.length&&!item.keys.at(-1))item.keys.pop();
+        if(!await writeLayout(copy))return;
+        keep60('draft',null);leaveEdit60();toast('Panel sincronizado');
       },'primary');
       const settings=node(body,'div','','deckSettings');
       const size=(key,a,b,title)=>{
@@ -971,24 +1134,36 @@ const Suite=(()=>{
     }else{
       if(trail.length)button(header,'‹ Volver',()=>{[override,padPage]=trail.pop();renderDeck();});
       deckWake(top);
-      button(top,'Editar',()=>{draft=clone(layout);override=p.name;edit=true;moving=-1;renderDeck();},'editDeck');
+      button(top,'Editar',()=>begin60(p),'editDeck');
+      const pending=recover60('draft');
+      if(pending){
+        const note=node(body,'div','','resume60');
+        const msg=node(note,'div');
+        node(msg,'strong','Borrador disponible');
+        node(msg,'small',pending.data.revision===layout.revision?'Guardado en este dispositivo':'La PC cambió desde tu edición');
+        button(note,'Revisar',history60);
+      }
       if(data.panels.length>1||profile){
         const row=node(body,'div','','deckSettings');
         const picker=select(row,{auto:'Automático',...Object.fromEntries(data.panels.map(x=>[x.name,x.name==='home'?'General':x.name]))},'Panel');
         picker.value=override||'auto';
         picker.onchange=()=>{override=picker.value==='auto'?'':picker.value;padPage=0;renderDeck();};
-        if(profile&&!data.panels.some(x=>x.name===profile)&&data.panels.length<32)
-          button(row,'Crear para '+profile,()=>{draft=clone(layout);override=profile;draft.panels.push({...clone(p),name:profile});edit=true;padPage=0;renderDeck();});
+        if(profile&&profile.trim()&&profile.length<=96&&!data.panels.some(x=>x.name.toLowerCase()===profile.toLowerCase())&&data.panels.length<32)
+          button(row,'Crear para '+profile,()=>begin60(p,()=>{override=profile;draft.panels.push({...clone(p),name:profile});padPage=0;}));
       }
     }
     if(edit){
       const undo=node(body,'div','','editTip52');
       node(undo,'span','Mueve desde el centro. Ajusta desde las esquinas.');
-      const back=button(buttons,'↶',()=>{
-        p.keys=undo59.before;padPage=undo59.page;undo59=null;renderDeck();
-      },'undo59');
-      back.setAttribute('aria-label','Deshacer');back.title='Deshacer';
-      back.disabled=!(undo59?.pad===p&&undo59.after===p.keys);
+      for(const [back,label,cls] of [[true,'Deshacer','undo59'],[false,'Rehacer','redo60']]){
+        const b=button(buttons,back?'↶':'↷',()=>travel60(back),cls);
+        b.setAttribute('aria-label',label);b.title=label;
+        b.disabled=!(back?past60:future60).length;
+      }
+      if(past60.length){
+        const status=node(body,'small',durable60?'✓ Borrador local':'Borrador temporal · Guarda antes de cerrar','local60');
+        status.setAttribute('role','status');undo.before(status);
+      }
       button(undo,'Vista previa',()=>{
         const dialog=sheet(p.name==='home'?'Mi Deck':p.name);dialog.classList.add('fullPreview52');
         const copy=area.cloneNode(true);
@@ -1028,7 +1203,7 @@ const Suite=(()=>{
         const slot=JSON.stringify([p.name,i,k]);
         const tile=button(area,'',async()=>{
           if(edit){if(moving>=0)swap(moving,i);else await editKey(p,i);return;}
-          if(!k){draft=clone(layout);override=p.name;edit=true;renderDeck();return editKey(panelFor(draft),i);}
+          if(!k){if(begin60(p))return editKey(panelFor(draft),i);return;}
           return fire5(k,tile.long5,slot,body,tile);
         },'padKey');
         const w=k?.wide||1,h=k?.tall||1;
@@ -1087,6 +1262,7 @@ const Suite=(()=>{
       if(can(4))button(row,'Mezclador',mixer);
       if(can(128))button(row,'Modos',()=>go(4,true,'Modos inteligentes'));
       if(can(2))button(row,'Ventanas',()=>{go(3);el('windowSwitch')?.scrollIntoView({block:'center'});});
+      if(['draft','apartado','saved','conflict'].some(k=>recover60(k)))button(body,'Historial de copias',history60,'historyLink60');
     }
   }
   function deck(){
@@ -1460,20 +1636,27 @@ const Suite=(()=>{
   },1000);
   let tick58=0;
   return {busy:()=>edit||saving||!!window.pending52?.(),reset(){
+    generation60++;
+    for(const key of ['draft','apartado','saved','conflict'])keep60(key,null);
+    memory60.clear();scope60='';clearHistory60();
     try{localStorage.removeItem(wakeId);}catch{}wakeBtn.hidden=true;
     hardware511.hidden=true;
     wakeTime=0;wakeCache=null;remainingUntil=0;
     stop5();trail.length=0;flipped.clear();
-    cancel59?.();undo59=null;trends57.clear();chartSamples.length=0;layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
+    cancel59?.();trends57.clear();chartSamples.length=0;layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
     view.replaceChildren();
   },update(s){
     hardware511.hidden=false;
+    setScope60(s.deckScope);
     online=s;
     actions.console[0]=s.consoleName==='Playnite'?'Playnite':'Winhanced';
     if(page===2)updateTiles57();
-    if(access!==s.access){
+    if(access!==(s.access||0)){
       if(!(s.access&1)){stats={};trends57.clear();chartSamples.length=0;}
-      access=s.access||0;go(page,true);
+      access=s.access||0;
+      if(edit&&page===2){
+        if(!saving)renderDeck();
+      }else go(page,true);
     }
     el('lightActions').hidden=page!==0||!el('lightActions').childElementCount;
     if(!layout||layout.revision!==s.revision)loadLayout();
