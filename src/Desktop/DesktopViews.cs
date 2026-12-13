@@ -111,12 +111,19 @@ partial class Luz
         Render();
     }
 
+    long stamp60=-1;bool stale60;
+    internal static bool Old60(long sample,long now){return sample>0&&(now-sample>=7500||now<sample-2000);}
     void Update42()
     {
-        if (lastSampleText != report)
+        var received=report;
+        if (lastSampleText != received)
         {
-            lastSampleText = report;
+            lastSampleText = received;
             snapshot = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(lastSampleText);
+            long stamp=(long)Read42("sampleUtc");
+            if(stamp>0&&stamp==stamp60)return;
+            if(Old60(stamp60,stamp)){curves.Clear();history57.Clear();}
+            stamp60=stamp;stale60=Old60(stamp,Utc60());
             Trends57();
             var points = new[]
             {
@@ -134,6 +141,8 @@ partial class Luz
                 Render();
         }
 
+        bool paused=Old60(stamp60,Utc60());
+        if(paused!=stale60){stale60=paused;if(desktopTab==1)Render();}
         if (desktopTab == 3)
         {
             var d = hub == null ? null : hub.Devices.FirstOrDefault();
@@ -235,7 +244,10 @@ partial class Luz
 
     void Monitor42()
     {
-        Heading56("Rendimiento",0,258,219,mint);
+        Heading56("Rendimiento",0,254,62,mint);
+        string stamp=stamp60<1?"Esperando señal":DateTimeOffset.FromUnixTimeMilliseconds(stamp60).LocalDateTime.ToString("HH:mm:ss");
+        Dot(334,96,4,stale60?C(0xffaf65):stamp60>0?mint:muted);
+        Txt((stale60?"En pausa   ·   ":stamp60>0?"Muestra   ·   ":"")+stamp,348,95,14,stale60?C(0xffaf65):muted,true);
         string[] tabs =
         {
             "Resumen",

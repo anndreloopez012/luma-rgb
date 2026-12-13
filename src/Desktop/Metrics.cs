@@ -317,9 +317,14 @@ partial class Luz
         v["smart"] = smart;
         v["profile"] = preset;
         v["timer"] = shutdownAt == DateTime.MinValue ? 0 : Math.Max(0, (int)(shutdownAt - now).TotalSeconds);
+        v["sampleUtc"]=Utc60();
         report = Json4(v);
     }
 
+    internal static long Utc60(){return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();}
+    internal static string Stats60(string data){
+        return data=="{}"?data:data.Substring(0,data.Length-1)+",\"serverUtc\":"+Utc60()+"}";
+    }
     int measuring;
     DateTime nextMeasure;
     void MetricsTick()

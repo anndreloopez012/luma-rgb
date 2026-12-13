@@ -630,3 +630,5 @@ body .padKey .trend57 polygon{stroke:none;fill:var(--inkpad);opacity:.13}
 @media(pointer:coarse){#suite .deckGrid.design52 .padKey .grip59{width:min(36px,33%);height:min(36px,33%)}}
 #deckBody:has(.docked59) .editTip52{visibility:hidden}
 .feedback59{max-width:calc(100vw - 10px);box-sizing:border-box;text-align:center}
+
+#stamp60{display:block;color:#7de9d0;font-size:12px;font-variant-numeric:tabular-nums;margin-top:6px}.stale60 #stamp60{color:#ffc57d}.stale60 #liveTiles,.stale60 #loadChart{opacity:.58}.stale60 .padKey[data-metric] .trend57{opacity:.25}

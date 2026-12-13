@@ -157,6 +157,8 @@ static class Checks
             Check(Luz.SaveLocal60(tmp60,local)==200&&Luz.LocalDeck60(tmp60).revision==1,"Persistencia local sin teléfono");
             local.revision=0;Check(Luz.SaveLocal60(tmp60,local)==409,"Conflicto local");
         }finally{if(System.IO.File.Exists(tmp60))System.IO.File.Delete(tmp60);}
+        Check(!Luz.Old60(10000,12000)&&Luz.Old60(10000,18000)&&Luz.Old60(10000,6500),"Muestra vencida o reloj reiniciado");
+        Check(Luz.Stats60("{\"sampleUtc\":111}").StartsWith("{\"sampleUtc\":111,\"serverUtc\":"),"Tiempo del servidor sin duplicar muestra");
         HubChecks.Run(Check);
         Luz.CheckViews(Check);
         Console.WriteLine("{0} pruebas correctas", count);

@@ -45,6 +45,7 @@ partial class Luz
         }
     }
     string Reading57(string id){
+        if(stale60&&id!="clock"&&Group57(id)!=4)return "En pausa";
         switch(id){
             case "clock":return DateTime.Now.ToString("HH:mm");
             case "scene":return !enabled?"Apagado":mode==0?"Fijo":mode==1?"Pantalla":"Juegos";

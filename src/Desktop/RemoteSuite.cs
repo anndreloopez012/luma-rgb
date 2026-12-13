@@ -264,7 +264,7 @@ partial class Luz
             return source==hub&&source.Granted(id,sound?5:1)?Json4(devices):null;
         }
         if (action == "stats")
-            return report;
+            return Stats60(report);
         if (action == "mix")
             return Mixer("");
         string value = Uri.UnescapeDataString(encoded);
