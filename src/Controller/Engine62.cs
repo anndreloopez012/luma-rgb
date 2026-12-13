@@ -47,7 +47,8 @@ public partial class Pad
     // only XInput indices, do not adopt newly arriving Xbox pads during output.
     static bool FromVirtualBus(string path)
     {
-        if(path.IndexOf("VIBESHINEVIRTUALGAMEPAD",StringComparison.OrdinalIgnoreCase)>=0)return true;
+        if(path.IndexOf("VIBESHINEVIRTUALGAMEPAD",StringComparison.OrdinalIgnoreCase)>=0||
+           path.IndexOf("VIGEMBUS",StringComparison.OrdinalIgnoreCase)>=0)return true;
         if(!path.StartsWith(@"\\?\",StringComparison.Ordinal))return false;
         var parts=path.Substring(4).Split('#');
         if(parts.Length<4)return false;
@@ -58,7 +59,8 @@ public partial class Pad
             uint parent;
             if(CM_Get_Parent(out parent,child,0)!=0)break;
             if(CM_Get_Device_IDW(parent,sb,(uint)sb.Capacity,0)!=0)break;
-            if(sb.ToString().StartsWith(@"ROOT\VIBESHINEVIRTUALGAMEPAD\",StringComparison.OrdinalIgnoreCase))return true;
+            if(sb.ToString().StartsWith(@"ROOT\VIBESHINEVIRTUALGAMEPAD\",StringComparison.OrdinalIgnoreCase)||
+               sb.ToString().StartsWith(@"ROOT\VIGEMBUS\",StringComparison.OrdinalIgnoreCase))return true;
             child=parent;
         }
         return false;
@@ -95,14 +97,18 @@ public partial class Pad
         ushort vid=SDL_GetGamepadVendorForID(index),pid=SDL_GetGamepadProductForID(index);
         string path=Utf8(SDL_GetGamepadPathForID(index));
         if(FromVirtualBus(path))return null;
-        if((Family(type)=="xbox"||vid==0x045e)&&
-           (pads.Values.Any(p=>p.xbox!=null)||clock.ElapsedMilliseconds<outputCooldown))return null;
+        bool suspect=(vid==0x045e&&(pid==0x028e||pid==0x02ea||pid==0x0b12))||
+            (vid==0x054c&&(pid==0x05c4||pid==0x09cc))||
+            (path==""&&(Family(type)=="xbox"||Family(type)=="ps"))||
+            path.IndexOf("HID_DEVICE_SYSTEM_VHF",StringComparison.OrdinalIgnoreCase)>=0;
+        if(suspect&&(virtualWorker!=null||pads.Values.Any(p=>p.xbox!=null)||clock.ElapsedMilliseconds<outputCooldown))return null;
         var dev=SDL_OpenGamepad(index);
         if(dev==IntPtr.Zero)return null;
         try{
             var pad=new Pad{dev=dev,id=index,manba=vid==0x057e&&pid==0x2009,path=path};
             pad.guid=BitConverter.ToString(SDL_GetGamepadGUIDForID(index).ToByteArray()).Replace("-","").ToLowerInvariant();
             string model=vid.ToString("x4")+pid.ToString("x4");
+            pad.hardware=vid.ToString("x4")+":"+pid.ToString("x4");
             if(vid==0&&pid==0)model+=pad.guid;
             pad.key=DeviceKey(model,Utf8(SDL_GetGamepadSerial(dev)),path,out pad.hasSerial);
             string name=Utf8(SDL_GetGamepadName(dev));
@@ -123,7 +129,8 @@ public partial class Pad
 
     internal sealed class Tuning
     {
-        public string id="",game="",map="";
+        public string id="",game="",map="",output="auto";
+        public bool allowShared=false,exclusive=false;
         public int left=100,right=100,deadL=0,deadR=0,triggerL=0,triggerR=0,maxL=100,maxR=100,rumble=100,gyro=100;
         public bool invertX=false,invertY=false;
         public bool? useGyro=null;
@@ -135,6 +142,8 @@ public partial class Pad
             try{
                 var p=serializer.Deserialize<Tuning>(content);
                 if(p==null||p.id==null||p.game==null||p.map==null)return null;
+                if(p.output=="native")p.output="switch";
+                if(p.output!="auto"&&p.output!="ps"&&p.output!="xbox"&&p.output!="switch")return null;
                 if(p.id!=""&&(p.id.Length!=24||p.id.Any(c=>!Uri.IsHexDigit(c))))return null;
                 if(p.map!=""&&(p.map.Length!=4||!"ABXY".All(c=>p.map.Contains(c))))return null;
                 if(p.game.Length>240||p.game.IndexOfAny(Path.GetInvalidFileNameChars())>=0)return null;
@@ -163,7 +172,7 @@ public partial class Pad
     static bool busPresent;
     static Pad selected;
     bool manba,hasSerial,hasSensor,rumble,left,right,hasLt,hasRt,hasFace;
-    string key,path,display,guid,family;
+    string key,path,display,guid,family,hardware;
     int bits;
     int ax,ay,cx,cy,ltRaw,rtRaw;
     int axOut,ayOut,cxOut,cyOut,ltOut,rtOut;
@@ -260,11 +269,13 @@ public partial class Pad
 
     void Leave()
     {
+        SetAccelerometer(false);
+        StopVirtual();
         RemoveXbox();
         if(sensor)SDL_SetGamepadSensorEnabled(dev,2,0);
         if(rumble&&pulseUntil>0)SDL_RumbleGamepad(dev,0,0,0);
         if(pendingCenter>0){FinishCenter(false);}
-        pulseUntil=0;stable=0;rx=ry=bx=by=bz=0;
+        pulseUntil=0;stable=0;rx=ry=bx=by=bz=0;sensorSampleAt=-500;
         rawGx=rawGy=0;
         sensor=ready=home=square=aim=false;
         gesture=new SquareGesture();
@@ -364,10 +375,11 @@ public partial class Pad
     {
         return new{
             id=key,name=display,family=family,serial=hasSerial,guid=guid,sdl=true,
+            hardware=hardware,
             gyro=hasSensor&&(this!=selected||sensor),rumble=rumble,leftStick=left,rightStick=right,
             lt=hasLt,rt=hasRt,face=hasFace,lx=Pct(ax),ly=Pct(ay),rx=Pct(cx),ry=Pct(cy),
             l=Pct(ltRaw),r=Pct(rtRaw),gx=rawGx,gy=rawGy,bits=bits,stable=stable>=30&&pendingCenter==0,
-            virtualOn=xbox!=null&&!neutral,tx=Pct(axOut),ty=Pct(ayOut),ux=Pct(cxOut),uy=Pct(cyOut),
+            virtualOn=(xbox!=null&&!neutral)||(this==selected&&VirtualLive),tx=Pct(axOut),ty=Pct(ayOut),ux=Pct(cxOut),uy=Pct(cyOut),
             tl=(int)Math.Round(ltOut*100.0/255),tr=(int)Math.Round(rtOut*100.0/255)
         };
     }
@@ -382,7 +394,11 @@ public partial class Pad
     {
         var list=pads.Values.OrderByDescending(p=>p==selected).ThenBy(p=>p.id).Take(16)
             .Select(p=>p.Snapshot()).ToArray();
-        return serializer.Serialize(new{id=selected==null?"":selected.key,pads=list,virtualAvailable=busPresent,
+        return serializer.Serialize(new{id=selected==null?"":selected.key,pads=list,virtualAvailable=busPresent||vigemAvailable,
+            output=settings.output,activeOutput=activeOutput,outputStatus=outputStatus,
+            outputNeutral=outputNeutral,vigemAvailable=vigemAvailable,ds4Available=vigemAvailable||busPresent,xboxForced=xboxForced,
+            provider=VirtualLive?virtualWorker.Provider:selected!=null&&selected.xbox!=null?"vibeshine":"none",
+            motionSupported=VirtualLive&&virtualWorker.MotionSupported,
             virtualEnabled=autoXbox!=null&&autoXbox.Checked,gyroEnabled=gyro!=null&&gyro.Checked,
             test=tested,result=rumbleResult,center=centered,centerOk=centerResult});
     }
@@ -394,6 +410,7 @@ public partial class Pad
         try{
             if(autoXbox!=null&&now>=checkBusAt){
                 busPresent=XboxPad.Available();
+                vigemAvailable=NativeBus.Available();
                 checkBusAt=now+10000;
             }
             if(stateView==null){

@@ -109,6 +109,44 @@ public partial class Pad
         Assert(Fresh(stamp,0,stamp)&&!Fresh(stamp,stamp,stamp)&&!Fresh(stamp,0,stamp+70000000),"replay and age");
     }
 
+    static void OutputRoutes()
+    {
+        Assert(Marshal.SizeOf(typeof(Xusb))==12&&Marshal.SizeOf(typeof(Ds4))==63,"native report lengths");
+        Assert(Marshal.OffsetOf(typeof(Ds4),"gx").ToInt32()==12&&Marshal.OffsetOf(typeof(Ds4),"timestamp").ToInt32()==9&&
+            Marshal.OffsetOf(typeof(Ds4),"touches").ToInt32()==32,"packed DS4 ABI");
+        var idle=ToDs4(new InputFrame(),0,0);
+        Assert(idle.keys==8&&idle.lx==128&&idle.ry==128&&idle.gx==0&&idle.lt==0,"neutral overlay");
+        var input=new InputFrame{buttons=new Output{keys=0x1000|0x200|0x20|9,lx=32767,ly=-32768,rx=-32768,ry=32767,l=255,r=121},
+            motion=true,gx=Math.PI/2,gy=-Math.PI,gz=1000,accel=true,ay=9.80665};
+        var ps=ToDs4(input,16000,13);
+        Assert(ps.lx==255&&ps.ly==255&&ps.rx==0&&ps.ry==0&&ps.lt==255&&ps.rt==121,"DS4 axes");
+        Assert(ps.keys==0x1e21&&ps.timestamp==3000&&ps.special==52,"DS4 shoulders triggers dpad face and clock");
+        Assert(ps.gx==1440&&ps.gy==-2880&&ps.gz==32767&&ps.ay==8192,"DS4 sensor units");
+        var xb=ToXbox(input.buttons);
+        Assert(xb.keys==input.buttons.keys&&xb.ly==-32768&&xb.ry==32767&&xb.r==121,"XUSB axes");
+        int[] arrows={1,9,8,10,2,6,4,5,0};
+        for(int i=0;i<arrows.Length;i++)Assert(Hat(arrows[i])==i,"hat "+i);
+        int[] faces={32,64,16,128};
+        for(int i=0;i<4;i++){
+            var p=ToDs4(new InputFrame{buttons=new Output{keys=ButtonMask(1<<i)}},0,0);
+            Assert(p.keys==8+faces[i],"PlayStation face "+i);
+        }
+        Assert(XboxPad.Milli(Math.PI/2,180000/Math.PI)==90000&&XboxPad.Milli(-9.80665,1000)==-9807,"VHF motion units");
+        Assert(Tuning.Parse("{\"output\":\"ds3\"}")==null&&Tuning.Parse("{\"output\":\"native\"}").output=="switch","output validation");
+        foreach(var mode in new[]{"ps","xbox","switch","auto"}){
+            foreach(bool shared in new[]{true,false}){
+                var request=new Tuning{output=mode,allowShared=shared};
+                Assert(DesiredOutput(request,true,false,false)=="xbox","Xbox foreground override");
+                Assert(DesiredOutput(request,true,true,false)=="switch","physical Xbox stays native");
+                Assert(DesiredOutput(request,false,false,false)==mode,"restore requested mode on focus loss");
+                Assert(DesiredOutput(request,false,false,true)==(mode=="auto"?"xbox":mode),"automatic per game override");
+                Assert(request.output==mode,"saved mode never overwritten");
+            }
+        }
+        Assert(FromVirtualBus(@"ROOT\VIGEMBUS\0000"),"no virtual feedback loop");
+        Assert(!NativeBus.Verified("not-a-client.dll"),"missing DLL");
+    }
+
     static void VirtualSDL()
     {
         SDL_SetHint("SDL_JOYSTICK_HIDAPI","0");
@@ -143,6 +181,11 @@ public partial class Pad
             primary.Sample(settings);
             Assert(primary.bits==1&&primary.axOut==16384&&primary.ayOut==-16384&&primary.cxOut==0,"axes in bridge");
             Assert(primary.ltOut>=126&&primary.ltOut<=128&&primary.rtOut==255,"trigger output");
+            var gameFrame=primary.VirtualFrame(false,70);
+            Assert(gameFrame.buttons.keys==4096&&gameFrame.buttons.lx==16384&&gameFrame.buttons.r==255,"SDL to virtual button and axes");
+            var gameReport=ToDs4(gameFrame,70000,1);
+            Assert((gameReport.keys&32)!=0&&gameReport.lx==192&&gameReport.rt==255,"SDL to DS4");
+            Assert(!StateJson().Contains("interfacePath"),"no raw device path");
             var report=primary.Report(primary.bits,"BAYX");
             Assert(report.keys==8192&&report.lx==16384&&report.ly==16384&&report.r==255&&report.rx==0,"translated outgoing report");
             Assert(GyroGame("Game")&&!GyroGame("explorer"),"gyro only in game");
@@ -200,8 +243,9 @@ public partial class Pad
     {
         try{
             Algorithms();
+            OutputRoutes();
             VirtualSDL();
-            Console.WriteLine("PASS Engine 6.2 | {0} checks, 32768 trigger values, 5 process-local SDL devices",count);
+            Console.WriteLine("PASS Engine 6.3 | {0} checks, 32768 trigger values, 5 process-local SDL devices, XUSB + DS4",count);
             return 0;
         }catch(Exception error){Console.WriteLine("FAIL #{0}: {1}",count,error);return 1;}
     }

@@ -1,0 +1,382 @@
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Diagnostics;
+
+// ViGEmClient 1.21.233 native ABI (MIT). Use the exact pinned x64 client
+// distributed with this bridge, never an arbitrary PATH candidate.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.System32)]
+public partial class Pad
+{
+    [StructLayout(LayoutKind.Sequential, Pack=1)]
+    internal struct Xusb
+    {
+        public ushort keys;
+        public byte l,r;
+        public short lx,ly,rx,ry;
+    }
+
+    // DS4_REPORT_EX excludes the USB report ID. Touch count stays zero; a
+    // physical Switch controller has no touch surface to report.
+    [StructLayout(LayoutKind.Explicit, Size=63, Pack=1)]
+    internal struct Ds4
+    {
+        [FieldOffset(0)] public byte lx;
+        [FieldOffset(1)] public byte ly;
+        [FieldOffset(2)] public byte rx;
+        [FieldOffset(3)] public byte ry;
+        [FieldOffset(4)] public ushort keys;
+        [FieldOffset(6)] public byte special;
+        [FieldOffset(7)] public byte lt;
+        [FieldOffset(8)] public byte rt;
+        [FieldOffset(9)] public ushort timestamp;
+        [FieldOffset(11)] public byte battery;
+        [FieldOffset(12)] public short gx;
+        [FieldOffset(14)] public short gy;
+        [FieldOffset(16)] public short gz;
+        [FieldOffset(18)] public short ax;
+        [FieldOffset(20)] public short ay;
+        [FieldOffset(22)] public short az;
+        [FieldOffset(29)] public byte power;
+        [FieldOffset(32)] public byte touches;
+    }
+
+    internal struct InputFrame
+    {
+        public Output buttons;
+        public double gx,gy,gz,ax,ay,az;
+        public bool motion,accel,touch;
+        public int battery;
+    }
+
+    internal static Xusb ToXbox(Output p)
+    {
+        return new Xusb{keys=(ushort)p.keys,l=p.l,r=p.r,lx=(short)p.lx,ly=(short)p.ly,rx=(short)p.rx,ry=(short)p.ry};
+    }
+
+    static int Hat(int keys)
+    {
+        switch(keys&15){
+            case 1:return 0;
+            case 9:return 1;
+            case 8:return 2;
+            case 10:return 3;
+            case 2:return 4;
+            case 6:return 5;
+            case 4:return 6;
+            case 5:return 7;
+            default:return 8;
+        }
+    }
+
+    static short Unit(double d)
+    {
+        if(Double.IsNaN(d)||Double.IsInfinity(d))return 0;
+        return (short)Math.Round(Math.Min(32767,Math.Max(-32768,d)));
+    }
+
+    static byte Stick8(int value){return (byte)((Clamp(value,-32768,32767)+32768)>>8);}
+
+    internal static Ds4 ToDs4(InputFrame frame,long microseconds,int sequence)
+    {
+        var p=frame.buttons;
+        int k=p.keys;
+        int keys=Hat(k)|(k&0x300);
+        if((k&0x4000)!=0)keys|=0x10; // X / square
+        if((k&0x1000)!=0)keys|=0x20; // A / cross
+        if((k&0x2000)!=0)keys|=0x40; // B / circle
+        if((k&0x8000)!=0)keys|=0x80; // Y / triangle
+        if((k&0x20)!=0)keys|=0x1000; // share
+        if((k&0x10)!=0)keys|=0x2000; // options
+        if((k&0x40)!=0)keys|=0x4000;
+        if((k&0x80)!=0)keys|=0x8000;
+        if(p.l>0)keys|=0x0400;
+        if(p.r>0)keys|=0x0800;
+        int battery=Clamp(frame.battery,0,100);
+        var report=new Ds4{lx=Stick8(p.lx),ly=Stick8(Invert(p.ly)),rx=Stick8(p.rx),ry=Stick8(Invert(p.ry)),
+            keys=(ushort)keys,special=(byte)(((sequence&63)<<2)|(frame.touch?2:0)),lt=p.l,rt=p.r,
+            timestamp=unchecked((ushort)(microseconds*3/16)),battery=(byte)(battery*255/100),
+            power=(byte)(0x10|(battery+9)/10)};
+        // SDL sensor units are radians/s and m/s². USB DS4 uses 16 units
+        // per degree/s and 8192 units per g, on the same axes as SDL.
+        if(frame.motion){
+            const double factor=16*180/Math.PI;
+            report.gx=Unit(frame.gx*factor);report.gy=Unit(frame.gy*factor);report.gz=Unit(frame.gz*factor);
+        }
+        if(frame.accel){
+            const double factor=8192/9.80665;
+            report.ax=Unit(frame.ax*factor);report.ay=Unit(frame.ay*factor);report.az=Unit(frame.az*factor);
+        }
+        return report;
+    }
+
+    internal sealed class NativeBus : IDisposable
+    {
+        const string Lib="ViGEmClient.dll";
+        const uint Ok=0x20000000;
+        internal const string ClientHash="00303F99E1968D523FBD08A7C691D60D145B7335059EC593947841D124C10875";
+        [DllImport("cfgmgr32.dll", CharSet=CharSet.Unicode)] static extern int CM_Get_Device_Interface_List_SizeW(out uint n,ref Guid guid,string instance,uint flags);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern IntPtr vigem_alloc();
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern void vigem_free(IntPtr client);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern uint vigem_connect(IntPtr client);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern void vigem_disconnect(IntPtr client);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern IntPtr vigem_target_ds4_alloc();
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern IntPtr vigem_target_x360_alloc();
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern void vigem_target_free(IntPtr target);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern uint vigem_target_add(IntPtr client,IntPtr target);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern uint vigem_target_remove(IntPtr client,IntPtr target);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern uint vigem_target_ds4_update_ex(IntPtr client,IntPtr target,Ds4 report);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern uint vigem_target_x360_update(IntPtr client,IntPtr target,Xusb report);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate void XFeedback(IntPtr client,IntPtr target,byte large,byte small,byte led,IntPtr context);
+        [StructLayout(LayoutKind.Sequential,Pack=1)] struct Rgb { public byte red,green,blue; }
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        delegate void PsFeedback(IntPtr client,IntPtr target,byte large,byte small,Rgb color,IntPtr context);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern uint vigem_target_x360_register_notification(IntPtr client,IntPtr target,XFeedback notify,IntPtr state);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern uint vigem_target_ds4_register_notification(IntPtr client,IntPtr target,PsFeedback notify,IntPtr state);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern void vigem_target_x360_unregister_notification(IntPtr target);
+        [DllImport(Lib, CallingConvention=CallingConvention.Cdecl)] static extern void vigem_target_ds4_unregister_notification(IntPtr target);
+
+        // Static callback roots outlive the driver's notification thread.
+        // Nothing on the native callback stack can call SDL or the Windows UI.
+        static readonly XFeedback xFeedback=delegate(IntPtr c,IntPtr p,byte l,byte s,byte led,IntPtr state){Motors(c,p,l,s);};
+        static readonly PsFeedback psFeedback=delegate(IntPtr c,IntPtr p,byte l,byte s,Rgb led,IntPtr state){Motors(c,p,l,s);};
+        static volatile NativeBus receiver;
+        static void Motors(IntPtr c,IntPtr p,byte low,byte high)
+        {
+            var bus=receiver;
+            if(bus!=null&&bus.client==c&&bus.target==p)
+                Interlocked.Exchange(ref bus.motor,low|(high<<8));
+        }
+        int motor=-1;
+        public int Feedback(){return Interlocked.Exchange(ref motor,-1);}
+        XboxPad vhf;
+        public string Provider{get{return vhf!=null?"vibeshine":attached?"vigem":"none";}}
+        public bool MotionSupported{get{var output=vhf;return ps&&(output==null?attached:output.MotionSupported);}}
+        IntPtr client,target;
+        bool connected,attached,ps,registered;
+        int sequence;
+
+        internal static bool Verified(string path)
+        {
+            try{
+                var file=new FileInfo(path);
+                if(!file.Exists||file.Length!=141312||(file.Attributes&FileAttributes.ReparsePoint)!=0)return false;
+                using(var sha=SHA256.Create())using(var stream=file.OpenRead())
+                    return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","")==ClientHash;
+            }catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}
+        }
+        public static bool Available()
+        {
+            uint n;Guid g=new Guid("96e42b22-f5e9-42f8-b043-ed0f932f014f");
+            return CM_Get_Device_Interface_List_SizeW(out n,ref g,null,0)==0&&n>1&&
+                Verified(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Lib));
+        }
+
+        public bool Connect(bool sony)
+        {
+            ps=sony;
+            if(!Available()){
+                // Winpollo's inbox VHF driver presents an Xbox Series
+                // (XInput) or a DS4. It cannot expose an XUSB 360 pad.
+                if(!XboxPad.Available())return false;
+                vhf=new XboxPad();vhf.Connect(sony);
+                return vhf.Connected;
+            }
+            client=vigem_alloc();
+            if(client==IntPtr.Zero||vigem_connect(client)!=Ok)return false;
+            connected=true;
+            target=ps?vigem_target_ds4_alloc():vigem_target_x360_alloc();
+            if(target==IntPtr.Zero||vigem_target_add(client,target)!=Ok)return false;
+            attached=true;
+            receiver=this;
+            registered=ps?vigem_target_ds4_register_notification(client,target,psFeedback,IntPtr.Zero)==Ok:
+                vigem_target_x360_register_notification(client,target,xFeedback,IntPtr.Zero)==Ok;
+            return true;
+        }
+        public bool Send(InputFrame input)
+        {
+            if(vhf!=null){
+                var p=input.buttons;
+                if(ps&&vhf.MotionSupported){
+                    vhf.Sensor(true,input.motion?input.gx:0,input.motion?input.gy:0,input.motion?input.gz:0);
+                    if(input.accel)vhf.Sensor(false,input.ax,input.ay,input.az);
+                }
+                bool ok=vhf.Send(p.keys|(ps&&input.touch?0x100000:0),p.lx,p.ly,p.rx,p.ry,p.l,p.r);
+                ushort low,high;
+                if(ok&&vhf.Rumble(out low,out high))Interlocked.Exchange(ref motor,(low>>8)|(high&0xff00));
+                return ok;
+            }
+            if(!attached)return false;
+            long micros=(long)(clock.ElapsedTicks*(1000000.0/Stopwatch.Frequency));
+            return ps?vigem_target_ds4_update_ex(client,target,ToDs4(input,micros,sequence++))==Ok:
+                vigem_target_x360_update(client,target,ToXbox(input.buttons))==Ok;
+        }
+        public void Dispose()
+        {
+            if(vhf!=null){vhf.Dispose();vhf=null;}
+            if(receiver==this)receiver=null;
+            if(registered){
+                if(ps)vigem_target_ds4_unregister_notification(target);
+                else vigem_target_x360_unregister_notification(target);
+                registered=false;
+            }
+            if(attached){
+                Send(new InputFrame());
+                vigem_target_remove(client,target);
+                attached=false;
+            }
+            if(target!=IntPtr.Zero){vigem_target_free(target);target=IntPtr.Zero;}
+            if(connected){vigem_disconnect(client);connected=false;}
+            if(client!=IntPtr.Zero){vigem_free(client);client=IntPtr.Zero;}
+        }
+    }
+
+    // Device creation can block while Windows enumerates the controller.
+    // Serialize attach, reports, neutralization and detach on one worker.
+    // Never queue obsolete button presses or overlap two virtual targets.
+    sealed class VirtualWorker
+    {
+        readonly object gate=new object();
+        readonly AutoResetEvent wake=new AutoResetEvent(false);
+        readonly Thread thread;
+        readonly NativeBus bus=new NativeBus();
+        public readonly string kind,key;
+        public volatile bool ready,done,failed;
+        volatile bool stop;
+        InputFrame frame;
+        long last;
+        public VirtualWorker(string kind,string key)
+        {
+            this.kind=kind;this.key=key;
+            thread=new Thread(Run){IsBackground=true,Name="Luma gamepad output"};
+            thread.Start();
+        }
+        public void RequestStop(){stop=true;wake.Set();}
+        public void Close(){RequestStop();if(thread.Join(1300))wake.Dispose();}
+        public void Submit(InputFrame value,long now)
+        {
+            lock(gate){frame=value;last=now;}
+            wake.Set();
+        }
+        public int Feedback(){return bus.Feedback();}
+        public string Provider{get{return bus.Provider;}}
+        public bool MotionSupported{get{return bus.MotionSupported;}}
+        void Run()
+        {
+            try{
+                using(bus){
+                    if(!bus.Connect(kind=="ps")||!bus.Send(new InputFrame())){failed=true;return;}
+                    ready=true;
+                    while(!stop){
+                        wake.WaitOne(160);
+                        if(stop)break;
+                        InputFrame next;
+                        lock(gate){next=clock.ElapsedMilliseconds-last>300?new InputFrame():frame;}
+                        if(!bus.Send(next)){failed=true;break;}
+                    }
+                }
+            }catch(Exception){failed=true;}
+            finally{ready=false;done=true;}
+        }
+    }
+
+    static VirtualWorker virtualWorker;
+    static string outputStatus="waiting",activeOutput="none";
+    static bool vigemAvailable,outputNeutral,xboxForced,overlay,playnite;
+    static long retryVirtual;
+    static bool VirtualLive{get{return virtualWorker!=null&&virtualWorker.ready&&!virtualWorker.done;}}
+    static void StopVirtual(){if(virtualWorker!=null)virtualWorker.RequestStop();}
+    static void CloseVirtual(){if(virtualWorker!=null)virtualWorker.Close();virtualWorker=null;}
+
+    [DllImport(lib)] static extern int SDL_GetGamepadPowerInfo(IntPtr device,out int percent);
+    bool accelerometer;
+    readonly float[] accel=new float[3];
+    int battery;
+    long nextPower,sensorSampleAt=-500;
+    void SetAccelerometer(bool use)
+    {
+        if(use==accelerometer)return;
+        if(use&&SDL_GamepadHasSensor(dev,1)==0)return;
+        if(SDL_SetGamepadSensorEnabled(dev,1,(byte)(use?1:0))!=0)accelerometer=use;
+    }
+    InputFrame VirtualFrame(bool sony,long now)
+    {
+        var f=new InputFrame{buttons=Report(ButtonState(),faceMap)};
+        if(!sony)return f;
+        if(now>=nextPower){
+            SDL_GetGamepadPowerInfo(dev,out battery);
+            nextPower=now+5000;
+        }
+        f.battery=battery;
+        f.touch=SDL_GetGamepadButton(dev,20)!=0;
+        if(sensor&&now-sensorSampleAt<=80&&gyro.Checked&&(settings.useGyro??manba)&&settings.gyro>0&&pendingCenter==0){
+            double scale=settings.gyro/100.0;
+            f.gx=(data[0]-bx)*scale*(settings.invertY?-1:1);
+            f.gy=(data[1]-by)*scale*(settings.invertX?-1:1);
+            f.gz=(data[2]-bz)*scale;
+            f.motion=true;
+        }
+        if(accelerometer&&SDL_GetGamepadSensorData(dev,1,accel,3)!=0){
+            f.ax=accel[0];f.ay=accel[1];f.az=accel[2];f.accel=true;
+        }
+        return f;
+    }
+
+    static string DesiredOutput(Tuning t,bool force,bool physicalXbox,bool profile)
+    {
+        if(force)return physicalXbox?"switch":"xbox";
+        if(profile&&t.output=="auto")return "xbox";
+        return t.output;
+    }
+    // A saved per-game Xbox selection explicitly enables legacy translation.
+    // The unrelated permission to share a persistent virtual cannot disable it.
+    static bool UseLegacy{get{return settings.output=="auto"&&!xboxForced&&!vigemAvailable&&busPresent;}}
+    static void OutputTick(long now)
+    {
+        bool gameProfile=settings.output=="auto"&&xboxWindow&&autoXbox!=null&&autoXbox.Checked;
+        string desired=DesiredOutput(settings,xboxForced,selected!=null&&selected.family=="xbox",gameProfile);
+        bool explicitOutput=desired=="xbox"||desired=="ps";
+        bool permitted=settings.exclusive||settings.allowShared||xboxForced||gameProfile;
+        bool current=selected!=null&&(settings.id==""||settings.id==selected.key);
+        if(selected!=null)selected.SetAccelerometer(current&&permitted&&desired=="ps");
+        outputNeutral=true;activeOutput="none";
+        if(virtualWorker!=null&&virtualWorker.done){
+            retryVirtual=virtualWorker.failed?now+3000:0;
+            virtualWorker.Close();virtualWorker=null;outputCooldown=now+2400;
+        }
+        if(virtualWorker!=null&&(!explicitOutput||!current||!permitted||
+            virtualWorker.kind!=desired||virtualWorker.key!=selected.key)){
+            StopVirtual();outputStatus="waiting";return;
+        }
+        if(!current){outputStatus="disconnected";return;}
+        if(desired=="switch"){
+            activeOutput=xboxForced?"xbox":"switch";
+            outputStatus="ready";outputNeutral=false;return;
+        }
+        if(!explicitOutput||UseLegacy){
+            bool live=selected.xbox!=null&&selected.xbox.Connected;
+            activeOutput=live?"xbox":"none";outputStatus=live?"shared":gameProfile?"unavailable":"ready";
+            outputNeutral=!live||selected.neutral;return;
+        }
+        if(!permitted){outputStatus="hide-required";return;}
+        if(!vigemAvailable&&!busPresent){outputStatus="driver";return;}
+        if(virtualWorker==null){
+            if(now<retryVirtual){outputStatus="unavailable";return;}
+            virtualWorker=new VirtualWorker(desired,selected.key);
+        }
+        outputNeutral=overlay||(playnite&&!settings.exclusive);
+        virtualWorker.Submit(outputNeutral?new InputFrame():selected.VirtualFrame(desired=="ps",now),now);
+        if(!VirtualLive){outputStatus="waiting";return;}
+        activeOutput=desired;
+        outputStatus=settings.exclusive?"ready":"shared";
+        int feedback=virtualWorker.Feedback();
+        if(feedback>=0&&selected.rumble&&!outputNeutral&&now>=selected.pulseUntil){
+            ushort low=(ushort)((feedback&255)*257*settings.rumble/100);
+            ushort high=(ushort)((feedback>>8)*257*settings.rumble/100);
+            SDL_RumbleGamepad(selected.dev,low,high,(uint)((low|high)==0?0:350));
+        }
+    }
+}

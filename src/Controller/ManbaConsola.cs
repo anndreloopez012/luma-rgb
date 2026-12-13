@@ -432,14 +432,18 @@ static bool IsXboxWindow(IntPtr h){
 static void UpdateContext(long now){
  var h=GetForegroundWindow();
  if(h!=contextHandle||now>=contextAt){
-  checkGame=0;contextAt=now+350;contextHandle=h;
-  // Xbox automatic mode remains limited to the original Switch-compatible
-  // hardware. Other controllers require a named device and an explicit game.
-  xboxWindow=selected!=null&&((selected.manba&&IsXboxWindow(h))||
-   ((selected.manba||settings.id==selected.key)&&ProfileOn(h)));
-  xboxActive=autoXbox.Checked&&xboxWindow&&!BarOpen();
-  if(xboxWindow&&autoXbox.Checked)grace=now+12000;
-  if(!xboxWindow&&grace>now&&recent.Count>0&&recent[0].window==h)grace=0;
+  checkGame=0;contextAt=now+180;contextHandle=h;
+  string foreground=Foreground();
+  overlay=BarOpen()||foreground=="gamebar"||foreground=="gamebarftserver"||foreground=="lumapanel";
+  playnite=foreground=="playnite.fullscreenapp"||foreground=="playnite.desktopapp";
+  // Keep the foreground application's decision during the overlay only.
+  // Never let an Xbox session's grace period follow the user into Playnite.
+  if(!overlay){
+   xboxForced=IsXboxWindow(h);
+   xboxWindow=selected!=null&&(selected.manba||settings.id==selected.key)&&ProfileOn(h);
+  }
+  xboxActive=autoXbox.Checked&&xboxWindow&&!overlay;
+  grace=xboxWindow&&overlay&&autoXbox.Checked?now+500:0;
  }
  if(!autoXbox.Checked){xboxActive=false;grace=0;}
 }
@@ -456,6 +460,12 @@ void RemoveXbox(){
  if(xbox.Connected)outputCooldown=clock.ElapsedMilliseconds+2800;
  xbox.Dispose();xbox=null;neutral=false;
 }
+int ButtonState(){
+ int buttons=bits;
+ for(int i=4;i<15;i++)if(i!=5&&SDL_GetGamepadButton(dev,i)!=0)buttons|=1<<i;
+ if(square)buttons&=~16;
+ return buttons;
+}
 void XboxTick(long now){
  if(!xboxActive){
   if(xbox==null)return;
@@ -469,9 +479,7 @@ void XboxTick(long now){
   if(!xbox.Connected){RemoveXbox();retryXbox=now+5000;return;}
  }
  neutral=false;
- int buttons=bits;for(int i=4;i<15;i++)if(i!=5&&SDL_GetGamepadButton(dev,i)!=0)buttons|=1<<i;
- if(square)buttons&=~16;
- var output=Report(buttons,faceMap);
+ var output=Report(ButtonState(),faceMap);
  if(!xbox.Send(output.keys,output.lx,output.ly,output.rx,output.ry,output.l,output.r)){
   RemoveXbox();retryXbox=now+4000;xboxState="Reconectando";return;
  }
@@ -546,13 +554,15 @@ void Tick(long now){
  if(z&&owner==0)owner=id;
  double dt=Math.Min(0.033,Math.Max(0,now-last)*0.001);last=now;
  home=h;square=s;aim=z;ready=true;
- XboxTick(now);
+ if(UseLegacy&&virtualWorker==null)XboxTick(now);else RemoveXbox();
  if(!sensor||SDL_GetGamepadSensorData(dev,2,data,3)==0)return;
  double x=data[0],y=data[1],r=data[2];
  if(Double.IsNaN(x+y+r)||Math.Abs(x)+Math.Abs(y)+Math.Abs(r)>80)return;
+ sensorSampleAt=now;
  peak=Math.Max(peak,Math.Abs(x)+Math.Abs(y)+Math.Abs(r));
  Measure(x,y,r);
  if(!z||owner!=id||!gyro.Checked||stable<30||pendingCenter!=0||
+    (settings.output=="ps"&&!xboxForced)||
     settings.gyro==0||!(settings.useGyro??manba)){rx=ry=0;return;}
  if(now>=checkGame){allowed=GyroGame(Foreground())&&!BarOpen();checkGame=now+90;}
  if(!allowed){rx=ry=0;return;}
@@ -580,7 +590,8 @@ static void Loop(){
  foreach(var p in pads.Values)if(p==selected||now>=nextTelemetry)p.Sample(p==selected?settings:defaults);
  Link61(now);
  Requests(now);
- if(selected!=null){UpdateContext(now);selected.Tick(now);}
+ if(selected!=null){UpdateContext(now);selected.Tick(now);}else xboxForced=false;
+ OutputTick(now);
  Publish(now);
  if(now>=nextStatus){
  string t="Cambios: "+changes+" | Escritorios: "+desktops+" | Inicio: "+bootState+" | Xbox: "+xboxState+" | Cuadrado: "+squareAction+" | HID "+win.registered+"/"+reports+" Casa: "+lastAction+" | Mandos: "+pads.Count+" | Giro: "+gyro.Checked+Environment.NewLine;
@@ -611,7 +622,7 @@ static string prev="";
  timer.Tick+=delegate{Loop();timer.Interval=pads.Count>0?15:500;};timer.Start();
  Application.Run();
  }catch(Exception e){File.WriteAllText(status,e.GetType().Name+" "+e.Message);}
- finally{EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values){p.RemoveXbox();SDL_CloseGamepad(p.dev);}SDL_Quit();}
+ finally{CloseVirtual();EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values){p.RemoveXbox();SDL_CloseGamepad(p.dev);}SDL_Quit();}
  }}
 static void Properties(bool on){string path=Path.Combine(folder,"pausa.txt");if(on)File.Delete(path);else File.WriteAllText(path,"Giro en pausa");}
 }
@@ -623,7 +634,9 @@ public sealed class XboxPad : IDisposable {
  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string path,uint access,uint share,IntPtr sec,uint mode,uint flags,IntPtr template);
  [DllImport("kernel32.dll",SetLastError=true)] static extern bool DeviceIoControl(Microsoft.Win32.SafeHandles.SafeFileHandle h,uint code,byte[] input,int length,[Out]byte[] output,int n,out int got,IntPtr ov);
  Microsoft.Win32.SafeHandles.SafeFileHandle handle;
- byte[] report,feedback=new byte[48];
+ byte[] report,feedback=new byte[48],motion;
+ bool sony,motionSupported;
+ public bool MotionSupported{get{return sony&&motionSupported;}}
  int slot=-1;
  public bool Connected{get{return slot>=0;}}
  public static bool Available(){
@@ -634,7 +647,8 @@ public sealed class XboxPad : IDisposable {
  bool Call(uint op,byte[] input,byte[] reply=null){
   int got;return DeviceIoControl(handle,0x22e000u+4*op,input,input.Length,reply,reply==null?0:reply.Length,out got,IntPtr.Zero)&&(reply==null||reply.Length==got);
  }
- public string Connect(){
+ public string Connect(bool dualShock=false){
+  sony=dualShock;
   Guid g=new Guid("27debbf5-1d1e-4e9c-906d-d104b1418b2b");uint n;
   if(CM_Get_Device_Interface_List_SizeW(out n,ref g,null,0)!=0||n<2)return "Sin interfaz";
   var chars=new char[n]; if(CM_Get_Device_Interface_ListW(ref g,null,chars,n,0)!=0)return "Sin dispositivo";
@@ -642,24 +656,37 @@ public sealed class XboxPad : IDisposable {
   if(handle.IsInvalid)return "Bus ocupado o sin acceso "+Marshal.GetLastWin32Error();
   var info=new byte[28];
   if(!Call(0,Request(8,0),info))return "Consulta "+Marshal.GetLastWin32Error();
-  if(BitConverter.ToUInt16(info,8)>2||BitConverter.ToUInt16(info,10)<2||(info[12]&8)==0)return "Perfil no disponible";
+  if(BitConverter.ToUInt16(info,8)>2||BitConverter.ToUInt16(info,10)<2||(info[12]&(sony?16:8))==0)return "Perfil no disponible";
+  motionSupported=(info[16]&8)!=0;
   for(int i=Math.Min(16,BitConverter.ToInt32(info,20))-1;i>=0;i--){
-   var req=Request(16,i);req[12]=4;
-   if(Call(1,req)){slot=i;report=Request(28,i);return "Xbox Series";}
+   var req=Request(16,i);req[12]=(byte)(sony?5:4);
+   if(Call(1,req)){slot=i;report=Request(28,i);motion=Request(28,i);return sony?"DualShock 4":"Xbox Series";}
   }
   return "Sin espacio "+Marshal.GetLastWin32Error();
  }
  static void Set16(byte[] b,int i,int v){b[i]=(byte)v;b[i+1]=(byte)(v>>8);}
+ static void Set32(byte[] b,int i,int v){Set16(b,i,v);Set16(b,i+2,v>>16);}
+ internal static int Milli(double value,double scale){
+  if(Double.IsNaN(value)||Double.IsInfinity(value))return 0;
+  return (int)Math.Round(Math.Max(-10000000,Math.Min(10000000,value*scale)));
+ }
+ public bool Sensor(bool gyro,double x,double y,double z){
+  if(!MotionSupported||slot<0)return false;
+  double factor=gyro?180000/Math.PI:1000;
+  motion[12]=(byte)(gyro?2:1);
+  Set32(motion,16,Milli(x,factor));Set32(motion,20,Milli(y,factor));Set32(motion,24,Milli(z,factor));
+  return Call(6,motion);
+ }
  public bool Send(int keys=0,int lx=0,int ly=0,int rx=0,int ry=0,byte left=0,byte right=0){
   if(slot<0)return false;
-  Set16(report,12,keys);Set16(report,16,lx);Set16(report,18,ly);Set16(report,20,rx);Set16(report,22,ry);report[24]=left;report[25]=right;
+  Set32(report,12,keys);Set16(report,16,lx);Set16(report,18,ly);Set16(report,20,rx);Set16(report,22,ry);report[24]=left;report[25]=right;
   return Call(3,report);
  }
  byte[] poll;
  public bool Rumble(out ushort low,out ushort high){
   low=high=0;if(slot<0)return false;
   if(poll==null)poll=Request(12,slot);
-  if(!Call(4,poll,feedback)||feedback[8]!=slot||feedback[12]!=4||feedback[14]<4)return false;
+  if(!Call(4,poll,feedback)||feedback[8]!=slot||feedback[12]!=(sony?5:4)||feedback[14]<4)return false;
   low=BitConverter.ToUInt16(feedback,16);high=BitConverter.ToUInt16(feedback,18);return true;
  }
  public void Dispose(){
