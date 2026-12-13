@@ -192,6 +192,10 @@ header button.device511[aria-pressed=true]{color:#171529;background:#c0afff}
   background:radial-gradient(ellipse at 0 0,#7c69cf17,transparent 80%),linear-gradient(145deg,#202338,#181b2b);
   border:1px solid #8897ce29;box-shadow:inset 0 1px #ffffff05,0 10px 25px #07091721
 }
+html body dialog.sheet{max-width:min(100%,100vw);box-sizing:border-box;overflow-x:hidden}
+.sheet .dialog55{min-width:0}
+.sheet .dialog55 h2{overflow-wrap:anywhere}
+.sheet .matrix58 button{padding-inline:1px}
 #suite .tool[data-section="1"],#liveTiles #metric-gpu,.sound52{--tone53:#72efcf}
 #suite .tool[data-section="2"],#liveTiles #metric-ram{--tone53:#82c4ff}
 #suite .tool[data-section="3"],#liveTiles #metric-vram,.sound52.muted53{--tone53:#ffa3cf}
@@ -507,3 +511,54 @@ body .pick52:after,.result52[aria-pressed=true]:after{flex:none}
 body .padKey svg.trend57{width:76%;height:10px;position:absolute;left:12%;bottom:3px;pointer-events:none;stroke:var(--inkpad);stroke-width:2;fill:none;opacity:.9}
 body .catalogGrid57 .padKey svg.trend57{height:25px;top:21px;width:39%;left:10%;stroke-width:2}
 .trend57 polyline{vector-effect:non-scaling-stroke}
+/* Studio 5.8 · fixed grid coordinates are shared with the desktop layout */
+.sheet .sizeBar58 button{width:100%;margin:0 0 12px;background:#203c47;color:#9ff1df;border:1px solid #8bffef38}
+.matrix58{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px;margin:14px 0}
+.sheet .matrix58 button{padding:0;min-width:0;min-height:44px;font-size:13px;border-radius:10px}
+.matrix58 button.in58{background:#27535b;color:#bafaf1}
+.matrix58 button[aria-pressed=true]{background:#714bd8;color:white}
+#suite #deckBody .deckGrid,.sheet .deckGrid{grid-template-rows:repeat(var(--rows),minmax(96px,auto));align-items:stretch;gap:clamp(6px,1.9vw,14px)}
+#suite #deckBody .deckGrid .padKey,.sheet .deckGrid .padKey{height:auto;aspect-ratio:auto}
+#suite #deckBody .deckGrid .padKey:not(.empty),.sheet .deckGrid .padKey:not(.empty),.scope58,.catalogGrid57 .padKey{
+ background:radial-gradient(ellipse at 87% -24%,color-mix(in srgb,var(--inkpad) 19%,transparent),transparent 74%),linear-gradient(150deg,#222639,#111524 90%);
+ border:1px solid color-mix(in srgb,var(--inkpad) 21%,#1a1f30);border-radius:17px;
+ box-shadow:inset 0 1px #ffffff12,inset 0 -3px #0507156e,0 3px 7px #05071663
+}
+#suite #deckBody .deckGrid .padKey:not(.empty):before,.sheet .deckGrid .padKey:not(.empty):before{left:auto;width:18px;top:8px;height:2px;opacity:.65;border-radius:5px}
+#suite #deckBody .deckGrid .padKey[data-metric]:before,.sheet .deckGrid .padKey[data-metric]:before{display:none}
+.deckGrid .padKey .value57,.scope58 .value57{color:var(--inkpad);font-weight:660;letter-spacing:-.6px}
+.deckGrid .padKey[data-metric] span{font-size:12px;color:#dce1f6}
+#suite #deckBody .deckGrid .padKey[data-metric].wide58,.sheet .deckGrid .padKey[data-metric].wide58,.sheet .scope58{
+ display:flex;align-items:flex-start;text-align:left;justify-content:center;flex-direction:column;gap:4px;padding:18px 64px 22px 14px;
+}
+#suite #deckBody .deckGrid .padKey[data-metric].tall58,.sheet .deckGrid .padKey[data-metric].tall58,.sheet .scope58{padding-bottom:56px}
+body .wide58 .dial57{position:absolute;right:13px;top:calc(50% - 22px);width:42px;height:42px;color:var(--inkpad)}
+body .wide58.tall58 .dial57{top:23%;transform:scale(1.14);right:10%}
+.tall58:not(.wide58) .dial57{width:42px;height:42px;color:var(--inkpad);position:relative}
+body .dial57 .mark55{display:block;width:42px;height:42px}
+body .wide58 .value57{font-size:clamp(21px,6.1vw,35px)}
+body .wide58.tall58 .value57{font-size:clamp(25px,7vw,43px)}
+body .padKey.noSignal57 .value57{font-size:15px}
+body .padKey.wide58 svg.trend57,body .padKey.tall58 svg.trend57{height:14px;bottom:7px;left:6%;width:88%;stroke-linejoin:round}
+body .padKey.tall58 svg.trend57{height:37px;bottom:14px;background:repeating-linear-gradient(#b4cefa16 0 1px,transparent 1px 12px)}
+body .padKey .trend57 polygon{stroke:none;fill:var(--inkpad);opacity:.13}
+.padKey:is(.wide58,.tall58):has(.trend57) .track57{display:none}
+.padKey .action58{color:var(--inkpad);font:600 11px/1.3 system-ui;max-width:100%;overflow-wrap:anywhere}
+.sheet .scope58{position:relative;min-height:208px;margin:16px 0;border-radius:20px}
+.scope58 span{font-size:15px}
+.help58{display:block;text-align:center;padding:9px 0;color:#b9c0db}
+.range58{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#suite .deckHeading:has(.row){flex-wrap:wrap;margin-bottom:12px}
+#suite .deckHeading:has(.row)>div:first-child{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#suite .deckHeading:has(.row) small{display:none}
+#suite .deckHeading:has(.row) h2{flex:1}
+#suite .deckHeading .row{width:100%;display:grid;grid-template-columns:1fr 1fr}
+@media(min-width:700px){
+ #suite #deckBody .deckGrid,.sheet .deckGrid{grid-template-rows:repeat(var(--rows),minmax(118px,auto))}
+ #suite .deckHeading:has(.row)>div:first-child{flex:1}
+ #suite .deckHeading .row{width:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+ .deckGrid .padKey.firing{animation:key58 .38s ease-out}
+ @keyframes key58{40%{box-shadow:inset 0 0 25px var(--inkpad)}}
+}

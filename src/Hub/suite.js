@@ -415,6 +415,20 @@ const Suite=(()=>{
   function stop5(){if(running5)running5.cancel=true;}
   async function fire5(k,hold,slot,body,tile){
     if(running5){stop5();return toast('Secuencia detenida');}
+    if(hold&&!k.hold&&k.metric){
+      const d=sheet(indicators57[k.metric]);
+      const card=node(d,'div','','padKey scope58 wide58 tall58');card.dataset.tone=k.tone;
+      live57(card,k.metric);node(card,'span',k.title);
+      const hint=node(d,'p','');hint.className='range58';
+      const read=()=>{
+        const data=trends57.get(k.metric);
+        hint.textContent=data?.length&&can(1)?'Mín. '+Math.min(...data)+'    ·    Máx. '+Math.max(...data)+'    ·    '+data.length+' muestras':'La lectura se actualiza mientras el panel esté conectado.';
+      };
+      read();const refresh58=setInterval(read,1000);
+      d.addEventListener('close',()=>clearInterval(refresh58),{once:true});
+      button(d,k.folder?'Abrir '+k.folder:actions[k.id]?.[0]||'Ejecutar',()=>{d.close();return fire5(k,false,slot,body,tile);},'primary');
+      return;
+    }
     if(!hold&&k.folder){
       if(trail.length>=16)trail.shift();
       trail.push([override,padPage]);override=k.folder;padPage=0;renderDeck();return;
@@ -470,7 +484,7 @@ const Suite=(()=>{
   const group57=id=>groups57.find(g=>g.slice(2).includes(id));
   const trends57=new Map();
   function history57(sample){
-    for(const key of ['fps','low','down','up','watts','gpuTemp','cpuTemp','rpm','pump']){
+    for(const key of ['cpu','gpu','ram','vram','fan','download','fps','low','down','up','watts','gpuTemp','cpuTemp','rpm','pump']){
       if(sample[key]==null){trends57.delete(key);continue;}
       const series=trends57.get(key)||[];
       series.push(sample[key]);if(series.length>18)series.shift();trends57.set(key,series);
@@ -478,6 +492,7 @@ const Suite=(()=>{
   }
   function graph57(tile,id){
     const series=trends57.get(id);
+    if(!tile.closest('.catalog57')&&!tile.matches('.wide58,.tall58')&&['cpu','gpu','ram','vram','fan','download'].includes(id))return;
     let svg=tile.querySelector('.trend57');
     if(!can(1)||!series||series.length<2){svg?.remove();return;}
     if(!svg){
@@ -488,10 +503,21 @@ const Suite=(()=>{
     }
     const low=Math.min(...series),high=Math.max(...series);
     const data=series.map((v,i)=>i*100/(series.length-1)+','+(high>low?21-18*(v-low)/(high-low):12)).join(' ');
-    if(svg.firstChild.getAttribute('points')!==data)svg.firstChild.setAttribute('points',data);
+    if(svg.firstChild.getAttribute('points')!==data){
+      svg.firstChild.setAttribute('points',data);
+      if(!svg.children[1])svg.append(document.createElementNS(svg.namespaceURI,'polygon'));
+      svg.children[1].setAttribute('points','0,24 '+data+' 100,24');
+    }
   }
   function live57(tile,id){
     tile.dataset.metric=id;
+    if(tile.matches('.wide58,.tall58')){
+      const dial=node(tile,'div','','dial57');
+      if(id==='clock'||['cpu','gpu','fan','ram','vram','brightness','download'].includes(id))dial.classList.add('needle57');
+      else if(group57(id)===groups57[4])dial.classList.add('bulb57');
+      else mark55(dial,group57(id)===groups57[2]?3:group57(id)===groups57[1]?6:0);
+      dial.setAttribute('aria-hidden','true');
+    }
     const number=node(tile,'strong','—','value57');
     const meter=node(tile,'i','','track57');
     meter.setAttribute('aria-hidden','true');
@@ -510,7 +536,10 @@ const Suite=(()=>{
     if(id==='baseColor')value='#'+Number(online.color||0).toString(16).padStart(6,'0').toUpperCase();
     if(id==='leds')value=online.leds;
     const label=!permitted?'Sin acceso':value==null||value===''?'Sin señal':String(value)+unit;
-    if(number.textContent!==label)number.textContent=label;
+    if(number.textContent!==label){
+      if(number.textContent!=='—'&&number.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)number.animate([{opacity:.55,transform:'translateY(2px)'},{opacity:1,transform:'none'}],{duration:210});
+      number.textContent=label;
+    }
     tile.classList.toggle('noSignal57',!permitted||value==null);
     const cap=['cpu','gpu','fan','download','brightness'].includes(id)?100:stats[id+'Max'];
     const amount=cap&&value!=null&&permitted?Math.min(100,Math.max(0,Number(value)*100/cap)):null;
@@ -550,14 +579,64 @@ const Suite=(()=>{
     groups57.forEach(g=>button(tabs,g[0],()=>drawWidgets(g)));
     drawWidgets(groups57[0]);
     node(dialog,'small','Sin señal indica que falta una lectura. Activa los permisos correspondientes si aparece Sin acceso.');
-    const clock=setInterval(()=>{if(!document.hidden&&area.querySelector('[data-metric="clock"]'))updateTiles57();},1000);
-    dialog.addEventListener('close',()=>clearInterval(clock),{once:true});
+
+  }
+  // Match Layout58 on Windows. Anchor cells own the data, covered cells remain null.
+  function slots58(p,at,k){
+    const w=k?.wide||1,h=k?.tall||1;
+    if(at<0||at>=90||w<1||h<1||at%p.cols+w>p.cols||Math.floor(at/p.cols)%p.rows+h>p.rows||at+(h-1)*p.cols+w>90)return null;
+    return Array.from({length:w*h},(_,i)=>at+Math.floor(i/w)*p.cols+i%w);
+  }
+  function anchor58(p,i,w,h){
+    const n=p.rows*p.cols;
+    return Math.floor(i/n)*n+Math.min(Math.floor(i/p.cols)%p.rows,p.rows-h)*p.cols+Math.min(i%p.cols,p.cols-w);
+  }
+  function arrange58(p,from=-1,target=-1,key=null){
+    const result=[],used=new Set(),pending=[];
+    function put(i,k){
+      const area=slots58(p,i,k);
+      if(!area||area.some(j=>used.has(j)))return false;
+      area.forEach(j=>used.add(j));result[i]=k;return true;
+    }
+    if(key&&!put(target,key))return null;
+    p.keys.forEach((k,i)=>{if(k&&i!==from&&!put(i,k))pending.push(k);});
+    const size=k=>(k.wide||1)*(k.tall||1);
+    for(const k of pending.sort((a,b)=>size(b)-size(a))){
+      if(from>=0&&put(from,k))continue;
+      let i=0;while(i<90&&!put(i,k))i++;
+      if(i===90)return null;
+    }
+    return Array.from(result,k=>k||null);
   }
   async function editKey(p,i){
     const orig=p.keys[i];
     const d=sheet('Editar tecla '+(i+1));d.classList.add('studio52');
     const preview=node(d,'div','','preview52');
     const previewButton=node(preview,'div','','padKey');
+    let wide=orig?.wide||1,tall=orig?.tall||1;
+    const sizing=node(d,'div','','sizeBar58');
+    const dimensions=button(sizing,'',()=>{
+      const dialog=sheet('Tamaño de la tecla');
+      node(dialog,'p','Toca la esquina opuesta para definir el ancho y el alto.');
+      const matrix=node(dialog,'div','','matrix58');
+      matrix.style.setProperty('--cols',p.cols);
+      let w=wide,h=tall;
+      const note=node(dialog,'p');note.setAttribute('aria-live','polite');
+      const accept=button(dialog,'Vista previa',()=>{wide=w;tall=h;render();dialog.close();},'primary');
+      function refresh(){
+        const layout=arrange58(p,i,anchor58(p,i,w,h),{wide:w,tall:h});
+        [...matrix.children].forEach((b,j)=>{
+          const x=j%p.cols+1,y=Math.floor(j/p.cols)+1;
+          b.classList.toggle('in58',x<=w&&y<=h);b.setAttribute('aria-pressed',x===w&&y===h);
+        });
+        accept.disabled=!layout;
+        note.textContent=layout?w+' × '+h+' · '+Math.ceil(layout.length/(p.cols*p.rows))+' pág. · Las teclas desplazadas se reubicarán.':'No hay espacio suficiente. Prueba un tamaño menor.';
+      }
+      for(let row=1;row<=p.rows;row++)for(let col=1;col<=p.cols;col++){
+        button(matrix,col+' × '+row,()=>{w=col;h=row;refresh();});
+      }
+      refresh();
+    });
     const all=Object.fromEntries(Object.keys(actions).filter(available).map(k=>[k,actions[k][0]]));
     if(orig&&!all[orig.id])all[orig.id]=orig.title;
     const bar57=node(d,'div','','row label57');node(bar57,'label','Mostrar en la tecla');
@@ -630,7 +709,16 @@ const Suite=(()=>{
       else if(badge.value.trim()||folder.value)node(btn,'b',badge.value.trim()||'▤');
       else symbol(btn,k,actions[k]?.[1]||'open');
       node(btn,'span',text.value.trim()||picker.selectedOptions[0]?.text||'Acción');
-      place.children[i-offset].dataset.tone=tone;
+      dimensions.textContent='Tamaño     '+wide+' × '+tall+'     ›';
+      const anchor=anchor58(p,i,wide,tall),key={wide,tall,tone};
+      const packed=arrange58(p,i,anchor,key);
+      const slots=new Set(slots58(p,anchor,key));
+      [...place.children].forEach((mark,n)=>{
+        const marked=slots.has(offset+n);
+        mark.classList.toggle('marked',marked);
+        mark.classList.toggle('used',!!packed?.[offset+n]);
+        mark.dataset.tone=marked?tone:packed?.[offset+n]?.tone??6;
+      });
       const count=1+steps.filter(b=>b.value).length;
       desc.textContent=folder.value?'Abre '+folder.value:[count===1?'1 acción':count+' pasos',hold.value?'Mantener':'',alternate.value?'Alternar':''].filter(Boolean).join(' · ');
       if(hold.value||count>1||alternate.value)node(btn,'em',[hold.value?'◷':'',count>1?'×'+count:'',alternate.value?'⇄':''].join(''));
@@ -640,7 +728,10 @@ const Suite=(()=>{
     const footer=node(d,'div','','apply52');
     button(footer,'Aplicar al Deck',()=>{
       if(!picker.value)return;
-      p.keys[i]={metric:display.value,badge:badge.value.trim(),folder:folder.value,hold:hold.value,alternate:alternate.value,steps:steps.map(b=>b.value).filter(Boolean),id:picker.value,title:(text.value.trim()||picker.selectedOptions[0].text).slice(0,60),tone};d.close();renderDeck();
+      const item={wide,tall,metric:display.value,badge:badge.value.trim(),folder:folder.value,hold:hold.value,alternate:alternate.value,steps:steps.map(b=>b.value).filter(Boolean),id:picker.value,title:(text.value.trim()||picker.selectedOptions[0].text).slice(0,60),tone};
+      const packed=arrange58(p,i,anchor58(p,i,wide,tall),item);
+      if(!packed)return toast('No cabe en el panel. Elige un tamaño menor.');
+      p.keys=packed;d.close();renderDeck();
     },'primary');
     if(orig){
       const manage=node(d,'div','','manage52');d.insertBefore(manage,footer);
@@ -687,10 +778,14 @@ const Suite=(()=>{
       const size=(key,a,b,title)=>{
         const options={};for(let i=a;i<=b;i++)options[i]=i+' '+title;
         const x=select(settings,options,title);x.value=p[key];
-        x.onchange=()=>{p[key]=Number(x.value);padPage=0;moving=-1;renderDeck();};
+        x.onchange=()=>{
+          const resized={...p,[key]:Number(x.value)},keys=arrange58(resized);
+          if(!keys){toast('Reduce primero las teclas que no caben.');x.value=p[key];renderDeck();return;}
+          Object.assign(p,resized,{keys});padPage=0;moving=-1;renderDeck();
+        };
       };
       size('cols',2,5,'columnas');size('rows',2,6,'filas');
-      node(body,'p',moving<0?'Toca una casilla para editarla. En PC puedes arrastrar los botones.':'Toca el destino para intercambiar posiciones.');
+      if(moving>=0)button(body,'Elige el destino   ·   Cancelar movimiento',()=>{moving=-1;renderDeck();});
     }else{
       if(trail.length)button(header,'‹ Volver',()=>{[override,padPage]=trail.pop();renderDeck();});
       deckWake(top);
@@ -706,7 +801,7 @@ const Suite=(()=>{
     }
     if(edit){
       const undo=node(body,'div','','editTip52');
-      node(undo,'span','Los cambios se aplican al guardar.');
+      node(undo,'span','Toca para editar o cambiar el tamaño.');
       button(undo,'Vista previa',()=>{
         const dialog=sheet(p.name==='home'?'Mi Deck':p.name);dialog.classList.add('fullPreview52');
         const copy=area.cloneNode(true);
@@ -721,15 +816,27 @@ const Suite=(()=>{
       const hint=node(body,'small','Desliza la cuadrícula para ver todas las columnas.','pan57 cols'+p.cols);
       area.before(hint);
     }
-    const swap=(a,b)=>{const k=p.keys[a];p.keys[a]=p.keys[b]||null;p.keys[b]=k;moving=-1;renderDeck();};
+    const swap=(a,b)=>{
+      const k=p.keys[a],keys=arrange58(p,a,anchor58(p,b,k.wide||1,k.tall||1),k);
+      if(!keys)return toast('No hay espacio. Prueba otra posición.');
+      p.keys=keys;moving=-1;renderDeck();
+    };
+    const covered=new Set();
+    area.style.setProperty('--rows',p.rows);
     for(let j=0;j<count&&padPage*count+j<90;j++){
       const i=padPage*count+j,k=p.keys[i],a=k&&(actions[k.id]||['Juego','open',k.id.slice(3),2]);
+      if(covered.has(i))continue;
+      if(k)for(const cell of slots58(p,i,k)||[])covered.add(cell);
       const slot=JSON.stringify([p.name,i,k]);
       const tile=button(area,'',async()=>{
         if(edit){if(moving>=0)swap(moving,i);else await editKey(p,i);return;}
         if(!k){draft=clone(layout);override=p.name;edit=true;renderDeck();return editKey(panelFor(draft),i);}
         return fire5(k,tile.long5,slot,body,tile);
       },'padKey');
+      const w=k?.wide||1,h=k?.tall||1;
+      tile.style.gridColumn=(j%p.cols+1)+' / span '+w;
+      tile.style.gridRow=(Math.floor(j/p.cols)+1)+' / span '+h;
+      tile.classList.toggle('wide58',w>1);tile.classList.toggle('tall58',h>1);
       tile.dataset.tone=k?.tone??6;
       tile.setAttribute('aria-label',k?.title||'Añadir botón '+(i+1));
       tile.classList.toggle('empty',!k);tile.classList.toggle('moving',moving===i);
@@ -737,7 +844,8 @@ const Suite=(()=>{
         if(Object.prototype.hasOwnProperty.call(indicators57,k.metric))live57(tile,k.metric);
         else if(k.badge||k.folder)node(tile,'b',k.badge||'▤');else symbol(tile,k.id,a[1]);
         node(tile,'span',k.title);
-        if(!edit&&k.hold)gestures5(tile,k);
+        if(k.metric&&(w>1||h>1))node(tile,'small','↗  '+(k.folder||a[0]),'action58');
+        if(!edit&&(k.hold||k.metric))gestures5(tile,k);
         if(k.hold||k.steps?.length||k.alternate)node(tile,'em',[k.hold?'◷':'',k.steps?.length?'×'+(k.steps.length+1):'',k.alternate?'⇄':''].join(''));
         tile.classList.toggle('flipped',flipped.has(slot));
         tile.classList.toggle('restricted',!available(k.id));
@@ -768,6 +876,7 @@ const Suite=(()=>{
       };
     }
     if(!edit){
+      if(p.keys.some(k=>k?.metric&&!k.hold))node(body,'small','Mantén pulsado un widget para ampliar la lectura.','help58');
       const row=node(body,'div','','deckBar');
       if(can(64))button(row,'Teclado',()=>keyboard());
       if(can(4))button(row,'Mezclador',mixer);
@@ -1143,7 +1252,13 @@ const Suite=(()=>{
     node(info,'small','Luma Hub 5.7 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
-  setInterval(()=>{if([1,2,3,4].includes(page))poll();},2500);
+  setInterval(()=>{if([1,3,4].includes(page))poll();},2500);
+  setInterval(()=>{
+    if(page!==2||document.hidden||el('controls').hidden)return;
+    if(document.querySelector('.padKey[data-metric="clock"]'))updateTiles57();
+    if(tick58++%2===0||document.querySelector('.padKey[data-metric]'))poll();
+  },1000);
+  let tick58=0;
   return {busy:()=>edit||saving||!!window.pending52?.(),reset(){
     try{localStorage.removeItem(wakeId);}catch{}wakeBtn.hidden=true;
     hardware511.hidden=true;

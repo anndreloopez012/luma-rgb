@@ -18,7 +18,7 @@ partial class Luz
     static int Group57(string id){return Array.FindIndex(categories57,c=>c.Skip(1).Contains(id));}
     readonly System.Collections.Generic.Dictionary<string,System.Collections.Generic.Queue<double>> history57=new System.Collections.Generic.Dictionary<string,System.Collections.Generic.Queue<double>>();
     void Trends57(){
-        foreach(string id in new[]{"fps","low","down","up","watts","gpuTemp","cpuTemp","rpm","pump"}){
+        foreach(string id in new[]{"cpu","gpu","ram","vram","fan","download","fps","low","down","up","watts","gpuTemp","cpuTemp","rpm","pump"}){
             double v=Read42(id);
             if(!history57.ContainsKey(id))history57[id]=new System.Collections.Generic.Queue<double>();
             var samples=history57[id];
@@ -34,6 +34,12 @@ partial class Luz
             r.Bottom-(float)(r.Height*(max>min?(v-min)/(max-min):.5)))).ToArray();
         using(var pen=new Pen(A(185,ink),2))
         using(var dot=new SolidBrush(ink)){
+            using(var gradient=new LinearGradientBrush(r,A(52,ink),A(1,ink),90f))
+            using(var grid=new Pen(A(24,ink))){
+                canvas.FillPolygon(gradient,points.Concat(new[]{new PointF(r.Right,r.Bottom+2),new PointF(r.Left,r.Bottom+2)}).ToArray());
+                for(int i=0;i<=2;i++)canvas.DrawLine(grid,r.Left,r.Top+i*r.Height/2,r.Right,r.Top+i*r.Height/2);
+            }
+            pen.LineJoin=LineJoin.Round;
             canvas.DrawLines(pen,points);
             var end=points.Last();canvas.FillEllipse(dot,end.X-3,end.Y-3,6,6);
         }
@@ -84,7 +90,7 @@ partial class Luz
     }
     async Task<string> Catalog57(Form owner,int index){
         using(var f=new Form{Text="Catálogo de widgets",ClientSize=new Size(884,545),Font=owner.Font,AutoScaleMode=AutoScaleMode.None})
-        using(var refresh=new Timer{Interval=1500})
+        using(var refresh=new Timer{Interval=1000})
         using(var motion=new Timer{Interval=24}){
             string selection=null;
             Window53(f);Decor55(f,8,21,15,44);Band56(f,354,38,220,0x84eddd);
@@ -111,11 +117,11 @@ partial class Luz
                         var dc=e.Graphics;
                         using(var wash=new LinearGradientBrush(tile.ClientRectangle,A(38,hue),A(0,hue),54f))dc.FillRectangle(wash,tile.ClientRectangle);
                         WidgetArt57(dc,w-76,17,55,id,hue,phase);
-                        Plot57(dc,id,new Rectangle(w-100,105,80,23),hue);
+                        Plot57(dc,id,new Rectangle(w-125,100,102,33),hue);
                         Title54(dc,name,new Rectangle(16,13,175,32),16,white);
                         string text=Reading57(id);
                         Title54(dc,text=="—"?"Sin señal":text,new Rectangle(14,50,191,55),text=="—"?18:29,hue);
-                        Title54(dc,text=="—"?"Requiere una lectura":"Usar en esta tecla   ›",new Rectangle(16,113,237,26),13,C(0xd9d9f5));
+                        Title54(dc,text=="—"?"Sin lectura":"Usar en tecla   ›",new Rectangle(16,113,129,26),13,C(0xd9d9f5));
                     };
                     n++;
                 }

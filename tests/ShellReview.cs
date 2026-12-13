@@ -60,6 +60,7 @@ partial class Luz{
             }
             gallery.Controls.OfType<Panel>().First().Controls.OfType<Button>().First().PerformClick();
             expect(2);
+            deck.Controls.OfType<Button>().First(b=>b.Text=="Deshacer").PerformClick();
             var selector=deck.Controls.OfType<ComboBox>().First(c=>c.Name=="Widget57");
             foreach(int pos in new[]{0,1,2}){
                 ((Button)grid57.Controls[pos]).PerformClick();
@@ -76,6 +77,16 @@ partial class Luz{
             deck.Controls.OfType<Button>().First(b=>b.Text=="Guardar en el móvil").PerformClick();
             var saved57=server.ReadLayout("demo").panels[0].keys;
             if(saved57[0].metric!="cpu"||saved57[1].metric!="gpuTemp"||saved57[2].metric!="fps"||saved57[0].id!="mic")throw new Exception("Widget roundtrip");
+            ((Button)grid57.Controls[0]).PerformClick();
+            deck.Controls.OfType<Button>().First(b=>b.Text.StartsWith("Tamaño")).PerformClick();
+            var sizes58=app.Front57.View.Controls.OfType<Button>();
+            sizes58.First(b=>b.AccessibleName=="2 × 2").PerformClick();snap("size58");
+            sizes58.First(b=>b.Text=="Vista previa").PerformClick();snap("draft58");
+            deck.Controls.OfType<Button>().First(b=>b.Text=="Asignar").PerformClick();
+            deck.Controls.OfType<Button>().First(b=>b.Text=="Guardar en el móvil").PerformClick();
+            var stored=server.ReadLayout("demo").panels[0];
+            if(stored.keys.Count!=15||stored.keys[0].wide!=2||stored.keys[0].tall!=2||stored.keys[12].metric!="gpuTemp")throw new Exception("Resize");
+            snap("layout58");
             click(684);expect(5);click(293);expect(1);
             app.ShowHub();expect(7);snap("pair57");
             app.ConfigurePhone(server.Devices[0]);snap("permissions57");

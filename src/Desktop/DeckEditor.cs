@@ -68,12 +68,25 @@ partial class Luz
         };
         Color tint = item == null ? muted : C(tints[item.tone]);
         using (var shape = Round(2, 2, rect.Width - 5, rect.Height - 5, 14))
-        using (var fill = new System.Drawing.Drawing2D.LinearGradientBrush(rect, item==null?card:Color.FromArgb(48+tint.R/5,43+tint.G/5,62+tint.B/5), C(0x141728), 90f))
+        using (var fill = new System.Drawing.Drawing2D.LinearGradientBrush(rect, item==null?card:Color.FromArgb(22+tint.R/9,25+tint.G/9,42+tint.B/9), C(0x101523), 50f))
         using (var border = new Pen(active || cell.Focused ? tint : C(0x363747), active ? 2 : 1))
         {
             canvas.FillPath(fill, shape);
             canvas.DrawPath(border, shape);
-            if(item!=null)using(var light=new Pen(tint,3))canvas.DrawLine(light,rect.Width/3,4,rect.Width*2/3,4);
+            if(item!=null){
+                var state=canvas.Save();
+                canvas.SetClip(shape);
+                var aura=new Rectangle(rect.Width/3,-rect.Height*2/3,rect.Width,rect.Height*3/2);
+                using(var circle=new System.Drawing.Drawing2D.GraphicsPath()){
+                    circle.AddEllipse(aura);
+                    using(var wash=new System.Drawing.Drawing2D.PathGradientBrush(circle)){
+                        wash.CenterColor=A(cell.ClientRectangle.Contains(cell.PointToClient(Cursor.Position))?85:39,tint);
+                        wash.SurroundColors=new[]{A(0,tint)};canvas.FillPath(wash,circle);
+                    }
+                }
+                if(string.IsNullOrEmpty(item.metric))using(var light=new Pen(tint,2))canvas.DrawLine(light,rect.Width/2-11,8,rect.Width/2+11,8);
+                canvas.Restore(state);
+            }
         }
 
         var fmt = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
@@ -240,9 +253,12 @@ partial class Luz
             label("COLOR",574,382,306);
             var tones = combo(574, 414, 306);
             tones.Items.AddRange(new[] { "Violeta", "Turquesa", "Azul", "Rosa", "Ámbar", "Verde", "Gris" });
-            var clear = btn("Vaciar", 574, 480, 78);
-            var more = btn("Secuencia", 660, 480, 112);
-            var apply = btn("Asignar", 780, 480, 100);
+            var size58=btn("Tamaño   1 × 1",574,450,180);
+            var move58=btn("Mover",762,450,118);
+            size58.BackColor=C(0x24454e);
+            var clear = btn("Vaciar", 574, 494, 78);
+            var more = btn("Secuencia", 660, 494, 112);
+            var apply = btn("Asignar", 780, 494, 100);
             apply.BackColor = accent;
             var keyControls=f.Controls.Cast<Control>().Skip(startKey).Where(c=>!(c is ComboBox)).ToArray();
             int startFav=f.Controls.Count;
@@ -273,10 +289,15 @@ partial class Luz
             var info = label("Elige una tecla para personalizarla o arrástrala para moverla.", 24, 553, 852);
             info.ForeColor = lav;
             int index = 0, page = 0, selected = 0;
+            int wide=1,tall=1,moving=-1;
+            bool sizing=false;
+            Func<HubServer.PadKey> draft58=()=>null;
+            Action render=null;
             bool loading = false, dirty = false, preview=false;
             Action showDraft=()=>{
                 if(loading||actions.SelectedIndex<0||tones.SelectedIndex<0)return;
-                preview=true;
+                if(moving>=0)return;
+                preview=true;clear.Text="Deshacer";
                 board.Invalidate(true);
                 info.Text="Vista previa de la tecla "+(selected+1)+"   ·   Pulsa Asignar y luego Guardar en el móvil.";
             };
@@ -325,7 +346,25 @@ partial class Luz
                 if (i >= 0 && i < favorites.Items.Count)
                     favorites.SelectedIndex = i;
             };
-            Action render = null;
+            draft58=()=>{
+                if(actions.SelectedIndex<0||tones.SelectedIndex<0)return null;
+                var old=selected<pad.keys.Count?pad.keys[selected]:null;
+                return new HubServer.PadKey{
+                    wide=wide,tall=tall,metric=metric57(),id=ids[actions.SelectedIndex],
+                    title=title.Text.Trim()==""?actions.Text.Substring(0,Math.Min(60,actions.Text.Length)):title.Text.Trim(),
+                    tone=tones.SelectedIndex,badge=old==null?null:old.badge,
+                    hold=old==null?null:old.hold,alternate=old==null?null:old.alternate,
+                    steps=old==null?null:old.steps,folder=old==null||old.id!=ids[actions.SelectedIndex]?null:old.folder
+                };
+            };
+            Action<int,int> place58=(from,to)=>{
+                moving=-1;
+                var item=pad.keys[from];
+                int anchor=HubServer.Anchor58(pad,to,HubServer.Width58(item),HubServer.Height58(item));
+                var arranged=HubServer.Arrange58(pad,from,anchor,item);
+                if(arranged==null){render();info.Text="No hay espacio para mover la tecla. Prueba otra posición.";return;}
+                pad.keys=arranged;selected=anchor;side(false);changed();render();
+            };
             render = () =>
             {
                 loading = true;
@@ -336,10 +375,24 @@ partial class Luz
                 int start = page * count;
                 if (selected < start || selected >= Math.Min(start + count, 90))
                     selected = start;
-                pages.Text = (page + 1) + " / " + Math.Max(page + 1, (pad.keys.Count + count - 1) / count);
+                var matrix=pad.keys;
+                var current=selected<pad.keys.Count?pad.keys[selected]:null;
+                int focus=selected;
+                if(sizing){
+                    focus=HubServer.Anchor58(pad,selected,wide,tall);
+                    matrix=HubServer.Arrange58(pad,selected,focus,draft58());
+                    if(matrix==null){loading=false;info.Text="No cabe en el panel. Prueba un tamaño menor.";return;}
+                }else{
+                    wide=HubServer.Width58(current);tall=HubServer.Height58(current);
+                    preview=false;clear.Text="Vaciar";
+                }
+                size58.Text="Tamaño    "+wide+" × "+tall+"    ▾";
+                move58.Text=moving<0?"Mover":"Cancelar";
+                move58.Enabled=moving>=0||current!=null;
+                pages.Text = (page + 1) + " / " + Math.Max(page + 1, (matrix.Count + count - 1) / count);
                 prev.Enabled = page > 0;
                 next.Enabled = start + count < 90;
-                next.Text = start + count >= pad.keys.Count ? "+" : "›";
+                next.Text = start + count >= matrix.Count ? "+" : "›";
                 board.SuspendLayout();
                 while (board.Controls.Count > 0)
                     board.Controls[0].Dispose();
@@ -347,13 +400,17 @@ partial class Luz
                 int h=board.Height/pad.rows;
                 int narrow=(board.Width-SystemInformation.VerticalScrollBarWidth)/pad.cols-24;
                 using(var type=new Font("Segoe UI Semibold",12,GraphicsUnit.Pixel))
-                    foreach(var key57 in pad.keys.Skip(start).Take(count).Where(k=>k!=null))
+                    foreach(var key57 in matrix.Skip(start).Take(count).Where(k=>k!=null))
                         h=Math.Max(h,2*Row57(key57.title,narrow,type,0)+4);
                 int w = (board.Width-(h*pad.rows>board.Height?SystemInformation.VerticalScrollBarWidth:0))/pad.cols;
+                var hidden58=new HashSet<int>();
+                Control focus58=null;
                 for (int i = 0; i < count && i + start < 90; i++)
                 {
                     int at = start + i;
-                    var key = at < pad.keys.Count ? pad.keys[at] : null;
+                    if(hidden58.Contains(at))continue;
+                    var key=at<matrix.Count?matrix[at]:null;
+                    if(key!=null)foreach(int j in HubServer.Slots58(pad,at,key))hidden58.Add(j);
                     var cell = new Button
                     {
                         Text = key == null ? "+" : key.title,
@@ -365,15 +422,16 @@ partial class Luz
                         Cursor = Cursors.Hand,
                         UseMnemonic = false
                     };
+                    cell.Tag=at;
+                    if(at==focus)focus58=cell;
                     Info57(cell,()=>cell.Text);
                     cell.FlatAppearance.BorderSize = 0;
                     cell.Paint += (sender, e) =>{
                         var face=key;
-                        if(at==selected&&preview&&actions.SelectedIndex>=0&&tones.SelectedIndex>=0)
-                            face=new HubServer.PadKey{metric=metric57(),id=ids[actions.SelectedIndex],title=String.IsNullOrWhiteSpace(title.Text)?actions.Text:title.Text.Trim(),tone=tones.SelectedIndex};
-                        DeckFace(cell,e.Graphics,face,at==selected);
+                        if(at==focus&&preview)face=draft58()??key;
+                        DeckFace(cell,e.Graphics,face,at==(moving<0?focus:moving));
                     };
-                    cell.SetBounds(i % pad.cols * w + 4, i / pad.cols * h + 4, w - 8, h - 8);
+                    cell.SetBounds(i % pad.cols * w + 4, i / pad.cols * h + 4, w*HubServer.Width58(key)-8,h*HubServer.Height58(key)-8);
                     board.Controls.Add(cell);
                     Point origin = Point.Empty;
                     cell.MouseDown += (s, e) =>
@@ -382,7 +440,7 @@ partial class Luz
                     };
                     cell.MouseMove += (s, e) =>
                     {
-                        if (e.Button == MouseButtons.Left && key != null && (Math.Abs(e.X - origin.X) + Math.Abs(e.Y - origin.Y)) > 9)
+                        if (!preview && e.Button == MouseButtons.Left && key != null && (Math.Abs(e.X - origin.X) + Math.Abs(e.Y - origin.Y)) > 9)
                             cell.DoDragDrop(at, DragDropEffects.Move);
                     };
                     cell.DragEnter += (s, e) =>
@@ -395,27 +453,25 @@ partial class Luz
                         int src = (int)e.Data.GetData(typeof(int));
                         if (src < 0 || src >= pad.keys.Count)
                             return;
-                        while (pad.keys.Count <= at)
-                            pad.keys.Add(null);
-                        var tmp = pad.keys[src];
-                        pad.keys[src] = pad.keys[at];
-                        pad.keys[at] = tmp;
-                        side(false);selected = at;
-                        changed();
-                        render();
+                        place58(src,at);
                     };
                     cell.Click += delegate
                     {
+                        if(moving>=0){place58(moving,at);return;}
+                        if(preview&&at!=focus){info.Text="Pulsa Asignar o descarta la vista previa con Deshacer.";return;}
+                        if(preview)return;
                         side(false);selected = at;
                         render();
                     };
                 }
 
                 board.ResumeLayout();
-                if(selected-start>=0&&selected-start<board.Controls.Count)board.ScrollControlIntoView(board.Controls[selected-start]);
+                if(focus58!=null)board.ScrollControlIntoView(focus58);
+                if(sizing){loading=false;return;}
+                if(moving>=0)info.Text="Selecciona el destino. Puedes pasar a otra página.";
                 if(preview&&info.Text.StartsWith("Vista previa"))info.Text=dirty?"Cambios sin guardar":"Elige una tecla para editarla.";
                 preview=false;
-                var current = selected < pad.keys.Count ? pad.keys[selected] : null;
+
                 tabKey.Text="Tecla "+(selected+1).ToString("00");
                 display.SelectedIndex=current==null?0:Math.Max(0,Array.IndexOf(signals,current.metric));
                 actions.SelectedIndex = current == null ? Array.IndexOf(ids,"monitor") : Array.IndexOf(ids, current.id);
@@ -436,7 +492,7 @@ partial class Luz
                 choose.Items.Clear();
                 choose.Items.AddRange(layout.panels.Select(p => p.name == "home" ? "General" : p.name).ToArray());
                 choose.SelectedIndex = 0;
-                pad = layout.panels[0];
+                moving=-1;pad = layout.panels[0];
                 page = selected = 0;
                 showFav(0);
                 dirty = false;
@@ -458,14 +514,16 @@ partial class Luz
             };
             choose.SelectedIndexChanged += delegate
             {
+                if(!loading&&preview){loading=true;choose.SelectedIndex=layout.panels.IndexOf(pad);loading=false;info.Text="Asigna o descarta los cambios primero.";return;}
                 if (loading || choose.SelectedIndex < 0)
                     return;
-                pad = layout.panels[choose.SelectedIndex];
+                moving=-1;pad = layout.panels[choose.SelectedIndex];
                 page = selected = 0;
                 render();
             };
             game.Click += delegate
             {
+                if(preview){info.Text="Asigna o descarta los cambios primero.";return;}
                 string name = gameTitle;
                 using (var pick = new OpenFileDialog
                 {
@@ -504,8 +562,13 @@ partial class Luz
             {
                 if (loading)
                     return;
-                pad.cols = (int)cols.SelectedItem;
-                pad.rows = (int)rows.SelectedItem;
+                var resized=new HubServer.Pad{cols=(int)cols.SelectedItem,rows=(int)rows.SelectedItem,keys=pad.keys};
+                var packed=HubServer.Arrange58(resized,-1,-1,null);
+                if(packed==null||preview){
+                    loading=true;cols.SelectedItem=pad.cols;rows.SelectedItem=pad.rows;loading=false;
+                    info.Text=preview?"Asigna o descarta la vista previa antes de cambiar la cuadrícula.":"Reduce primero las teclas que no caben.";return;
+                }
+                moving=-1;pad.cols=resized.cols;pad.rows=resized.rows;pad.keys=packed;
                 page = selected / (pad.cols * pad.rows);
                 changed();
                 render();
@@ -519,43 +582,49 @@ partial class Luz
             };
             prev.Click += delegate
             {
+                if(preview){info.Text="Asigna o descarta los cambios primero.";return;}
                 page--;
                 render();
             };
             next.Click += delegate
             {
+                if(preview){info.Text="Asigna o descarta los cambios primero.";return;}
                 page++;
                 render();
             };
+            move58.Click+=delegate{
+                if(preview){info.Text="Asigna o descarta los cambios primero.";return;}
+                moving=moving>=0?-1:selected;render();
+                info.Text=moving<0?"Movimiento cancelado.":"Elige una posición en esta página o en otra.";
+            };
+            size58.Click+=async delegate{
+                if(moving>=0||draft58()==null)return;
+                var size=await PickSize58(f,pad,selected,wide,tall);
+                if(size.IsEmpty||f.IsDisposed)return;
+                wide=size.Width;tall=size.Height;
+                showDraft();sizing=true;render();sizing=false;
+            };
             apply.Click += delegate
             {
-                if (actions.SelectedIndex < 0)
-                    return;
-                while (pad.keys.Count <= selected)
-                    pad.keys.Add(null);
-                var old = pad.keys[selected];
-                pad.keys[selected] = new HubServer.PadKey
-                {
-                    metric=metric57(),id = ids[actions.SelectedIndex],
-                    title = title.Text.Trim() == "" ? actions.Text.Substring(0, Math.Min(60, actions.Text.Length)) : title.Text.Trim(),
-                    tone = tones.SelectedIndex,
-                    badge = old == null ? null : old.badge,
-                    hold = old == null ? null : old.hold,
-                    alternate = old == null ? null : old.alternate,
-                    steps = old == null ? null : old.steps,
-                    folder = old == null || old.id != ids[actions.SelectedIndex] ? null : old.folder
-                };
+                var item=draft58();if(item==null)return;
+                int anchor=HubServer.Anchor58(pad,selected,wide,tall);
+                var packed=HubServer.Arrange58(pad,selected,anchor,item);
+                if(packed==null){info.Text="No cabe en el panel. Prueba un tamaño menor.";return;}
+                moving=-1;pad.keys=packed;selected=anchor;
                 changed();
                 render();
             };
             more.Click += async delegate
             {
+                if(preview){info.Text="Pulsa Asignar antes de editar la secuencia.";return;}
                 var key5 = selected >= 0 && selected < pad.keys.Count ? pad.keys[selected] : null;
                 if (key5 == null) { MessageBox.Show(f, "Asigna primero la acción principal."); return; }
                 if (await EditSequence(f, key5, catalog, layout, pad)) { changed(); render(); }
             };
             clear.Click += delegate
             {
+                moving=-1;
+                if(preview){render();info.Text="Vista previa descartada.";return;}
                 if (selected < pad.keys.Count)
                 {
                     pad.keys[selected] = null;
@@ -638,7 +707,7 @@ partial class Luz
             };
             load();
             Window53(f);Band56(f,209,32,34,0x8dccff);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,414,0xab93ff);List55(favorites,6,44);
-            using(var pulse57=new Timer{Interval=1700}){
+            using(var pulse57=new Timer{Interval=1000}){
                 pulse57.Tick+=delegate{
                     if(!f.Visible||pad==null||(!preview&&!pad.keys.Any(k=>k!=null&&!string.IsNullOrEmpty(k.metric))))return;
                     Update42();board.Invalidate(true);

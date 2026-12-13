@@ -26,8 +26,41 @@ partial class Luz
         string reading=Reading57(id);
         if(string.IsNullOrWhiteSpace(reading))reading="—";
         int mid=r.Height/2;
-        if(r.Width>142&&r.Height>=76){
-            if(history57.ContainsKey(id)&&history57[id].Count>=2)Plot57(canvas,id,new Rectangle(13,mid-11,38,22),shade);
+        bool data=reading!="—"&&history57.ContainsKey(id)&&history57[id].Count>=2;
+        int w=r.Width,h=r.Height;
+        if((item.wide>1||item.tall>1)&&w>=175&&h>=85){
+            bool tall=h>=137;
+            int size=Math.Min(w/4,Math.Min(tall?90:54,h/2));
+            int space=w-size-43;
+            int baseline=tall?(int)(h*.55):h-12;
+            WidgetArt57(canvas,w-size-17,(baseline-size)/2+5,size,id,shade,1);
+            Title54(canvas,item.title,new Rectangle(17,9,space,Math.Max(22,baseline/3)),16,white);
+            Title54(canvas,reading,new Rectangle(15,9+baseline/3,space,baseline*2/3-5),tall?40:25,shade);
+            if(tall){
+                if(data)Plot57(canvas,id,new Rectangle(19,baseline+4,w-38,Math.Max(10,h-baseline-47)),shade);
+                else{
+                    double v=Fraction57(id);
+                    if(v>=0)using(var b=new SolidBrush(shade))using(var track=new SolidBrush(A(42,shade))){
+                        canvas.FillRectangle(track,18,baseline+8,w-36,5);
+                        canvas.FillRectangle(b,18,baseline+8,(float)((w-36)*v),5);
+                    }else if(Group57(id)==4)using(var rgb=new SolidBrush(C(normal)))canvas.FillRectangle(rgb,18,baseline+8,w-36,6);
+                }
+                string target;
+                if(!HubServer.Commands.TryGetValue(item.id,out target))target="Juego";
+                if(!string.IsNullOrEmpty(item.folder))target=item.folder;
+                Title54(canvas,"↗  "+target,new Rectangle(17,h-32,w-36,24),13,lav);
+            }else if(data)Plot57(canvas,id,new Rectangle(17,h-16,w-35,7),shade);
+            return;
+        }
+        if(h>=145){
+            WidgetArt57(canvas,(w-46)/2,12,46,id,shade,1);
+            Title54(canvas,reading,new Rectangle(7,61,w-14,32),21,shade,true);
+            Title54(canvas,item.title,new Rectangle(6,94,w-12,h-120),13,white,true);
+            if(data)Plot57(canvas,id,new Rectangle(12,h-25,w-24,14),shade);
+            return;
+        }
+        if(w>142&&h>=76){
+            if(data&&Fraction57(id)<0)Plot57(canvas,id,new Rectangle(13,mid-11,38,22),shade);
             else WidgetArt57(canvas,11,mid-22,44,id,shade,1);
             Title54(canvas,reading,new Rectangle(57,7,r.Width-63,mid-4),22,shade,true);
             Title54(canvas,item.title,new Rectangle(54,mid+2,r.Width-59,mid-8),13,white,true);
@@ -39,7 +72,7 @@ partial class Luz
         if(cap>0&&Read42(id)>=0){
             using(var bar=new SolidBrush(A(48,shade)))
             using(var active=new SolidBrush(shade)){
-                int w=r.Width-30;
+                w=r.Width-30;
                 canvas.FillRectangle(bar,15,r.Height-9,w,2);
                 canvas.FillRectangle(active,15,r.Height-9,(float)(w*Math.Min(1,Read42(id)/cap)),2);
             }
