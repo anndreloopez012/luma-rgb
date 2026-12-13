@@ -39,6 +39,8 @@ public sealed partial class LumaCollections {
         Check(Make(2,"x","https://store.epicgames.com/p/a%2Fb").Url.Contains("/browse?q="),"encoded slash");
         Check(Make(1,"x","https://www.gog.com/en/game/the_witcher").Url=="https://www.gog.com/game/the_witcher","GOG link");
         Check(Make(3,"x","https://www.xbox.com/es-GT/games/store/game/9NKX70BBCDRN").Key=="9NKX70BBCDRN","Xbox link");
+        Check(Make(3,"unresolved","https://www.microsoft.com/en-us/p/test/9NKX70BBCDRN").Key=="9NKX70BBCDRN","MS store slug");
+        Check(Make(2,"example","https://www.epicgames.com/store/en-US/product/example-game/home").Url.EndsWith("/p/example-game"),"legacy epic");
         Check(xbox.Key=="Microsoft.MinecraftUWP_8wekyb3d8bbwe","Xbox package");
         Check(Make(3,"X", "https://apps.microsoft.com/detail/9NKX70BBCDRN?gl=GT").Key=="9NKX70BBCDRN","Microsoft link");
         Check(Make(0,"620&cc=US").Key=="" && Make(0,"620\n").Key=="" && Make(0,"0").Key=="" && Make(1,"1234567891234").Key=="","numeric guard");

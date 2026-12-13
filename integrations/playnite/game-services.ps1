@@ -18,7 +18,7 @@ $items=@(
       Config=@{AutoImport=$false;AutoImportOnInstalled=$false;EnableImageCache=$false;EnableTag=$false;EnableManual=$false;EnableOneGameView=$true
         EnableSteam=$true;EnableEpic=$true;EnableGog=$true;EnableXbox=$true;EnableXbox360Achievements=$false;UseLocalised=$true
         ShowHiddenTitle=$false;ShowHiddenDescription=$false;ShowHiddenIcon=$false
-        SteamStoreSettings=@{UseApi=$false;UseAuth=$false};EpicStoreSettings=@{UseAuth=$false};GogStoreSettings=@{UseAuth=$false}}}
+        SteamStoreSettings=@{UseApi=$false;UseAuth=$true};EpicStoreSettings=@{UseAuth=$true};GogStoreSettings=@{UseAuth=$true}}}
 )
 function Confirm-ClosedPlaynite {
     if($Apply -and (Get-Process Playnite.FullscreenApp,Playnite.DesktopApp -ErrorAction SilentlyContinue)){throw 'Cierra Playnite.'}

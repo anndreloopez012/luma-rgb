@@ -44,7 +44,9 @@ public sealed partial class LumaCollections
     static string MarketCode(string code) {
         try {
             if(code==null)code=RegionInfo.CurrentRegion.TwoLetterISORegionName;
-            return ShopPattern(code,"[a-zA-Z]{2}") ? new RegionInfo(code.ToUpperInvariant()).TwoLetterISORegionName : "";
+            if(!ShopPattern(code,"[a-zA-Z]{2}"))return "";
+            code=code.ToUpperInvariant();
+            return code!="IV" && new RegionInfo(code).TwoLetterISORegionName==code?code:"";
         } catch(ArgumentException){return "";}
     }
     const string XboxProduct="https://www.xbox.com/games/store/-/";
@@ -59,7 +61,7 @@ public sealed partial class LumaCollections
         // Search fallback is only opened by the user's explicit action in their browser.
         string title=game.Name??"";
         if(title.Length>160)title=title.Substring(0,char.IsHighSurrogate(title[159])?159:160);
-        string query=Uri.EscapeDataString(title);
+        string query=Uri.EscapeDataString(Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(title)));
         var r=new StoreInfo{Id=game.Id,Title=title,Region=MarketCode(market),Status="Ver en la tienda"};
         var links=game.Links==null ? new string[0] : game.Links.Where(p=>p!=null).Take(24).Select(p=>p.Url).ToArray();
         switch(plugin){
@@ -77,7 +79,9 @@ public sealed partial class LumaCollections
         case "00000002-dbd1-46c6-b5d0-b1ba559d10e4":
             // Epic's Ecom offers require identity and sandbox authorization.
             r.Store="Epic";
-            var epic=links.Select(u=>ShopPath(u,"store.epicgames.com","(?:[a-z]{2}(?:-[A-Za-z]{2})?/)?p/("+ShopSlug+")")).FirstOrDefault(s=>s!="");
+            var epic=links.Select(u=>ShopPath(u,"store.epicgames.com","(?:[a-z]{2}(?:-[A-Za-z]{2})?/)?p/("+ShopSlug+")"))
+                .Concat(links.Select(u=>ShopPath(u,"www.epicgames.com","store/(?:[a-z]{2}(?:-[A-Za-z]{2})?/)?product/("+ShopSlug+")(?:/home)?")))
+                .FirstOrDefault(s=>s!="");
             r.Url=epic==null?"https://store.epicgames.com/browse?q="+query:"https://store.epicgames.com/p/"+epic;
             break;
         case "7e4fbb5e-2ae3-48d4-8ba0-6b30e7a4e287":
@@ -88,6 +92,7 @@ public sealed partial class LumaCollections
             else {
                 var ms=links.Select(u=>ShopPath(u,"www.xbox.com","(?:[a-z]{2}-[A-Za-z]{2}/)?games/store/(?:[a-zA-Z0-9_%.-]+/)?([A-Za-z0-9]{12})"))
                     .Concat(links.Select(u=>ShopPath(u,"apps.microsoft.com","(?:detail/|store/detail/[^/]+/)([A-Za-z0-9]{12})")))
+                    .Concat(links.Select(u=>ShopPath(u,"www.microsoft.com","(?:[a-z]{2}-[A-Za-z]{2}/)?(?:store/(?:apps/|p/[^/]+/)?|p/[^/]+/)([A-Za-z0-9]{12})")))
                     .Where(s=>s!="").Select(s=>s.ToUpperInvariant()).Distinct().ToArray();
                 if(ms.Length==1)r.Key=ms[0];
             }
@@ -115,8 +120,17 @@ public sealed partial class LumaCollections
         }
     }
     static async Task<JObject> ShopGet(string url,CancellationToken cancel) {
+        // Keep even DNS/proxy discovery off the dispatcher. A late response has
+        // no side effects and cannot update the cache after a change of game.
+        var request=Task.Run(()=>ReadStoreResponse(url,cancel));
+        var deadline=Task.Delay(TimeSpan.FromSeconds(7),cancel);
+        if(await Task.WhenAny(request,deadline).ConfigureAwait(false)!=request)return null;
+        return await request.ConfigureAwait(false);
+    }
+    static async Task<JObject> ReadStoreResponse(string url,CancellationToken cancel) {
         const int limit=768*1024;
         try {
+            cancel.ThrowIfCancellationRequested();
             using(var req=new HttpRequestMessage(HttpMethod.Get,url)){
                 req.Headers.Accept.ParseAdd("application/json");
                 req.Headers.UserAgent.ParseAdd("LumaCollections/6.2");
@@ -170,7 +184,7 @@ public sealed partial class LumaCollections
         if(list<=amount)return;
         r.Original=list.ToString("N2")+" "+code;
         decimal d=percent>=0&&percent<=100?percent:Math.Round(100*(list-amount)/list,0,MidpointRounding.AwayFromZero);
-        if(d>0)r.Discount="-"+d.ToString("0")+"%";
+        if(d>0 && (d<100||amount==0))r.Discount="-"+d.ToString("0")+"%";
     }
 
     static void SteamData(StoreInfo r,JObject details,JObject reviews,JObject players) {
@@ -326,7 +340,7 @@ public sealed partial class LumaCollections
                     .Where(p=>ShopText(p,"pageType")=="productHome").Select(p=>ShopText(p,"pageSlug"))
                     .FirstOrDefault(path=>ShopPattern(path,ShopSlug));
             }
-            if(!ShopPattern(slug,ShopSlug)||slug.IndexOf("mystery",StringComparison.OrdinalIgnoreCase)>=0)continue;
+            if(!ShopPattern(slug,ShopSlug)||slug.IndexOf("mystery-game",StringComparison.OrdinalIgnoreCase)>=0)continue;
             var offers=ShopArray(item,"promotions.promotionalOffers").SelectMany(set=>ShopArray(set,"promotionalOffers"));
             foreach(var offer in offers){
                 DateTimeOffset start,end;
