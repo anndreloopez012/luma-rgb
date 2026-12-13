@@ -22,7 +22,7 @@ function extras(kind,name,labels){return {id:kind,kind,name,manual:false,labels,
 const lights={parts:[],normal:0x55ffaa,extras:[extras(5,'Teclado RGB','Q W E R T Y U I O P A S D F G H J K L'.split(' ')),extras(6,'Mouse RGB',['Logo']),extras(12,'Auriculares',['A'])]};
 const files=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 for(const m of files.matchAll(/(?:href|src)="(.*?\?v=\d+)"/g)){
-  assert.ok(m[1].endsWith('?v=630'));
+  assert.ok(m[1].endsWith('?v=640'));
   assert.ok(fs.existsSync(path.join(dir,m[1].split('?')[0])));
 }
 async function run(browser,width,height,access=255){
@@ -110,6 +110,29 @@ async function run(browser,width,height,access=255){
     assert.match(await page.locator('.warn63').textContent(),/Original/);
     assert.match(await page.locator('.dist62 p').textContent(),/entre juegos hasta elegir Auto o cerrar Luma/);
     await check('salida');
+    const roster=page.locator('.players64');
+    assert.equal(await roster.isVisible(),false);
+    pad.players=[
+      {slot:2,selected:false,provider:'none',outputStatus:'driver',activeOutput:'none',family:'generic'},
+      {slot:1,selected:true,provider:'vibeshine',outputStatus:'shared',activeOutput:'ps',family:'switch',id:'PRIVATE_TEST_ID'},
+      {slot:3,selected:false,provider:'vigem',outputStatus:'ready',activeOutput:'xbox',outputNeutral:true,family:'ps'},
+      {slot:4,selected:false,provider:'none',outputStatus:'ready',activeOutput:'switch',family:'switch'}
+    ];
+    await see('.players64 li');
+    const entries=roster.locator('li');
+    assert.deepEqual(await entries.locator('strong').allTextContents(),['DualShock 4','Sin confirmar','Xbox 360','Switch físico']);
+    assert.deepEqual(await entries.locator('span').allTextContents(),['Dos entradas','Sin controlador','En pausa','Activa']);
+    assert.equal(await entries.locator('small').count(),1);
+    assert.doesNotMatch(await roster.textContent(),/PRIVATE_TEST_ID/);
+    assert.match(await roster.textContent(),/calibración/);
+    await roster.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await check('jugadores');
+    if(report)await page.screenshot({path:path.join(report,'equipo-'+width+'.png')});
+    pad.players[0]={...pad.players[0],provider:'vibeshine',outputStatus:'ready',activeOutput:'xbox'};
+    await see('.players64 li:has-text("Xbox Series")');
+    pad.players=pad.players.slice(0,1);
+    await roster.waitFor({state:'hidden'});
+    assert.equal(await entries.count(),0);
     assert.deepEqual(await page.locator('.route63 strong').allTextContents(),['DualShock 4','DualShock 4']);
     pad.xboxForced=true;
     await click('Original');await see('.forced63');
@@ -133,6 +156,9 @@ async function run(browser,width,height,access=255){
     pad.outputNeutral=false;
     assert.deepEqual(await page.locator('.route63 strong').allTextContents(),['DualShock 4','DualShock 4']);
     pad.outputStatus='ready';
+    pad.family='ps';pad.provider='none';
+    await see('.route63 strong:has-text("PlayStation físico")');
+    pad.provider='vibeshine';
     pad.family='generic';
     await click('Original');await see('.policy63 button[aria-pressed=true]:has-text("Original")');
     await see('.route63 strong:has-text("Genérico físico")');

@@ -120,6 +120,13 @@ window.Pad62=(()=>{
     glyph(route,'arrow');
     const to=tag(route,'div');tag(to,'small','En uso');
     const current=tag(to,'strong');current.setAttribute('aria-live','polite');
+      const group=tag(box,'div','','players64');
+      group.hidden=true;
+      const count=tag(group,'strong');
+      const players=tag(group,'ul');
+      players.setAttribute('aria-label','Salida por jugador');
+      tag(group,'small','El modo es común. Cada mando conserva su calibración.');
+      let lineup='';
     const forced=tag(box,'p','','forced63');forced.setAttribute('role','status');
     const action=tag(box,'div','','policy63');
     action.setAttribute('role','group');action.setAttribute('aria-label','Salida del perfil');
@@ -146,15 +153,47 @@ window.Pad62=(()=>{
       waiting:['En espera','Se actualizará cuando la PC confirme la salida.'],
       disconnected:['Sin conexión','Enciende o conecta el mando a la PC para comprobar la salida.']
     };
-    return (s,profile)=>{
+      const xboxModel=p=>p.provider==='vibeshine'?'Xbox Series':p.provider==='vigem'?'Xbox 360':'Xbox · XInput';
+      function updatePlayers(s){
+        const rows=Array.isArray(s.players)?s.players.filter(p=>Number.isSafeInteger(p?.slot)&&p.slot>0):[];
+        group.hidden=rows.length<2;
+        if(group.hidden){
+          if(lineup){players.replaceChildren();lineup='';}
+          return;
+        }
+        const list=rows.sort((a,b)=>a.slot-b.slot).map(p=>{
+          const status=Object.hasOwn(states,p.outputStatus)?p.outputStatus:'unavailable';
+          const ready=status==='ready'||status==='shared';
+          const family=Object.hasOwn(physical,p.family)?physical[p.family]:'Mando';
+          const virtual=['ps','xbox'].includes(p.activeOutput)&&p.provider!=='none';
+          const device=virtual?(p.activeOutput==='ps'?'DualShock 4':xboxModel(p)):family+' físico';
+          const muted=virtual&&p.outputNeutral===true&&ready;
+          return [p.slot,!!p.selected,ready?device:'Sin confirmar',status,muted?'En pausa':states[status][0]];
+        });
+        const stamp=JSON.stringify(list);
+        if(stamp===lineup)return;
+        lineup=stamp;
+        label(count,list.length+' mandos');
+        const items=document.createDocumentFragment();
+        for(const [slot,selected,device,status,detail] of list){
+          const row=tag(items,'li');row.dataset.state=status;
+          const index=tag(row,'b','J'+slot);index.setAttribute('aria-label','Jugador '+slot);
+          const name=tag(row,'div');tag(name,'strong',device);
+          if(selected)tag(name,'small','Seleccionado');
+          tag(row,'span',detail);
+        }
+        players.replaceChildren(items);
+      }
+      return (s,profile)=>{
       const available=Object.hasOwn(policies,s.identity);
       box.hidden=jump.hidden=!available;
       if(!available)return;
       const state=!s.connected?'disconnected':Object.hasOwn(states,s.outputStatus)?s.outputStatus:'unavailable';
       const [short,reason]=states[state];
-      const xboxName=s.provider==='vibeshine'?'Xbox Series':s.provider==='vigem'?'Xbox 360':'Xbox · XInput';
+        updatePlayers(s);
+        const xboxName=xboxModel(s);
       const names={xbox:xboxName,ps:'DualShock 4',switch:'Mando físico',auto:'Automática'};
-      const isPhysical=s.activeOutput==='switch'||(state==='ready'&&s.activeOutput==='none');
+        const isPhysical=s.activeOutput==='switch'||(state==='ready'&&(s.activeOutput==='none'||s.provider==='none'));
       muted.hidden=!s.outputNeutral||!['xbox','ps'].includes(s.activeOutput)||!['ready','shared'].includes(state);
       label(muted,'Salida virtual en pausa mientras el menú tiene el foco.');
       const real=state==='disconnected'?'Sin mando':isPhysical?
