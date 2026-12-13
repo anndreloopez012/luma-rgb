@@ -21,4 +21,4 @@ Publica los archivos generados en una rama de distribución separada. Las ramas 
 
 Valida el paquete con las cuentas y clientes cerrados en un entorno de pruebas. Al publicar, comprueba la descarga completa contra los archivos locales y abre los enlaces desde el README. Evita incluir perfiles, juegos, recursos de tiendas, credenciales, certificados personales y datos de hardware reales.
 
-No se ha seleccionado una licencia para el código propio. La visibilidad pública del repositorio por sí sola no concede una licencia de reutilización.
+El código propio de Luma se publica con la [licencia MIT](LICENSE). Mantén los avisos de autoría y la licencia. Las dependencias y los recursos de otras personas conservan sus términos originales.
