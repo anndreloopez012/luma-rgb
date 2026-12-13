@@ -9,7 +9,7 @@ partial class Luz
     void Accessory52(Panel p,Motor.Accessory item,bool sync)
     {
         var image=new Panel{Bounds=new Rectangle(12,10,119,59),BackColor=C(0x111425)};
-        p.Controls.Add(image);
+        Radius53(image,12);p.Controls.Add(image);
         image.Paint+=(o,e)=>{
             Graphics canvas=e.Graphics;
             canvas.SmoothingMode=SmoothingMode.AntiAlias;

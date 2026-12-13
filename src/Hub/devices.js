@@ -170,7 +170,15 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
     const d=devices[unit],isMouse=/mouse|ratón/i.test(d.name);
     const [hero,form]=form52();
     const choose=node(hero,'div','','chooser52');
-    picker(choose,devices.map((a,i)=>a.name+(devices.filter(x=>x.name===a.name).length>1?' · '+devices.slice(0,i+1).filter(x=>x.name===a.name).length:'')),unit,'Accesorio',n=>{unit=Number(n);accessories(data);});
+    const names=new Map();
+    devices.forEach((dev,i)=>{
+      const key=dev.name.trim().replace(/\s+/g,' ').toUpperCase();
+      if(!names.has(key))names.set(key,[]);
+      names.get(key).push(i);
+    });
+    const models=[...names.values()], at=models.findIndex(group=>group.includes(unit)),channels=models[at];
+    picker(choose,models.map(group=>devices[group[0]].name),at,'Modelo',n=>{unit=models[n][0];accessories(data);});
+    if(channels.length>1)picker(choose,channels.map((j,i)=>'Canal '+(i+1)+' de '+channels.length+' · '+devices[j].labels.length+' LED'),channels.indexOf(unit),'Canal del modelo',n=>{unit=channels[n];accessories(data);});
     const picture=node(hero,'div','','map52');
     const colors=d.colors.slice(),chosen=new Set(),keys=[];
     let level=d.level,color=d.color,base=!d.manual;

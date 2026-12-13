@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Drawing;
@@ -169,9 +169,13 @@ partial class Luz
         });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Luces detectadas  ·  " + LedTotal51 + " LED de referencia").Enabled = false;
-        foreach (var d in found)
+        foreach (var family54 in Groups54(found))
         {
-            var item = d;
+            if(family54.Count()>1){
+                menu.Items.Add(Friendly54(family54.First().Name)+"   ·   "+family54.Count()+" canales",null,delegate{Devices51();});
+                continue;
+            }
+            var item=family54.First();
             string title = (item.Direct ? (linked.Contains(item.Key) ? "●  " : "○  ") : "") + item.Name + "  ·  " + item.Count + " LED";
             if (!item.Direct)
             {

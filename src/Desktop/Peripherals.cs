@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Drawing;
 using System.Windows.Forms;
@@ -67,7 +67,8 @@ partial class Luz
             string name=match.Success?(brands.ContainsKey(vendor)?brands[vendor]:"USB "+vendor)+" · "+match.Groups[2].Value:(string)entry["Name"];
             result.Add(((string)entry["PNPClass"]=="Keyboard"?"Teclado":"Ratón")+"   /   "+name);
         }
-        return result.OrderBy(s=>s).ToArray();
+        return result.GroupBy(s=>s.Substring(s.IndexOf('/')+1).Trim()).Select(q=>q.Key+"   ·   "+
+            (q.Count()>1?"Receptor de entrada":q.First().Split('/')[0].Trim())).OrderBy(s=>s).ToArray();
     }
     Form peripherals51;
     void Devices51()
@@ -84,7 +85,7 @@ partial class Luz
         Label51(menu,"Luma",61,21,136,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
         Label51(menu,"LUMA HUB   /   5.3",24,d.ClientSize.Height-49,170,26,11,false);
-        var pages51=new[]{"Accesorios RGB","Audífonos","Micrófonos","Ajustes","Botones y teclas","Mi equipo"};
+        var pages51=new[]{"Iluminación","Salidas de audio","Micrófonos","Ajustes","Botones y teclas","Mi equipo"};
         var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();
         var stripe=new Panel{BackColor=C(0x87e9df),Size=new Size(4,30)};menu.Controls.Add(stripe);
@@ -109,11 +110,20 @@ partial class Luz
         for(int i=0;i<pages51.Length;i++){
             int n=i;
             var b=Btn51(menu,pages51[i],12,112+56*i,182,46,()=>showPage(n));
-            b.Padding=new Padding(42,0,0,0);b.TextAlign=ContentAlignment.MiddleLeft;
+            b.Padding=new Padding(36,0,0,0);b.TextAlign=ContentAlignment.MiddleLeft;
             b.Paint+=(o,e)=>{using(var ft=new Font("Segoe MDL2 Assets",18,GraphicsUnit.Pixel))e.Graphics.DrawString(((char)glyphs[n]).ToString(),ft,Brushes.Lavender,12,12);};
             buttons.Add(b);
         }
-        Btn51(d,"Actualizar",751,24,108,36,()=>{rescan=true;wake.Set();showPage(page51);});
+        Btn51(d,"Actualizar",751,24,108,36,()=>{next511=DateTime.MinValue;rescan=true;wake.Set();showPage(page51);});
+        string snapshot54="";
+        var poll54=new Timer{Interval=1800};
+        poll54.Tick+=delegate{
+            if(page51!=0||!d.Visible||!d.Enabled)return;
+            var current=string.Join("|",found.Select(x=>x.Key+":"+linked.Contains(x.Key)))+"-"+ramLeds;
+            if(snapshot54.Length>0&&snapshot54!=current)showPage(0);
+            snapshot54=current;
+        };
+        poll54.Start();d.FormClosed+=delegate{poll54.Dispose();};
         d.FormClosed+=(o,e)=>{if(cleanup!=null)cleanup();peripherals51=null;d.Dispose();};
         showPage(0);d.Show();
     }
@@ -144,43 +154,7 @@ partial class Luz
         t.Scroll+=(o,e)=>{try{change(t.Value);}catch{t.Enabled=false;val.Text="Error";}};
         c.Controls.Add(t);return t;
     }
-    void Lights51(Control body,Action refresh51,Action openMap)
-    {
-        int y=0;
-        var head=Card51(body,y,108);
-        Label51(head,"Equipo   ·   "+(counts.Sum()+ramLeds)+" LED en zonas principales",18,10,438,28,17,true);
-        Btn51(head,"Configurar botones y teclas  ›",15,37,302,29,openMap).BackColor=C(0x574694);
-        Btn51(head,"Ver zonas",462,23,134,37,()=>{peripherals51.Close();Reveal();Tab42(0);});
-        Zones52(head);y+=120;
-        foreach(var device in found.Where(v=>v.Direct || !Motor.names.Contains(v.Name))){
-            var item=device;
-            bool sync=linked.Contains(item.Key);
-            var c=Card51(body,y,item.Direct&&sync?161:83);
-            Accessory52(c,item,sync);
-            Label51(c,item.Name.Replace(" Wireless RGB Mechanical Gaming Keyboard","").Replace(" Wireless Gaming Mouse"," · Ratón inalámbrico"),145,8,297,34,14,true);
-            Label51(c,item.Count+" LED    /    "+(item.Direct?(sync?"Vinculado":"Disponible"):item.Manual?"Color manual · guardado automático":"Solo detección · sin modo Direct"),145,39,297,25,12,false);
-            if(item.Manual)Btn51(c,"Mapa de luces",448,19,149,37,()=>{Map51(item);c.Invalidate(true);});
-            if(item.Direct){
-                Btn51(c,sync?"Desvincular":"Vincular",461,19,135,37,()=>{
-                    var links=new HashSet<string>(linked);if(!links.Add(item.Key))links.Remove(item.Key);
-                    linked=links.ToArray();Save();wake.Set();refresh51();
-                });
-                if(sync){
-                    int rgb=Option51(item.Key,-1);
-                    Slider51(c,72,0,100,Option51(item.Key+"#level",100),level=>{Adjust51(item.Key+"#level",level);c.Invalidate(true);});
-                    Btn51(c,"Seguir a Luma",18,112,145,35,()=>{Adjust51(item.Key,-1);refresh51();}).BackColor=rgb<0?C(0x594790):C(0x303550);
-                    Btn51(c,"Color propio",175,112,140,35,()=>{
-                        using(var picker=new ColorDialog{FullOpen=true,Color=C(rgb<0?normal:rgb)})
-                        if(picker.ShowDialog(peripherals51)==DialogResult.OK){Adjust51(item.Key,picker.Color.ToArgb()&0xffffff);refresh51();}
-                    });
-                    Btn51(c,"Mapa de luces",422,112,172,35,()=>{Map51(item);c.Invalidate(true);});
-                    c.Controls.Add(new Panel{Bounds=new Rectangle(330,112,49,35),BackColor=C(rgb<0?normal:rgb)});
-                }
-            }
-            y+=c.Height+12;
-        }
-        if(y==120)Label51(body,"Sin accesorios RGB adicionales. Conecta un dispositivo compatible y actualiza.",9,y,590,62,14,false);
-    }
+
     static Action Sound51(Panel body,bool capture)
     {
         var items=new List<MMDevice>();var ticks=new List<Action>();

@@ -77,7 +77,13 @@ partial class Luz
                 result.Add(new Item511{group="Audio",name=dev.FriendlyName,detail=detail});
             }
         }catch{}
-        return result.ToArray();
+        return Collapse54(result);
+    }
+    internal static Item511[] Collapse54(IEnumerable<Item511> rows){
+        return rows.GroupBy(r=>new {r.group,model=Model54(r.name)}).Select(q=>{
+            string detail=string.Join("  /  ",q.Select(r=>r.detail).Distinct());
+            return new Item511{group=q.Key.group,name=q.First().name,detail=detail+(q.Count()>1?"   ·   ×"+q.Count():"")};
+        }).ToArray();
     }
 
     void ShowInventory511(Panel body)
@@ -86,15 +92,17 @@ partial class Luz
         Task.Run(()=>Inventory511(true)).ContinueWith(t=>{
             if(hint.IsDisposed||body.IsDisposed)return;
             if(t.IsFaulted){hint.Text="Inventario no disponible";return;}
-            hint.Text=t.Result.Length+" entradas · un equipo puede exponer varias interfaces";
+            hint.Text=t.Result.Length+" referencias   ·   × indica cuántas entradas informa Windows";
             int y=41;
             foreach(var section in t.Result.GroupBy(x=>x.group)){
                 Label51(body,section.Key,9,y,580,30,17,true).ForeColor=C(0xbaaaff);y+=38;
                 foreach(var item in section){
-                    var card51=Card51(body,y,64);y+=72;
-                    Mark53(card51,0xe7f4,14);
-                    Label51(card51,item.name,61,4,541,27,14,true);
-                    Label51(card51,item.detail,61,31,541,24,13,false);
+                    int titleHeight=Height54(item.name,533,15,true);
+                    int h=titleHeight+Height54(item.detail,533,13,false)+22;
+                    var card51=Tile54(body,y,h,C(0x8274db));y+=h+9;
+                    Mark53(card51,section.Key=="Audio"?0xe7f6:section.Key=="Iluminación"?0xe793:0xe7f4,(h-34)/2);
+                    Text54(card51,item.name,60,8,533,15,true,System.Drawing.Color.White);
+                    Text54(card51,item.detail,60,11+titleHeight,533,13,false,C(0xc0c6e8));
                 }
             }
         },TaskScheduler.FromCurrentSynchronizationContext());

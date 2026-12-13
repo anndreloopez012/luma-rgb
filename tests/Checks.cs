@@ -38,6 +38,10 @@ static class Checks
 
         Check(Luz.ValidMacro51(0,new[]{"mic","wait250","game"}),"Atajo de teclado");
         Check(Luz.ValidMacro51(12,new[]{"play"}),"Botón lateral");
+        var duplicate54=new[]{new Motor.Accessory{Name="G604",Key="one"},new Motor.Accessory{Name="g604 ",Key="two"},new Motor.Accessory{Name="G915",Key="three"}};
+        Check(Luz.Groups54(duplicate54).Count()==2&&Luz.Groups54(duplicate54).First().Count()==2,"Agrupa sin perder canales");
+        var inventory54=Luz.Collapse54(new[]{new Luz.Item511{group="USB",name="Hub",detail="USB"},new Luz.Item511{group="USB",name="Hub",detail="USB"}});
+        Check(inventory54.Length==1&&inventory54[0].detail.Contains("×2"),"Inventario sin repeticiones");
         Check(Luz.Signal53(64,0,false)==11 && Luz.Signal53(256,0,false)==12,"Laterales originales");
         Check(Luz.Signal53(1,0,false)==-1 && Luz.Signal53(1,0,true)==13,"Clic protegido");
         Check(Luz.Signal53(2048,-120,true)==18 && Luz.Signal53(1024,120,true)==16,"Rueda e inclinación");
