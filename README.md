@@ -1,6 +1,6 @@
-# Luma RGB 5.4.1
+# Luma RGB 5.5
 
-Windows 5.4.1 incluye el Hub web 5.4. La revisión de escritorio coloca el selector de canales al lado del modelo.
+[Guía visual y validación de Windows y Hub 5.5](docs/REVISION-55.md)
 
 [Periféricos, audio y verificación de la interfaz](docs/ESTUDIO-54.md)
 
