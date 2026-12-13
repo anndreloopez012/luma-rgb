@@ -1,12 +1,14 @@
-# Luma RGB 6.3
+# Luma RGB 6.4
 
-[Descargar Luma Hub con Playnite opcional para Windows x64](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.3-playnite-1.9.0.zip) · [Solo Luma Deck para Playnite 10.67](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-6.3-playnite-1.9.0/Luma-Deck-1.9.0-Playnite.zip) · [Huellas de verificación](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-6.3-playnite-1.9.0/SHA256.txt)
+[Descargar Luma Hub con Playnite opcional para Windows x64](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.4-playnite-1.10.0.zip) · [Solo Luma Deck para Playnite 10.67](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-6.4-playnite-1.10.0/Luma-Deck-1.10.0-Playnite.zip) · [Huellas de verificación](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-6.4-playnite-1.10.0/SHA256.txt)
 
-Extrae el ZIP completo y deja los cinco archivos .bin junto a Luma-Bundle-63.exe. El instalador aún no tiene firma de editor. Consulta la [guía de instalación](installer/Playnite.md) antes de abrirlo.
+Extrae el ZIP completo y deja los cinco archivos .bin junto a Luma-Bundle-64.exe. El instalador aún no tiene firma de editor. Consulta la [guía de instalación](installer/Playnite.md) antes de abrirlo.
 
-Luma 6.3 incorpora **Mando → Salida en Windows**. Desde la PC, el móvil y Game Bar puedes alternar entre Xbox, PlayStation y Nintendo. Xbox tiene prioridad mientras usas su aplicación y la selección anterior se recupera al salir. Para presentar un mando virtual se necesita un bus compatible ya instalado. Nintendo utiliza el mando físico. Se conservan los perfiles por juego, las paletas para Playnite y el visor de regalos y bundles.
+Luma 6.4 sincroniza la distribución de los mandos conectados y mantiene sus calibraciones individuales. En el móvil puedes ver el estado por jugador. **Mando → Salida en Windows** permite elegir la salida por juego y da prioridad a la aplicación Xbox mientras está activa. Las salidas virtuales requieren un bus compatible ya instalado. Nintendo conserva la conexión física.
 
-[Mando, apariencia y perfiles de juego](docs/MANDO-63.md) · [Cambios y compatibilidad de la versión 6.1](docs/REVISION-61.md)
+Luma Deck 1.10 centra las categorías de Playnite. Elige nombres o iconos en **Configuración → Categorías**. Las cintas de las portadas indican el nombre y el color de la tienda.
+
+[Mando, apariencia y perfiles de juego](docs/MANDO-64.md) · [Cambios y compatibilidad de la versión 6.1](docs/REVISION-61.md)
 
 [Guía de la versión 6.0](docs/LUMA-60.md) · [Deck móvil](docs/DECK-MOVIL-60.md) · [Perfiles de hardware](docs/PERFILES-60.md)
 

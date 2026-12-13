@@ -1,14 +1,14 @@
 # Luma Hub con Luma Deck
 
-La variante `Luma-Bundle-63.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante habitual `Luma-Setup-63.exe` mantiene sus componentes anteriores.
+La variante `Luma-Bundle-64.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante habitual `Luma-Setup-64.exe` mantiene sus componentes anteriores.
 
 ## Descargar desde GitHub
 
-La [edición para distribución](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.3-playnite-1.9.0.zip) lleva el instalador por volúmenes. Extrae el ZIP completo, mantén el ejecutable y los archivos .bin juntos y abre **Luma-Bundle-63.exe**. No necesitas unir los archivos. Esta edición no tiene firma de editor. Comprueba las huellas de SHA256.txt.
+La [edición para distribución](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-6.4-playnite-1.10.0.zip) lleva el instalador por volúmenes. Extrae el ZIP completo, mantén el ejecutable y los archivos .bin juntos y abre **Luma-Bundle-64.exe**. No necesitas unir los archivos. Esta edición no tiene firma de editor. Comprueba las huellas de SHA256.txt.
 
 ## Mando y Game Bar
 
-La pantalla **Mando** incluye distribuciones rápidas, perfiles por juego y la salida que reconoce Windows. El modo **Seguir modo** necesita VibeShine o ViGEmBus para la emulación. El instalador no incluye controladores del sistema. El dispositivo físico puede permanecer visible durante la emulación. Para una instalación nueva con un mando compatible con SDL, marca la opción del puente. Si ya dispones de un puente Manba en el inicio de Windows, comprueba que sea la versión compatible y evita iniciar dos copias. Consulta [perfiles y limitaciones de Mando](../docs/MANDO-63.md). El widget necesita Xbox Game Bar y una vía de registro compatible. El paquete sin firma no cambia la política de instalación de Windows.
+La pantalla **Mando** incluye distribución compartida, perfiles por juego y la salida que reconoce Windows. Para calibrar un dispositivo, selecciónalo en Ajustes. El móvil muestra el estado de cada jugador conectado. El modo **Seguir modo** necesita VibeShine o ViGEmBus para la emulación. El instalador no incluye controladores del sistema. El dispositivo físico puede permanecer visible durante la emulación. Para una instalación nueva con un mando compatible con SDL, marca la opción del puente. Si ya dispones de un puente Manba en el inicio de Windows, comprueba que sea la versión compatible y evita iniciar dos copias. Consulta [perfiles y limitaciones de Mando](../docs/MANDO-64.md). El widget necesita Xbox Game Bar y una vía de registro compatible. El paquete sin firma no cambia la política de instalación de Windows.
 
 ## Desde el instalador
 
@@ -46,7 +46,7 @@ $root = (Get-Location).Path
 & "$root\scripts\setup.ps1" -WithPlaynite -Compiler 'ISCC.exe'
 ```
 
-Para incluir el paquete firmado del widget, añade `-WidgetMsix` con la ruta de ese archivo a la última orden. El resultado se guarda en `build\Luma-Bundle-63.exe` y se devuelve su SHA-256. Comprueba la firma de distribución y ensaya una instalación en un equipo limpio antes de publicar el ejecutable. Si ejecutas `setup.ps1` sin `-WithPlaynite`, el empaquetado básico funciona sin el SDK ni los recursos de Playnite.
+Para incluir el paquete firmado del widget, añade `-WidgetMsix` con la ruta de ese archivo a la última orden. El resultado se guarda en `build\Luma-Bundle-64.exe` y se devuelve su SHA-256. Comprueba la firma de distribución y ensaya una instalación en un equipo limpio antes de publicar el ejecutable. Si ejecutas `setup.ps1` sin `-WithPlaynite`, el empaquetado básico funciona sin el SDK ni los recursos de Playnite.
 
 ## Integridad de la descarga opcional
 
