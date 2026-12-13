@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using System.Drawing;
 using System.IO;
-public class Pad {
+public partial class Pad {
 const string lib="SDL3.dll";
 [DllImport(lib)] public static extern byte SDL_Init(uint flags);
 [DllImport(lib)] public static extern byte SDL_SetHint(string key,string val);
@@ -70,7 +70,7 @@ public sealed class SquareGesture {
   return result;
  }
 }
-readonly SquareGesture gesture=new SquareGesture();
+SquareGesture gesture=new SquareGesture();
 static string squareAction="Listo";
 [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
 [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
@@ -92,12 +92,10 @@ static bool ProfileOn(IntPtr window){
  }catch{return false;}
 }
 static void Link61(long now){
- int bits=0;
- foreach(var pair in pads){
-  for(int i=0;i<4;i++)if(SDL_GetGamepadButton(pair.Value.dev,i)!=0)bits|=1<<i;
- }
+ int bits=selected==null?0:selected.bits;
+ int active=selected==null?0:1;
  if(now>=scanAt){
-  scanAt=now+350;
+  scanAt=now+180;
   try{
    var src=new FileInfo(Path.Combine(profileDir,"mando61.activo"));
    if(src.Exists&&src.Length==4){
@@ -105,19 +103,21 @@ static void Link61(long now){
     if(request.Length==4&&request.Contains("A")&&request.Contains("B")&&request.Contains("X")&&request.Contains("Y"))nextMap=request;
    }else nextMap="ABXY";
    var game=new FileInfo(Path.Combine(profileDir,"mando61.juego"));
-   gameOverride=game.Exists&&game.Length>0&&game.Length<512?File.ReadAllText(game.FullName):"";
+   var target=game.Exists&&game.Length>0&&game.Length<1024?File.ReadAllText(game.FullName):"";
+   if(target!=gameOverride){gameOverride=target;contextAt=0;}
   }catch(IOException){}catch(UnauthorizedAccessException){}
  }
- if(bits==0&&nextMap!=faceMap)faceMap=nextMap;
- if(now<heartbeat&&lastBits==bits&&lastCount==pads.Count)return;
+ string targetMap=settings.map==""?nextMap:settings.map;
+ if(bits==0&&targetMap!=faceMap)faceMap=targetMap;
+ if(now<heartbeat&&lastBits==bits&&lastCount==active)return;
  try{
   if(padView==null){
    padShare=System.IO.MemoryMappedFiles.MemoryMappedFile.CreateOrOpen(@"Local\Luma.Faces61",16);
    padView=padShare.CreateViewAccessor(0,16);
   }
-  lastBits=bits;lastCount=pads.Count;heartbeat=now+500;
+  lastBits=bits;lastCount=active;heartbeat=now+500;
   // Current state only. No press history is written or transmitted.
-  padView.Write(8,pads.Count);padView.Write(12,bits);padView.Write(0,DateTime.UtcNow.Ticks);
+  padView.Write(8,active);padView.Write(12,bits);padView.Write(0,DateTime.UtcNow.Ticks);
  }catch{heartbeat=now+2000;}
 }
 public static int Map61(int bits,string map){
@@ -298,6 +298,7 @@ sealed class GamepadWindow : NativeWindow {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern uint GetRawInputDeviceInfo(IntPtr h,uint what,byte[] info,ref uint len);
  readonly byte[] buf=new byte[4096];
  readonly Dictionary<IntPtr,bool> devices=new Dictionary<IntPtr,bool>();
+ readonly Dictionary<IntPtr,string> devicePaths=new Dictionary<IntPtr,string>();
  readonly HashSet<IntPtr> held=new HashSet<IntPtr>();
  public bool registered;
  public GamepadWindow(){
@@ -311,14 +312,29 @@ sealed class GamepadWindow : NativeWindow {
   ok=GetRawInputDeviceInfo(h,0x2000000b,info,ref len)!=uint.MaxValue&&BitConverter.ToUInt32(info,4)==2&&BitConverter.ToUInt32(info,8)==0x57e&&BitConverter.ToUInt32(info,12)==0x2009;
   devices[h]=ok;return ok;
  }
+ bool IsSelected(IntPtr h){
+  int count=0;
+  foreach(var p in pads.Values)if(p.manba)count++;
+  if(count<=1)return true;
+  string path;
+  if(!devicePaths.TryGetValue(h,out path)){
+   uint len=1024;
+   var bytes=new byte[len*2];
+   uint read=GetRawInputDeviceInfo(h,0x20000007,bytes,ref len);
+   if(read==uint.MaxValue||read==0||read>1024)return false;
+   path=System.Text.Encoding.Unicode.GetString(bytes,0,(int)read*2).TrimEnd('\0');
+   devicePaths[h]=path;
+  }
+  return path!=""&&path.Equals(selected.path,StringComparison.OrdinalIgnoreCase);
+ }
  protected override void WndProc(ref Message m){
-  if(m.Msg==0xfe){devices.Remove(m.LParam);held.Remove(m.LParam);}
+  if(m.Msg==0xfe){devices.Remove(m.LParam);devicePaths.Remove(m.LParam);held.Remove(m.LParam);}
   if(m.Msg==0xff){
    uint length=(uint)buf.Length;
    uint n=GetRawInputData(m.LParam,0x10000003,buf,ref length,24);
    if(n>=38&&n<=buf.Length&&BitConverter.ToUInt32(buf,0)==2){
     IntPtr dev=new IntPtr(BitConverter.ToInt64(buf,8));
-    if(Valid(dev)){
+    if(selected!=null&&selected.manba&&Valid(dev)&&IsSelected(dev)){
      int size=BitConverter.ToInt32(buf,24);
      if(size>=6&&size<=buf.Length)for(int pos=32;pos+size<=n;pos+=size){
       if(buf[pos]!=0x30)continue;
@@ -416,8 +432,11 @@ static bool IsXboxWindow(IntPtr h){
 static void UpdateContext(long now){
  var h=GetForegroundWindow();
  if(h!=contextHandle||now>=contextAt){
-  contextAt=now+350;contextHandle=h;
-  xboxWindow=IsXboxWindow(h)||ProfileOn(h);
+  checkGame=0;contextAt=now+350;contextHandle=h;
+  // Xbox automatic mode remains limited to the original Switch-compatible
+  // hardware. Other controllers require a named device and an explicit game.
+  xboxWindow=selected!=null&&((selected.manba&&IsXboxWindow(h))||
+   ((selected.manba||settings.id==selected.key)&&ProfileOn(h)));
   xboxActive=autoXbox.Checked&&xboxWindow&&!BarOpen();
   if(xboxWindow&&autoXbox.Checked)grace=now+12000;
   if(!xboxWindow&&grace>now&&recent.Count>0&&recent[0].window==h)grace=0;
@@ -429,12 +448,12 @@ public static int ButtonMask(int bits){
  int output=0;for(int i=0;i<flags.Length;i++)if((bits&(1<<i))!=0)output|=flags[i];return output;
 }
 public static int Invert(int x){return x==-32768?32767:-x;}
-static byte Trigger(short v){return (byte)Math.Min(255,Math.Max(0,(int)v)*255/32767);}
 XboxPad xbox;
 long retryXbox;
 bool neutral;long pollAt;
 void RemoveXbox(){
  if(xbox==null)return;
+ if(xbox.Connected)outputCooldown=clock.ElapsedMilliseconds+2800;
  xbox.Dispose();xbox=null;neutral=false;
 }
 void XboxTick(long now){
@@ -450,14 +469,18 @@ void XboxTick(long now){
   if(!xbox.Connected){RemoveXbox();retryXbox=now+5000;return;}
  }
  neutral=false;
- int bits=0;for(int i=0;i<15;i++)if(i!=5&&SDL_GetGamepadButton(dev,i)!=0)bits|=1<<i;
- if(square)bits&=~16;
- if(!xbox.Send(ButtonMask(Map61(bits,faceMap)),SDL_GetGamepadAxis(dev,0),Invert(SDL_GetGamepadAxis(dev,1)),SDL_GetGamepadAxis(dev,2),Invert(SDL_GetGamepadAxis(dev,3)),Trigger(SDL_GetGamepadAxis(dev,4)),Trigger(SDL_GetGamepadAxis(dev,5)))){
+ int buttons=bits;for(int i=4;i<15;i++)if(i!=5&&SDL_GetGamepadButton(dev,i)!=0)buttons|=1<<i;
+ if(square)buttons&=~16;
+ var output=Report(buttons,faceMap);
+ if(!xbox.Send(output.keys,output.lx,output.ly,output.rx,output.ry,output.l,output.r)){
   RemoveXbox();retryXbox=now+4000;xboxState="Reconectando";return;
  }
  ushort low,high;
- if(now<pollAt)return;pollAt=now+30;
- if(xbox.Rumble(out low,out high))SDL_RumbleGamepad(dev,low,high,(uint)((low|high)==0?0:220));
+ if(!rumble||now<pollAt||now<pulseUntil)return;pollAt=now+30;
+ if(xbox.Rumble(out low,out high)){
+  low=(ushort)(low*settings.rumble/100);high=(ushort)(high*settings.rumble/100);
+  SDL_RumbleGamepad(dev,low,high,(uint)((low|high)==0?0:220));
+ }
 }
 static void ToggleXbox(){
  autoXbox.Checked=!autoXbox.Checked;
@@ -505,20 +528,20 @@ static void Scan(){
  int count;IntPtr list=SDL_GetGamepads(out count);
  try{for(int j=0;j<count;j++){
  uint k=(uint)Marshal.ReadInt32(list,j*4);
- if(pads.ContainsKey(k)||SDL_GetGamepadVendorForID(k)!=0x57e||SDL_GetGamepadProductForID(k)!=0x2009)continue;
- IntPtr p=SDL_OpenGamepad(k);if(p==IntPtr.Zero)continue;
- pads[k]=new Pad{dev=p,id=k,sensor=SDL_GamepadHasSensor(p,2)!=0&&SDL_SetGamepadSensorEnabled(p,2,1)!=0};
+ if(pads.ContainsKey(k)||pads.Count>=16)continue;
+ var pad=OpenPad(k);
+ if(pad!=null)pads[k]=pad;
  }}finally{SDL_free(list);}
- tray.Text="Manba Consola | Mandos: "+pads.Count;
+ tray.Text="Luma Mando | Mandos: "+pads.Count;
 }
 static double Trim(double x){return Math.Sign(x)*Math.Max(0,Math.Abs(x)-0.034);}
 void Tick(long now){
- bool h=SDL_GetGamepadButton(dev,5)!=0,s=SDL_GetGamepadButton(dev,15)!=0,z=SDL_GetGamepadAxis(dev,4)>15000;
+ bool h=manba&&SDL_GetGamepadButton(dev,5)!=0,s=manba&&SDL_GetGamepadButton(dev,15)!=0,z=ltOut>=117;
  if(ready && !home && h){down=now;homes++;}
  if(ready && home && !h && down>0 && now-down<900 && now>nextAction){nextAction=now+350;GameBar();}
  if(ready && s && !square)squares++;
  Dispatch(gesture.Step(now,s,SDL_GetGamepadButton(dev,4)!=0));
- lt=Math.Max(lt,(int)SDL_GetGamepadAxis(dev,4));rt=Math.Max(rt,(int)SDL_GetGamepadAxis(dev,5));if(z&&!aim)aims++;
+ lt=Math.Max(lt,ltRaw);rt=Math.Max(rt,rtRaw);if(z&&!aim)aims++;
  if(!z&&owner==id)owner=0;
  if(z&&owner==0)owner=id;
  double dt=Math.Min(0.033,Math.Max(0,now-last)*0.001);last=now;
@@ -528,13 +551,12 @@ void Tick(long now){
  double x=data[0],y=data[1],r=data[2];
  if(Double.IsNaN(x+y+r)||Math.Abs(x)+Math.Abs(y)+Math.Abs(r)>80)return;
  peak=Math.Max(peak,Math.Abs(x)+Math.Abs(y)+Math.Abs(r));
- if(!z&&Math.Abs(x)+Math.Abs(y)+Math.Abs(r)<0.32){
- double a=1.0/Math.Min(++stable,180);bx+=a*(x-bx);by+=a*(y-by);bz+=a*(r-bz);}
- if(!z||owner!=id||!gyro.Checked||stable<30){rx=ry=0;return;}
- if(now>=checkGame){allowed=games.Contains(Foreground())&&!BarOpen();checkGame=now+90;}
- if(!allowed)return;
- rx-=Trim(y-by)*dt*680;ry-=Trim(x-bx)*dt*680;
- int dx=(int)rx,dy=(int)ry;rx-=dx;ry-=dy;
+ Measure(x,y,r);
+ if(!z||owner!=id||!gyro.Checked||stable<30||pendingCenter!=0||
+    settings.gyro==0||!(settings.useGyro??manba)){rx=ry=0;return;}
+ if(now>=checkGame){allowed=GyroGame(Foreground())&&!BarOpen();checkGame=now+90;}
+ if(!allowed){rx=ry=0;return;}
+ int dx,dy;GyroStep(settings,x,y,dt,out dx,out dy);
  if(dx!=0||dy!=0)mouse_event(1,dx,dy,0,UIntPtr.Zero);
 }
 static void Loop(){
@@ -542,15 +564,26 @@ static void Loop(){
  if(pads.Count>0&&now>=nextWatch){ObserveGame();nextWatch=now+300;}
  SDL_PumpEvents();SDL_FlushEvents(0,65535);
  VerifyAction(now);AtLogin(now);
- Link61(now);
- if(pads.Count>0)UpdateContext(now);
- uint gone=0;
- foreach(var entry in pads){if(SDL_GamepadConnected(entry.Value.dev)==0){gone=entry.Key;continue;}entry.Value.Tick(now);}
- if(gone!=0){pads[gone].RemoveXbox();SDL_CloseGamepad(pads[gone].dev);pads.Remove(gone);if(owner==gone)owner=0;nextScan=0;}
+ List<uint> gone=null;
+ foreach(var entry in pads)if(SDL_GamepadConnected(entry.Value.dev)==0){
+  if(gone==null)gone=new List<uint>();
+  gone.Add(entry.Key);
+ }
+ if(gone!=null)foreach(var id in gone){
+  if(pads[id]==selected)SelectDevice(null);
+  SDL_CloseGamepad(pads[id].dev);pads.Remove(id);nextScan=0;
+ }
  if(pads.Count==0&&now>=retry){SDL_Quit();Init();retry=clock.ElapsedMilliseconds+24000;nextScan=0;}
  if(now>=nextScan){Scan();nextScan=now+2000;}
+ LoadTuning(now);
+ SelectDevice(Choose(settings.id));
+ foreach(var p in pads.Values)if(p==selected||now>=nextTelemetry)p.Sample(p==selected?settings:defaults);
+ Link61(now);
+ Requests(now);
+ if(selected!=null){UpdateContext(now);selected.Tick(now);}
+ Publish(now);
  if(now>=nextStatus){
- string t="Cambios: "+changes+" | Escritorios: "+desktops+" | Inicio: "+bootState+" | Xbox: "+xboxState+" | Cuadrado: "+squareAction+" | HID "+win.registered+"/"+reports+" Casa: "+lastAction+" | Mandos Switch: "+pads.Count+" | Giro: "+gyro.Checked+Environment.NewLine;
+ string t="Cambios: "+changes+" | Escritorios: "+desktops+" | Inicio: "+bootState+" | Xbox: "+xboxState+" | Cuadrado: "+squareAction+" | HID "+win.registered+"/"+reports+" Casa: "+lastAction+" | Mandos: "+pads.Count+" | Giro: "+gyro.Checked+Environment.NewLine;
  foreach(var p in pads.Values)t+=String.Format("ID {0} sensor={1} reposo={2} pico={3:F2} casa={4} cuadro={5} ZL={6} L={7} R={8}\r\n",p.id,p.sensor,p.stable>=30,p.peak,p.homes,p.squares,p.aims,p.lt,p.rt);
  if(t!=prev){try{File.WriteAllText(status,t);prev=t;}catch(IOException){}}
  nextStatus=now+2000;}
@@ -562,8 +595,8 @@ static string prev="";
  if(!fresh)return;
  try{
  Init();win=new GamepadWindow();
- tray=new NotifyIcon{Icon=SystemIcons.Application,Text="Manba Consola",Visible=true};
- var menu=new ContextMenu();gyro=menu.MenuItems.Add("Giroscopio con ZL",delegate{gyro.Checked=!gyro.Checked;Properties(gyro.Checked);});
+ tray=new NotifyIcon{Icon=SystemIcons.Application,Text="Luma Mando",Visible=true};
+ var menu=new ContextMenu();gyro=menu.MenuItems.Add("Giroscopio con LT / ZL",delegate{gyro.Checked=!gyro.Checked;Properties(gyro.Checked);});
  gyro.Checked=!File.Exists(Path.Combine(folder,"pausa.txt"));
  autoXbox=menu.MenuItems.Add("Mando Xbox automático",delegate{ToggleXbox();});autoXbox.Checked=!File.Exists(Path.Combine(folder,"sin-xbox.txt"));
  menu.MenuItems.Add("Vista de tareas",delegate{Dispatch(ActionKey.TaskView);});
@@ -578,7 +611,7 @@ static string prev="";
  timer.Tick+=delegate{Loop();timer.Interval=pads.Count>0?15:500;};timer.Start();
  Application.Run();
  }catch(Exception e){File.WriteAllText(status,e.GetType().Name+" "+e.Message);}
- finally{if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values){p.RemoveXbox();SDL_CloseGamepad(p.dev);}SDL_Quit();}
+ finally{EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values){p.RemoveXbox();SDL_CloseGamepad(p.dev);}SDL_Quit();}
  }}
 static void Properties(bool on){string path=Path.Combine(folder,"pausa.txt");if(on)File.Delete(path);else File.WriteAllText(path,"Giro en pausa");}
 }
@@ -593,6 +626,10 @@ public sealed class XboxPad : IDisposable {
  byte[] report,feedback=new byte[48];
  int slot=-1;
  public bool Connected{get{return slot>=0;}}
+ public static bool Available(){
+  Guid g=new Guid("27debbf5-1d1e-4e9c-906d-d104b1418b2b");uint n;
+  return CM_Get_Device_Interface_List_SizeW(out n,ref g,null,0)==0&&n>=2;
+ }
  static byte[] Request(int n,int id){var b=new byte[n];b[0]=(byte)n;b[4]=2;if(n>=12)b[8]=(byte)id;return b;}
  bool Call(uint op,byte[] input,byte[] reply=null){
   int got;return DeviceIoControl(handle,0x22e000u+4*op,input,input.Length,reply,reply==null?0:reply.Length,out got,IntPtr.Zero)&&(reply==null||reply.Length==got);
