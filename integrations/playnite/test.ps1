@@ -4,7 +4,7 @@ $pn="$env:LOCALAPPDATA\Playnite"
 $net="$env:windir\Microsoft.NET\Framework\v4.0.30319"
 $plug="$PSScriptRoot\bundle\LumaCollections_cdb8dca7-f890-4950-bcaf-89f29bf52d39"
 [void](New-Item -ItemType Directory "$PSScriptRoot\test" -Force)
-Copy-Item "$pn\Playnite.SDK.dll","$plug\LumaCollections.dll","$pn\Newtonsoft.Json.dll" "$PSScriptRoot\test" -Force
+Copy-Item "$pn\Playnite.SDK.dll","$plug\LumaCollections.dll","$pn\Newtonsoft.Json.dll","$pn\System.Net.Http.dll" "$PSScriptRoot\test" -Force
 & "$net\csc.exe" /nologo /codepage:65001 /platform:x86 /optimize+ "/r:$PSScriptRoot\test\LumaCollections.dll" "/r:$PSScriptRoot\test\Playnite.SDK.dll" "/r:$net\WPF\WindowsBase.dll" "/r:$net\WPF\PresentationFramework.dll" "/out:$PSScriptRoot\test\Fixtures.exe" fixtures.cs
 if($LASTEXITCODE){throw 'Compile'}
 & "$PSScriptRoot\test\Fixtures.exe"
@@ -19,7 +19,7 @@ if($LASTEXITCODE){throw 'Rail'}
 & "$PSScriptRoot\collections-update.ps1" -Trial
 
 . "$PSScriptRoot\compile.ps1"
-foreach($name in "SteamArtTests","AchievementsTests"){
+foreach($name in "SteamArtTests","AchievementsTests","StoreDataTests"){
     Build-LumaModule -Output "$PSScriptRoot\test\$name.exe" -Fixture "$name.cs"
     & "$PSScriptRoot\test\$name.exe"
     if($LASTEXITCODE){throw "Prueba fallida $name"}
