@@ -4,8 +4,8 @@ $pn="$env:LOCALAPPDATA\Playnite"
 $net="$env:windir\Microsoft.NET\Framework\v4.0.30319"
 $plug="$PSScriptRoot\bundle\LumaCollections_cdb8dca7-f890-4950-bcaf-89f29bf52d39"
 [void](New-Item -ItemType Directory $plug -Force)
-& "$net\csc.exe" /nologo /target:library /codepage:65001 /optimize+ "/r:$pn\Playnite.SDK.dll" "/r:$net\WPF\WindowsBase.dll" "/r:$net\WPF\PresentationFramework.dll" "/out:$plug\LumaCollections.dll" /r:System.Windows.Forms.dll "/r:$net\WPF\PresentationCore.dll" /r:System.Xaml.dll LumaCollections.cs Social.cs SteamArt.cs
-if($LASTEXITCODE){throw 'Compile'}
+. "$PSScriptRoot\compile.ps1"
+Build-LumaModule -Output "$plug\LumaCollections.dll"
 @"
 Id: LumaCollections_cdb8dca7-f890-4950-bcaf-89f29bf52d39
 Name: Luma Deck - Colecciones

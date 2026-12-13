@@ -1,0 +1,13 @@
+# Shared compiler options for the plugin and isolated x86 fixtures.
+function Build-LumaModule {
+    param([Parameter(Mandatory)][string]$Output,[string]$Fixture)
+    $pn="$env:LOCALAPPDATA\Playnite"
+    $net="$env:windir\Microsoft.NET\Framework\v4.0.30319"
+    $sources=@('LumaCollections.cs','Social.cs','SteamArt.cs','Achievements.cs')
+    $target='library'
+    if($Fixture){$target='exe';$sources+=$Fixture}
+    $refs=@("$pn\Playnite.SDK.dll","$net\WPF\WindowsBase.dll","$net\WPF\PresentationFramework.dll","$net\WPF\PresentationCore.dll",
+        'System.Xaml.dll','System.Windows.Forms.dll','System.Runtime.Serialization.dll') | ForEach-Object {"/r:$_"}
+    & "$net\csc.exe" /nologo /codepage:65001 /optimize+ /platform:x86 "/target:$target" "/out:$Output" @refs @sources
+    if($LASTEXITCODE){throw "Error al compilar $Output"}
+}
