@@ -257,3 +257,14 @@ header button.device511[aria-pressed=true]{color:#171529;background:#c0afff}
  .main54 p{grid-column:2}
 }
 @media(max-width:365px){#suite .sound52.main54 .head54 h3{font-size:18px}#suite .audio52 .sound52{padding-inline:13px}}
+.inventory511 strong,.inventory511 small,#suite .launch42 strong,#suite .tool summary strong,#suite .tool summary small,#suite .hub52 .pick52,#suite .hub52 .flow52 span{white-space:normal;word-break:normal;overflow-wrap:anywhere;max-width:100%;height:auto}
+#suite .games42 .launch42 span,#suite .games42 .launch42 strong,#suite .padKey span{display:block;overflow-wrap:anywhere;white-space:normal;-webkit-line-clamp:unset;max-height:none;height:auto;overflow:visible}
+#suite .games42 .library .pair .launch42,#suite .deckGrid .padKey:not(.empty){height:auto;min-height:96px;aspect-ratio:auto}
+#suite .deckGrid .padKey span{line-height:1.27}
+#suite .hub52 .chooser52 .pick52{line-height:1.35;padding-block:10px}
+#suite .hub52 .level52 strong{font-variant-numeric:tabular-nums}
+@media(max-width:380px){#suite .deckGrid[data-cols="5"] .padKey:not(.empty){min-height:86px;padding-inline:3px}}
+#suite .games42 .library .pair .launch42{min-height:72px;padding-block:11px}
+#suite .games42 .library .pair{min-height:72px;height:auto}
+#suite .hub52 .chooser52{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#suite .hub52 .chooser52 .pick52{min-width:0;width:100%}

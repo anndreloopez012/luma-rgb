@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Linq;
@@ -88,8 +88,7 @@ partial class Luz
             TextRenderer.DrawText(canvas, ((char)DeckGlyph(item.id)).ToString(), glyph, new Rectangle(0, 4, rect.Width, rect.Height - 28), tint, fmt);
         }
 
-        using (var font = new Font("Segoe UI", rect.Width < 125 ? 12 : 13, FontStyle.Bold, GraphicsUnit.Pixel))
-            TextRenderer.DrawText(canvas, item.title, font, new Rectangle(3, rect.Height / 2 + 1, rect.Width - 6, rect.Height / 2 - 8), white, fmt);
+        Title54(canvas,item.title,new Rectangle(4,rect.Height/2,rect.Width-8,rect.Height/2-5),rect.Width<125?12:14,white,true);
     }
 
     void EditDeck()

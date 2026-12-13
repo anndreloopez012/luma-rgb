@@ -54,8 +54,8 @@ partial class Luz
     }
     void MacroView51(Panel body)
     {
-        var canvas=Card51(body,0,230);
-        var editor=Card51(body,240,355);
+        var canvas=Tile54(body,0,230,C(0x8e74ff));
+        var editor=Tile54(body,239,271,C(0x68dacf));
         int current=11;
         bool draft=false,loading=false;
         var keys=new Dictionary<int,Button>();
@@ -63,20 +63,20 @@ partial class Luz
         badge.ForeColor=C(0x70ebd3);
         var title=Label51(editor,"",16,6,400,31,16,true);
         var summary=Label51(editor,"",402,7,198,30,13,true);
-        var hint=Label51(editor,"",16,38,584,38,13,false);
-        var flow=Label51(editor,"",18,76,580,32,13,true);
+        var hint=Label51(editor,"",16,32,584,36,13,false);
+        var flow=Label51(editor,"",18,69,580,25,12,true);
         flow.ForeColor=C(0x77e3dc);
         var names=Steps51.Values.ToArray();var ids=Steps51.Keys.ToArray();
         var picks=new List<ComboBox>();
         Func<string[]> selected=()=>picks.Where(b=>b.SelectedIndex>0).Select(b=>ids[b.SelectedIndex]).ToArray();
         Action repaint=()=>{
             var actions=selected();
-            flow.Text=actions.Length==0?"Elige una acción o combina hasta seis pasos":string.Join("   ›   ",actions.Select(x=>Steps51[x]));
+            flow.Text=actions.Length==0?"Añade hasta seis pasos en orden":actions.Length+" de 6 pasos   ·   "+(actions.Length==1?Steps51[actions[0]]:"Se ejecutan en orden numérico");
             if(!loading){draft=true;summary.Text="●   Sin guardar";summary.ForeColor=C(0xffce90);}
         };
         for(int i=0;i<6;i++){
-            int x=16+i%2*298,y=115+i/2*47;
-            Label51(editor,(i+1).ToString("00"),x,y,27,30,12,true).ForeColor=C(0xb7a5ff);
+            int x=16+i%2*298,y=96+i/2*39;
+            Text54(editor,(i+1).ToString("00"),x,y+4,29,12,true,C(0xb7a5ff));
             var b=new ComboBox{Bounds=new Rectangle(x+29,y,253,30),DropDownStyle=ComboBoxStyle.DropDownList};
             editor.Controls.Add(b);b.Items.AddRange(names);picks.Add(b);
             Picker52(editor,b);b.SelectedIndexChanged+=delegate{repaint();};
@@ -147,11 +147,11 @@ partial class Luz
                 Bind51();summary.Text="No disponible";
             }
         };
-        Btn51(editor,"Quitar",16,262,95,37,()=>save(true));
-        Btn51(editor,"Detener",119,262,102,37,()=>{generation51++;});
-        Btn51(editor,"Identificar",231,262,124,37,()=>IdentifyMouse53(badge));
-        Btn51(editor,"Guardar asignación",388,262,210,37,()=>save(false)).BackColor=C(0x6751bf);
-        Label51(editor,"Para G7, G8 y G9 pulsa Identificar y haz clic con la rueda del G604.",17,307,585,32,13,false);
+        Btn51(editor,"Quitar",16,219,95,37,()=>save(true));
+        Btn51(editor,"Detener",119,219,102,37,()=>{generation51++;});
+        Btn51(editor,"Identificar",231,219,124,37,()=>IdentifyMouse53(badge));
+        Btn51(editor,"Guardar asignación",388,219,210,37,()=>save(false)).BackColor=C(0x6751bf);
+        hint.AutoEllipsis=false;hint.BackColor=title.BackColor=flow.BackColor=summary.BackColor=badge.BackColor=Color.Transparent;
         page(0);
     }
 }

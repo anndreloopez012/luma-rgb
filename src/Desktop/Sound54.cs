@@ -123,37 +123,38 @@ partial class Luz
                 if(kind=="Pantalla"&&parts[1]!="")Array.Reverse(parts);
                 bool projector=Model54(dev.FriendlyName).Contains("EPSON PJ");
                 if(projector)kind="Proyector";
-                int x=primary?207:68,w=primary?384:370,font=primary?23:16;
+                bool compact=!primary&&body.Height<=610;
+                int x=primary?207:compact?18:68,w=primary?384:compact?225:370,font=primary?23:compact?14:16;
                 int head=Height54(parts[0],w,font,true);
                 string note=kind+(parts[1].Length>0&&parts[1]!=kind?"   /   "+parts[1]:"");
                 int line=Height54(note,w,13,false);
-                int extra=Math.Max(0,head+line-(primary?58:47));
-                int h=(primary?208:117)+extra;
+                int extra=Math.Max(0,head+line-(primary?58:compact?57:47));
+                int h=(primary?208:compact?79:117)+extra;
                 var card=Tile54(body,y,h,tone);
-                y+=h+12;
+                y+=h+(compact?7:12);
                 if(primary){
                     var art=new Canvas54{Bounds=new Rectangle(8,12,196,185)};
                     art.BackColor=Color.Transparent;
                     art.Paint+=(s,e)=>Artwork54(e.Graphics,capture,tone,projector?"Pantalla":kind,projector);
                     card.Controls.Add(art);
                     Text54(card,capture?"ENTRADA PREDETERMINADA":"SALIDA PREDETERMINADA",x,15,w,11,true,tone);
-                }else Mark53(card,kind=="Virtual"?0xe968:(kind=="Pantalla"||projector)?0xe7f4:capture?0xe720:0xe7f6,16);
+                }else if(!compact)Mark53(card,kind=="Virtual"?0xe968:(kind=="Pantalla"||projector)?0xe7f4:capture?0xe720:0xe7f6,16);
                 Text54(card,parts[0],x,primary?39:10,w,font,true,Color.White);
                 Text54(card,note,x,(primary?40:11)+head,w,13,false,C(0xc6cce3));
                 try{
                     var v=dev.AudioEndpointVolume;
-                    int fy=(primary?104:62)+extra;
-                    var fader=Fader(card,dev.FriendlyName,primary?x:20,fy,primary?384:570,(int)Math.Round(100*v.MasterVolumeLevelScalar),tone,n=>v.MasterVolumeLevelScalar=n/100f);
-                    var toggle=Btn51(card,"Silenciar",primary?463:460,primary?152+extra:14,134,38,()=>v.Mute=!v.Mute);
+                    int fy=compact?(h-36)/2:(primary?104:62)+extra;
+                    var fader=Fader(card,dev.FriendlyName,primary?x:compact?250:20,fy,primary?384:compact?215:570,(int)Math.Round(100*v.MasterVolumeLevelScalar),tone,n=>v.MasterVolumeLevelScalar=n/100f);
+                    var toggle=Btn51(card,"Silenciar",primary?463:compact?480:460,primary?152+extra:compact?(h-38)/2:14,compact?119:134,38,()=>v.Mute=!v.Mute);
                     toggle.AccessibleName="Silenciar o activar "+dev.FriendlyName;
-                    var peak=new Canvas54{Bounds=primary?new Rectangle(x,156+extra,226,30):new Rectangle(25,102+extra,564,6),BackColor=Color.Transparent};
+                    var peak=new Canvas54{Bounds=primary?new Rectangle(x,156+extra,226,30):compact?new Rectangle(257,h-17,151,5):new Rectangle(25,102+extra,564,6),BackColor=Color.Transparent};
                     card.Controls.Add(peak);
                     float level=0;
                     peak.Paint+=(s,e)=>{
-                        int steps=primary?37:71;
+                        int steps=primary?37:compact?26:71;
                         for(int i=0;i<steps;i++){
                             int height=primary?4+(int)(18*Math.Abs(Math.Sin(.43*i)*Math.Cos(i*.15))):4;
-                            using(var b=new SolidBrush(i<level*steps?tone:C(0x404963)))e.Graphics.FillRectangle(b,i*peak.Width/steps,(peak.Height-height)/2,primary?4:6,height);
+                            using(var b=new SolidBrush(i<level*steps?tone:C(0x404963)))e.Graphics.FillRectangle(b,i*peak.Width/steps,(peak.Height-height)/2,primary||compact?4:6,height);
                         }
                     };
                     Action update=()=>{

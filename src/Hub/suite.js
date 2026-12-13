@@ -156,7 +156,7 @@ const Suite=(()=>{
           if(!groups.has(entry.group))groups.set(entry.group,[]);
           groups.get(entry.group).push(entry);
         }
-        note.textContent='Luma 5.3 · '+devices.length+' interfaces detectadas';
+        note.textContent='Luma 5.3 · '+devices.length+' referencias · × indica entradas agrupadas';
         if(!devices.length)node(list,'p','Sin datos todavía. Vuelve a consultar tras el arranque.');
         for(const [name,entries] of groups){
           const part=node(list,'details');
@@ -167,7 +167,7 @@ const Suite=(()=>{
             node(row,'strong',item.name);node(row,'small',item.detail);
           }
         }
-        node(list,'p','Para editar colores por tecla, macros y dispositivos, abre Más → Periféricos en Luma para Windows.');
+        node(list,'p','En Periféricos abre Accesorios para cambiar colores o Botones para asignar acciones.');
       }catch(e){note.textContent=e.message;}
     };
     button(d,'Volver a consultar',draw,'primary');

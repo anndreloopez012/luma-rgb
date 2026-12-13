@@ -6,6 +6,18 @@ using System.Linq;
 
 partial class Luz
 {
+    static void Title54(Graphics canvas,string text,Rectangle rect,int maxSize,Color color,bool center=false){
+        if(string.IsNullOrEmpty(text)||rect.Width<2||rect.Height<2)return;
+        using(var brush=new SolidBrush(color))
+        using(var fmt=new StringFormat{LineAlignment=StringAlignment.Center,Alignment=center?StringAlignment.Center:StringAlignment.Near,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.LineLimit}){
+            for(int n=maxSize;n>=11;n--){
+                using(var font=new Font("Segoe UI Semibold",n,GraphicsUnit.Pixel)){
+                    if(n>11&&canvas.MeasureString(text,font,rect.Width).Height>rect.Height)continue;
+                    canvas.DrawString(text,font,brush,rect,fmt);break;
+                }
+            }
+        }
+    }
     static void Radius53(Control c,int radius){
         if(c.Width<10||c.Height<10)return;
         using(var path=Round(0,0,c.Width,c.Height,Math.Min(radius,c.Height/2f)))c.Region=new Region(path);

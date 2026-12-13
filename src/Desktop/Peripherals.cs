@@ -159,15 +159,6 @@ partial class Luz
         var c=new Panel{Bounds=new Rectangle(5,y,616,h),BackColor=C(0x1c2031)};
         Radius53(c,16);p.Controls.Add(c);return c;
     }
-    static TrackBar Slider51(Control c,int y,int min,int max,int value,Action<int> change)
-    {
-        var t=new TrackBar{Bounds=new Rectangle(14,y,374,36),Minimum=min,Maximum=max,Value=Math.Max(min,Math.Min(max,value)),TickStyle=TickStyle.None};
-        var val=Label51(c,t.Value+(max==100?" %":""),392,y,64,25,14,true);
-        t.ValueChanged+=(o,e)=>val.Text=t.Value+(max==100?" %":"");
-        t.Scroll+=(o,e)=>{try{change(t.Value);}catch{t.Enabled=false;val.Text="Error";}};
-        c.Controls.Add(t);return t;
-    }
-
 
     static void Pointer51(Panel body)
     {
@@ -177,26 +168,24 @@ partial class Luz
         for(int i=0;i<4;i++){
             int v,n=i;
             if(!ReadSetting51(read[i],0,out v,0))continue;
-            var card51=Card51(body,y,94);y+=105;
-            Mark53(card51,i==0||i==3?0xe962:0xe765,6);
-            Label51(card51,names[i],60,7,520,27,15,true);
-            var slider=Slider51(card51,48,new[]{1,0,0,1}[i],new[]{20,31,3,20}[i],v,val=>{});
-            Btn51(card51,"Aplicar",469,37,127,36,()=>{
-                if(!WriteSetting51(write[n],n==0?0:(uint)slider.Value,n==0?(IntPtr)slider.Value:IntPtr.Zero,3))
+            Color hue=i==0||i==3?C(0x71ebdb):C(0xc2a7ff);
+            var card51=Tile54(body,y,113,hue);y+=124;
+            Mark53(card51,i==0||i==3?0xe962:0xe765,14);
+            Text54(card51,names[i],60,11,387,16,true,Color.White);
+            Text54(card51,new[]{"Desplazamiento del cursor en Windows","De repetición lenta a rápida","De espera corta a larga","Cantidad de líneas por giro"}[i],60,36,390,13,false,C(0xbec8e1));
+            int min=lo52[i],max=hi52[i];
+            if(v<min||v>max){Text54(card51,"El sistema utiliza un modo especial.",18,67,564,13,false,hue);continue;}
+            int request=v;
+            var save=Btn51(card51,"Aplicar",466,57,128,38,()=>{
+                if(!WriteSetting51(write[n],n==0?0:(uint)request,n==0?(IntPtr)request:IntPtr.Zero,3))
                     throw new InvalidOperationException("Windows rechazó el ajuste.");
                 int current;
-                if(!ReadSetting51(read[n],0,out current,0)||current!=slider.Value)throw new InvalidOperationException("El ajuste no se pudo verificar.");
+                if(!ReadSetting51(read[n],0,out current,0)||current!=request)throw new InvalidOperationException("El ajuste no se pudo verificar.");
                 card51.Controls.OfType<Button>().First().Text="Aplicado";
             });
-            slider.Scroll+=(sender,args)=>card51.Controls.OfType<Button>().First().Text="Aplicar";
+            Fader(card51,names[i],18,59,416,v,hue,val=>{request=val;save.Text="Aplicar";},min,max,"");
         }
-        var inputs=Label51(body,"Buscando interfaces…",12,y,580,38,14,true);
-        System.Threading.Tasks.Task.Factory.StartNew(()=>Inputs51()).ContinueWith(t=>{
-            if(body.IsDisposed||inputs.IsDisposed)return;
-            inputs.Text="Interfaces HID detectadas";
-            if(t.IsFaulted){inputs.Text="Inventario no disponible";return;}
-            int pos=y+40;
-            foreach(string name in t.Result){Label51(body,name,14,pos,560,28,14,false);pos+=30;}
-        },System.Threading.Tasks.TaskScheduler.FromCurrentSynchronizationContext());
+        // La lista de interfaces está en Mi equipo.
+
     }
 }

@@ -266,7 +266,7 @@ partial class Luz
                 for (int i = 0; i < Math.Min(6, historyRows.Length - 6 * historyPage); i++)
                 {
                     Box(26, 138 + i * 58, 867, 49, 12, card);
-                    Txt(Fit42(historyRows[i + 6 * historyPage].ToString(), 96), 46, 162 + i * 58, 15, white, true);
+                    Title54(g,historyRows[i + 6 * historyPage].ToString(),new Rectangle(45,141+i*58,829,43),15,white);
                 }
 
             if (historyRows != null && historyRows.Length > 6)
@@ -377,7 +377,7 @@ partial class Luz
         Txt(curves.Count < 2 ? "Recogiendo muestras…" : "Últimas " + curves.Count + " muestras", 45, 515, 13, muted);
         Txt("Ahora", 493, 515, 13, muted);
         Box(578, 255, 315, 285, 18, C(0x1b1c29), stroke);
-        Txt(gameTitle == "" ? "Escritorio" : Fit42(gameTitle, 22), 598, 286, 18, white, true);
+        Title54(g,gameTitle==""?"Escritorio":gameTitle,new Rectangle(595,264,280,50),18,white);
         string[] captions =
         {
             "FPS",
@@ -394,12 +394,12 @@ partial class Luz
             Value42("watts", " W"),
             Value42("down", " Mbps"),
             Value42("up", " Mbps"),
-            Fit42(Value42("pad"), 20)
+            Value42("pad")
         };
         for (int i = 0; i < 6; i++)
         {
             Txt(captions[i], 598, 335 + 34 * i, 14, muted);
-            Txt(values[i], 731, 335 + 34 * i, 14, white, true, 145);
+            Title54(g,values[i],new Rectangle(731,319+34*i,145,33),14,white,true);
         }
     }
 
@@ -442,7 +442,7 @@ partial class Luz
             Color ink = app.source == "Steam" ? C(0x87c5ff) : app.source == "Epic" ? mint : lav;
             Ico(fav ? 0xe735 : 0xe7fc, x + 25, y + 24, 16, fav ? C(0xffcb77) : ink);
             Txt(app.source, x + 43, y + 24, 13, ink, true);
-            Txt(Fit42(app.name, 25), x + 16, y + 58, 16, white, true);
+            Title54(g,app.name,new Rectangle(x+14,y+35,217,46),16,white);
             Dot(x+255,y+56,15,A(44,ink));
             Ico(0xe768, x + 255, y + 56, 13, muted);
         }

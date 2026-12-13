@@ -44,14 +44,14 @@ partial class Luz
         Radius53(tile,18);body.Controls.Add(tile);return tile;
     }
     sealed class Fader54:Control{
-        int level;
-        public int Level{get{return level;}set{int n=Math.Min(100,Math.Max(0,value));if(n!=level){level=n;AccessibleDescription=n+" %";Invalidate();}}}
+        int level; public int Min,Max=100; public string Suffix=" %";
+        public int Level{get{return level;}set{int n=Math.Min(Max,Math.Max(Min,value));if(n!=level){level=n;AccessibleDescription=n+Suffix;Invalidate();}}}
         public Color Tone;
         public Action<int> Write;
         public Fader54(){DoubleBuffered=true;SetStyle(ControlStyles.SupportsTransparentBackColor,true);BackColor=Color.Transparent;Cursor=Cursors.Hand;TabStop=true;AccessibleRole=AccessibleRole.Slider;}
         protected override void OnPaint(PaintEventArgs e){
             var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-            int w=Width-78,mid=Height/2,x=10+w*Level/100;
+            int w=Width-78,mid=Height/2,x=10+w*(Level-Min)/(Max-Min);
             using(var path=Round(10,mid-4,w,8,4))
             using(var fill=new LinearGradientBrush(new Point(10,0),new Point(w+12,0),C(0x8467fc),Tone)){
                 g.FillPath(Brushes.MidnightBlue,path);
@@ -60,31 +60,31 @@ partial class Luz
             using(var halo=new SolidBrush(A(75,Tone)))g.FillEllipse(halo,x-10,mid-10,20,20);
             g.FillEllipse(Brushes.White,x-6,mid-6,12,12);
             using(var font=new Font("Segoe UI",14,FontStyle.Bold,GraphicsUnit.Pixel))
-                TextRenderer.DrawText(g,Level+" %",font,new Rectangle(Width-61,0,61,Height),Color.White,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
+                TextRenderer.DrawText(g,Level+Suffix,font,new Rectangle(Width-61,0,61,Height),Color.White,TextFormatFlags.Right|TextFormatFlags.VerticalCenter);
             if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,ClientRectangle);
         }
         void Set54(int n){int before=Level;Level=n;if(before!=Level)try{Write(Level);}catch{Enabled=false;}}
-        void Point54(int x){Set54((int)Math.Round(100.0*(x-10)/(Width-78)));}
+        void Point54(int x){Set54((int)Math.Round((double)(Max-Min)*(x-10)/(Width-78)+Min));}
         protected override void OnMouseDown(MouseEventArgs e){if(e.Button==MouseButtons.Left&&e.X<Width-54){Focus();Capture=true;Point54(e.X);}else Capture=false;}
         protected override void OnMouseMove(MouseEventArgs e){if(Capture&&e.Button==MouseButtons.Left)Point54(e.X);}
         protected override void OnMouseUp(MouseEventArgs e){Capture=false;}
         protected override bool IsInputKey(Keys k){return k==Keys.Right||k==Keys.Left||base.IsInputKey(k);}
         protected override void OnKeyDown(KeyEventArgs e){if(e.KeyCode==Keys.Right||e.KeyCode==Keys.Left)Set54(level+(e.KeyCode==Keys.Right?1:-1));}
     }
-    static Fader54 Fader(Control c,string label,int x,int y,int w,int level,Color color,Action<int> write){
-        var f=new Fader54{Bounds=new Rectangle(x,y,w,36),AccessibleName=label,Tone=color,Write=write,Level=level};
+    static Fader54 Fader(Control c,string label,int x,int y,int w,int level,Color color,Action<int> write,int min=0,int max=100,string suffix=" %"){
+        var f=new Fader54{Bounds=new Rectangle(x,y,w,36),AccessibleName=label,Tone=color,Write=write,Min=min,Max=max,Suffix=suffix,Level=level};
         c.Controls.Add(f);return f;
     }
     void Lights51(Control body,Action refresh51,Action openMap)
     {
         var groups=Groups54(found.Where(v=>v.Direct||v.Manual||!Motor.names.Contains(v.Name))).ToArray();
-        var head=Tile54(body,0,103,C(0x957fff));
+        var head=Tile54(body,0,98,C(0x957fff));
         Text54(head,"ZONAS DEL EQUIPO",18,10,190,11,true,C(0xbbb3ff));
         Text54(head,(counts.Sum()+ramLeds)+" LED",17,29,149,22,true,Color.White);
         Btn51(head,"Botones y teclas",208,16,200,40,openMap).BackColor=C(0x6650cc);
         Btn51(head,"Editar gabinete",418,16,178,40,()=>{peripherals51.Close();Reveal();Tab42(0);});
         Zones52(head);
-        int y=115;
+        int y=107;
         foreach(var family in groups){
             string selected;
             var channels=family.ToArray();
@@ -93,7 +93,7 @@ partial class Luz
             string name=Friendly54(item.Name);
             Color tint54=sync?C(0x60eada):item.Manual?C(0xffbe86):C(0xb198ff);
             int offset=Math.Max(0,Height54(name,318,17,true)-31);
-            int h=92+offset+(sync?89:0);
+            int h=78+offset+(sync?70:0);
             var tile=Tile54(body,y,h+(channels.Length>1?48:0),tint54);
             Accessory52(tile,item,sync);
             Text54(tile,name,143,13,318,17,true,Color.White);
@@ -107,16 +107,16 @@ partial class Luz
             });
             if(sync){
                 int rgb=Option51(item.Key,-1);
-                Text54(tile,"Brillo",20,87+offset,95,14,true,Color.White);
-                Fader(tile,"Brillo de "+name,106,80+offset,484,Option51(item.Key+"#level",100),tint54,n=>{Adjust51(item.Key+"#level",n);tile.Invalidate(true);});
-                Btn51(tile,"Color general",18,125+offset,164,38,()=>{Adjust51(item.Key,-1);refresh51();}).BackColor=rgb<0?C(0x54449b):C(0x303550);
-                Btn51(tile,"Color propio",192,125+offset,158,38,()=>{
+                Text54(tile,"Brillo",20,71+offset,95,14,true,Color.White);
+                Fader(tile,"Brillo de "+name,145,64+offset,445,Option51(item.Key+"#level",100),tint54,n=>{Adjust51(item.Key+"#level",n);tile.Invalidate(true);});
+                Btn51(tile,"Color general",18,101+offset,164,38,()=>{Adjust51(item.Key,-1);refresh51();}).BackColor=rgb<0?C(0x54449b):C(0x303550);
+                Btn51(tile,"Color propio",192,101+offset,158,38,()=>{
                     using(var pick=new ColorDialog{FullOpen=true,Color=C(rgb<0?normal:rgb)})
                     if(pick.ShowDialog(peripherals51)==DialogResult.OK){Adjust51(item.Key,pick.Color.ToArgb()&0xffffff);refresh51();}
                 });
-                var dot=new Panel{Bounds=new Rectangle(361,129+offset,30,30),BackColor=C(rgb<0?normal:rgb)};
+                var dot=new Panel{Bounds=new Rectangle(361,105+offset,30,30),BackColor=C(rgb<0?normal:rgb)};
                 Radius53(dot,15);tile.Controls.Add(dot);
-                Btn51(tile,"Editar mapa",418,125+offset,178,38,()=>{Map51(item);tile.Invalidate(true);});
+                Btn51(tile,"Editar mapa",418,101+offset,178,38,()=>{Map51(item);tile.Invalidate(true);});
             }
             if(channels.Length>1){
                 Text54(tile,"Interfaz activa",18,h,178,14,true,Color.White);
@@ -126,7 +126,7 @@ partial class Luz
                 selector.SelectedIndex=Array.IndexOf(channels,item);Picker52(tile,selector);
                 selector.SelectedIndexChanged+=delegate{if(selector.SelectedIndex>=0){channels54[family.Key]=channels[selector.SelectedIndex].Key;refresh51();}};
             }
-            y+=tile.Height+12;
+            y+=tile.Height+9;
         }
         if(groups.Length==0)Text54(body,"Buscando accesorios RGB. Si acabas de conectarlos, pulsa Actualizar.",12,y,560,15,false,C(0xc3c8de));
     }
