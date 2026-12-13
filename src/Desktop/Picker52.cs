@@ -43,12 +43,13 @@ partial class Luz
                     list.SelectedIndex=Math.Max(0,Math.Min(list.Items.Count-1,list.SelectedIndex+(e.KeyCode==Keys.Down?1:-1)));e.SuppressKeyPress=true;
                 }};
                 list.DoubleClick+=delegate{choose();};
-                filter();dialog.ShowDialog(owner.FindForm());
+                Window53(dialog);filter();dialog.ShowDialog(owner.FindForm());
             }
         });
         button.BackColor=C(0x262a40);button.TextAlign=ContentAlignment.MiddleLeft;button.AutoEllipsis=true;
         button.UseMnemonic=false;button.Padding=new Padding(6,0,26,0);
         button.Paint+=(o,e)=>{int x=button.Width-18;using(var pen=new Pen(Color.Lavender,2))e.Graphics.DrawLines(pen,new[]{new Point(x-4,13),new Point(x,17),new Point(x+4,13)});};
+        if(source.SelectedIndex>=0)button.Text=source.GetItemText(source.SelectedItem);
         source.SelectedIndexChanged+=delegate{button.Text=source.SelectedIndex<0?"Elegir":source.GetItemText(source.SelectedItem);};
         source.EnabledChanged+=delegate{button.Enabled=source.Enabled;};
     }

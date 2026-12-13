@@ -583,6 +583,7 @@ partial class Luz
                     e.Cancel = true;
             };
             load();
+            Window53(f);
             if (layout != null)
                 f.ShowDialog();
         }

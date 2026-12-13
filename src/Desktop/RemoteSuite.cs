@@ -101,6 +101,7 @@ partial class Luz
             };
             f.Controls.Add(folder);
             mouseEnd = DateTime.MinValue;
+            Window53(f);
             if (f.ShowDialog(hubDialog) != DialogResult.OK || hub == null)
                 return;
             int flags = 0;

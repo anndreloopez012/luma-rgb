@@ -289,10 +289,12 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go})=>{
       svg(icon,mic?'<g transform="translate(64 0) scale(9)" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></g>':'<g transform="translate(64 0) scale(9)" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M3 16v-5a9 9 0 0 1 18 0v5"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></g>');
       node(header,'h3',d.name);
       const btn=button(header,'',()=>sendAudio('mute',d.muted?0:1));
-      const volume=slider(card,mic?'Entrada':'Salida',d.level,()=>{});
+      const level53=v=>card.style.setProperty('--level53',v+'%');
+      const volume=slider(card,mic?'Entrada':'Salida',d.level,level53);
       volume.onchange=()=>sendAudio('level',Number(volume.value));
       const status=note(card,'');
       function paint(){
+        level53(d.level);card.classList.toggle('muted53',d.muted);
         volume.value=d.level;volume.nextSibling.textContent=d.level+'%';
         btn.textContent=d.muted?'Activar':'Silenciar';btn.setAttribute('aria-pressed',d.muted);
       }

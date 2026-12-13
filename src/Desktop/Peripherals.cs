@@ -80,22 +80,25 @@ partial class Luz
         d.Controls.Add(menu);d.Controls.Add(body);
         var title=Label51(d,"",234,22,530,35,23,true);
         var caption=Label51(d,"",235,62,610,21,13,false);
-        Label51(menu,"Luma",24,21,165,35,27,true).ForeColor=C(0xc3b6ff);
+        Mark53(menu,0xe793,22);
+        Label51(menu,"Luma",61,21,136,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
         Label51(menu,"LUMA HUB   /   5.2.1",24,d.ClientSize.Height-49,170,26,11,false);
         var pages51=new[]{"Accesorios RGB","Audífonos","Micrófonos","Ajustes","Botones y teclas","Mi equipo"};
         var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();
+        var stripe=new Panel{BackColor=C(0x87e9df),Size=new Size(4,30)};menu.Controls.Add(stripe);
         int page51=0;
         Action cleanup=null;
         Action<int> showPage=null;
         showPage=i=>{
             page51=i;
+            stripe.Location=new Point(4,120+i*56);
             if(cleanup!=null){cleanup();cleanup=null;}
             body.AutoScrollPosition=Point.Empty;
             while(body.Controls.Count>0)body.Controls[0].Dispose();
             for(int j=0;j<buttons.Count;j++)buttons[j].BackColor=j==i?C(0x443b70):menu.BackColor;
-            title.Text=pages51[i];
+            title.Text=pages51[i];title.ForeColor=C(0xe1dbff);
             caption.Text=new[]{"Elige qué luces siguen a Luma y ajusta el color de cada accesorio.","Control independiente de salidas de audio activas en Windows.","Nivel de entrada y silencio por dispositivo. Sin grabación.","Ajustes de Windows compartidos por todos tus dispositivos.","Selecciona un control y combina hasta seis acciones. Verde indica una asignación.","Inventario local · la disponibilidad de controles depende de cada modelo."}[i];
             if(i==0)Lights51(body,()=>showPage(0),()=>showPage(4));
             else if(i==3)Pointer51(body);
@@ -126,12 +129,12 @@ partial class Luz
             Font=new Font("Segoe UI",14,FontStyle.Bold,GraphicsUnit.Pixel)};
         b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=C(0x504775);
         b.Click+=(o,e)=>{try{a();}catch(Exception ex){MessageBox.Show(p.FindForm(),ex.Message,"Luma");}};
-        p.Controls.Add(b);return b;
+        Soft53(b);p.Controls.Add(b);return b;
     }
     static Panel Card51(Control p,int y,int h)
     {
         var c=new Panel{Bounds=new Rectangle(5,y,616,h),BackColor=C(0x1c2031)};
-        p.Controls.Add(c);return c;
+        Radius53(c,16);p.Controls.Add(c);return c;
     }
     static TrackBar Slider51(Control c,int y,int min,int max,int value,Action<int> change)
     {
@@ -189,7 +192,8 @@ partial class Luz
                 var dev=endpoint;items.Add(dev);
                 var card51=Card51(body,y,130);y+=143;
                 try{
-                    Label51(card51,dev.FriendlyName,18,10,568,29,16,true);
+                    Mark53(card51,capture?0xe720:0xe7f6,8);
+                    Label51(card51,dev.FriendlyName,60,10,535,29,16,true);
                     var v=dev.AudioEndpointVolume;
                     var slider=Slider51(card51,54,0,100,(int)Math.Round(100*v.MasterVolumeLevelScalar),n=>v.MasterVolumeLevelScalar=n/100f);
                     var toggle=Btn51(card51,"Silenciar",465,48,133,37,()=>v.Mute=!v.Mute);
@@ -220,7 +224,8 @@ partial class Luz
             int v,n=i;
             if(!ReadSetting51(read[i],0,out v,0))continue;
             var card51=Card51(body,y,94);y+=105;
-            Label51(card51,names[i],18,7,540,27,15,true);
+            Mark53(card51,i==0||i==3?0xe962:0xe765,6);
+            Label51(card51,names[i],60,7,520,27,15,true);
             var slider=Slider51(card51,48,new[]{1,0,0,1}[i],new[]{20,31,3,20}[i],v,val=>{});
             Btn51(card51,"Aplicar",469,37,127,36,()=>{
                 if(!WriteSetting51(write[n],n==0?0:(uint)slider.Value,n==0?(IntPtr)slider.Value:IntPtr.Zero,3))

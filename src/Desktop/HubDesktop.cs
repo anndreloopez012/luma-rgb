@@ -411,7 +411,7 @@ partial class Luz
             clock.Start();
             try
             {
-                f.ShowDialog(this);
+                Window53(f);f.ShowDialog(this);
             }
             finally
             {

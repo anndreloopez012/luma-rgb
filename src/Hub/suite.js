@@ -96,7 +96,7 @@ const Suite=(()=>{
         if(!categories.has(category)){
           const wrap=node(view,'section','','group42');node(wrap,'h4',cats[category]);categories.set(category,wrap);
         }
-        d.className='tool';d.open=expand===name;
+        d.className='tool';d.dataset.section=String(category);d.open=expand===name;
         const summary=node(d,'summary');symbol(summary,icon,'tools');
         const title=node(summary,'div');node(title,'strong',name);node(title,'small',toolTitles[name]||'Permisos y ajustes');
         h.remove();categories.get(category).append(d);d.append(g);
@@ -223,7 +223,8 @@ const Suite=(()=>{
       card.style.order=n==null?50:main.includes(id)?main.indexOf(id):12;
       const gauge=card.querySelector('i');
       gauge.hidden=n==null||(!cap&&v[1]!==' %');
-      if(!gauge.hidden)gauge.style.width=Math.min(100,n*100/(cap||100))+'%';
+      card.classList.toggle('dial53',!gauge.hidden);
+      if(!gauge.hidden){gauge.style.width=Math.min(100,n*100/(cap||100))+'%';card.style.setProperty('--level53',gauge.style.width);}
     }
     el('loadChart').querySelectorAll('path').forEach((path,j)=>{
       let continuous=false,d='';

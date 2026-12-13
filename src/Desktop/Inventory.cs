@@ -92,8 +92,9 @@ partial class Luz
                 Label51(body,section.Key,9,y,580,30,17,true).ForeColor=C(0xbaaaff);y+=38;
                 foreach(var item in section){
                     var card51=Card51(body,y,64);y+=72;
-                    Label51(card51,item.name,14,4,588,27,14,true);
-                    Label51(card51,item.detail,14,31,588,24,13,false);
+                    Mark53(card51,0xe7f4,14);
+                    Label51(card51,item.name,61,4,541,27,14,true);
+                    Label51(card51,item.detail,61,31,541,24,13,false);
                 }
             }
         },TaskScheduler.FromCurrentSynchronizationContext());

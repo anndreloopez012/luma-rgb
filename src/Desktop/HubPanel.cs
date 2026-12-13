@@ -180,7 +180,7 @@ partial class Luz
         }
 
         cancel.Visible = false;
-        f.Show();
+        Window53(f);Picker52(f,combo);f.Show();
         pulse.Start();
     }
 }

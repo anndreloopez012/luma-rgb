@@ -43,6 +43,8 @@ partial class Luz
             d.Controls.Add(new Label {Text="¹ Sustituye el toque normal.   ² Alterna con la secuencia.", Left=18, Top=y, Width=440, Height=34});
             var ok = new Button {Text="Aplicar", DialogResult=DialogResult.OK, BackColor=Color.FromArgb(87,67,188), Left=312,Top=508,Width=138,Height=36,FlatStyle=FlatStyle.Flat};
             d.Controls.Add(ok);
+            Window53(d);
+            foreach(var combo53 in d.Controls.OfType<ComboBox>().ToArray())Picker52(d,combo53);
             if (d.ShowDialog(parent)!=DialogResult.OK) return false;
             key.badge=badge.Text.Trim();
             key.hold=(string)hold.SelectedValue;

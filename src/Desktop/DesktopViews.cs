@@ -218,7 +218,11 @@ partial class Luz
 
     void Gauge42(int x, int y, string name, string value, double portion, Color tone)
     {
-        Box(x, y, 207, 105, 15, C(0x1b1c29), stroke);
+        Surface53(x,y,207,105,tone,false);
+        if(portion>=0){
+            using(var pen=new Pen(A(43,tone),4))g.DrawArc(pen,x+153,y+16,35,35,135,270);
+            if(portion>0)using(var pen=new Pen(tone,4))g.DrawArc(pen,x+153,y+16,35,35,135,(float)Math.Min(1,portion)*270);
+        }
         Txt(name, x + 16, y + 22, 13, muted, true);
         Txt(value, x + 16, y + 55, 22, white, true);
         if (portion >= 0)
@@ -434,11 +438,12 @@ partial class Luz
             var app = list[i + 9 * libraryPage];
             bool hot = Hit(x, y, 281, 87, () => Launch42(app.id));
             bool fav = favOrder.Contains(app.id);
-            Box(x, y, 281, 87, 15, hot ? C(0x2c2a42) : card, hot ? lav : stroke);
+            Surface53(x,y,281,87,app.source=="Steam"?C(0x87c5ff):app.source=="Epic"?mint:lav,hot);
             Color ink = app.source == "Steam" ? C(0x87c5ff) : app.source == "Epic" ? mint : lav;
             Ico(fav ? 0xe735 : 0xe7fc, x + 25, y + 24, 16, fav ? C(0xffcb77) : ink);
             Txt(app.source, x + 43, y + 24, 13, ink, true);
             Txt(Fit42(app.name, 25), x + 16, y + 58, 16, white, true);
+            Dot(x+255,y+56,15,A(44,ink));
             Ico(0xe768, x + 255, y + 56, 13, muted);
         }
 
@@ -569,7 +574,10 @@ partial class Luz
                     MessageBox.Show("Esta acción no está disponible en este equipo.");
                 }
             });
-            Box(x, y, 281, 105, 16, hot ? C(0x292941) : card, hot ? lav : stroke);
+            Color tint53=i%3==0?lav:i%3==1?mint:C(0xffa0cd);
+            Surface53(x,y,281,105,tint53,hot);
+            Box(x+11,y+16,35,36,11,A(32,tint53));
+            Ico(0xe76c,x+258,y+34,12,tint53);
             Ico(glyphs[i], x + 28, y + 34, 20, i % 3 == 0 ? lav : i % 3 == 1 ? mint : C(0xffa0cd));
             Txt(titles[i], x + 51, y + 34, 17, white, true);
             Txt(details[i], x + 18, y + 74, 14, muted);

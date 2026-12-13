@@ -186,3 +186,42 @@ header button.device511[aria-pressed=true]{color:#171529;background:#c0afff}
 .hub52 .display52:has(.stage53) .hint52{margin:5px 3px}
 .hub52 .display52:has(.stage53) .flow52{padding:6px}
 @media(min-width:1150px){.hub52 .display52:has(.stage53){position:sticky;top:12px}}
+/* Luma 5.3 · visual system for secondary panels */
+#suite .tool,#liveTiles .meter,.sound52,.settings52,.sheet[open]:not(.kbd),#suite .card:not(.tool .card),#media,#paint{
+  --tone53:#b7a0ff;
+  background:radial-gradient(ellipse at 0 0,#7c69cf17,transparent 80%),linear-gradient(145deg,#202338,#181b2b);
+  border:1px solid #8897ce29;box-shadow:inset 0 1px #ffffff05,0 10px 25px #07091721
+}
+#suite .tool[data-section="1"],#liveTiles #metric-gpu,.sound52{--tone53:#72efcf}
+#suite .tool[data-section="2"],#liveTiles #metric-ram{--tone53:#82c4ff}
+#suite .tool[data-section="3"],#liveTiles #metric-vram,.sound52.muted53{--tone53:#ffa3cf}
+#suite .tool summary svg{color:var(--tone53);box-shadow:inset 0 0 0 1px #ffffff0d;background:color-mix(in srgb,var(--tone53) 12%,#15162b);border-radius:14px}
+#suite .tool[open]{border-color:color-mix(in srgb,var(--tone53) 35%,transparent)}
+#suite .tool[open] summary strong{color:var(--tone53)}
+#suite .tool summary:after{font-size:22px;color:var(--tone53)}
+#suite .tool .card{background:transparent}
+#suite .tool summary div{min-width:0}
+#suite .games42 .library .pair .launch42{border:1px solid #9eabe324;background:linear-gradient(115deg,#262741,#1b1f30);border-radius:15px}
+#suite .games42 .launch42[data-store=Steam]{background:linear-gradient(120deg,#1e3550,#1a2033)}
+#suite .games42 .launch42[data-store=Epic]{background:linear-gradient(120deg,#1d3941,#191e31)}
+#suite .games42 .launch42 i{border-radius:13px;box-shadow:inset 0 0 0 1px #ffffff12}
+#liveTiles .meter{position:relative}
+#liveTiles .dial53:after,.audioIcon52:after{content:'';position:absolute;border-radius:50%;background:conic-gradient(var(--tone53) var(--level53,0%),#8186af2b 0);mask:radial-gradient(closest-side,transparent 73%,#000 77%);pointer-events:none}
+#liveTiles .dial53:after{top:12px;right:12px;width:23px;height:23px}
+#liveTiles .dial53 small{display:block;padding-right:22px}
+#suite .sound52 .audioIcon52{position:relative;background:#16192a;color:var(--tone53);border-radius:50%;overflow:hidden}
+#suite .audioIcon52 svg{width:42px;height:30px}
+.audioIcon52:after{inset:0;mask:radial-gradient(closest-side,transparent 84%,#000 88%)}
+#suite .sound52.muted53 button{background:#672f51}
+#suite .surface51{box-shadow:inset 0 1px #ffffff12,inset 0 0 50px #7968fb14;border-color:#7e82b852}
+#suite .row input:focus,#suite .more42 input:focus,.sheet input:focus{outline:2px solid #ae99ff;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+  #suite .tool,.sound52,.launch42,.group53 button,.stage53 button{transition:background-color .18s ease,border-color .2s ease,transform .16s ease}
+  .stage53 button:active,.launch42:active,.group53 button:active{transform:scale(.96)}
+  .stage53,.recap53,.hub52 .settings52{animation:appear53 .19s ease-out}
+  @keyframes appear53{from{opacity:.45;transform:translateY(4px)}}
+}
+@media(min-width:940px){
+  #suite .hub52 .audio52{grid-template-columns:1fr 1fr}
+  #suite .tool summary{padding:18px}
+}
