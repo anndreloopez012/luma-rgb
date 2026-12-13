@@ -1091,6 +1091,7 @@ partial class Luz : Form
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
+        ctx.Items.Add("Periféricos…",null,delegate{Devices51();});
         ctx.Items.Add("Editar Deck y favoritos…",null,delegate{EditDeck();});
         ctx.Items.Add("Luma Hub · modos y juegos",null,delegate{OpenPanel();});
         ctx.Items.Add("Conectar móvil…",null,delegate{Reveal();ShowHub();});

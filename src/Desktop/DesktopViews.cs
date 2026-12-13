@@ -505,7 +505,7 @@ partial class Luz
             "Vista 3D",
             "Perfiles de juego",
             "Efectos",
-            "Hardware",
+            "Periféricos",
             "Móvil y permisos",
             "Buscar mando",
             "Copia local",
@@ -517,7 +517,7 @@ partial class Luz
             "Personalizar zonas del equipo",
             "Iluminación por aplicación",
             "Color y movimiento",
-            "Dispositivos y captura",
+            "RGB, sonido y controles",
             "Vincular o revocar acceso",
             "Vibrar mandos XInput",
             "Guardar ajustes y perfiles",
@@ -541,7 +541,7 @@ partial class Luz
             OpenModel,
             ProfilesMenu,
             EffectsMenu,
-            HardwareMenu,
+            Devices51,
             ShowHub,
             () =>
             {

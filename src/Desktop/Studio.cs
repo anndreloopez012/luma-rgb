@@ -87,6 +87,7 @@ partial class Luz
             }
         }
 
+        LoadAccessories51(k);
         linked = k.GetValue("LinkedRGB") as string[] ?? new string[0];
         external = (int)k.GetValue("ExternalSDK", Portable ? 0 : 1) == 1;
     }
@@ -98,6 +99,7 @@ partial class Luz
         k.SetValue("Effect", effect);
         k.SetValue("Speed", speed);
         k.SetValue("LinkedRGB", linked, RegistryValueKind.MultiString);
+        k.SetValue("Accessories51", accents51.Select(v=>v.Key+"|"+v.Value).ToArray(),RegistryValueKind.MultiString);
         k.SetValue("ExternalSDK", external ? 1 : 0);
     }
 

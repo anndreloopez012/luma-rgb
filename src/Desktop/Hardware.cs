@@ -104,14 +104,14 @@ partial class Luz
         Color col = Shade(0, frame);
         foreach (var d in primary.Devices)
             if (d.Direct && linked.Contains(d.Key))
-                primary.Link(d, col);
+                primary.Link(d, DeviceColor51(d,col));
         if (extra == null)
             return;
         try
         {
             foreach (var d in extra.Devices)
                 if (d.Direct && linked.Contains(d.Key))
-                    extra.Link(d, col);
+                    extra.Link(d, DeviceColor51(d,col));
         }
         catch
         {
@@ -124,6 +124,7 @@ partial class Luz
     void HardwareMenu()
     {
         var menu = DarkMenu();
+        menu.Items.Add("Periféricos · luces, audio y controles",null,delegate{Devices51();});
         menu.Items.Add((gpu ? "●  " : "    ") + "Captura GPU automática  ·  " + backend, null, delegate
         {
             gpu = !gpu;
