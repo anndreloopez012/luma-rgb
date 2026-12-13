@@ -1,4 +1,8 @@
-# Luma RGB 5.1
+# Luma RGB 5.1.1
+
+El panel web y la aplicación móvil muestran su versión en la cabecera. **Equipo** abre el inventario de la PC para teléfonos con Estadísticas. Solo se consultan niveles de entradas y salidas si también se autorizó Audio avanzado. **Control** abre ratón, teclado y texto. Para recuperar una instalación antigua, abre la ruta `/actualizar` del servidor local desde el navegador vinculado. No borres los datos del sitio.
+
+Consulta [compatibilidad y distribución](docs/COMPATIBILIDAD.md) antes de compartir una compilación.
 
 [Periféricos, macros y control móvil](docs/PERIFERICOS.md)
 

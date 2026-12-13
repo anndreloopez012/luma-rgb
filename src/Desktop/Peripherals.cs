@@ -82,9 +82,9 @@ partial class Luz
         var caption=Label51(d,"",235,62,610,21,13,false);
         Label51(menu,"Luma",24,21,165,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
-        Label51(menu,"LUMA HUB   /   5.1",24,548,170,26,11,false);
-        var pages51=new[]{"Iluminación","Audífonos","Micrófonos","Ratón y teclado","Macros"};
-        var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945};
+        Label51(menu,"LUMA HUB   /   5.1.1",24,548,170,26,11,false);
+        var pages51=new[]{"Iluminación","Audífonos","Micrófonos","Ratón y teclado","Macros","Mi equipo"};
+        var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();
         int page51=0;
         Action cleanup=null;
@@ -96,10 +96,11 @@ partial class Luz
             while(body.Controls.Count>0)body.Controls[0].Dispose();
             for(int j=0;j<buttons.Count;j++)buttons[j].BackColor=j==i?C(0x443b70):menu.BackColor;
             title.Text=pages51[i];
-            caption.Text=new[]{"Elige qué luces siguen a Luma y ajusta el color de cada accesorio.","Control independiente de salidas de audio activas en Windows.","Nivel de entrada y silencio por dispositivo. Sin grabación.","Ajustes de Windows compartidos por todos tus dispositivos.","Combina hasta seis acciones. Las macros se guardan en esta PC."}[i];
+            caption.Text=new[]{"Elige qué luces siguen a Luma y ajusta el color de cada accesorio.","Control independiente de salidas de audio activas en Windows.","Nivel de entrada y silencio por dispositivo. Sin grabación.","Ajustes de Windows compartidos por todos tus dispositivos.","Combina hasta seis acciones. Las macros se guardan en esta PC.","Inventario local · la disponibilidad de controles depende de cada modelo."}[i];
             if(i==0)Lights51(body,()=>showPage(0));
             else if(i==3)Pointer51(body);
             else if(i==4)MacroView51(body);
+            else if(i==5)ShowInventory511(body);
             else cleanup=Sound51(body,i==2);
         };
         for(int i=0;i<pages51.Length;i++){

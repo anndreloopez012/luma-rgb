@@ -95,12 +95,15 @@ static class HubChecks
                 check(Query(ip, pin, "/media", cookie, "play").StartsWith("HTTP/1.1 403"), "Multimedia denegada");
                 server.Extra = (phone, route, value, data) => route == "upload" && Encoding.ASCII.GetString(data) != "hello" ? null : "{}";
                 check(Query(ip, pin, "/stats", cookie).StartsWith("HTTP/1.1 403"), "No ampliar sesiones antiguas");
+                check(Query(ip,pin,"/inventory",cookie).StartsWith("HTTP/1.1 403"),"Inventario sin permiso");
                 server.SetAccess(id, 1);
+                check(Query(ip,pin,"/inventory",cookie).StartsWith("HTTP/1.1 200"),"Inventario con permiso");
                 check(Query(ip, pin, "/stats", cookie).StartsWith("HTTP/1.1 200"), "Estadísticas autorizadas");
                 check(Query(ip, pin, "/energy", cookie, "off").StartsWith("HTTP/1.1 403"), "Sin permiso de energía");
                 check(Query(ip, pin, "/mouse", cookie, "left").StartsWith("HTTP/1.1 403"), "Entrada denegada");
                 check(Query(ip, pin, "/upload", cookie, "a.txt", true, "hello").StartsWith("HTTP/1.1 403"), "Transferencia denegada");
                 server.SetAccess(id, 8);
+                check(Query(ip,pin,"/inventory",cookie).StartsWith("HTTP/1.1 403"),"Inventario revocado");
                 check(Query(ip, pin, "/upload", cookie, "a.txt", true, "hello").StartsWith("HTTP/1.1 200"), "Transferencia binaria");
                 check(Query(ip, pin, "/stats", cookie).StartsWith("HTTP/1.1 403"), "Retirada de permiso");
                 check(HubServer.Permission("execute") == 0, "No ejecutar rutas desconocidas");

@@ -244,6 +244,7 @@ internal sealed partial class HubServer : IDisposable
     {
         switch (route)
         {
+            case "inventory":
             case "stats":
                 return 1;
             case "library":

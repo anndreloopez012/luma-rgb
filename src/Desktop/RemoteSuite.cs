@@ -254,6 +254,13 @@ partial class Luz
 
     string HubAction(string id, string action, string encoded, byte[] data)
     {
+        if (action == "inventory"){
+            var source=hub;
+            if(source==null||!source.Granted(id,1))return null;
+            bool sound=source.Granted(id,4);
+            var devices=Inventory511(sound);
+            return source==hub&&source.Granted(id,sound?5:1)?Json4(devices):null;
+        }
         if (action == "stats")
             return report;
         if (action == "mix")

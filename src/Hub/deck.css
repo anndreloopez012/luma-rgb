@@ -263,3 +263,14 @@ body:not([data-page="0"]) #lightActions{display:none}
 #suite .deckHeading>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 @media(max-width:480px){#nav button{font-size:10px;letter-spacing:-.25px}body[data-page="5"] main{padding-inline:12px}.inline51{margin-inline:-6px}#suite .deckHeading{gap:5px}#suite .deckHeading .wake51{padding:0 7px}}
 @media(max-width:360px){#suite .deckHeading .wake51{font-size:0;gap:0;min-width:38px;justify-content:center}}
+header button.device511{border:1px solid #a59aff50;border-radius:20px;background:#272642;color:#d6d2ff;font-size:13px;min-height:38px;padding:4px 14px}
+header button.device511[hidden]{display:none}
+.inventory511 details{border-radius:16px;background:#121622;padding:0 15px;margin:10px 0}
+.inventory511 summary{cursor:pointer;padding:14px 0;font-size:15px;font-weight:650;color:#d4caff}
+.inventory511 summary small{float:right;color:#98f0d9}
+.inventory511 details div{display:flex;flex-direction:column;gap:5px;border-top:1px solid #ffffff13;padding:12px 0;overflow-wrap:anywhere}
+.inventory511 details strong{font-size:14px}
+.inventory511 details small{font-size:13px;color:#abb6d0}
+.inventory511 p{font-size:13px;line-height:1.5;color:#bdc6d8;margin:13px 0}
+@media(max-width:390px){header h1{font-size:18px}header .logo{width:23px;height:23px}header button.device511{padding-inline:10px}header #status{padding-inline:6px}header{gap:5px}}
+@media(max-width:335px){header .logo{display:none}}

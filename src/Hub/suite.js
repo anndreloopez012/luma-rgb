@@ -134,6 +134,41 @@ const Suite=(()=>{
     });
     return bar;
   }
+  const hardware511=button(document.querySelector('header'),'Equipo',inventory511,'device511');
+  hardware511.setAttribute('aria-label','Mi equipo · ver componentes y periféricos');
+  hardware511.hidden=true;
+  async function inventory511(){
+    const d=sheet('Mi equipo');d.classList.add('inventory511');
+    if(!can(1)){node(d,'p','Para ver el equipo, autoriza Estadísticas en Conectar móvil de Windows.');return;}
+    const note=node(d,'p','Consultando dispositivos en Windows…');
+    const list=node(d,'div');
+    const draw=async()=>{
+      list.replaceChildren();note.textContent='Consultando Windows…';
+      try{
+        const devices=await api('inventory');
+        if(!Array.isArray(devices))throw Error('Actualiza Luma en la PC.');
+        const groups=new Map();
+        for(const entry of devices){
+          if(!groups.has(entry.group))groups.set(entry.group,[]);
+          groups.get(entry.group).push(entry);
+        }
+        note.textContent='Luma 5.1.1 · '+devices.length+' interfaces detectadas';
+        if(!devices.length)node(list,'p','Sin datos todavía. Vuelve a consultar tras el arranque.');
+        for(const [name,entries] of groups){
+          const part=node(list,'details');
+          part.open=name==='Iluminación'||name==='Componentes';
+          const head=node(part,'summary',name);node(head,'small',String(entries.length));
+          for(const item of entries){
+            const row=node(part,'div');
+            node(row,'strong',item.name);node(row,'small',item.detail);
+          }
+        }
+        node(list,'p','Para editar colores por tecla, macros y dispositivos, abre Más → Periféricos en Luma para Windows.');
+      }catch(e){note.textContent=e.message;}
+    };
+    button(d,'Volver a consultar',draw,'primary');
+    await draw();
+  }
   function monitor(){
     node(view,'h2','Rendimiento','wide heading42');
     tabs42(view,['Resumen','Sensores','Sesiones'],i=>{activeReport=i;draw();},activeReport);
@@ -894,11 +929,13 @@ const Suite=(()=>{
   setInterval(()=>{if([1,2,3,4].includes(page))poll();},2500);
   return {busy:()=>edit||saving,reset(){
     try{localStorage.removeItem(wakeId);}catch{}wakeBtn.hidden=true;
+    hardware511.hidden=true;
     wakeTime=0;wakeCache=null;remainingUntil=0;
     stop5();trail.length=0;flipped.clear();
     chartSamples.length=0;layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
     view.replaceChildren();
   },update(s){
+    hardware511.hidden=false;
     online=s;
     if(access!==s.access){access=s.access||0;go(page,true);}
     el('lightActions').hidden=page!==0||!el('lightActions').childElementCount;

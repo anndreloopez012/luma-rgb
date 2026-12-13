@@ -1,7 +1,7 @@
-LUMA RGB 5.1  ·  Guía rápida
+LUMA RGB 5.1.1  ·  Guía rápida
 
 Periféricos
-En la bandeja de Windows abre Luma → Periféricos o entra en Más → Periféricos. En Iluminación vincula el dispositivo compatible, elige seguir el color de Luma o asigna uno propio. Abre Mapa de luces para elegir LED o teclas, pulsa un color y guarda. Heredar elimina la excepción de las luces seleccionadas. Evita controlar la misma luz simultáneamente con otras aplicaciones.
+En el móvil pulsa Equipo para consultar el inventario si tienes permiso de Estadísticas. Para actualizar el panel, abre Más → Este dispositivo → Actualizar aplicación o añade /actualizar a la dirección HTTPS de tu equipo. En la bandeja de Windows abre Luma → Periféricos o entra en Más → Periféricos. En Iluminación vincula el dispositivo compatible, elige seguir el color de Luma o asigna uno propio. Abre Mapa de luces para elegir LED o teclas, pulsa un color y guarda. Heredar elimina la excepción de las luces seleccionadas. Evita controlar la misma luz simultáneamente con otras aplicaciones.
 
 Audífonos incluye todas las salidas activas, incluso HDMI y dispositivos virtuales. Micrófonos controla entradas activas. Cada tarjeta permite ajustar volumen y silencio. Las barras muestran el nivel que informa Windows. Pulsa Actualizar al conectar un dispositivo de sonido. Los ajustes de ratón y teclado son globales y requieren pulsar Aplicar.
 

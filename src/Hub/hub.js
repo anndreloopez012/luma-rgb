@@ -18,6 +18,7 @@ async function post(path, value='') {
 }
 function notice(title, hint, pin='') {
   document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
+  document.querySelector('.device511').hidden=true;
   $('controls').hidden=true; $('gate').hidden=false;
   $('status').className=''; $('status').textContent=pin?'Vinculando':'Sin conexión';
   $('title').textContent=title; $('hint').textContent=hint;
