@@ -143,8 +143,8 @@ module.exports = function menus(read,write){
       </StackPanel>
       <TextBlock Text="{DynamicResource LumaFriendsBadge}" Foreground="#7CFFE6" HorizontalAlignment="Right" Margin="0,26,30,0"
                  FontSize="21" FontFamily="Segoe UI Semibold" VerticalAlignment="Top"/>
-      <UniformGrid Rows="1" Columns="4" Margin="17,0,17,12" Height="78" VerticalAlignment="Bottom" KeyboardNavigation.DirectionalNavigation="Continue">
-        ${[['Awards','Logros','E735','↑','#FFDA8A'],['Friends','Amigos','E716','↓','#7FFFE2'],['Store','Tienda','E719','→','#8AD9FF'],['Songs','Música','E8D6','←','#F9A9DB']].map(([id,text,glyph,way,tint])=>`
+      <UniformGrid Rows="1" Columns="5" Margin="17,0,17,12" Height="78" VerticalAlignment="Bottom" KeyboardNavigation.DirectionalNavigation="Continue">
+        ${[['Awards','Logros','E735','↑','#FFDA8A'],['Friends','Amigos','E716','↓','#7FFFE2'],['Store','Tienda','E719','→','#8AD9FF'],['Songs','Música','E8D6','←','#F9A9DB'],['Discord','Discord','E720','','#B5B8FF']].map(([id,text,glyph,way,tint])=>`
         <ButtonEx x:Name="Luma${id}" AutomationProperties.Name="${text}" Padding="3" Margin="4,0" HorizontalContentAlignment="Center"
                   VerticalContentAlignment="Center" Background="#EB1D3449" BorderBrush="${tint}" BorderThickness="1" Foreground="#F3FFFF"
                   Focusable="True" Cursor="Hand" FocusVisualStyle="{x:Null}">

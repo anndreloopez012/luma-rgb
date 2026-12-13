@@ -51,7 +51,7 @@ public sealed partial class LumaCollections {
             var pair=new InputPair();
             AssertUi(pair.Accept("Up",true,120)&&!pair.Accept("Up",false,132)&&pair.Accept("Up",true,210),"navigation pair");
             AssertUi(ShortcutTab("RightStickDown",true)==1&&ShortcutTab("RightStickDown",false)==-1&&ShortcutTab("RightStickRight",true)==2&&ShortcutTab("RightStickLeft",true)==5,"shortcuts");
-            AssertUi(SectionTabs(1,true).Length==1&&SectionTabs(2,true).Length==3,"sections");
+            AssertUi(SectionTabs(1,true).Length==3&&SectionTabs(2,true).Length==3,"sections");
             SetNoticeMode(prefs,true,false);
             AssertUi(prefs.NotifyOnConnect&&prefs.NotifyOnGameStart&&prefs.NotificationOutputMode==Output.PlayniteOnly,"active alerts");
             SetNoticeMode(prefs,true,true);AssertUi(prefs.NotificationOutputMode==Output.WindowsOnly,"background alerts");
@@ -67,6 +67,11 @@ public sealed partial class LumaCollections {
             AssertUi(events.Pop()==null,"clear on focus loss");
             plugin.notices=true;
             ui.Show(parent,1);ui.Render(folder,"social");
+            ui.Change(1);ui.Render(folder,"preferences");
+            AssertUi(ui.tab==7,"friends settings");
+            ui.Change(1);ui.Render(folder,"discord");
+            AssertUi(ui.tab==8,"discord");
+            ui.Change(1);AssertUi(ui.tab==1,"friends loop");
             var alert=BuildBanner("Alex está jugando a Portal 2",true);
             AssertUi(!alert.Focusable&&!alert.IsHitTestVisible,"toast focus");
             parent.Children.Add(alert);ui.Render(folder,"notice");parent.Children.Remove(alert);
@@ -101,16 +106,16 @@ public sealed partial class LumaCollections {
             ui.Load(5);ui.Render(folder,"music");
             ui.ChooseMusic();ui.Render(folder,"picker");ui.GoBack();AssertUi(!ui.closed&&!ui.exploring,"music back");
             ui.Load(6);ui.Render(folder,"install");
-            AssertUi(ui.TabCount==7&&ui.actions.Count==4&&BigPictureRoute(game)=="steam://open/bigpicture/librarydetails/128","Steam route");
+            AssertUi(ui.TabCount==9&&ui.actions.Count==4&&BigPictureRoute(game)=="steam://open/bigpicture/librarydetails/128","Steam route");
             ui.Move(1);ui.Render(folder,"native");
             ui.Invoke(2);ui.Render(folder,"controls");
             game.GameId="1/20";AssertUi(BigPictureRoute(game)==null,"invalid path");
-            game.GameId="128";game.IsInstalled=true;AssertUi(ui.TabCount==6&&!CanOfferInstall(game),"play");
+            game.GameId="128";game.IsInstalled=true;AssertUi(ui.TabCount==8&&!CanOfferInstall(game),"play");
             game.IsInstalled=false;game.IsInstalling=true;AssertUi(!CanOfferInstall(game),"busy");
             game.IsInstalling=false;game.PluginId=Guid.Empty;AssertUi(!CanOfferInstall(game),"unknown");
             ui.Load(0);ui.Close();WaitLayout();
             AssertUi(parent.Children.Count==0&&!ui.timer.IsEnabled,"release");
-            Console.WriteLine("PASS center · 7 screens, links, achievements, cancellation, navigation");
+            Console.WriteLine("PASS center · 9 screens, links, achievements, cancellation, navigation");
         }
     }
 }
