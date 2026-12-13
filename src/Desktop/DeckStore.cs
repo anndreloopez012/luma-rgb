@@ -13,6 +13,11 @@ internal sealed partial class HubServer
         public string id { get; set; }
         public string title { get; set; }
         public int tone { get; set; }
+        public string badge { get; set; }
+        public string hold { get; set; }
+        public string alternate { get; set; }
+        public string folder { get; set; }
+        public string[] steps { get; set; }
     }
 
     public class Pad
@@ -231,6 +236,16 @@ internal sealed partial class HubServer
         return s != null && Regex.IsMatch(s, @"\A[a-zA-Z0-9_-]{1,48}\z");
     }
 
+    internal static bool Command5(string id)
+    {
+        return !string.IsNullOrEmpty(id) && (Commands.ContainsKey(id) || (id.StartsWith("app") && AppId(id.Substring(3))));
+    }
+
+    internal static bool Step5(string id)
+    {
+        return Command5(id) || id == "wait250" || id == "wait500" || id == "wait1000" || id == "wait2000";
+    }
+
     internal static bool Valid(Layout x)
     {
         if (x == null || x.favorites == null || x.favorites.Count > 250 || x.favorites.Any(id => !AppId(id)) || x.favorites.Distinct().Count() != x.favorites.Count || x.panels == null || x.panels.Count < 1 || x.panels.Count > 32)
@@ -244,7 +259,13 @@ internal sealed partial class HubServer
             {
                 if (k == null)
                     continue;
-                if (k.id == null || (!Commands.ContainsKey(k.id) && !(k.id.StartsWith("app") && AppId(k.id.Substring(3)))) || k.title == null || k.title.Length > 60 || k.title.Any(char.IsControl) || k.tone < 0 || k.tone > 6)
+                if ((!string.IsNullOrEmpty(k.hold) && !Command5(k.hold)) ||
+                    (!string.IsNullOrEmpty(k.alternate) && !Command5(k.alternate)) ||
+                    (k.badge != null && (k.badge.Length > 8 || k.badge.Any(char.IsControl))) ||
+                    (k.steps != null && (k.steps.Length > 8 || !k.steps.All(Step5))) ||
+                    (!string.IsNullOrEmpty(k.folder) && (k.folder == p.name || !x.panels.Any(v => v != null && v.name == k.folder))))
+                    return false;
+                if (!Command5(k.id) || k.title == null || k.title.Length > 60 || k.title.Any(char.IsControl) || k.tone < 0 || k.tone > 6)
                     return false;
             }
         }

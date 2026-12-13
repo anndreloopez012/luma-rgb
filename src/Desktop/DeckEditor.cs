@@ -220,8 +220,9 @@ partial class Luz
             put(title, 574, 229, 306, 29);
             var tones = combo(574, 268, 306);
             tones.Items.AddRange(new[] { "Violeta", "Turquesa", "Azul", "Rosa", "Ámbar", "Verde", "Gris" });
-            var clear = btn("Vaciar", 574, 309, 94);
-            var apply = btn("Asignar botón", 676, 309, 204);
+            var clear = btn("Vaciar", 574, 309, 78);
+            var more = btn("Secuencia", 660, 309, 112);
+            var apply = btn("Asignar", 780, 309, 100);
             apply.BackColor = accent;
             label("FAVORITOS · ORDEN", 574, 356, 304);
             var favorites = new ListBox
@@ -461,14 +462,26 @@ partial class Luz
                     return;
                 while (pad.keys.Count <= selected)
                     pad.keys.Add(null);
+                var old = pad.keys[selected];
                 pad.keys[selected] = new HubServer.PadKey
                 {
                     id = ids[actions.SelectedIndex],
                     title = title.Text.Trim() == "" ? actions.Text.Substring(0, Math.Min(60, actions.Text.Length)) : title.Text.Trim(),
-                    tone = tones.SelectedIndex
+                    tone = tones.SelectedIndex,
+                    badge = old == null ? null : old.badge,
+                    hold = old == null ? null : old.hold,
+                    alternate = old == null ? null : old.alternate,
+                    steps = old == null ? null : old.steps,
+                    folder = old == null || old.id != ids[actions.SelectedIndex] ? null : old.folder
                 };
                 changed();
                 render();
+            };
+            more.Click += delegate
+            {
+                var key5 = selected >= 0 && selected < pad.keys.Count ? pad.keys[selected] : null;
+                if (key5 == null) { MessageBox.Show(f, "Asigna primero la acción principal."); return; }
+                if (EditSequence(f, key5, catalog, layout, pad)) { changed(); render(); }
             };
             clear.Click += delegate
             {

@@ -217,3 +217,14 @@ body:not([data-page="0"]) #lightActions{display:none}
 .kbd .kbboard button{background:#272e42;font-size:clamp(14px,4vw,18px);font-weight:550;box-shadow:0 2px #080c16}
 .kbd .kbrow button[aria-pressed=true],.kbd .kbrow button:active{background:#99e9fb;color:#081221}
 .kbd small{display:block;margin:9px 4px}
+.padKey{position:relative;user-select:none;-webkit-touch-callout:none}
+.padKey b{font-size:clamp(18px,5vw,30px);max-width:96%;overflow:hidden}
+.padKey em{position:absolute;top:4px;right:6px;font:600 11px system-ui;color:#d6e8fa}
+.padKey.flipped{box-shadow:inset 0 -4px #78f2d7}
+.padKey.firing{outline:2px solid #b9aaff}
+.sheet details summary{cursor:pointer;padding:15px 0;color:#b7b2ff}
+.sheet details select{margin-bottom:12px}
+.kbd .kbrow button{margin:0;align-self:stretch}
+.sheet details,.sheet details select,.sheet details input{min-width:0;max-width:100%}
+#suite .deckBar{flex-wrap:wrap}
+#suite .deckBar button{min-width:65px}

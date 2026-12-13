@@ -36,6 +36,27 @@ static class Checks
             }
         }
 
+        int modifiers, code;
+        bool vk;
+        Check(Luz.ParseKey("key-0-u241", out modifiers, out code, out vk) && !vk && code==241,"ñ");
+        Check(Luz.ParseKey("key-3-v123", out modifiers, out code, out vk) && vk && modifiers==3,"Ctrl Shift F12");
+        Check(!Luz.ParseKey("key-0-v255", out modifiers, out code, out vk),"VK desconocida");
+        Check(!Luz.ParseKey("key-16-u97", out modifiers, out code, out vk),"Modificador inválido");
+        Check(Wake.Broadcast(System.Net.IPAddress.Parse("10.0.2.7"),System.Net.IPAddress.Parse("255.255.254.0"))=="10.0.3.255","Difusión /23");
+        var deck5 = new HubServer.Layout { panels=new System.Collections.Generic.List<HubServer.Pad>{HubServer.DefaultPad("home"),HubServer.DefaultPad("Juego")},favorites=new System.Collections.Generic.List<string>() };
+        var k5=deck5.panels[0].keys[0];
+        k5.steps=new[]{"wait250","keyboard"};
+        k5.alternate="mic";
+        k5.hold="play";
+        Check(HubServer.Valid(deck5),"Secuencia");
+        k5.folder="home";
+        Check(!HubServer.Valid(deck5),"Autorreferencia");
+        k5.folder="Juego";
+        Check(HubServer.Valid(deck5),"Panel");
+        k5.steps=new[]{"wait0"};
+        Check(!HubServer.Valid(deck5),"Pausa desconocida");
+        k5.steps=Enumerable.Repeat("play",9).ToArray();
+        Check(!HubServer.Valid(deck5),"Límite de secuencia");
         var zone = typeof(Luz).GetMethod("Zone", BindingFlags.NonPublic | BindingFlags.Static);
         int[] lengths = { 1, 33, 16, 10, 10, 8, 8 };
         int[] actual = new int[12];
