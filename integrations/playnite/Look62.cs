@@ -115,6 +115,34 @@ public sealed partial class LumaCollections {
         string controls62="",rawHint62="";
         string Hint62 {set{rawHint62=value;if(hint!=null)hint.Text=Skin62.Prompt(value);}}
         void SetControls62(string raw){controls62=raw;if(controls!=null)controls.Text=Skin62.Prompt(raw);}
-        internal void RefreshSymbols62(){SetControls62(controls62);Hint62=rawHint62;}
+        sealed class Legend62 {
+            public string Source,Shown,Color;
+        }
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBlock,Legend62> legends62=
+            new System.Runtime.CompilerServices.ConditionalWeakTable<TextBlock,Legend62>();
+        static TextBlock Register62(TextBlock text,string source,string color){
+            legends62.Add(text,new Legend62{Source=source??"",Shown=text.Text,Color=color});
+            return text;
+        }
+        // Repaint visible controls without rebuilding pages, dropping selection,
+        // starting another network request or reloading an embedded site.
+        void PaintLegends62(DependencyObject item){
+            if(item==null)return;
+            var block=item as TextBlock;
+            if(block!=null){
+                Legend62 original;
+                if(legends62.TryGetValue(block,out original)&&block.Text==original.Shown){
+                    string symbol=Skin62.Prompt(original.Source);
+                    if(block.Text!=symbol)block.Text=symbol;
+                    original.Shown=symbol;
+                    if(original.Color==Mint||original.Color==Blue)block.Foreground=B(original.Color);
+                }
+                return;
+            }
+            if(item.GetType().Namespace!=null&&item.GetType().Namespace.StartsWith("CefSharp",StringComparison.Ordinal))return;
+            int count=VisualTreeHelper.GetChildrenCount(item);
+            for(int i=0;i<count;i++)PaintLegends62(VisualTreeHelper.GetChild(item,i));
+        }
+        internal void RefreshSymbols62(){PaintLegends62(layer);SetControls62(controls62);Hint62=rawHint62;}
     }
 }

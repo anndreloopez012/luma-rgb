@@ -193,8 +193,8 @@ public sealed partial class LumaCollections {
             var fill=new LinearGradientBrush(ColorOf(a),ColorOf(b),angle);fill.Freeze();return fill;
         }
         static TextBlock T(string s,double size,string color=White,bool bold=false){
-            return new TextBlock{Text=Skin62.Prompt(s)??"",FontFamily=new FontFamily("Segoe UI"),FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,
-                FontSize=size,Foreground=B(color),TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center};
+            return Register62(new TextBlock{Text=Skin62.Prompt(s)??"",FontFamily=new FontFamily("Segoe UI"),FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,
+                FontSize=size,Foreground=B(color),TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center},s,color);
         }
         static TextBlock Icon(string glyph,int size,string color){var i=T(glyph,size,color);i.FontFamily=new FontFamily("Segoe MDL2 Assets");return i;}
         static StackPanel Row(){return new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};}
