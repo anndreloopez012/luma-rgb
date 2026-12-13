@@ -64,6 +64,15 @@ partial class Luz{
             if(Decode60(File.ReadAllText(hist.path)).panels[0].keys[0].title!="Dos"||hist.Step(false).panels[0].keys[0].title!="Uno")throw new Exception("Draft recovery");
             hist.SaveConflict();hist.Step(true);hist.SaveConflict();
             if(Directory.GetFiles(dir,"Conflicto-*.json").Length!=2||hist.Redo||!hist.Undo)throw new Exception("Conflict copies");
+            deck.Controls.OfType<Button>().First(b=>b.Text=="Organizar").PerformClick();snap("manage60");app.Back57();Application.DoEvents();
+            int pn,pg;
+            var copy60=ImportDeck60(Export60(entry),entry,0,out pn,out pg);
+            var newPad=HubServer.DefaultPad("Viajes");copy60.panels.Add(newPad);
+            copy60.panels[0].keys[0].folder="Viajes";ChangePanel60(copy60,newPad,"Juegos",false);
+            if(copy60.panels[0].keys[0].folder!="Juegos")throw new Exception("Links");
+            try{ChangePanel60(copy60,newPad,"",true);throw new Exception("Orphan");}catch(InvalidDataException){}
+            EditPage60(newPad,0,1,"Otra");if(newPad.keys.Count!=24||Pages60(newPad)!=2)throw new Exception("Duplicate");
+            EditPage60(newPad,0,2,"");if(Pages60(newPad)!=1||PageLabel60(newPad,0)!="Otra")throw new Exception("Delete");
             var sofaTask=app.SofaView60(LocalDeck60(Path.Combine(dir,"pc.json")));
             snap("sofa60");((Sofa60)app.Front57.View).Go(Keys.Right);snap("sofa60-focus");
             app.Back57();Application.DoEvents();if(app.Front57.View!=deck)throw new Exception("Volver al editor");

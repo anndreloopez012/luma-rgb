@@ -130,7 +130,7 @@ partial class Luz {
                 note="";rects.Clear();f.Invalidate();
             };
             Action<int> flip=d=>{
-                int n=(p.keys.Count+p.cols*p.rows-1)/(p.cols*p.rows);
+                int n=Pages60(p);
                 if(page+d>=0&&page+d<n){page+=d;reset();}
             };
             Action back=()=>{
@@ -230,8 +230,8 @@ partial class Luz {
                 }
                 if(rects.Count==0)Title54(g,"Añade teclas en el editor de Esta PC",new Rectangle(80,220,740,60),24,white,true);
                 Title54(g,"A   Elegir      B   Volver      X   Secundaria      Y   Panel",new Rectangle(28,486,403,44),14,white);
-                Title54(g,note,new Rectangle(432,486,314,44),15,mint,true);
-                Title54(g,"‹    "+(page+1)+" / "+Math.Max(1,(p.keys.Count+count-1)/count)+"    ›",new Rectangle(751,486,130,44),20,lav,true);
+                Title54(g,note==""?PageLabel60(p,page):note,new Rectangle(432,486,314,44),15,mint,true);
+                Title54(g,"‹    "+(page+1)+" / "+Pages60(p)+"    ›",new Rectangle(751,486,130,44),20,lav,true);
             };
             pulse.Tick+=async delegate{
                 if(f.IsDisposed||!f.Visible)return;

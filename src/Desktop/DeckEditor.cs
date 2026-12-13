@@ -213,7 +213,7 @@ partial class Luz
             var rows = combo(623, 84, 60);
             rows.Items.AddRange(new object[] { 2, 3, 4, 5, 6 });
             var prev = btn("‹", 706, 80, 46);
-            var pages = label("", 758, 82, 66);
+            var pages = label("", 758, 82, 66);Info57(pages,()=>pages.AccessibleDescription??pages.Text);
             var next = btn("›", 832, 80, 48);
             var board = new Panel
             {
@@ -283,6 +283,7 @@ partial class Luz
             };
             tabKey.Click+=delegate{side(false);};tabFav.Click+=delegate{side(true);};side(false);
             var info = label("Arrastra el centro para mover o una esquina para cambiar el tamaño.",24,553,513);
+            var manage=btn("Organizar",541,550,111);manage.BackColor=C(0x314978);
             var undo59=btn("Deshacer",661,550,106);
             undo59.Visible=false;
             var redo60=btn("Rehacer",775,550,105);redo60.Visible=false;
@@ -400,10 +401,11 @@ partial class Luz
                 size58.Text="Tamaño    "+wide+" × "+tall+"    ▾";
                 move58.Text=moving<0?"Mover":"Cancelar";
                 move58.Enabled=moving>=0||current!=null;
-                pages.Text = (page + 1) + " / " + Math.Max(page + 1, (matrix.Count + count - 1) / count);
+                pages.Text = (page + 1) + " / " + Math.Max(Math.Max(page + 1,Pages60(pad)),(matrix.Count + count - 1) / count);
+                pages.AccessibleDescription=PageLabel60(pad,page);
                 prev.Enabled = page > 0;
                 next.Enabled = start + count < 90;
-                next.Text = start + count >= matrix.Count ? "+" : "›";
+                next.Text = page+1>=Pages60(pad) ? "+" : "›";
                 board.SuspendLayout();
                 while (board.Controls.Count > 0)
                     board.Controls[0].Dispose();
@@ -513,6 +515,14 @@ partial class Luz
                 showFav(0);render();
             };
             step60=redo=>{int n=choose.SelectedIndex;layout=log.Step(redo);record();refresh60(n);};
+            manage.Click+=async delegate{
+                if(preview){info.Text="Asigna la tecla antes de organizar.";return;}
+                try{
+                    var pick=await Manage60(f,layout,choose.SelectedIndex,page);if(f.IsDisposed||pick==null)return;
+                    layout=pick.Item1;page=pick.Item3;selected=page*layout.panels[pick.Item2].cols*layout.panels[pick.Item2].rows;
+                    changed();refresh60(pick.Item2);
+                }catch{info.Text="No se pudo abrir el organizador. Revisa el tamaño del Deck.";}
+            };
             Action load = () =>
             {
                 bool pc=devices[index].Id=="local";save.Text=pc?"Guardar en la PC":"Guardar en el móvil";
@@ -606,7 +616,7 @@ partial class Luz
                     return;
                 var resized=new HubServer.Pad{cols=(int)cols.SelectedItem,rows=(int)rows.SelectedItem,keys=pad.keys};
                 var packed=HubServer.Arrange58(resized,-1,-1,null);
-                if(packed==null||preview){
+                if(packed==null||preview||pad.pageNames!=null&&pad.pageNames.Length>1+89/(resized.cols*resized.rows)){
                     loading=true;cols.SelectedItem=pad.cols;rows.SelectedItem=pad.rows;loading=false;
                     info.Text=preview?"Asigna o descarta la vista previa antes de cambiar la cuadrícula.":"Reduce primero las teclas que no caben.";return;
                 }

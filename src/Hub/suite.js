@@ -1052,6 +1052,241 @@ const Suite=(()=>{
       }catch{hint.textContent='Biblioteca no disponible.';}
     }
   }
+  function panelName60(p){return p.name==='home'?'General':p.name;}
+  function unique60(wanted,except){
+    const bad=name=>['home','auto'].includes(name.toLowerCase())||draft.panels.some(p=>p!==except&&p.name.toLowerCase()===name.toLowerCase());
+    let name=wanted,n=2;
+    while(bad(name)){
+      const suffix=' '+n++;
+      name=wanted.slice(0,96-suffix.length)+suffix;
+    }
+    return name;
+  }
+  // Use real anchor geometry for the miniature. Covered slots must stay empty.
+  function miniature60(root,p,n){
+    const mini=node(root,'div','','miniature60');
+    mini.style.gridTemplateColumns='repeat('+p.cols+',1fr)';
+    mini.style.gridTemplateRows='repeat('+p.rows+',1fr)';
+    mini.setAttribute('aria-hidden','true');
+    const count=p.rows*p.cols,skip=new Set();
+    for(let j=0;j<count;j++){
+      const i=n*count+j,k=p.keys[i];if(skip.has(i)||i>=90)continue;
+      const cell=node(mini,'i');
+      cell.style.gridColumn=(j%p.cols+1)+' / span '+(k?.wide||1);
+      cell.style.gridRow=(Math.floor(j/p.cols)+1)+' / span '+(k?.tall||1);
+      if(k){
+        cell.dataset.tone=k.tone;
+        for(const pos of slots58(p,i,k))skip.add(pos);
+      }
+    }
+    return mini;
+  }
+  function download60(kind,p,n){
+    let file,title;
+    if(kind==='deck'){
+      file={format:'luma.deck',version:1,layout:validateDeck60({...draft,revision:0})};
+      title='Deck';
+    }else{
+      let panel=p;
+      if(kind==='page'){
+        const count=p.cols*p.rows;
+        panel={...p,keys:p.keys.slice(count*n,count*(n+1)),pageNames:[pageTitle60(p,n)]};
+      }
+      file={format:'luma.'+kind,version:1,panel};
+      title=panelName60(p)+(kind==='page'?' - '+pageTitle60(p,n):'');
+    }
+    const url=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'}));
+    const a=document.createElement('a');
+    a.download='Luma - '+title.replace(/[^\p{L}\p{N} ._-]/gu,'-').trim().slice(0,90)+' - '+new Date().toISOString().slice(0,10)+'.json';
+    a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  function panelPage60(p,n){
+    const count=p.cols*p.rows;
+    return {keys:p.keys.slice(n*count,(n+1)*count),title:p.pageNames?.[n]||''};
+  }
+  function appendPage60(p,entry){
+    const count=p.cols*p.rows,total=pages60(p);
+    while(entry.keys.length&&!entry.keys.at(-1))entry.keys.pop();
+    if(total*count>=90||total*count+entry.keys.length>90)throw Error('No hay espacio para otra página en este panel.');
+    const names=Array.from({length:total},(_,j)=>p.pageNames?.[j]||'');
+    names.push(entry.title);
+    const keys=p.keys.slice();keys.length=total*count;keys.push(...entry.keys);
+    const result={...p,keys,pageNames:names};
+    if(keys.some((k,i)=>k&&!slots58(result,i,k)))throw Error('La última página no tiene suficientes casillas.');
+    return result;
+  }
+  function checkImport60(obj,index){
+    const invalid=()=>{throw Error('Selecciona un archivo JSON de Luma Deck, panel o página de la versión 1.');};
+    if(!obj||obj.version!==1||typeof obj.format!=='string'||Object.keys(obj).length!==3)invalid();
+    const next=clone(draft),target=next.panels[index];
+    let result,name,at=0,kind;
+    if(obj.format==='luma.deck'){
+      result=validateDeck60(obj.layout);
+      result.revision=draft.revision;name='home';kind='Reemplazar el Deck completo';
+    }else{
+      const entry=obj.panel;
+      if(!entry||typeof entry.name!=='string'||!entry.name.trim()||entry.name.length>96)invalid();
+      if(obj.format==='luma.panel'){
+        entry.name=unique60(entry.name==='home'?'General':entry.name);
+        next.panels.push(entry);name=entry.name;kind='Añadir panel · '+name;
+      }else if(obj.format==='luma.page'){
+        if(entry.rows!==target.rows||entry.cols!==target.cols)throw Error('La página necesita un panel de '+entry.cols+' columnas y '+entry.rows+' filas.');
+        if(!Array.isArray(entry.keys)||pages60(entry)!==1)invalid();
+        const sample=clone(next);
+        sample.panels[index]={...entry,name:target.name};
+        validateDeck60(sample);
+        at=pages60(target);name=target.name;
+        next.panels[index]=appendPage60(target,panelPage60(entry,0));
+        kind='Añadir una página a '+panelName60(target);
+      }else invalid();
+      result=validateDeck60(next);
+    }
+    if(new TextEncoder().encode(JSON.stringify(result)).length>65000)throw Error('La importación excede el límite de 65 kB.');
+    return {result,name,at,kind};
+  }
+  async function reviewImport60(file,manager,p,report){
+    if(file.size>96000)throw Error('Archivo demasiado grande. Usa un archivo de Luma de hasta 96 kB.');
+    let obj;
+    try{obj=JSON.parse((await file.text()).replace(/^\uFEFF/,''));}catch{throw Error('El archivo no contiene JSON válido.');}
+    if(!manager.open||!draft||!draft.panels.includes(p))return;
+    const {result,name,at,kind}=checkImport60(obj,draft.panels.indexOf(p));
+    const d=sheet('Revisar importación');d.classList.add('panels60');
+    node(d,'h3',kind);node(d,'p',short60(result));
+    let blocked=0;
+    const reportCards=node(d,'div','','review60');
+    for(const panel of result.panels){
+      if(obj.format!=='luma.deck'&&panel.name!==name)continue;
+      const card=node(reportCards,'details');
+      const summary=node(card,'summary');miniature60(summary,panel,panel.name===name?at:0);
+      node(summary,'strong',panelName60(panel)+' · '+pages60(panel)+' pág.');
+      const describe=id=>actions[id]?.[0]||(id.startsWith('wait')?'Pausa '+id.slice(4)+' ms':'App · '+id.slice(3));
+      panel.keys.forEach((k,i)=>{
+        if(!k)return;
+        const all=[k.id,...(k.steps||[]),k.hold,k.alternate].filter(Boolean);
+        const limited=all.some(v=>!v.startsWith('wait')&&!available(v));if(limited)blocked++;
+        const text=node(card,'p');
+        node(text,'b',(i+1)+' · '+k.title+(limited?' · Restringida':''));
+        node(text,'small',[k.folder?'Abrir '+k.folder:[k.id,...(k.steps||[])].map(describe).join(' → '),k.hold?'Mantener · '+describe(k.hold):'',k.alternate?'Alternar · '+describe(k.alternate):''].filter(Boolean).join(' · '));
+      });
+    }
+    if(blocked)node(d,'p',blocked+' teclas con acciones restringidas. Importar no concede permisos.');
+    node(d,'p','Abre cada panel para ver sus acciones. Las aplicaciones deben existir en esta PC. Puedes deshacer antes de guardar.');
+    button(d,'Aplicar al borrador',()=>{
+      if(!manager.open||!edit)return;
+      draft=result;override=name;padPage=at;moving=-1;d.close();manager.close();renderDeck();
+    },'primary');
+    report.textContent='';
+  }
+  function manage60(p){
+    const d=sheet('Paneles y páginas');d.classList.add('panels60');
+    const index=draft.panels.indexOf(p),n=padPage,total=pages60(p),count=p.cols*p.rows;
+    const jump=(name,page=0)=>{moving=-1;override=name;padPage=page;d.close();renderDeck();};
+    function group(title,detail){
+      const section=node(d,'section');
+      node(section,'h3',title);if(detail)node(section,'small',detail);
+      return section;
+    }
+    function menu(root,items){
+      const bar=node(root,'div','','options60');
+      for(const [text,act,style,disabled] of items)button(bar,text,act,style).disabled=!!disabled;
+      return bar;
+    }
+    function request(title,initial,accept,isPage=false){
+      const modal=sheet(title);modal.classList.add('panels60');
+      const input=node(modal,'input');input.maxLength=isPage?48:96;input.value=initial;
+      input.placeholder=isPage?'Nombre de la página':'Nombre del panel';input.setAttribute('aria-label',input.placeholder);
+      const message=node(modal,'p');message.setAttribute('role','alert');
+      const ok=button(modal,'Aplicar',()=>{
+        const name=input.value.trim();
+        if(!name||/[\u0000-\u001f\u007f-\u009f]/.test(name)){message.textContent='Elige un nombre visible.';return;}
+        if(!isPage&&unique60(name,title==='Renombrar panel'?p:null)!==name){message.textContent='Este nombre ya está en uso. Prueba otro.';return;}
+        modal.close();accept(name);
+      },'primary');
+      input.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')ok.click();};
+      input.focus();input.select();
+    }
+    function remove(){
+      const links=draft.panels.filter(x=>x.keys.some(k=>k?.folder===p.name));
+      const dialog=sheet('Eliminar panel');dialog.classList.add('panels60');
+      node(dialog,'p','Se eliminará «'+p.name+'» con sus '+total+' páginas. Puedes deshacer el cambio antes de guardar.');
+      let replacement;
+      if(links.length){
+        node(dialog,'p','Hay enlaces desde '+links.map(panelName60).join(', ')+'. Redirígelos a un panel distinto o elimina sus teclas.');
+        replacement=select(dialog,{'':'Selecciona un destino'},'Destino de los enlaces');
+        for(const x of draft.panels)if(x!==p&&!links.includes(x))replacement.add(new Option(panelName60(x),'panel:'+x.name));
+        replacement.add(new Option('Eliminar también las teclas enlazadas','remove'));
+      }
+      const message=node(dialog,'p');message.setAttribute('role','alert');
+      button(dialog,'Eliminar panel',()=>{
+        if(replacement&&!replacement.value){message.textContent='Indica qué hacer con los enlaces.';return;}
+        for(const x of links)x.keys=x.keys.map(k=>k?.folder!==p.name?k:replacement.value==='remove'?null:{...k,folder:replacement.value.slice(6)});
+        draft.panels.splice(index,1);dialog.close();jump('home');
+      },'danger');
+    }
+    const current=group(panelName60(p),'Panel  ·  '+p.cols+' × '+p.rows+'  ·  '+p.keys.filter(Boolean).length+' teclas');
+    const picker=node(current,'div','','choices60');picker.setAttribute('aria-label','Cambiar de panel');
+    draft.panels.forEach(x=>{
+      const b=button(picker,'',()=>jump(x.name));
+      b.setAttribute('aria-pressed',x===p);miniature60(b,x,x===p?n:0);node(b,'span',panelName60(x));
+    });
+    const full=draft.panels.length>=32;
+    menu(current,[
+      ['＋ Crear panel',()=>request('Crear panel','',name=>{
+        draft.panels.push({name,cols:p.cols,rows:p.rows,keys:[]});jump(name);
+      }), 'accent60',full],
+      ['Duplicar panel',()=>request('Duplicar panel',unique60(panelName60(p).slice(0,83)+' · Copia'),name=>{
+        draft.panels.push({...clone(p),name});jump(name,n);
+      }), '',full],
+      ...(index>0?[
+        ['Renombrar panel',()=>request('Renombrar panel',p.name,name=>{
+          for(const x of draft.panels)for(const k of x.keys)if(k?.folder===p.name)k.folder=name;
+          p.name=name;jump(name,n);
+        })],
+        ['Eliminar panel',remove,'danger']
+      ]:[])
+    ]);
+    const section=group(pageTitle60(p,n),'Página '+(n+1)+' de '+total);
+    const pages=node(section,'div','','choices60');
+    for(let j=0;j<total;j++){
+      const b=button(pages,'',()=>jump(p.name,j));
+      b.setAttribute('aria-pressed',j===n);miniature60(b,p,j);node(b,'span',pageTitle60(p,j));
+    }
+    const error=node(section,'p');error.setAttribute('role','alert');
+    menu(section,[
+      ['Renombrar página',()=>request('Renombrar página',pageTitle60(p,n),name=>{
+        const names=p.pageNames??=[];while(names.length<=n)names.push('');
+        names[n]=name;jump(p.name,n);
+      },true)],
+      ['Duplicar página',()=>{
+        try{
+          const entry=panelPage60(clone(p),n);entry.title=pageTitle60(p,n).slice(0,38)+' · Copia';
+          draft.panels[index]=appendPage60(p,entry);jump(p.name,total);
+        }catch(e){error.textContent=e.message;}
+      },'',total*count>=90],
+      ['Exportar página',()=>download60('page',p,n)],
+      ['Eliminar página',()=>{
+        if(!confirm('¿Eliminar «'+pageTitle60(p,n)+'» y todas sus teclas?'))return;
+        p.keys.splice(n*count,count);p.pageNames?.splice(n,1);jump(p.name,Math.min(n,total-2));
+      },'danger',total===1]
+    ]);
+    for(const list of [picker,pages]){
+      if(list.childElementCount===1){list.inert=true;continue;}
+      const active=list.querySelector('[aria-pressed=true]');
+      list.scrollLeft=Math.max(0,active.offsetLeft-list.offsetLeft-(list.clientWidth-active.offsetWidth)/2);
+    }
+    const io=group('Copias portátiles','Guarda el diseño y tus favoritos en JSON. Los permisos y las sesiones permanecen en la PC.');
+    const report=node(io,'p');report.setAttribute('role','alert');
+    const input=node(io,'input');input.type='file';input.accept='.json,application/json';input.hidden=true;
+    input.onchange=async()=>{
+      const file=input.files[0];if(!file)return;
+      input.value='';try{await reviewImport60(file,d,p,report);}catch(e){report.textContent=e.message;}
+    };
+    menu(io,[
+      ['Exportar panel',()=>download60('panel',p)],
+      ['Exportar Deck',()=>download60('deck')],
+      ['Importar archivo',()=>input.click(),'accent60']
+    ]);
+  }
   function pages60(p){
     return Math.max(1,Math.ceil(p.keys.length/(p.cols*p.rows)),p.pageNames?.length||0);
   }
@@ -1100,11 +1335,9 @@ const Suite=(()=>{
     if(p.name.length>15)heading57.dataset.long='1';
     mark55(header,8);
     if(edit){
-      if(data.panels.length<32)button(header,'＋ Crear panel',()=>{
-        const name=prompt('Nombre del panel')?.trim();
-        if(!name||name.length>96||['auto','home'].includes(name.toLowerCase())||data.panels.some(x=>x.name.toLowerCase()===name.toLowerCase()))return;
-        data.panels.push({name,cols:p.cols,rows:p.rows,keys:[]});override=name;moving=-1;padPage=0;renderDeck();
-      });
+      const manager=button(top,'Paneles',()=>manage60(p),'openPanels60');
+      manager.setAttribute('aria-label','Paneles y páginas');manager.setAttribute('aria-haspopup','dialog');
+      symbol(manager,'tools');
       buttons=node(body,'div','','saveBar60');
       button(buttons,'Cancelar',()=>{
         if(JSON.stringify(draft)!==JSON.stringify(layout)&&!confirm('¿Descartar los cambios de esta edición?'))return;
@@ -1145,10 +1378,10 @@ const Suite=(()=>{
       }
       if(data.panels.length>1||profile){
         const row=node(body,'div','','deckSettings');
-        const picker=select(row,{auto:'Automático',...Object.fromEntries(data.panels.map(x=>[x.name,x.name==='home'?'General':x.name]))},'Panel');
-        picker.value=override||'auto';
-        picker.onchange=()=>{override=picker.value==='auto'?'':picker.value;padPage=0;renderDeck();};
-        if(profile&&profile.trim()&&profile.length<=96&&!data.panels.some(x=>x.name.toLowerCase()===profile.toLowerCase())&&data.panels.length<32)
+        const picker=select(row,{'':'Automático',...Object.fromEntries(data.panels.map(x=>[x.name,panelName60(x)]))},'Panel');
+        picker.value=override||'';
+        picker.onchange=()=>{override=picker.value;trail.length=0;padPage=0;renderDeck();};
+        if(profile&&profile.trim()&&!['home','auto'].includes(profile.toLowerCase())&&profile.length<=96&&!data.panels.some(x=>x.name.toLowerCase()===profile.toLowerCase())&&data.panels.length<32)
           button(row,'Crear para '+profile,()=>begin60(p,()=>{override=profile;draft.panels.push({...clone(p),name:profile});padPage=0;}));
       }
     }
