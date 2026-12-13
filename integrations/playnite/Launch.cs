@@ -61,7 +61,8 @@ public sealed partial class LumaCollections {
                 if(h==IntPtr.Zero||GetForegroundWindow()!=h)return;
                 launchWatch=new LaunchWatch(h,client,name,delegate{
                     var current=api.Database.Games.Get(id);
-                    return current!=null&&current.IsLaunching&&!current.IsRunning;
+                    return current!=null&&current.IsLaunching&&!current.IsRunning&&
+                           LaunchWatch.InStatus(w.DataContext,id,artSelection);
                 },delegate{logger.Info("Luma · cliente en segundo plano "+client);});
             }catch(Exception){CancelWatch();}
         };
@@ -96,6 +97,11 @@ public sealed partial class LumaCollections {
         static uint Stamp(){
             var stamp=new InputStamp{size=8};
             return GetLastInputInfo(ref stamp)?stamp.tick:0;
+        }
+        // Closing GameStatus with the controller need not change the Windows
+        // input timestamp. The Playnite view model remains authoritative.
+        internal static bool InStatus(object model,Guid id,Guid selection){
+            return id!=Guid.Empty&&selection==id&&true.Equals(MusicDeck.Property(model,"GameStatusVisible"));
         }
         internal static bool Eligible(string client,string game,string title,string kind,int width,int height,bool resizable) {
             if(string.IsNullOrEmpty(title)||kind=="#32770"||string.IsNullOrEmpty(kind)||width<180||height<65)return false;

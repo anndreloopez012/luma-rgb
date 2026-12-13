@@ -9,6 +9,11 @@ internal static class InstallPointerTests{
     static int count;
     static void Check(bool match,string label){if(!match)throw new Exception("Install pointer: "+label);count++;}
     public static void Main(){
+        var selected=Guid.NewGuid();
+        Check(LaunchWatch.InStatus(new{GameStatusVisible=true},selected,selected),"launch status");
+        Check(!LaunchWatch.InStatus(new{GameStatusVisible=false},selected,selected),"closed with pad");
+        Check(!LaunchWatch.InStatus(new{GameStatusVisible=true},selected,Guid.NewGuid()),"changed game");
+        Check(!LaunchWatch.InStatus(null,selected,selected),"missing view model");
         if(!LaunchWatch.Eligible("Steam","Game","Steam","SDL_app",1024,768,true)||
            !LaunchWatch.Eligible("Steam","Game","Iniciando Game...","SDL_app",420,225,false)||
            LaunchWatch.Eligible("Steam","Game","Iniciando Other...","SDL_app",420,225,false)||
