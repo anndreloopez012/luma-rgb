@@ -4,14 +4,16 @@ $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $extra=@()
-    $output='build\Luma-Setup-64.exe'
+    if(!(Test-Path -LiteralPath 'docs\licencias\HidHide-1.5.230.0-MIT.txt' -PathType Leaf)){throw 'Falta la licencia de HidHide'}
+    & "$PWD\installer\Deps65.ps1" -Component Prepare
+    $output='build\Luma-Setup-65.exe'
     if($WithPlaynite){
         # Compile and test the Playnite module separately against the supported SDK.
         # Only files from the verified stage can enter the optional installer.
         [void](New-Item -ItemType Directory -Path build -Force)
         $deck = & "$PSScriptRoot\playnite-package.ps1" -Source "$PWD\integrations\playnite" -BuildDirectory "$PWD\build"
         $extra+=("/DPlaynitePath="+$deck)
-        $output='build\Luma-Bundle-64.exe'
+        $output='build\Luma-Bundle-65.exe'
     }
     if($SplitMedia){
         $media=Join-Path "$PWD\build" ('media-'+[guid]::NewGuid().ToString('N'))
@@ -29,14 +31,13 @@ try {
         try{
             $reader=[IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open())
             try{[xml]$xml=$reader.ReadToEnd()}finally{$reader.Dispose()}
-            if($xml.Package.Identity.Name -ne 'Luma.RGB.Widget' -or $xml.Package.Identity.Version -ne '6.4.0.0' -or $xml.Package.Applications.Application.Id -ne 'Panel'){throw 'Identidad o versión del widget incorrecta'}
+            if($xml.Package.Identity.Name -ne 'Luma.RGB.Widget' -or $xml.Package.Identity.Version -ne '6.5.0.0' -or $xml.Package.Applications.Application.Id -ne 'Panel'){throw 'Identidad o versión del widget incorrecta'}
         }finally{$zip.Dispose()}
         $extra+=("/DSignedWidget="+$signed)
     }
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:build\WakeScan.exe installer\WakeScan.cs src\Desktop\Wake.cs
     if ($LASTEXITCODE) { throw 'Falló el detector de red' }
-    $stage=& "$PSScriptRoot\engine.ps1"
-    & $Compiler /Q "/DEnginePath=$stage" @extra installer\Luma.iss
+    & $Compiler /Q @extra installer\Luma.iss
     if ($LASTEXITCODE) { throw 'Error al empaquetar Luma' }
     Get-FileHash -LiteralPath $output -Algorithm SHA256
     if($SplitMedia){
