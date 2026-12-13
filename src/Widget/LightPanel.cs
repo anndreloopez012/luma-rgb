@@ -54,7 +54,9 @@ namespace LumaPanel
         readonly Ellipse dot = new Ellipse{Width=10,Height=10};
         readonly LinearGradientBrush light = Blend(0x63eddb,0xb997ff);
         readonly UISettings settings = new UISettings();
-        readonly string state, command, padState, padCommand;
+        readonly string state, command, padState, padCommand, lookFile;
+        DateTime lookStamp;
+        int panelAccent=0xbdaaff,panelSecond=0x81f4e1,panelBase=0x121423;
         readonly Action<string> log;
         string last;
         DateTime pending, stamp;
@@ -123,6 +125,7 @@ namespace LumaPanel
         }
 
         internal LightPanel(string dir,Action<string> report) {
+            lookFile=Path.Combine(dir,"look62.txt");
             state=Path.Combine(dir,"state.txt");command=Path.Combine(dir,"click.txt");log=report;
             padState=Path.Combine(dir,"pad61.txt");padCommand=Path.Combine(dir,"padclick61.txt");
             Root.Background=Blend(0x132637,0x0c1120);
@@ -347,14 +350,14 @@ namespace LumaPanel
         void PaintPad(){
             string layout=activePad=="xbox"?"Xbox":activePad=="ps"?"PS":activePad=="switch"?"Switch":"Propio";
             padHint.Text=padError?"Sin respuesta":requested!=null?"Aplicando mando…":"Mando · "+layout;
-            padHint.Foreground=Ink(padError?0xffc483:0x97f5e4);
+            padHint.Foreground=Ink(padError?0xffc483:panelSecond);
             for(int i=0;i<4;i++){
                 bool on=!padError&&requested==null&&Profiles[i]==activePad;
                 bool wait=Profiles[i]==requested;
                 var tile=padTiles[i];
-                tile.BorderBrush=Ink(on?0x81f4e1:wait?0xffc483:0x39445b);
-                tile.Background=on?Blend(0x19524f,0x1a344a):Blend(0x1a2839,0x151e30);
-                padLabels[i].Foreground=Ink(on?0xb4fff1:0xedf3ff);
+                tile.BorderBrush=Ink(on?panelSecond:wait?0xffc483:0x39445b);
+                tile.Background=on?Blend(Tint62(panelSecond,panelBase,34),Tint62(panelSecond,panelBase,16)):Blend(0x1a2839,0x151e30);
+                padLabels[i].Foreground=Ink(on?Tint62(panelSecond,0xffffff,59):0xedf3ff);
                 AutomationProperties.SetItemStatus(PadKeys[i],on?"En uso":wait?"Aplicando":"");
             }
         }
@@ -385,7 +388,26 @@ namespace LumaPanel
             if(offline&&pending==default(DateTime))return;
             offline=true;pending=default(DateTime);Paint();
         }
+        static int Tint62(int color,int mix,int weight){
+            int value=0;
+            for(int n=0;n<=16;n+=8)value|=((((color>>n)&255)*weight+((mix>>n)&255)*(100-weight))/100)<<n;
+            return value;
+        }
+        void ReadLook62(){
+            try{
+                var f=new FileInfo(lookFile);
+                if(!f.Exists||f.Length<20||f.Length>120||lookStamp==f.LastWriteTimeUtc)return;
+                var parts=File.ReadAllText(lookFile).Trim().Split(' ');
+                int[] parsed=new int[3];
+                if(parts.Length!=6)return;
+                for(int n=0;n<3;n++)if(parts[n].Length!=6||!int.TryParse(parts[n],NumberStyles.HexNumber,CultureInfo.InvariantCulture,out parsed[n]))return;
+                panelAccent=parsed[0];panelSecond=parsed[1];panelBase=parsed[2];lookStamp=f.LastWriteTimeUtc;
+                Root.Background=Blend(Tint62(panelAccent,panelBase,8),panelBase);
+                Paint();if(hasPad)PaintPad();
+            }catch(IOException){}catch(UnauthorizedAccessException){}
+        }
         internal void Poll() {
+            ReadLook62();
             PollPad();
             try {
                 var modified=File.GetLastWriteTimeUtc(state);
@@ -413,7 +435,7 @@ namespace LumaPanel
             chip.Text=status;
             dot.Fill=Ink(offline?0xffc483:hue);
             light.GradientStops[0].Color=ColorOf(hue);
-            light.GradientStops[1].Color=ColorOf(mode==2?0x80f2d7:mode==1?0x89caff:0xd1a8ff);
+            light.GradientStops[1].Color=ColorOf(mode==2?panelSecond:mode==1?Tint62(panelAccent,panelSecond,50):panelAccent);
             if(Root.ActualWidth>0)Resize(Root.ActualWidth,Root.ActualHeight);
             for(int i=0;i<13;i++) {
                 bool on=(!offline||pending!=default(DateTime))&&(i<10?Colors[i]==hue:i-10==mode);
@@ -423,8 +445,8 @@ namespace LumaPanel
                     ticks[i].Visibility=on?Visibility.Visible:Visibility.Collapsed;
                 } else {
                     int k=i-10;
-                    tiles[k].Background=on?Blend(0x8057f3,0x5531ca):Blend(0x292b43,0x1f2334);
-                    tiles[k].BorderBrush=Ink(on?0xbdaaff:0x383e57);
+                    tiles[k].Background=on?Blend(Tint62(panelAccent,panelBase,58),Tint62(panelAccent,panelBase,36)):Blend(0x292b43,0x1f2334);
+                    tiles[k].BorderBrush=Ink(on?panelAccent:0x383e57);
                     labels[k].Foreground=Ink(on?0xffffff:0xdbe0f1);
                     ((FontIcon)icons[k]).Foreground=Ink(on?0xffffff:new[]{0xffcd93,0x8fcdff,0x87edd9}[k]);
                 }

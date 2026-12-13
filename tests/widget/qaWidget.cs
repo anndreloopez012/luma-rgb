@@ -121,8 +121,10 @@ class Review {
             if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.Keys[2])!="")throw new Exception("timeout");
             if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.PadKeys[1])!="")throw new Exception("pad timeout");
             await Shot(root,"widget-timeout");
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(pad),"look62.txt"),"FF956A FFD687 1B1012 ps ember -");
             File.WriteAllText(pad,"ps");ui.Poll();
             if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.PadKeys[1])!="En uso")throw new Exception("reconnect");
+            File.Delete(Path.Combine(Path.GetDirectoryName(pad),"look62.txt"));
             File.Delete(padCommand);File.Delete(pad);
             ui.Poll();await Task.Delay(2600);ui.Poll();root.UpdateLayout();
             if(ui.Keys[12].XYFocusDown!=null||ui.PadKeys[1].Parent==null||((Grid)ui.PadKeys[1].Parent).Visibility!=Visibility.Collapsed)
