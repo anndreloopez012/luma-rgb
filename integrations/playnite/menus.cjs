@@ -141,18 +141,20 @@ module.exports = function menus(read,write){
         ${logo}
         <TextBlock FontFamily="Segoe UI Bold" FontSize="31" Foreground="#FAFFFF" Text="L U M A" Margin="15,0,0,0" VerticalAlignment="Center"/>
       </StackPanel>
-      <ButtonEx x:Name="LumaFriends" AutomationProperties.Name="Amigos" HorizontalAlignment="Left"
-                VerticalAlignment="Bottom" Margin="20,0,0,14" Padding="19,6" MinHeight="54"
-                Background="#EB1D384F" BorderBrush="#715AC9DF" BorderThickness="1" Foreground="#F3FFFF"
-                Cursor="Hand" FocusVisualStyle="{x:Null}">
-        <ButtonEx.Template>${button('Button',false,true)}</ButtonEx.Template>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE716;" FontSize="24" VerticalAlignment="Center" Margin="0,0,13,0"/>
-          <TextBlock FontFamily="Segoe UI Semibold" Text="Amigos" FontSize="23" VerticalAlignment="Center"/>
-          <TextBlock FontFamily="Segoe UI" Text="{DynamicResource LumaFriendsBadge}" FontSize="20" Opacity=".92" VerticalAlignment="Center" Margin="15,0,0,0"/>
-          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE76C;" FontSize="14" VerticalAlignment="Center" Margin="13,0,0,0"/>
-        </StackPanel>
-      </ButtonEx>
+      <TextBlock Text="{DynamicResource LumaFriendsBadge}" Foreground="#7CFFE6" HorizontalAlignment="Right" Margin="0,26,30,0"
+                 FontSize="21" FontFamily="Segoe UI Semibold" VerticalAlignment="Top"/>
+      <UniformGrid Rows="1" Columns="4" Margin="17,0,17,12" Height="78" VerticalAlignment="Bottom" KeyboardNavigation.DirectionalNavigation="Continue">
+        ${[['Awards','Logros','E735','↑','#FFDA8A'],['Friends','Amigos','E716','↓','#7FFFE2'],['Store','Tienda','E719','→','#8AD9FF'],['Songs','Música','E8D6','←','#F9A9DB']].map(([id,text,glyph,way,tint])=>`
+        <ButtonEx x:Name="Luma${id}" AutomationProperties.Name="${text}" Padding="3" Margin="4,0" HorizontalContentAlignment="Center"
+                  VerticalContentAlignment="Center" Background="#EB1D3449" BorderBrush="${tint}" BorderThickness="1" Foreground="#F3FFFF"
+                  Focusable="True" Cursor="Hand" FocusVisualStyle="{x:Null}">
+         <ButtonEx.Template>${button('Button',false,true)}</ButtonEx.Template>
+         <StackPanel HorizontalAlignment="Center">
+          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#x${glyph};" FontSize="24" HorizontalAlignment="Center" Margin="0,2,0,4"/>
+          <TextBlock FontFamily="Segoe UI Semibold" Text="${text}" FontSize="22" HorizontalAlignment="Center"/>
+         </StackPanel>
+        </ButtonEx>`).join('')}
+      </UniformGrid>
       <Border VerticalAlignment="Bottom" Height="1" Opacity=".5"><Border.Background>${rim}</Border.Background></Border>
     </Grid>`;
   const header=(text,mark)=>text==='Playnite'?drawerHeader:'<Grid Margin="0,0,0,13" ClipToBounds="True" MinHeight="107">'+sky+

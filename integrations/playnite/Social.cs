@@ -86,7 +86,9 @@ public sealed partial class LumaCollections {
         var items=new List<MainMenuItem>();
         if(artActive){
             items.Add(new MainMenuItem{Description="Amigos y plataformas",Action=_=>OpenCenter(null,1)});
-            items.Add(new MainMenuItem{Description="Centro del juego",Action=_=>OpenCenter(null,0)});
+            items.Add(new MainMenuItem{Description="Logros",Action=_=>OpenCenter(null,0)});
+            items.Add(new MainMenuItem{Description="Tienda y ofertas",Action=_=>OpenCenter(null,2)});
+            items.Add(new MainMenuItem{Description="Música",Action=_=>OpenCenter(null,5)});
         }
         if(Directory.Exists(DiscordRoot))items.AddRange(VoiceLabels.Select(label=>new MainMenuItem{MenuSection="Discord",Description=label,Action=_=>Voice(label)}));
         return items;
@@ -96,7 +98,9 @@ public sealed partial class LumaCollections {
         if(artActive&&args!=null&&args.Games!=null&&args.Games.Count==1){
             var game=args.Games.First();
             if(CanOfferInstall(game))items.Add(new GameMenuItem{Description="Instalar con mando",Action=_=>OpenCenter(game,6)});
-            items.Add(new GameMenuItem{Description="Centro del juego",Action=_=>OpenCenter(game,0)});
+            items.Add(new GameMenuItem{Description="Logros",Action=_=>OpenCenter(game,0)});
+            items.Add(new GameMenuItem{Description="Tienda y ofertas",Action=_=>OpenCenter(game,2)});
+            items.Add(new GameMenuItem{Description="Música",Action=_=>OpenCenter(game,5)});
         }
         if(Directory.Exists(DiscordRoot))items.AddRange(VoiceLabels.Select(label=>new GameMenuItem{MenuSection="Discord",Description=label,Action=_=>Voice(label)}));
         return items;

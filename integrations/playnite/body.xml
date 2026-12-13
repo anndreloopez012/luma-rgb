@@ -132,6 +132,44 @@
     <StackPanel Grid.Row="3" VerticalAlignment="Bottom" Orientation="Horizontal" Height="84">
      <Grid>@play @install</Grid>
      @details
+     <Button x:Name="LumaAwards" Height="82" Width="342" Margin="19,0,0,0" Cursor="Hand" Focusable="False"
+             AutomationProperties.Name="Logros de este juego">
+      <Button.Template><ControlTemplate TargetType="Button">
+       <Border x:Name="trophyTile" Background="#CE101D2E" BorderThickness="1.5" BorderBrush="#77FFE5AA" CornerRadius="16" Padding="20,9">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="56"/><ColumnDefinition Width="*"/><ColumnDefinition Width="35"/></Grid.ColumnDefinitions>
+         <Grid Width="45" Height="45" HorizontalAlignment="Left">
+          <Ellipse Fill="#20FFD98A"/>
+          <Path Data="M6,2 H24 V8 C24,22 6,22 6,8 Z M6,5 H1 Q1,14 8,14 M24,5 H29 Q29,14 22,14 M15,19 V26 M8,27 H22"
+                Stroke="#FFDB8B" StrokeThickness="2.4" StrokeLineJoin="Round" Stretch="Uniform" Width="28" Height="28"/>
+         </Grid>
+         <Grid Grid.Column="1" VerticalAlignment="Center">
+          <StackPanel>
+           <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="39">
+            <TextBlock x:Name="earnedLabel" Text="{DynamicResource LumaAchievementSummary}" FontSize="27" FontWeight="SemiBold" Foreground="#FFEDC4"/>
+           </Viewbox>
+           <Viewbox x:Name="progressTrack" Height="6" Stretch="Fill" Margin="0,6,6,0">
+            <Border Width="100" Height="6" CornerRadius="3" Background="#35B9D4E0">
+             <Border Width="{DynamicResource LumaAchievementProgress}" MaxWidth="100" CornerRadius="3" HorizontalAlignment="Left">
+              <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#FFB657" Offset="0"/><GradientStop Color="#FFE0A2" Offset="1"/></LinearGradientBrush></Border.Background>
+             </Border>
+            </Border>
+           </Viewbox>
+          </StackPanel>
+          <TextBlock x:Name="trophyPrompt" Text="Ver logros" FontSize="28" FontWeight="SemiBold" Foreground="#FFF3D6" VerticalAlignment="Center"/>
+         </Grid>
+         <TextBlock Grid.Column="2" FontFamily="Segoe MDL2 Assets" Text="&#xE70E;" Foreground="#FFDD96" FontSize="19" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+        </Grid>
+       </Border>
+       <ControlTemplate.Triggers>
+        <DataTrigger Binding="{Binding Text,ElementName=earnedLabel}" Value=""><Setter TargetName="progressTrack" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding Text,ElementName=earnedLabel}" Value="{x:Null}"><Setter TargetName="progressTrack" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding Visibility,ElementName=progressTrack}" Value="Visible"><Setter TargetName="trophyPrompt" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="trophyTile" Property="Background" Value="#FF364354"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter TargetName="trophyTile" Property="Opacity" Value=".76"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate></Button.Template>
+     </Button>
     </StackPanel>
     <TextBlock Text="{Binding SelectedGame.DisplayName,NotifyOnTargetUpdated=True}" Visibility="Collapsed">
      <TextBlock.Triggers><EventTrigger RoutedEvent="Binding.TargetUpdated"><BeginStoryboard><Storyboard FillBehavior="Stop">
@@ -160,12 +198,21 @@
  </Grid>
 </DockPanel>
 <Grid Grid.Row="2" Margin="74,0,63,12">
- <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+ <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="530"/></Grid.ColumnDefinitions>
  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
   @hintBack<TextBlock Text="Menú" FontSize="23" Foreground="#D9E3EE" VerticalAlignment="Center" Margin="11,0,33,0"/>
   @hintLS<TextBlock Text="Colecciones" FontSize="23" Foreground="#D9E3EE" VerticalAlignment="Center" Margin="11,0,0,0"/>
  </StackPanel>
- <Viewbox Grid.Column="1" StretchDirection="DownOnly" HorizontalAlignment="Right" Margin="18,0,0,0">
+ <Viewbox Grid.Column="1" Margin="18,0" StretchDirection="DownOnly" HorizontalAlignment="Center">
+  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+   <Border CornerRadius="16" Padding="10,3" Background="#28374960" BorderThickness="1.4" BorderBrush="#C6EAFF"><TextBlock Foreground="White" Text="RS" FontSize="19" FontWeight="Bold"/></Border>
+   <TextBlock Text="↑" FontFamily="Segoe UI Symbol" FontWeight="Bold" FontSize="26" Margin="20,0,7,0" Foreground="#FFDB8B" VerticalAlignment="Center"/><TextBlock Text="Logros" FontSize="23" FontWeight="SemiBold" Foreground="#EBF3FF" VerticalAlignment="Center"/>
+   <TextBlock Text="↓" FontFamily="Segoe UI Symbol" FontWeight="Bold" FontSize="26" Margin="20,0,7,0" Foreground="#70FFE1" VerticalAlignment="Center"/><TextBlock Text="Amigos" FontSize="23" FontWeight="SemiBold" Foreground="#EBF3FF" VerticalAlignment="Center"/>
+   <TextBlock Text="→" FontFamily="Segoe UI Symbol" FontWeight="Bold" FontSize="26" Margin="20,0,7,0" Foreground="#88D5FF" VerticalAlignment="Center"/><TextBlock Text="Tienda" FontSize="23" FontWeight="SemiBold" Foreground="#EBF3FF" VerticalAlignment="Center"/>
+   <TextBlock Text="←" FontFamily="Segoe UI Symbol" FontWeight="Bold" FontSize="26" Margin="20,0,7,0" Foreground="#F8B1DC" VerticalAlignment="Center"/><TextBlock Text="Música" FontSize="23" FontWeight="SemiBold" Foreground="#EBF3FF" VerticalAlignment="Center"/>
+  </StackPanel>
+ </Viewbox>
+ <Viewbox Grid.Column="2" StretchDirection="DownOnly" HorizontalAlignment="Right" Margin="8,0,0,0">
   <StackPanel Orientation="Horizontal">@actions</StackPanel>
  </Viewbox>
 </Grid>

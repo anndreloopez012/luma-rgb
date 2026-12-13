@@ -55,7 +55,7 @@ module.exports = function detail(read, write) {
         const primary=index===0, center=index===1;
         return `
         <ButtonEx x:Name="${primary?'PART_ButtonContext':center?'LumaCenter':'PART_ButtonOptions'}" Grid.Column="${index}"
-                ${primary?'':center?'Content="Centro del juego" InputHint="{DynamicResource ButtonPromptY}"':'Content="{DynamicResource LOCGameOptions}"'} Focusable="True" Margin="0,0,32,0"
+                ${primary?'':center?'Content="Logros" InputHint="{DynamicResource ButtonPromptY}"':'Content="{DynamicResource LOCGameOptions}"'} Focusable="True" Margin="0,0,32,0"
                 FocusVisualStyle="{x:Null}" Cursor="Hand" HorizontalContentAlignment="Center" FontWeight="SemiBold">
             <ButtonEx.Style>
                 <Style TargetType="ButtonEx">
