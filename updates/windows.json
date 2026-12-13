@@ -1,0 +1,54 @@
+{
+  "current": {
+    "version": "8.0",
+    "branch": "dist/luma-8.0-playnite-1.13.0",
+    "files": [
+      {
+        "name": "Luma-Bundle-80.exe",
+        "size": 2070121,
+        "sha256": "8128302B31C6BBDA136D0F283651597B8057DB1372B76C6EE4854ABD9C48887A"
+      },
+      {
+        "name": "Luma-Bundle-80-1.bin",
+        "size": 8929472,
+        "sha256": "38DB09F6DBD18373FC48A789B407C9719A095F1B8E9F3FADDA730D2534EF7B87"
+      },
+      {
+        "name": "Luma-Bundle-80-2.bin",
+        "size": 11000000,
+        "sha256": "924A5CFFDA437F6D2433FF1C579F8EE5AE5D822646AAC36E0FA1FC5306A118CF"
+      },
+      {
+        "name": "Luma-Bundle-80-3.bin",
+        "size": 3920645,
+        "sha256": "07F015BD8D2DD8AA3F651CC4E96AEEB04FCC3D5BC3117CBD0C9D3A5D3AF1F2E3"
+      }
+    ]
+  },
+  "previous": {
+    "branch": "dist/luma-6.7-playnite-1.12.0",
+    "files": [
+      {
+        "size": 2069536,
+        "sha256": "3A55EDF0302441EF4268992DE65E58A6EABEBAF80A8A36EE9C91B1022E806A15",
+        "name": "Luma-Bundle-67.exe"
+      },
+      {
+        "size": 8929984,
+        "sha256": "66C0728CAD340F7A57295800A5516527D55DE28658E416983680EE3F7A2817FC",
+        "name": "Luma-Bundle-67-1.bin"
+      },
+      {
+        "size": 11000000,
+        "sha256": "36DA9538CB316CDA07276382CD01234866CEF8526D0585E27AA9F4207C97EFA1",
+        "name": "Luma-Bundle-67-2.bin"
+      },
+      {
+        "size": 3879184,
+        "sha256": "5BFCABC4A32989B01E06307AC716CD2EFA4A69D1354894BB381AF65B233C352A",
+        "name": "Luma-Bundle-67-3.bin"
+      }
+    ],
+    "version": "6.7"
+  }
+}
