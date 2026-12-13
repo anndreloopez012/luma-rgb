@@ -338,7 +338,7 @@ public sealed partial class LumaCollections {
             var pages=SectionTabs(tab,CanOfferInstall(game));
             if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
         }
-        void GoBack(){if(tab!=0||!LeaveAwardDetail())Close();}
+        void GoBack(){if(tab==5&&BackFromMusic())return;if(tab!=0||!LeaveAwardDetail())Close();}
         void ExtraAction(){
             try{if(tab==1)ToggleSocial();else if(tab==0)RefreshAwards();}
             catch(Exception ex){Error(ex);}

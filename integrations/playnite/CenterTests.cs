@@ -87,6 +87,7 @@ public sealed partial class LumaCollections {
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="Steam","steam offers");
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="GOG","gog offers");
             ui.Load(5);ui.Render(folder,"music");
+            ui.ChooseMusic();ui.Render(folder,"picker");ui.GoBack();AssertUi(!ui.closed&&!ui.exploring,"music back");
             ui.Load(6);ui.Render(folder,"install");
             AssertUi(ui.TabCount==7&&ui.actions.Count==4&&BigPictureRoute(game)=="steam://open/bigpicture/librarydetails/128","Steam route");
             ui.Move(1);ui.Render(folder,"native");

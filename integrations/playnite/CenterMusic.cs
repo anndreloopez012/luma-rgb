@@ -2,11 +2,14 @@ using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Win32;
+using System.Linq;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 public sealed partial class LumaCollections{
     internal sealed partial class GameCenter{
         void MusicPage(){
+            exploring=false;folderRequest++;musicFolders.Clear();
             var deck=owner.musicDeck;
             var selected=game!=null&&deck!=null?deck.Personal(game.Id):null;
             bool mute=owner.MusicMuted;
@@ -51,18 +54,79 @@ public sealed partial class LumaCollections{
             }catch(IOException){hint.Text="No se pudo guardar la selección. Comprueba el archivo y los permisos.";}
             catch(UnauthorizedAccessException){hint.Text="Luma no tiene permiso para guardar la selección.";}
         }
-        void ChooseMusic(){
-            if(owner.musicDeck==null||game==null)return;
-            var dialog=new OpenFileDialog{Title="Elegir música para la tarjeta",CheckFileExists=true,Multiselect=false,
-                RestoreDirectory=true,Filter="Audio local|*.mp3;*.wav;*.flac;*.m4a"};
-            if(dialog.ShowDialog(Window.GetWindow(layer))==true){
-                if(!MusicPaths.AllowedTrack(dialog.FileName)){
-                    hint.Text="Elige audio en un disco local, de menos de 512 MB.";
-                }else{
-                    SaveMusic(dialog.FileName);
-                }
+        int folderRequest;
+        readonly Stack<string> musicFolders=new Stack<string>();
+        bool exploring;
+        bool BackFromMusic(){
+            if(!exploring)return false;
+            if(musicFolders.Count==0)MusicPage();
+            else{
+                musicFolders.Pop();
+                if(musicFolders.Count==0)ChooseMusic();else OpenAudioFolder(musicFolders.Peek(),false);
             }
-            if(!closed)layer.Focus();
+            return true;
+        }
+        void ChooseMusic(){
+            exploring=true;folderRequest++;
+            musicFolders.Clear();
+            Info("MÚSICA LOCAL","Tu biblioteca","Elige una carpeta con el mando y selecciona la pista para esta portada.");
+            Note("MP3, WAV, FLAC o M4A en un disco local. El archivo se queda en su carpeta.");
+            ClearList("Elige la ubicación");
+            Action<string,string> add=(title,folder)=>{
+                try{
+                    if(!LocalArtFolder(folder))return;
+                    Item("\uE8B7",title,"","Abrir",()=>OpenAudioFolder(folder,true),Blue);
+                }catch(IOException){}catch(UnauthorizedAccessException){}
+            };
+            add("Mi música",Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
+            add("Descargas",Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads"));
+            if(game!=null&&!String.IsNullOrEmpty(game.InstallDirectory))add("Carpeta del juego",game.InstallDirectory);
+            foreach(var drive in DriveInfo.GetDrives())if(drive.DriveType==DriveType.Fixed&&drive.IsReady)add("Unidad "+drive.Name,drive.Name);
+            Item("\uE72B","Volver a Música","","B",MusicPage,Soft);
+            hint.Text="A    Abrir carpeta      B    Volver";
+            Select(0);
+        }
+        async void OpenAudioFolder(string directory,bool push){
+            int current=++folderRequest;
+            int page=version;
+            if(push)musicFolders.Push(directory);
+            ClearList("Buscando audio…");
+            hint.Text="B    Carpeta anterior";
+            try{
+                var entries=await Task.Run(()=>{
+                    if(!LocalArtFolder(directory))throw new IOException();
+                    return new DirectoryInfo(directory).EnumerateFileSystemInfos()
+                        .Where(i=>(i.Attributes&(FileAttributes.Hidden|FileAttributes.System|FileAttributes.ReparsePoint))==0)
+                        .Where(i=>i is DirectoryInfo||MusicPaths.AllowedTrack(i.FullName))
+                        .OrderByDescending(i=>i is DirectoryInfo).ThenBy(i=>i.Name,StringComparer.CurrentCultureIgnoreCase).ToList();
+                });
+                if(closed||version!=page||current!=folderRequest||!exploring)return;
+                AudioFolderPage(directory,entries,0);
+            }catch(Exception){
+                if(closed||version!=page||current!=folderRequest||!exploring)return;
+                ClearList("Carpeta no disponible");
+                Item("\uE72B","Volver","No hay acceso a esta ubicación.","B",()=>BackFromMusic(),Soft);Select(0);
+            }
+        }
+        void AudioFolderPage(string directory,List<FileSystemInfo> entries,int start){
+            int end=Math.Min(entries.Count,start+24);
+            Info("MÚSICA LOCAL",new DirectoryInfo(directory).Name,"A abre una carpeta o asigna la canción seleccionada al juego.");
+            Note("B vuelve al nivel anterior. La ruta se guarda solo en este equipo.");
+            ClearList("Carpetas y canciones",entries.Count==0?"":(start+1)+"–"+end+"  /  "+entries.Count);
+            if(start>0)Item("\uE74A","Página anterior","","Anterior",()=>AudioFolderPage(directory,entries,start-24),Soft);
+            foreach(var item in entries.Skip(start).Take(24)){
+                var folder=item is DirectoryInfo;
+                var path=item.FullName;
+                Item(folder?"\uE8B7":"\uE8D6",item.Name,"",folder?"Abrir":"Elegir",()=>{
+                    if(folder)OpenAudioFolder(path,true);
+                    else if(MusicPaths.AllowedTrack(path))SaveMusic(path);
+                    else hint.Text="Pista no disponible. Usa un archivo de audio local.";
+                },folder?Blue:accent);
+            }
+            if(end<entries.Count)Item("\uE74B","Página siguiente","","Siguiente",()=>AudioFolderPage(directory,entries,end),Soft);
+            Item("\uE72B","Volver",entries.Count==0?"Aquí no hay audio compatible.":"","B",()=>BackFromMusic(),Soft);
+            hint.Text="A    Elegir      B    Volver      LT / RT    Avanzar";
+            Select(start>0?1:0);
         }
     }
 }
