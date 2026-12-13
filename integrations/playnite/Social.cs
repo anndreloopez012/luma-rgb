@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -84,7 +84,10 @@ public sealed partial class LumaCollections {
     }
     public override IEnumerable<MainMenuItem> GetMainMenuItems(GetMainMenuItemsArgs args){
         var items=new List<MainMenuItem>();
-        if(artActive)items.Add(new MainMenuItem{Description="Centro del juego",Action=_=>OpenCenter(null,1)});
+        if(artActive){
+            items.Add(new MainMenuItem{Description="Amigos y plataformas",Action=_=>OpenCenter(null,1)});
+            items.Add(new MainMenuItem{Description="Centro del juego",Action=_=>OpenCenter(null,0)});
+        }
         if(Directory.Exists(DiscordRoot))items.AddRange(VoiceLabels.Select(label=>new MainMenuItem{MenuSection="Discord",Description=label,Action=_=>Voice(label)}));
         return items;
     }

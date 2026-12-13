@@ -14,6 +14,11 @@ using Playnite.SDK.Models;
 
 public sealed partial class LumaCollections {
     internal sealed partial class GameCenter {
+        enum Output{Off,PlayniteOnly,WindowsOnly}
+        sealed class Preferences{
+            public bool NotifyOnConnect{get;set;} public bool NotifyOnGameStart{get;set;}
+            public Output NotificationOutputMode{get;set;}
+        }
         static void AssertUi(bool ok,string name){if(!ok)throw new Exception("UI "+name);}
         static void WaitLayout(){
             var frame=new DispatcherFrame();
@@ -42,7 +47,16 @@ public sealed partial class LumaCollections {
             var ui=new GameCenter(plugin,game);
             var folder=args.Length==1?args[0]:null;
             var parent=new Grid();
+            var prefs=new Preferences();
+            SetNoticeMode(prefs,true,false);
+            AssertUi(prefs.NotifyOnConnect&&prefs.NotifyOnGameStart&&prefs.NotificationOutputMode==Output.PlayniteOnly,"active alerts");
+            SetNoticeMode(prefs,true,true);AssertUi(prefs.NotificationOutputMode==Output.WindowsOnly,"background alerts");
+            SetNoticeMode(prefs,false,true);AssertUi(!prefs.NotifyOnConnect&&!prefs.NotifyOnGameStart&&prefs.NotificationOutputMode==Output.Off,"muted");
+            plugin.notices=true;
             ui.Show(parent,1);ui.Render(folder,"social");
+            var alert=BuildBanner("Alex está jugando a Portal 2",true);
+            AssertUi(!alert.Focusable&&!alert.IsHitTestVisible,"toast focus");
+            parent.Children.Add(alert);ui.Render(folder,"notice");parent.Children.Remove(alert);
             AssertUi(!PublicLink("file:///c:/test")&&!PublicLink("https://www.gog.com.invalid/path")&&
                 !PublicLink("https://www.xbox.com@invalid.com/")&&PublicLink("https://store.steampowered.com/app/620/"),"host");
             ui.Load(0);WaitLayout();

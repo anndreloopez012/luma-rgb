@@ -34,6 +34,7 @@ public sealed partial class LumaCollections {
         }
 
         void Cycle(){
+            if(!closed&&tab==1){playingOnly=!playingOnly;FriendsPage();return;}
             if(!closed&&tab==4){FilterDeals();return;}
             if(closed || tab!=0 || awardsRequest!=version || updatingAwards || awards==null || awards.Count==0)return;
             awardFilter=(awardFilter+1)%AwardFilters.Length;

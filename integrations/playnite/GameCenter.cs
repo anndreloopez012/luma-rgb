@@ -238,6 +238,7 @@ public sealed partial class LumaCollections {
             target.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(.35,1,length));
         }
         void Change(int by){Load((tab+by+Titles.Length)%Titles.Length);}
+        void ExtraAction(){if(tab==1)try{ToggleSocial();}catch(Exception ex){Error(ex);}}
         void ControllerNav(object sender,KeyEventArgs e){
             string input=Pad(e);
             if(input=="")return;
@@ -250,6 +251,7 @@ public sealed partial class LumaCollections {
                 case "A":Invoke(cursor);break;
                 case "B":Close();break;
                 case "X":Cycle();break;
+                case "Y":ExtraAction();break;
             }
         }
         void KeyboardNav(object sender,KeyEventArgs e){
@@ -264,6 +266,7 @@ public sealed partial class LumaCollections {
                 case System.Windows.Input.Key.PageDown: Move(4);break;
                 case System.Windows.Input.Key.Home: Move(-actions.Count);break;
                 case System.Windows.Input.Key.End: Move(actions.Count);break;
+                case System.Windows.Input.Key.Y:if(!e.IsRepeat)ExtraAction();break;
                 case System.Windows.Input.Key.X:if(!e.IsRepeat)Cycle();break;
                 case System.Windows.Input.Key.Escape:case System.Windows.Input.Key.Back:Close();break;
                 case System.Windows.Input.Key.Enter:case System.Windows.Input.Key.Space:if(!e.IsRepeat)Invoke(cursor);break;
@@ -372,7 +375,8 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
-            pageTitle.Text=next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
+            if(tab!=next)playingOnly=false;
+            pageTitle.Text=next==1?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
             tab=next; int request=++version; timer.Stop();
             if(pending!=null){pending.Cancel();pending.Dispose();}
             pending=new CancellationTokenSource();var ct=pending.Token;

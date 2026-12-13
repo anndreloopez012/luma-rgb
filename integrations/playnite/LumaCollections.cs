@@ -37,6 +37,7 @@ public sealed partial class LumaCollections : GenericPlugin
             Sync();
             StartArt();
             StartCenter();
+            StartPresence();
         }),DispatcherPriority.ApplicationIdle);
     }
     private void Changes(object sender,EventArgs e){ Schedule(); }
@@ -51,6 +52,7 @@ public sealed partial class LumaCollections : GenericPlugin
     public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args){ Schedule(); }
     public override void OnApplicationStopped(OnApplicationStoppedEventArgs args) {
         running=false;
+        StopPresence();
         StopArt();
         api.Database.Games.ItemCollectionChanged-=Changes;
         api.Database.Platforms.ItemCollectionChanged-=Changes;
