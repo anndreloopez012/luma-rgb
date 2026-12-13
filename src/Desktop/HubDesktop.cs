@@ -65,7 +65,7 @@ partial class Luz
     string RemoteCommand(string action, string value)
     {
         if (action == "state")
-            return new JavaScriptSerializer().Serialize(new { on = enabled, color = normal, mode = mode, brightness = brightness, effect = effect, activeEffect = runningEffect, game = playing, signal = smart, preset = preset, leds = counts.Sum() + ramLeds, backend = backend });
+            return new JavaScriptSerializer().Serialize(new { on = enabled, color = normal, mode = mode, brightness = brightness, effect = effect, activeEffect = runningEffect, game = playing, signal = smart, preset = preset, leds = LedTotal51, backend = backend });
         if (!ValidControl(action, value) || !IsHandleCreated || stop)
             return "invalid";
         BeginInvoke((Action)delegate
@@ -183,7 +183,7 @@ partial class Luz
 
         using (var f = new Form
         {
-            Text = "Luma Hub 5.0   ·   Acceso móvil",
+            Text = "Luma Hub 5.1   ·   Acceso móvil",
             BackColor = bg,
             ForeColor = white,
             Font = new Font("Segoe UI", 10),

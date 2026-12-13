@@ -1,9 +1,9 @@
-﻿Luma Hub 5.0 · Componentes de terceros
+﻿Luma Hub 5.1 · Componentes de terceros
 
 NAudio 1.10.0 © Mark Heath 2020. Microsoft Public License.
 SharpDX, SharpDX.DXGI y SharpDX.Direct3D11 4.2.0 © 2010–2016 Alexandre Mutel. MIT.
 QRCoder 1.6.0 © Raffael Herrmann. MIT.
 jsQR 1.4.0 © Cosmo Wolfe. Apache License 2.0.
 
-Los textos completos están en la carpeta Licencias. El instalador incluye las bibliotecas compiladas sin cambios. OpenRGB y el widget de Xbox Game Bar se gestionan por separado.
+Los textos completos están en la carpeta Licencias. El instalador incluye las bibliotecas compiladas sin cambios. Se incluye OpenRGB 1.1 para Windows x64, sin modificaciones y como proceso local independiente. La licencia GPL v2 y el archivo de código fuente de OpenRGB se encuentran en Licencias. Distribución original en https://openrgb.org/releases.html. Las bibliotecas Qt 6 se cargan dinámicamente. El widget de Xbox Game Bar es independiente.
 La instalación es local para tu cuenta. El acceso móvil es opcional. Al desinstalar se conservan los ajustes, las vinculaciones y los certificados locales. Desvincula los teléfonos desde Luma si deseas retirar su acceso.

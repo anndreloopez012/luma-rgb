@@ -50,6 +50,7 @@ partial class Motor
 partial class Luz
 {
     volatile string[] linked = new string[0];
+    int LedTotal51 {get {return counts.Sum()+ramLeds+found.Where(d=>d.Direct&&linked.Contains(d.Key)).Sum(d=>d.Count);}}
     volatile bool external, rescan;
     volatile Motor.Accessory[] found = new Motor.Accessory[0];
     Motor extra;
@@ -150,7 +151,7 @@ partial class Luz
             wake.Set();
         });
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Luces detectadas  ·  " + (counts.Sum() + ramLeds) + " LED de referencia").Enabled = false;
+        menu.Items.Add("Luces detectadas  ·  " + LedTotal51 + " LED de referencia").Enabled = false;
         foreach (var d in found)
         {
             var item = d;

@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=5.0
+AppVersion=5.1
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -15,11 +15,11 @@ WizardSizePercent=115
 SetupIconFile=..\src\Desktop\Luma.ico
 UninstallDisplayIcon={app}\Luma.exe
 OutputDir=..\build
-OutputBaseFilename=Luma-Setup-5
+OutputBaseFilename=Luma-Setup-51
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
-CloseApplicationsFilter=Luma.exe
+CloseApplicationsFilter=Luma.exe,OpenRGB.exe
 RestartApplications=no
 UsePreviousTasks=yes
 LicenseFile=Avisos.txt
@@ -29,6 +29,9 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "startup"; Description: "Iniciar Luma en la bandeja al entrar en Windows"
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 [Files]
+Source: "{#EnginePath}\OpenRGB Windows 64-bit\*"; DestDir: "{app}\Rgb51"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#EnginePath}\openrgb\LICENSE"; DestDir: "{app}\Licencias"; DestName: "OpenRGB-GPL-2.txt"; Flags: ignoreversion
+Source: "..\.cache\rgb-source51.tar.gz"; DestDir: "{app}\Licencias"; DestName: "OpenRGB-1.1-source.tar.gz"; Flags: ignoreversion
 Source: "..\build\WakeScan.exe"; Flags: dontcopy
 Source: "..\build\Luma.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\SharpDX.dll"; DestDir: "{app}"; Flags: ignoreversion
@@ -78,6 +81,6 @@ end;
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
   Result := 'Wake-on-LAN' + NewLine + Space + WakeNote + NewLine + NewLine +
-    'El panel y el Deck funcionan sin iluminación. Para luces nuevas, activa el SDK local de OpenRGB en Hardware.' + NewLine + NewLine +
+    'El panel y el Deck funcionan sin iluminación. El motor RGB está incluido. Abre Periféricos para vincular las luces compatibles.' + NewLine + NewLine +
     'Se conservan los perfiles y teléfonos vinculados. Cierra Luma desde la bandeja antes de actualizar.' + NewLine + NewLine + MemoDirInfo + NewLine + MemoTasksInfo;
 end;

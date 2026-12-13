@@ -6,7 +6,8 @@ try {
     & "$PSScriptRoot\build.ps1" -Test
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:build\WakeScan.exe installer\WakeScan.cs src\Desktop\Wake.cs
     if ($LASTEXITCODE) { throw 'Falló el detector de red' }
-    & $Compiler /Qp installer\Luma.iss
+    $stage=& "$PSScriptRoot\engine.ps1"
+    & $Compiler /Q "/DEnginePath=$stage" installer\Luma.iss
     if ($LASTEXITCODE) { throw 'Error al empaquetar Luma' }
-    Get-FileHash build\Luma-Setup-5.exe -Algorithm SHA256
+    Get-FileHash build\Luma-Setup-51.exe -Algorithm SHA256
 } finally { Pop-Location }

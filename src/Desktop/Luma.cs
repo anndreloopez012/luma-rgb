@@ -96,7 +96,7 @@ partial class Motor : IDisposable
             int l = d.ReadUInt16();
             if (!ram)
             {
-                bool other = (i < 0 || port == 6742) && direct && l > 0 && l <= 512 && name.IndexOf("DRAM", StringComparison.OrdinalIgnoreCase) < 0;
+                bool other = (i < 0 || port == 6742) && direct && l > 0 && l <= 512 && (!Luz.SeparateRam51 || name.IndexOf("DRAM", StringComparison.OrdinalIgnoreCase) < 0);
                 string deviceKey = port + "-" + name + "-" + l + "-" + Devices.Count(entry => entry.Name == name);
                 Devices.Add(new Accessory { Id = j, Name = name, Count = l, Key = deviceKey, Direct = other });
             }
@@ -474,7 +474,10 @@ partial class Luz : Form
         }
     }
 
-    static bool Portable { get { return File.Exists(root + @"Motor\OpenRGB.exe"); } }
+    internal static readonly bool SeparateRam51 = File.Exists(root + @"Memoria\OpenRGB.json") && File.Exists(root + @"Motor\OpenRGB.exe");
+    static readonly bool Bundled51 = File.Exists(root + @"Rgb51\OpenRGB.exe");
+    static readonly string Engine51 = root + (Bundled51 ? "Rgb51" : "Motor");
+    static bool Portable { get { return File.Exists(Engine51 + @"\OpenRGB.exe"); } }
     static Motor Connect()
     {
         var m = new Motor();
@@ -493,7 +496,9 @@ partial class Luz : Form
 
     static Process StartMotor()
     {
-        return Process.Start(new ProcessStartInfo(root + @"Motor\OpenRGB.exe", "--server --server-host 127.0.0.1 --server-port 16842 --noautoconnect --config \"" + root + "Config\"") { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = root + "Motor" });
+        string config=Path.Combine(root,Bundled51?"Config51":"Config");
+        Directory.CreateDirectory(config);
+        return Process.Start(new ProcessStartInfo(Path.Combine(Engine51,"OpenRGB.exe"), "--server --server-host 127.0.0.1 --server-port 16842 --noautoconnect --config \"" + config + "\"") { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Engine51 });
     }
 
     volatile bool stop, enabled = true, playing;
@@ -514,6 +519,7 @@ partial class Luz : Form
     volatile bool requested;
     void Memory(Color[] frame)
     {
+        if (!SeparateRam51) return;
         if (requested)
         {
             retryRam = 0;
@@ -560,6 +566,11 @@ partial class Luz : Form
     {
         try
         {
+            if (!SeparateRam51)
+            {
+                MessageBox.Show("Consulta Periféricos para vincular las memorias detectadas en modo Direct. Algunos módulos requieren un controlador de acceso al bus compatible.", "Luma");
+                return;
+            }
             Process.Start(new ProcessStartInfo(root + @"Motor\OpenRGB.exe", "--server --server-host 127.0.0.1 --server-port 16843 --noautoconnect --config \"" + root + "Memoria\"") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = root + "Motor" });
             requested = true;
         }
@@ -582,7 +593,7 @@ partial class Luz : Form
                     {
                         try
                         {
-                            return p.MainModule.FileName.Equals(root + @"Motor\OpenRGB.exe", StringComparison.OrdinalIgnoreCase);
+                            return p.MainModule.FileName.Equals(Path.Combine(Engine51,"OpenRGB.exe"), StringComparison.OrdinalIgnoreCase);
                         }
                         catch
                         {
@@ -1079,7 +1090,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 5.0";
+        Text = "Luma Hub 5.1";
         BackColor = C(0x111522);
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -1637,7 +1648,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("5.0", 130, 32, 13, lav, true);
+        Txt("5.1", 130, 32, 13, lav, true);
         Header42();
         Line(817, 20, 817, 42, stroke);
         for (int i = 0; i < 2; i++)
@@ -1668,7 +1679,7 @@ partial class Luz : Form
         if (zone < 0)
         {
             Txt("Mi equipo", 45, 104, 20, white, true);
-            int total = counts.Sum() + ramLeds;
+            int total = LedTotal51;
             Txt(total + " LED", 278, 104, 13, muted, true, 78);
             Tower(cs);
             int hover = -1;
