@@ -106,10 +106,13 @@ public sealed partial class LumaCollections {
             ui.Load(5);ui.Render(folder,"music");
             ui.ChooseMusic();ui.Render(folder,"picker");ui.GoBack();AssertUi(!ui.closed&&!ui.exploring,"music back");
             ui.Load(6);ui.Render(folder,"install");
-            AssertUi(ui.TabCount==9&&ui.actions.Count==4&&BigPictureRoute(game)=="steam://open/bigpicture/librarydetails/128","Steam route");
-            ui.Move(1);ui.Render(folder,"native");
-            ui.Invoke(2);ui.Render(folder,"controls");
-            game.GameId="1/20";AssertUi(BigPictureRoute(game)==null,"invalid path");
+            AssertUi(ui.TabCount==9&&ui.actions.Count==3,"steam local progress");
+            ui.Invoke(1);ui.Render(folder,"storage");ui.GoBack();AssertUi(!ui.closed,"storage back");
+            AssertUi(EpicTransfer.SafeId("Demo_42")&&!EpicTransfer.SafeId("-login")&&!EpicTransfer.SafeId("foo/bar")&&!EpicTransfer.SafeId("COM1"),"safe identifiers");
+            AssertUi(EpicTransfer.Progress("Progress: 14.15%")==14&&EpicTransfer.Progress("Progress: 100%")==99&&EpicTransfer.Progress("debug")==-1,"progress");
+            AssertUi(!InstallBackend.Arguments("9NKX70BBCDRN").Contains("accept")&&InstallBackend.Arguments("9NKX70BBCDRN").Contains("--disable-interactivity"),"no auto consent");
+            var samplePlan=EpicTransfer.Parse(ShopJson(@"{""game"":{""title"":""Prueba"",""app_name"":""Test"",""is_dlc"":false},""manifest"":{""app_name"":""Test"",""disk_size"":12345,""download_size"":5000}}"),"Test");
+            AssertUi(samplePlan!=null&&samplePlan.Transfer==5000,"manifest");
             game.GameId="128";game.IsInstalled=true;AssertUi(ui.TabCount==8&&!CanOfferInstall(game),"play");
             game.IsInstalled=false;game.IsInstalling=true;AssertUi(!CanOfferInstall(game),"busy");
             game.IsInstalling=false;game.PluginId=Guid.Empty;AssertUi(!CanOfferInstall(game),"unknown");

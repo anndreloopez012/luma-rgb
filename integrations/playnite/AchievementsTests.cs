@@ -17,6 +17,44 @@ public sealed partial class LumaCollections
         if (!valid) throw new Exception(message);
     }
 
+    internal sealed partial class GameCenter
+    {
+        internal static void TestAwardNavigation(LumaCollections owner)
+        {
+            // Build only the awards controls, without mounting the general center
+            // or opening a Steam account. All artwork is offline in this fixture.
+            var page = new GameCenter(owner, new Game("Test"));
+            page.items = new StackPanel();
+            page.feature = new StackPanel();
+            page.headline = new TextBlock();
+            page.count = new TextBlock();
+            page.hint = new TextBlock();
+            page.scroller = new ScrollViewer { Content = page.items };
+            page.awards = new System.Collections.Generic.List<AchievementRow>();
+            for(int i = 0; i < AwardsPerPage + 4; i++)
+                page.awards.Add(new AchievementRow { Name = "Medalla " + i, Description = "Objetivo " + i });
+            page.RenderAwards();
+            page.ReadAward(page.awards[AwardsPerPage-1], AwardsPerPage-1);
+            page.Invoke(1);
+            CheckAchievement(page.readingAward == page.awards[AwardsPerPage], "next across pages");
+            CheckAchievement(page.LeaveAwardDetail() && page.awardStart == AwardsPerPage &&
+                page.awardRows[page.cursor] == page.awards[AwardsPerPage], "restore selected achievement");
+            page.ReadAward(page.awards[AwardsPerPage], page.cursor);
+            page.Invoke(2);
+            CheckAchievement(page.readingAward == page.awards[AwardsPerPage-1], "previous across pages");
+            page.Cycle();
+            CheckAchievement(page.awardFilter == 1 && page.awardStart == 0 && page.readingAward == null, "filter from detail");
+            page.awardUnknown = true;
+            page.awardFilter = 0;
+            page.RenderAwards();
+            page.Cycle();
+            CheckAchievement(page.awardFilter == 0 && page.AwardState(page.awards[0]) == "Sin sincronizar", "no false pending filter");
+            var words = new string('a', 1150) + " 😀";
+            CheckAchievement(AwardParagraphs(words).Count > 1, "long goals are readable");
+            Console.WriteLine("PASS achievement detail, next/previous pages, return, filtering and unknown status");
+        }
+    }
+
     private static void WaitAchievement(Func<bool> done)
     {
         var timer = Stopwatch.StartNew();
@@ -119,6 +157,7 @@ public sealed partial class LumaCollections
             CheckAchievement(!(bool)app.Resources["LumaAchievementAvailable"], "stale results");
             test.StopAchievements();
             CheckAchievement(ReadAchievements(first).Count == 0, "after stop");
+            GameCenter.TestAwardNavigation(test);
             Console.WriteLine("Selection, refresh, resource publication and shutdown: OK");
             return 0;
         }
