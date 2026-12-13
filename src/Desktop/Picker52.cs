@@ -6,14 +6,14 @@ using System.Collections.Generic;
 
 partial class Luz
 {
-    static void Picker52(Form owner,ComboBox source)
+    static void Picker52(Control owner,ComboBox source)
     {
         source.Visible=false;
         var button=Btn51(owner,"Elegir",source.Left,source.Top,source.Width,30,()=>{
             if(!source.Enabled||source.Items.Count==0)return;
             using(var dialog=new Form{Text="Buscar y elegir",ClientSize=new Size(430,394),BackColor=C(0x151627),ForeColor=Color.White,
                 Font=owner.Font,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,
-                ShowInTaskbar=false,MaximizeBox=false,MinimizeBox=false,Icon=owner.Icon}){
+                ShowInTaskbar=false,MaximizeBox=false,MinimizeBox=false,Icon=owner.FindForm().Icon}){
                 Label51(dialog,"Filtrar opciones",18,10,380,25,15,true);
                 var query=new TextBox{Bounds=new Rectangle(18,44,394,30),BackColor=C(0x272b41),ForeColor=Color.White,BorderStyle=BorderStyle.FixedSingle,AccessibleName="Filtrar opciones"};
                 var list=new ListBox{Bounds=new Rectangle(18,84,394,248),BackColor=C(0x1e2134),ForeColor=Color.White,BorderStyle=BorderStyle.None,IntegralHeight=false,DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=31};
@@ -43,7 +43,7 @@ partial class Luz
                     list.SelectedIndex=Math.Max(0,Math.Min(list.Items.Count-1,list.SelectedIndex+(e.KeyCode==Keys.Down?1:-1)));e.SuppressKeyPress=true;
                 }};
                 list.DoubleClick+=delegate{choose();};
-                filter();dialog.ShowDialog(owner);
+                filter();dialog.ShowDialog(owner.FindForm());
             }
         });
         button.BackColor=C(0x262a40);button.TextAlign=ContentAlignment.MiddleLeft;button.AutoEllipsis=true;

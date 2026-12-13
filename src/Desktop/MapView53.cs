@@ -1,0 +1,157 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Linq;
+using System.Windows.Forms;
+using System.Collections.Generic;
+using Microsoft.Win32;
+
+partial class Luz
+{
+    static readonly int[] MouseX53={420,475,84,182,133,133,133,85,181,365,420,475,27,27,365};
+    static readonly int[] MouseY53={139,139,60,60,99,61,137,99,99,101,101,101,99,137,139};
+    static void MouseBody53(object sender,PaintEventArgs e)
+    {
+        var g=e.Graphics;
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        using(var skin=new LinearGradientBrush(new Point(20,44),new Point(188,237),C(0x596485),C(0x141725)))
+        using(var edge=new Pen(C(0x8d9ebe),1.5f))
+        using(var seam=new Pen(C(0x0c0e1d),3))
+        using(var top=Round(75,45,156,175,60))
+        using(var side=new GraphicsPath()){
+            side.AddBezier(286,172,303,91,474,32,550,91);
+            side.AddBezier(550,91,573,111,579,155,584,172);
+            side.AddBezier(584,172,530,216,351,220,286,172);
+            g.FillPath(skin,top);g.DrawPath(edge,top);g.FillPath(skin,side);g.DrawPath(edge,side);
+            g.DrawLine(seam,153,46,153,124);g.DrawLine(seam,76,125,229,125);
+            using(var neon=new Pen(C(0x54e1dc),3)){
+                g.DrawArc(neon,140,176,24,24,35,283);
+                g.DrawBezier(neon,303,175,380,203,516,198,566,175);
+            }
+        }
+    }
+    void IdentifyMouse53(Label status)
+    {
+        if(detected53!=null)return;
+        if(!mouseBound51)mouseBound51=Register53(2,true);
+        if(!mouseBound51){status.Text="Sin acceso al ratón";return;}
+        status.Text="Pulsa la rueda del G604";
+        identify53=DateTime.UtcNow.AddSeconds(12);
+        var timer=new Timer{Interval=12000};
+        Action end=()=>{timer.Stop();timer.Dispose();detected53=null;Bind51();};
+        timer.Tick+=delegate{if(!status.IsDisposed)status.Text="Inténtalo de nuevo";end();};
+        status.Disposed+=delegate{if(detected53!=null)end();};
+        detected53=pid=>{
+            if(pid==0){status.Text="Usa LIGHTSPEED";return;}
+            try{
+                using(var k=Registry.CurrentUser.CreateSubKey(key))k.SetValue("MouseReceiver53",pid);
+                receiver53=(uint)pid;
+                status.Text="Receptor identificado";
+            }catch{status.Text="No se pudo guardar";}
+            end();
+        };
+        timer.Start();
+    }
+    void MacroView51(Panel body)
+    {
+        var canvas=Card51(body,0,230);
+        var editor=Card51(body,240,355);
+        int current=11;
+        bool draft=false,loading=false;
+        var keys=new Dictionary<int,Button>();
+        var badge=Label51(canvas,"",420,8,185,30,12,true);
+        badge.ForeColor=C(0x70ebd3);
+        var title=Label51(editor,"",16,6,400,31,16,true);
+        var summary=Label51(editor,"",402,7,198,30,13,true);
+        var hint=Label51(editor,"",16,38,584,38,13,false);
+        var flow=Label51(editor,"",18,76,580,32,13,true);
+        flow.ForeColor=C(0x77e3dc);
+        var names=Steps51.Values.ToArray();var ids=Steps51.Keys.ToArray();
+        var picks=new List<ComboBox>();
+        Func<string[]> selected=()=>picks.Where(b=>b.SelectedIndex>0).Select(b=>ids[b.SelectedIndex]).ToArray();
+        Action repaint=()=>{
+            var actions=selected();
+            flow.Text=actions.Length==0?"Elige una acción o combina hasta seis pasos":string.Join("   ›   ",actions.Select(x=>Steps51[x]));
+            if(!loading){draft=true;summary.Text="●   Sin guardar";summary.ForeColor=C(0xffce90);}
+        };
+        for(int i=0;i<6;i++){
+            int x=16+i%2*298,y=115+i/2*47;
+            Label51(editor,(i+1).ToString("00"),x,y,27,30,12,true).ForeColor=C(0xb7a5ff);
+            var b=new ComboBox{Bounds=new Rectangle(x+29,y,253,30),DropDownStyle=ComboBoxStyle.DropDownList};
+            editor.Controls.Add(b);b.Items.AddRange(names);picks.Add(b);
+            Picker52(editor,b);b.SelectedIndexChanged+=delegate{repaint();};
+        }
+        Action refresh=()=>{
+            loading=true;
+            var spec=Map53[current];
+            title.Text=spec.title;hint.Text=spec.hint;
+            string[] steps;
+            if(!bindings51.TryGetValue(current,out steps))steps=new string[0];
+            summary.Text=armed51.Contains(current)?"●   Activa":steps.Length>0?"En conflicto":"Sin asignar";
+            summary.ForeColor=armed51.Contains(current)?C(0x70ebd3):C(0xc8bbfe);
+            foreach(var pair in keys){
+                pair.Value.BackColor=pair.Key==current?C(0x7653db):bindings51.ContainsKey(pair.Key)?C(0x17615e):C(0x303650);
+                pair.Value.FlatAppearance.BorderSize=pair.Key==current?1:0;
+            }
+            for(int i=0;i<6;i++)picks[i].SelectedIndex=i<steps.Length?Array.IndexOf(ids,steps[i]):0;
+            repaint();draft=loading=false;
+        };
+        Func<bool> leave=()=>!draft||MessageBox.Show(body.FindForm(),"¿Descartar esta edición?","Luma",MessageBoxButtons.YesNo)==DialogResult.Yes;
+        Action<int,int,int,int,int> add=(id,x,y,w,h)=>{
+            var b=Btn51(canvas,Map53[id].label,x,y,w,h,()=>{if(id!=current&&leave()){current=id;refresh();}});
+            b.Font=new Font("Segoe UI",w<40?11:13,FontStyle.Bold,GraphicsUnit.Pixel);
+            b.AccessibleName=Map53[id].title;keys[id]=b;
+        };
+        Action<int> page=null;
+        page=n=>{
+            if(!leave())return;
+            canvas.SuspendLayout();
+            canvas.Paint-=MouseBody53;
+            foreach(Control c in canvas.Controls.Cast<Control>().ToArray())if(c!=badge)c.Dispose();
+            keys.Clear();
+            var labels=new[]{"Ratón","Teclado","Extras","F directa"};
+            for(int i=0;i<labels.Length;i++){
+                int j=i;
+                Btn51(canvas,labels[i],10+i*99,7,94,32,()=>page(j)).BackColor=n==i?C(0x63509e):C(0x26293e);
+            }
+            badge.Text=n==0?(receiver53>0?"●   LIGHTSPEED":"Identifica el receptor"):n==3?"Una pulsación":"Ctrl + Alt + tecla";
+            if(n==0){
+                canvas.Paint+=MouseBody53;
+                for(int j=0;j<15;j++)add(j+11,MouseX53[j],MouseY53[j],j>=9?50:41,32);
+            }else{
+                int first=n==1?0:n==2?6:9,last=n==1?5:n==2?8:9;
+                for(int row=first;row<=last;row++){
+                    var entries=Enumerable.Range(0,Map53.Length).Where(k=>Map53[k].row==row).OrderBy(k=>k==26?-1:k).ToArray();
+                    int w=590/entries.Length,px=(616-w*entries.Length)/2;
+                    for(int j=0;j<entries.Length;j++)add(entries[j],px+j*w,48+(row-first)*(n==1?30:47),w-3,n==1?27:39);
+                }
+                if(n==3)Label51(canvas,"F1 a F11 sustituyen su función mientras Luma está abierta.\nF12 está reservada por Windows.",22,100,560,88,14,false);
+            }
+            current=keys.Keys.First();refresh();canvas.ResumeLayout();canvas.Invalidate();
+        };
+        Action<bool> save=remove=>{
+            if(detected53!=null)return;
+            var value=selected();
+            if(!remove&&!ValidMacro51(current,value)){summary.Text="Elige una acción";return;}
+            if(current>=20&&current<=22&&receiver53==0&&!remove){badge.Text="Pulsa Identificar";return;}
+            string[] old;
+            bool had=bindings51.TryGetValue(current,out old);
+            if(remove)bindings51.Remove(current);else bindings51[current]=value;
+            try{
+                Bind51();
+                if(!remove&&!armed51.Contains(current))throw new Exception("Windows reservó este atajo");
+                using(var k=Registry.CurrentUser.CreateSubKey(key))k.SetValue("Hotkeys51",bindings51.Select(p=>p.Key+"|"+string.Join("|",p.Value)).ToArray(),RegistryValueKind.MultiString);
+                refresh();
+            }catch{
+                if(had)bindings51[current]=old;else bindings51.Remove(current);
+                Bind51();summary.Text="No disponible";
+            }
+        };
+        Btn51(editor,"Quitar",16,262,95,37,()=>save(true));
+        Btn51(editor,"Detener",119,262,102,37,()=>{generation51++;});
+        Btn51(editor,"Identificar",231,262,124,37,()=>IdentifyMouse53(badge));
+        Btn51(editor,"Guardar asignación",388,262,210,37,()=>save(false)).BackColor=C(0x6751bf);
+        Label51(editor,"Para G7, G8 y G9 pulsa Identificar y haz clic con la rueda del G604.",17,307,585,32,13,false);
+        page(0);
+    }
+}

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Collections.Generic;
@@ -20,7 +20,6 @@ partial class Luz
     static extern bool RegisterRawInputDevices(MouseUsage51[] devices,uint count,uint size);
     [DllImport("user32.dll")]
     static extern uint GetRawInputData(IntPtr handle,uint what,byte[] data,ref uint size,uint header);
-    static readonly string[] Triggers51=Enumerable.Range(1,11).Select(n=>"Ctrl + Alt + F"+n).Concat(new[]{"Ratón · lateral 1","Ratón · lateral 2"}).ToArray();
     static readonly Dictionary<string,string> Steps51=new Dictionary<string,string>{
         {"","Sin acción"},{"mute","Silenciar / activar sonido"},{"mic","Silenciar / activar micrófono"},
         {"up","Subir volumen"},{"down","Bajar volumen"},{"play","Reproducir / pausa"},{"next","Siguiente pista"},{"prev","Pista anterior"},
@@ -45,6 +44,7 @@ partial class Luz
     }
     void StartMacros51()
     {
+        using(var r=Registry.CurrentUser.OpenSubKey(key))if(r!=null)receiver53=(uint)(int)r.GetValue("MouseReceiver53",0);
         using(var k=Registry.CurrentUser.CreateSubKey(key))
         foreach(var row in k.GetValue("Hotkeys51") as string[] ?? new string[0]){
             var parts=row.Split('|');int id;
@@ -56,30 +56,27 @@ partial class Luz
     void StopMacros51()
     {
         generation51++;
-        foreach(int i in armed51.Where(i=>i<11))UnregisterHotKey(Handle,5100+i);
-        if(mouseBound51)RegisterRawInputDevices(new[]{new MouseUsage51{page=1,usage=2,flags=1,handle=IntPtr.Zero}},1,(uint)Marshal.SizeOf(typeof(MouseUsage51)));
+        foreach(int i in armed51.Where(i=>!Mouse53(i)))UnregisterHotKey(Handle,5100+i);
+        if(mouseBound51)Register53(2,false);
+        if(keys53)Register53(6,false);
+        keys53=false;
         mouseBound51=false;armed51.Clear();
     }
     void Bind51()
     {
         StopMacros51();
-        if(bindings51.Keys.Any(i=>i>=11))mouseBound51=RegisterRawInputDevices(new[]{new MouseUsage51{page=1,usage=2,flags=256,handle=Handle}},1,(uint)Marshal.SizeOf(typeof(MouseUsage51)));
-        foreach(int i in bindings51.Keys)
-            if(i>=11?mouseBound51:RegisterHotKey(Handle,5100+i,0x4003,(uint)(112+i)))armed51.Add(i);
+        if(bindings51.Keys.Any(i=>i>=11&&i<20))mouseBound51=Register53(2,true);
+        if(receiver53!=0&&bindings51.Keys.Any(i=>i>=20&&i<=22))keys53=Register53(6,true);
+        foreach(int i in bindings51.Keys){
+            var spec=Map53[i];
+            bool ok=Mouse53(i)?(i>=20?keys53:mouseBound51):RegisterHotKey(Handle,5100+i,spec.direct?0x4000u:0x4003u,(uint)spec.vk);
+            if(ok)armed51.Add(i);
+        }
     }
     protected override void WndProc(ref Message m)
     {
         if(m.Msg==0x312)Run51(m.WParam.ToInt32()-5100);
-        if(m.Msg==255 && mouseBound51){
-            uint size=64,header=IntPtr.Size==8?24u:16u;
-            var input=new byte[64];
-            uint count=GetRawInputData(m.LParam,0x10000003,input,ref size,header);
-            if(count<=64 && count>=header+8 && BitConverter.ToUInt32(input,0)==0){
-                ushort flags=BitConverter.ToUInt16(input,(int)header+4);
-                if((flags&64)!=0)Run51(11);
-                if((flags&256)!=0)Run51(12);
-            }
-        }
+        if(m.Msg==255&&(mouseBound51||keys53))Listen53(m.LParam);
         base.WndProc(ref m);
     }
     async void Run51(int id)
@@ -106,54 +103,5 @@ partial class Luz
             }
         }catch{if(!stop&&tray!=null)tray.ShowBalloonTip(2500,"Luma","Macro interrumpida. Revisa el dispositivo.",ToolTipIcon.Warning);}
         finally{running51=false;}
-    }
-    void MacroView51(Panel body)
-    {
-        var card51=Card51(body,0,463);
-        Label51(card51,"Activador",20,18,110,34,15,true);
-        Func<int,int,int,ComboBox> box=(x,y,w)=>{
-            var c=new ComboBox{Bounds=new Rectangle(x,y,w,34),DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,
-                BackColor=C(0x303551),ForeColor=Color.White,Font=new Font("Segoe UI",16,GraphicsUnit.Pixel)};
-            c.DrawMode=DrawMode.OwnerDrawFixed;c.ItemHeight=26;
-            c.DrawItem+=(o,e)=>{
-                if(e.Index<0)return;
-                using(var b=new SolidBrush((e.State&DrawItemState.Selected)!=0?C(0x514478):c.BackColor))e.Graphics.FillRectangle(b,e.Bounds);
-                var rect=e.Bounds;rect.X+=8;
-                TextRenderer.DrawText(e.Graphics,c.Items[e.Index].ToString(),c.Font,rect,c.ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.Left);
-            };
-            card51.Controls.Add(c);return c;
-        };
-        var trigger=box(138,20,286);trigger.Items.AddRange(Triggers51);
-        var msg=Label51(card51,"",438,16,168,36,13,false);
-        var note=Label51(card51,"",20,57,570,44,13,false);
-        var ids=Steps51.Keys.ToArray();
-        var pickers=new List<ComboBox>();
-        for(int i=0;i<6;i++){
-            Label51(card51,(i+1).ToString("00"),22,111+i*44,60,28,14,true);
-            var pick=box(76,111+i*44,514);pick.Items.AddRange(ids.Select(k=>Steps51[k]).ToArray());pickers.Add(pick);
-        }
-        Action show=()=>{
-            int id=trigger.SelectedIndex;string[] steps;
-            if(!bindings51.TryGetValue(id,out steps))steps=new string[0];
-            for(int i=0;i<6;i++)pickers[i].SelectedIndex=i<steps.Length?Array.IndexOf(ids,steps[i]):0;
-            msg.Text=armed51.Contains(id)?"●  Activa":steps.Length==0?"Disponible":"En conflicto";
-            msg.ForeColor=armed51.Contains(id)?C(0x69e7ce):C(0xb8bfdc);
-            note.Text=id<11?"Suelta las teclas para ejecutar la secuencia. Se aplica en cualquier aplicación.":"Se aplica a los ratones que envían este botón. También se mantiene su función original.";
-        };
-        trigger.SelectedIndexChanged+=(s,e)=>show();trigger.SelectedIndex=0;
-        Action save51=()=>{
-            Bind51();
-            using(var k=Registry.CurrentUser.CreateSubKey(key))
-                k.SetValue("Hotkeys51",bindings51.Select(p=>p.Key+"|"+string.Join("|",p.Value)).ToArray(),RegistryValueKind.MultiString);
-            show();
-        };
-        Btn51(card51,"Eliminar",20,398,117,42,()=>{bindings51.Remove(trigger.SelectedIndex);save51();});
-        Btn51(card51,"Detener",148,398,121,42,()=>{generation51++;});
-        Btn51(card51,"Guardar macro",392,398,198,42,()=>{
-            int id=trigger.SelectedIndex;
-            var actions=pickers.Where(p=>p.SelectedIndex>0).Select(p=>ids[p.SelectedIndex]).ToArray();
-            if(!ValidMacro51(id,actions)){msg.Text="Elige una acción";return;}
-            bindings51[id]=actions;save51();
-        }).BackColor=C(0x644dbc);
     }
 }

@@ -38,7 +38,12 @@ static class Checks
 
         Check(Luz.ValidMacro51(0,new[]{"mic","wait250","game"}),"Atajo de teclado");
         Check(Luz.ValidMacro51(12,new[]{"play"}),"Botón lateral");
-        Check(!Luz.ValidMacro51(13,new[]{"play"}),"Activador inválido");
+        Check(Luz.Signal53(64,0,false)==11 && Luz.Signal53(256,0,false)==12,"Laterales originales");
+        Check(Luz.Signal53(1,0,false)==-1 && Luz.Signal53(1,0,true)==13,"Clic protegido");
+        Check(Luz.Signal53(2048,-120,true)==18 && Luz.Signal53(1024,120,true)==16,"Rueda e inclinación");
+        Check(Luz.Map53.Count(t=>t.row==-1)==15 && Luz.Map53[20].label=="G7","G604");
+        Check(Luz.Map53.Where(t=>t.vk>0).Select(t=>t.vk+"-"+t.direct).Distinct().Count()==Luz.Map53.Count(t=>t.vk>0),"Atajos únicos");
+        Check(!Luz.ValidMacro51(999,new[]{"play"}),"Activador inválido");
         Check(!Luz.ValidMacro51(1,new[]{"wait500"}),"Solo pausas");
         Check(!Luz.ValidMacro51(1,new[]{"invalid"}),"Acción inválida");
         Check(!Luz.ValidMacro51(2,Enumerable.Repeat("copy",7).ToArray()),"Límite de pasos");

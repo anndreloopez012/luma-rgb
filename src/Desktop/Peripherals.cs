@@ -73,17 +73,17 @@ partial class Luz
     void Devices51()
     {
         if(peripherals51!=null&&!peripherals51.IsDisposed){peripherals51.Activate();return;}
-        var d=peripherals51=new Form {Text="Luma   ·   Periféricos",BackColor=C(0x10121d),ForeColor=Color.White,ClientSize=new Size(884,600),
+        var d=peripherals51=new Form {Text="Luma   ·   Periféricos",BackColor=C(0x10121d),ForeColor=Color.White,ClientSize=new Size(884,Math.Min(724,Math.Max(560,Screen.PrimaryScreen.WorkingArea.Height-52))),
             StartPosition=FormStartPosition.CenterScreen,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle,AutoScaleMode=AutoScaleMode.None,Icon=Icon};
         var menu=new Panel{Dock=DockStyle.Left,Width=206,BackColor=C(0x171a28)};
-        var body=new Panel{Bounds=new Rectangle(228,94,650,492),AutoScroll=true};
+        var body=new Panel{Bounds=new Rectangle(228,94,650,d.ClientSize.Height-104),AutoScroll=true};
         d.Controls.Add(menu);d.Controls.Add(body);
         var title=Label51(d,"",234,22,530,35,23,true);
         var caption=Label51(d,"",235,62,610,21,13,false);
         Label51(menu,"Luma",24,21,165,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
-        Label51(menu,"LUMA HUB   /   5.2.1",24,548,170,26,11,false);
-        var pages51=new[]{"Accesorios RGB","Audífonos","Micrófonos","Ratón y teclado","Macros","Mi equipo"};
+        Label51(menu,"LUMA HUB   /   5.2.1",24,d.ClientSize.Height-49,170,26,11,false);
+        var pages51=new[]{"Accesorios RGB","Audífonos","Micrófonos","Ajustes","Botones y teclas","Mi equipo"};
         var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();
         int page51=0;
@@ -96,8 +96,8 @@ partial class Luz
             while(body.Controls.Count>0)body.Controls[0].Dispose();
             for(int j=0;j<buttons.Count;j++)buttons[j].BackColor=j==i?C(0x443b70):menu.BackColor;
             title.Text=pages51[i];
-            caption.Text=new[]{"Elige qué luces siguen a Luma y ajusta el color de cada accesorio.","Control independiente de salidas de audio activas en Windows.","Nivel de entrada y silencio por dispositivo. Sin grabación.","Ajustes de Windows compartidos por todos tus dispositivos.","Combina hasta seis acciones. Las macros se guardan en esta PC.","Inventario local · la disponibilidad de controles depende de cada modelo."}[i];
-            if(i==0)Lights51(body,()=>showPage(0));
+            caption.Text=new[]{"Elige qué luces siguen a Luma y ajusta el color de cada accesorio.","Control independiente de salidas de audio activas en Windows.","Nivel de entrada y silencio por dispositivo. Sin grabación.","Ajustes de Windows compartidos por todos tus dispositivos.","Selecciona un control y combina hasta seis acciones. Verde indica una asignación.","Inventario local · la disponibilidad de controles depende de cada modelo."}[i];
+            if(i==0)Lights51(body,()=>showPage(0),()=>showPage(4));
             else if(i==3)Pointer51(body);
             else if(i==4)MacroView51(body);
             else if(i==5)ShowInventory511(body);
@@ -141,12 +141,12 @@ partial class Luz
         t.Scroll+=(o,e)=>{try{change(t.Value);}catch{t.Enabled=false;val.Text="Error";}};
         c.Controls.Add(t);return t;
     }
-    void Lights51(Control body,Action refresh51)
+    void Lights51(Control body,Action refresh51,Action openMap)
     {
         int y=0;
         var head=Card51(body,y,108);
         Label51(head,"Equipo   ·   "+(counts.Sum()+ramLeds)+" LED en zonas principales",18,10,438,28,17,true);
-        Label51(head,"Los perfiles y el mapa de zonas están en Luces.",18,42,420,25,13,false);
+        Btn51(head,"Configurar botones y teclas  ›",15,37,302,29,openMap).BackColor=C(0x574694);
         Btn51(head,"Ver zonas",462,23,134,37,()=>{peripherals51.Close();Reveal();Tab42(0);});
         Zones52(head);y+=120;
         foreach(var device in found.Where(v=>v.Direct || !Motor.names.Contains(v.Name))){
@@ -176,7 +176,7 @@ partial class Luz
             }
             y+=c.Height+12;
         }
-        if(y==96)Label51(body,"Sin accesorios RGB adicionales. Conecta un dispositivo compatible y actualiza.",9,y,590,62,14,false);
+        if(y==120)Label51(body,"Sin accesorios RGB adicionales. Conecta un dispositivo compatible y actualiza.",9,y,590,62,14,false);
     }
     static Action Sound51(Panel body,bool capture)
     {
