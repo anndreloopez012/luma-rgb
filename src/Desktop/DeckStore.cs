@@ -21,6 +21,7 @@ internal sealed partial class HubServer
         public string alternate { get; set; }
         public string folder { get; set; }
         public string[] steps { get; set; }
+        internal PadKey Copy59(){return (PadKey)MemberwiseClone();}
     }
 
     public class Pad

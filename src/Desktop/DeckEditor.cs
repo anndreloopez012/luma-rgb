@@ -51,11 +51,11 @@ partial class Luz
         }
     }
 
-    void DeckFace(Button cell, Graphics canvas, HubServer.PadKey item, bool active)
+    void DeckFace(Button cell, Graphics canvas, HubServer.PadKey item, bool active,Rectangle? projected=null)
     {
         canvas.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        canvas.Clear(bg);
-        var rect = cell.ClientRectangle;
+        if(!projected.HasValue)canvas.Clear(bg);
+        var rect = projected??cell.ClientRectangle;
         var tints = new[]
         {
             0xcab5ff,
@@ -69,7 +69,7 @@ partial class Luz
         Color tint = item == null ? muted : C(tints[item.tone]);
         using (var shape = Round(2, 2, rect.Width - 5, rect.Height - 5, 14))
         using (var fill = new System.Drawing.Drawing2D.LinearGradientBrush(rect, item==null?card:Color.FromArgb(22+tint.R/9,25+tint.G/9,42+tint.B/9), C(0x101523), 50f))
-        using (var border = new Pen(active || cell.Focused ? tint : C(0x363747), active ? 2 : 1))
+        using (var border = new Pen(active || (!projected.HasValue&&cell.Focused) ? tint : C(0x363747), active ? 2 : 1))
         {
             canvas.FillPath(fill, shape);
             canvas.DrawPath(border, shape);
@@ -80,7 +80,7 @@ partial class Luz
                 using(var circle=new System.Drawing.Drawing2D.GraphicsPath()){
                     circle.AddEllipse(aura);
                     using(var wash=new System.Drawing.Drawing2D.PathGradientBrush(circle)){
-                        wash.CenterColor=A(cell.ClientRectangle.Contains(cell.PointToClient(Cursor.Position))?85:39,tint);
+                        wash.CenterColor=A(!projected.HasValue&&cell.ClientRectangle.Contains(cell.PointToClient(Cursor.Position))?85:39,tint);
                         wash.SurroundColors=new[]{A(0,tint)};canvas.FillPath(wash,circle);
                     }
                 }
@@ -89,7 +89,7 @@ partial class Luz
             }
         }
 
-        var fmt = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+        var fmt = TextFormatFlags.PreserveGraphicsTranslateTransform | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
         if (item == null)
         {
             TextRenderer.DrawText(canvas, "＋", cell.Font, rect, muted, fmt);
@@ -286,7 +286,10 @@ partial class Luz
                 tabKey.BackColor=fav?card:accent;tabFav.BackColor=fav?accent:card;
             };
             tabKey.Click+=delegate{side(false);};tabFav.Click+=delegate{side(true);};side(false);
-            var info = label("Elige una tecla para personalizarla o arrástrala para moverla.", 24, 553, 852);
+            var info = label("Arrastra el centro para mover o una esquina para cambiar el tamaño.",24,553,700);
+            var undo59=btn("Deshacer",742,550,137);
+            undo59.Visible=false;
+            Action revert59=null;
             info.ForeColor = lav;
             int index = 0, page = 0, selected = 0;
             int wide=1,tall=1,moving=-1;
@@ -294,10 +297,11 @@ partial class Luz
             Func<HubServer.PadKey> draft58=()=>null;
             Action render=null;
             bool loading = false, dirty = false, preview=false;
+            undo59.Click+=delegate{if(!preview&&revert59!=null)revert59();};
             Action showDraft=()=>{
                 if(loading||actions.SelectedIndex<0||tones.SelectedIndex<0)return;
                 if(moving>=0){moving=-1;move58.Text="Mover";}
-                preview=true;clear.Text="Deshacer";
+                preview=true;undo59.Visible=false;clear.Text="Deshacer";
                 board.Invalidate(true);
                 info.Text="Vista previa de la tecla "+(selected+1)+"   ·   Pulsa Asignar y luego Guardar en el móvil.";
             };
@@ -335,6 +339,7 @@ partial class Luz
             };
             Action changed = () =>
             {
+                revert59=null;undo59.Visible=false;
                 dirty = true;
                 info.Text = "Cambios sin guardar";
             };
@@ -375,6 +380,7 @@ partial class Luz
                 int start = page * count;
                 if (selected < start || selected >= Math.Min(start + count, 90))
                     selected = start;
+                undo59.Visible=revert59!=null&&!sizing;
                 var matrix=pad.keys;
                 var current=selected<pad.keys.Count?pad.keys[selected]:null;
                 int focus=selected;
@@ -410,6 +416,10 @@ partial class Luz
                     foreach(var key57 in matrix.Skip(start).Take(count).Where(k=>k!=null))
                         h=Math.Max(h,2*Row57(key57.title,narrow,type,0)+4);
                 int w = (board.Width-(h*pad.rows>board.Height?SystemInformation.VerticalScrollBarWidth:0))/pad.cols;
+                HubServer.Direct59 plan59=null;
+                Canvas59 layer59=null;
+                int lastDX=999,lastDY=999;
+                string prior59=null;
                 var hidden58=new HashSet<int>();
                 Control focus58=null;
                 for (int i = 0; i < count && i + start < 90; i++)
@@ -418,13 +428,12 @@ partial class Luz
                     if(hidden58.Contains(at))continue;
                     var key=at<matrix.Count?matrix[at]:null;
                     if(key!=null)foreach(int j in HubServer.Slots58(pad,at,key))hidden58.Add(j);
-                    var cell = new Button
+                    var cell = new Key59
                     {
                         Text = key == null ? "+" : key.title,
                         FlatStyle = FlatStyle.Flat,
                         BackColor = key == null ? card : C(colors[key.tone]),
                         ForeColor = key == null ? muted : white,
-                        AllowDrop = true,
                         AutoEllipsis = true,
                         Cursor = Cursors.Hand,
                         UseMnemonic = false
@@ -437,30 +446,51 @@ partial class Luz
                         var face=key;
                         if(at==focus&&preview)face=draft58()??key;
                         DeckFace(cell,e.Graphics,face,at==(moving<0?focus:moving));
+                        if(face!=null&&moving<0&&(!preview||at==focus))Corners59(e.Graphics,cell.ClientRectangle,at==focus);
                     };
                     cell.SetBounds(i % pad.cols * w + 4, i / pad.cols * h + 4, w*HubServer.Width58(key)-8,h*HubServer.Height58(key)-8);
                     board.Controls.Add(cell);
-                    Point origin = Point.Empty;
-                    cell.MouseDown += (s, e) =>
-                    {
-                        origin = e.Location;
+                    cell.Ready=()=>moving<0&&(preview?at==focus&&draft58()!=null:key!=null);
+                    cell.Project=(edge,px,py)=>{
+                        int dx=(int)Math.Round(px/(double)w,MidpointRounding.AwayFromZero);
+                        int dy=(int)Math.Round(py/(double)h,MidpointRounding.AwayFromZero);
+                        if(layer59!=null&&dx==lastDX&&dy==lastDY)return;
+                        lastDX=dx;lastDY=dy;
+                        var original=preview?draft58():key;
+                        var plan=HubServer.Project59(pad,preview?selected:at,at,original,edge,dx,dy);
+                        if(layer59==null){
+                            prior59=info.Text;
+                            layer59=new Canvas59{Bounds=new Rectangle(board.AutoScrollPosition,new Size(w*pad.cols,h*pad.rows)),Name="Direct59"};
+                            layer59.Paint+=(sender,e)=>Draw59(e.Graphics,cell,pad,plan59,start,w,h);
+                            board.Controls.Add(layer59);layer59.BringToFront();
+                        }
+                        bool valid=plan.Keys!=null;
+                        plan59=valid?plan:new HubServer.Direct59{At=at,Keys=matrix};
+                        info.Text=valid?("Columna "+(plan.At%pad.cols+1)+"   ·   Fila "+(plan.At/pad.cols%pad.rows+1)+"   ·   "+plan.Item.wide+" × "+plan.Item.tall+
+                            "   ·   "+((plan.Keys.Count+count-1)/count)+" pág.   ·   Esc para cancelar"):"No cabe aquí. Al soltar se conservará el diseño.";
+                        size58.Text=valid?"Tamaño    "+plan.Item.wide+" × "+plan.Item.tall:"Sin espacio";
+                        layer59.Invalidate();
                     };
-                    cell.MouseMove += (s, e) =>
-                    {
-                        if (!preview && e.Button == MouseButtons.Left && key != null && (Math.Abs(e.X - origin.X) + Math.Abs(e.Y - origin.Y)) > 9)
-                            cell.DoDragDrop(at, DragDropEffects.Move);
-                    };
-                    cell.DragEnter += (s, e) =>
-                    {
-                        if (e.Data.GetDataPresent(typeof(int)))
-                            e.Effect = DragDropEffects.Move;
-                    };
-                    cell.DragDrop += (s, e) =>
-                    {
-                        int src = (int)e.Data.GetData(typeof(int));
-                        if (src < 0 || src >= pad.keys.Count)
-                            return;
-                        place58(src,at);
+                    cell.End=commit=>{
+                        if(layer59==null)return;
+                        var plan=plan59;
+                        layer59.Dispose();layer59=null;
+                        if(f.IsDisposed||board.IsDisposed)return;
+                        info.Text=prior59;
+                        size58.Text="Tamaño    "+wide+" × "+tall+"    ▾";
+                        var original=preview?draft58():key;
+                        if(!commit||plan==null||plan.Item==null||plan.At==at&&plan.Item.wide==HubServer.Width58(original)&&plan.Item.tall==HubServer.Height58(original))return;
+                        var previous=pad.keys;
+                        int before=preview?selected:at;
+                        bool hadChanges=dirty;
+                        pad.keys=plan.Keys;selected=plan.At;
+                        side(false);changed();
+                        revert59=()=>{
+                            pad.keys=previous;selected=before;page=selected/count;moving=-1;
+                            revert59=null;dirty=hadChanges;render();
+                            info.Text="Cambio deshecho.";
+                        };
+                        render();info.Text="Vista previa   ·   "+plan.Item.wide+" × "+plan.Item.tall+"   ·   Guarda para sincronizar el móvil.";
                     };
                     cell.Click += delegate
                     {
@@ -489,6 +519,7 @@ partial class Luz
             };
             Action load = () =>
             {
+                revert59=null;
                 layout = server.ReadLayout(devices[index].Id);
                 if (layout == null)
                 {
@@ -525,7 +556,7 @@ partial class Luz
                 if(!loading&&preview){loading=true;choose.SelectedIndex=layout.panels.IndexOf(pad);loading=false;info.Text="Asigna o descarta los cambios primero.";return;}
                 if (loading || choose.SelectedIndex < 0)
                     return;
-                moving=-1;pad = layout.panels[choose.SelectedIndex];
+                revert59=null;moving=-1;pad = layout.panels[choose.SelectedIndex];
                 page = selected = 0;
                 render();
             };
@@ -690,7 +721,7 @@ partial class Luz
                     int result = server.WriteLayout(devices[index].Id, layout);
                     if (result == 200)
                     {
-                        dirty = false;
+                        revert59=null;undo59.Visible=false;dirty = false;
                         info.Text = "Guardado. El móvil se actualiza automáticamente.";
                         return;
                     }

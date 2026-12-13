@@ -7,6 +7,8 @@ using System.Collections.Generic;
 using System.Drawing.Imaging;
 
 partial class Luz{
+    [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="PrintWindow")]
+    static extern bool Capture59(IntPtr window,IntPtr dc,uint flags);
     public static void Review57(string folder){
         SetProcessDPIAware();
         Application.EnableVisualStyles();
@@ -96,6 +98,52 @@ partial class Luz{
             var stored=server.ReadLayout("demo").panels[0];
             if(stored.keys.Count!=15||stored.keys[0].wide!=2||stored.keys[0].tall!=2||stored.keys[12].metric!="gpuTemp")throw new Exception("Resize");
             snap("layout58");
+            Func<int,Button> cell59=i=>grid57.Controls.OfType<Button>().First(b=>b.Tag is int&&(int)b.Tag==i);
+            Action<Button,int,int,int> mouse59=(b,m,x,y)=>SendMessage(b.Handle,m,(IntPtr)(m==514?0:1),(IntPtr)((x&65535)|((y&65535)<<16)));
+            Action<int,int,int,int,int,string> drag59=(at,x,y,dx,dy,name)=>{
+                var b=cell59(at);
+                mouse59(b,513,x,y);
+                mouse59(b,512,x+dx,y+dy);
+                var overlay=grid57.Controls["Direct59"];
+                if(overlay==null||!overlay.Visible)throw new Exception("Missing live layout "+name);
+                if(name!=""){
+                    if(grid57.Controls.GetChildIndex(overlay)!=0)throw new Exception("Overlay obscured");
+                    Application.DoEvents();app.Refresh();Application.DoEvents();
+                    using(var image=new Bitmap(app.Width,app.Height))
+                    using(var graphics=Graphics.FromImage(image)){
+                        var dc=graphics.GetHdc();
+                        try{if(!Capture59(app.Handle,dc,2))throw new Exception("PrintWindow");}
+                        finally{graphics.ReleaseHdc(dc);}
+                        image.Save(Path.Combine(folder,name+"-native.png"),ImageFormat.Png);
+                    }
+                    using(var tile=new Bitmap(overlay.Width,overlay.Height)){
+                        overlay.DrawToBitmap(tile,overlay.ClientRectangle);
+                        tile.Save(Path.Combine(folder,name+"-surface.png"),ImageFormat.Png);
+                    }
+                }
+                mouse59(b,514,x+dx,y+dy);
+                Application.DoEvents();
+                if(grid57.Controls["Direct59"]!=null)throw new Exception("Overlay retained");
+            };
+            Action undo59=()=>deck.Controls.OfType<Button>().First(b=>b.Text=="Deshacer"&&b.Visible).PerformClick();
+            int stepX=cell59(2).Width+8,stepY=cell59(2).Height+8;
+            for(int i=0;i<4;i++){
+                bool left=i%2==0,top=i<2;
+                drag59(0,left?8:cell59(0).Width-8,top?8:cell59(0).Height-8,left?stepX:-stepX,top?stepY:-stepY,i==0?"corner59":"");
+                if(cell59((left?1:0)+(top?3:0)).Text!="CPU")throw new Exception("Opposite anchor "+i);
+                undo59();
+            }
+            drag59(0,51,50,stepX,stepY,"motion59");
+            if(cell59(4).Text!="CPU")throw new Exception("Move failed");
+            undo59();
+            if(cell59(0).Text!="CPU")throw new Exception("Undo");
+            mouse59(cell59(0),513,10,10);mouse59(cell59(0),512,stepX,stepY);cell59(0).Capture=false;
+            if(grid57.Controls["Direct59"]!=null||cell59(0).Text!="CPU")throw new Exception("Cancel");
+            drag59(0,cell59(0).Width-7,cell59(0).Height-7,stepX,stepY,"expand59");
+            deck.Controls.OfType<Button>().First(b=>b.Text=="Guardar en el móvil").PerformClick();
+            stored=server.ReadLayout("demo").panels[0];
+            if(stored.keys[0].wide!=3||stored.keys[0].tall!=3||stored.keys[0].id!="mic"||stored.keys.Count(k=>k!=null)!=12)throw new Exception("Resize persistence");
+            Console.WriteLine("Corner drag, body, cancel, undo and saved reflow OK");
             click(684);expect(5);click(293);expect(1);
             app.ShowHub();expect(7);snap("pair57");
             app.ConfigurePhone(server.Devices[0]);snap("permissions57");
