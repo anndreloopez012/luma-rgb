@@ -176,7 +176,9 @@ function Show-SavePanel110 {
             if($dir){Set-LumaSaveRoot110 $configuration $dir;& $refresh}
         }catch{[void][Windows.Forms.MessageBox]::Show($form,$_.Exception.Message,'Partidas')}
     })
-    $list.Add_SelectedIndexChanged($refresh);$list.SelectedIndex=0
+    $list.Add_SelectedIndexChanged($refresh);$index=0
+    for($i=0;$i -lt $entries.Count;$i++){if($entries[$i].id -eq $Id){$index=$i;break}}
+    $list.SelectedIndex=$index
     $choose.Add_Click({& $save $true});$unlink.Add_Click({& $save $false})
     try{[void]$form.ShowDialog()}finally{$form.Dispose()}
 }

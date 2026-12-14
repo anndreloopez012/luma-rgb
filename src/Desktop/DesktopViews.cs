@@ -87,7 +87,7 @@ partial class Luz
         }
 
         EndSearch42();
-        setup80=maintenanceOpen80=healthOpen80=false;
+        modules110=energy110=setup80=maintenanceOpen80=healthOpen80=false;
         desktopTab = tab;
         Enter56();
         focus = -1;
@@ -184,6 +184,7 @@ partial class Luz
         for(int i=0;i<pages.Length;i++)
         {
             int id=pages[i],w=widths[i];
+            if(id==9&&!edition110.Has("controllers")||id==0&&!edition110.Has("lighting"))continue;
             bool hot=Hit(x,13,w,36,()=>{if(id==9)OpenPad61();else if(id==5)Devices51();else Navigate57(id);});
             bool active=Current57==id;
             Box(x,13,w,36,10,active?accent:hot?C(0x323548):card,active?C(0x9379fc):hot?lav:stroke);
@@ -217,7 +218,7 @@ partial class Luz
             Dot(35, 591, 4, hub == null ? muted : mint);
             Txt(hub == null ? "Acceso móvil desactivado" : "Acceso móvil activo", 50, 591, 14, muted);
             if(desktopTab!=4)Chip("Panel rápido", 422, 574, 147, OpenPanel, false, 0xe80a);
-            Chip("Conectar móvil", 735, 574, 158, ShowHub, false, 0xe8ea);
+            if(edition110.Has("mobile"))Chip("Conectar móvil", 735, 574, 158, ShowHub, false, 0xe8ea);
         }
     }
 
@@ -481,7 +482,8 @@ partial class Luz
 
     void Tools42()
     {
-        Heading56("Modos y herramientas",2,360,240,C(0xfca7d3));
+        Heading56("Modos y herramientas",2,353,125,C(0xfca7d3));
+        Chip("Mi equipo",503,77,180,OpenModules110,false,0xe7f4,39);
         Chip("Diagnóstico",697,77,195,ShowHealth80,true,0xe9d9,39);
         string[] modes42 =
         {

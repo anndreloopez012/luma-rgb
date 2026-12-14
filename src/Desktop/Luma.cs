@@ -577,7 +577,7 @@ partial class Luz : Form
                 try
                 {
                     bool starting66=false;
-                    if (Portable && !Process.GetProcessesByName("OpenRGB").Any(p =>
+                    if (edition110.Has("lighting") && Portable && !Process.GetProcessesByName("OpenRGB").Any(p =>
                     {
                         try
                         {
@@ -593,7 +593,7 @@ partial class Luz : Form
                         starting66=own!=null;
                     }
 
-                    using (var m = ConnectAtStartup66(starting66))
+                    using (var m = edition110.Has("lighting") ? ConnectAtStartup66(starting66) : new Motor{offline=true})
                     {
                         MigrateKeyboard66(m);
                         m.Configure60(false,SeparateRam51,linked);
@@ -609,10 +609,10 @@ partial class Luz : Form
                         bool lastEnabled = false;
                         while (!stop)
                         {
-                            if(Reconnect66(m))break;
+                            if(edition110.Has("lighting")&&Reconnect66(m))break;
                             if (watch.ElapsedMilliseconds >= check)
                             {
-                                if (m.offline && Portable && watch.ElapsedMilliseconds >= 8000) break;
+                                if (edition110.Has("lighting") && m.offline && Portable && watch.ElapsedMilliseconds >= 8000) break;
                                 if (!m.offline && m.Legacy66 && watch.ElapsedMilliseconds >= 16000) break;
                                 if (!m.offline)m.Count();
                                 check = watch.ElapsedMilliseconds + 8000;
@@ -635,6 +635,7 @@ partial class Luz : Form
                                 next = watch.ElapsedMilliseconds + 900;
                             }
 
+                            if(!edition110.Has("lighting")){status="Panel activo";wake.WaitOne(450);continue;}
                             Scene scene = Scene.Match(profiles, currentPath, enabled && mode == 2 && playing);
                             active = scene;
                             bool sync = enabled && (mode == 1 || mode == 2 && playing && (scene == null || scene.Effect < 0));
@@ -682,7 +683,7 @@ partial class Luz : Form
                         active = null;
                         runningEffect = 0;
                         identify = -1;
-                        if(stop&&!rescan){m.Drain66();Push(m, null);}
+                        if(stop&&!rescan&&edition110.Has("lighting")){m.Drain66();Push(m, null);}
                     }
                 }
                 catch(Motor.Changed66)
@@ -1024,6 +1025,7 @@ partial class Luz : Form
 
     void Options(int i)
     {
+        if (!Require110("lighting"))return;
         if (i == 3 && ramLeds == 0)
         {
             if (System.IO.File.Exists(@"C:\Program Files\LumaRAM\OpenRGB.exe"))
@@ -1105,15 +1107,16 @@ partial class Luz : Form
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
-        ctx.Items.Add("Mando…",null,delegate{OpenPad61();});
+        ctx.Items.Add("Mi equipo…",null,delegate{OpenModules110();});
+        if(edition110.Has("controllers"))ctx.Items.Add("Mando…",null,delegate{OpenPad61();});
         ctx.Items.Add("Apariencia…",null,delegate{if(Start57(4))Appearance62();});
         ctx.Items.Add("Diagnóstico…",null,delegate{ShowHealth80();});
         ctx.Items.Add("Periféricos…",null,delegate{Devices51();});
         ctx.Items.Add("Consola de esta PC",null,delegate{if(Start57(2)||Current57==2&&Home57())ConsoleDeck60();});
         ctx.Items.Add("Editar Deck y favoritos…",null,delegate{EditDeck();});
         ctx.Items.Add("Luma Hub · modos y juegos",null,delegate{OpenPanel();});
-        ctx.Items.Add("Conectar móvil…",null,delegate{Reveal();ShowHub();});
-        ctx.Items.Add("Personalizar zonas", null, delegate
+        if(edition110.Has("mobile"))ctx.Items.Add("Conectar móvil…",null,delegate{Reveal();ShowHub();});
+        if(edition110.Has("lighting"))ctx.Items.Add("Personalizar zonas", null, delegate
         {
             Reveal();
             if(Home57())Edit(0);
@@ -1157,7 +1160,7 @@ partial class Luz : Form
         timer.Interval = 350;
         timer.Tick += delegate
         {
-            PadTick61();
+            if(edition110.Has("controllers"))PadTick61();
             NetworkTick();
             if (Visible && Front57==null) Update42();
             Quick();
@@ -1182,6 +1185,7 @@ partial class Luz : Form
                 tray.Text = "Luma · " + status;
             }
         };
+        if(edition110.handheld||!edition110.Has("lighting")){desktopTab=4;modules110=true;}
         timer.Start();
         Render();
         thread = new Thread(Worker)
@@ -1681,7 +1685,8 @@ partial class Luz : Form
             Chip("Volver",748,13,66,()=>Back57(),false,0,36);
             return;
         }
-        if (desktopTab == 1) Monitor42();
+        if(desktopTab==4&&modules110)ModulesView110();
+        else if (desktopTab == 1) Monitor42();
         else if (desktopTab == 3) Library42();
         else if (desktopTab == 4&&(setup80||maintenanceOpen80)) Workspace80();
         else if (desktopTab == 4&&healthOpen80) HealthScreen80();
@@ -1840,7 +1845,8 @@ partial class Luz : Form
             if(desktopTab!=3)Tab42(3);
             StartSearch42();return true;
         }
-        if(k==Keys.Escape&&(healthOpen80||setup80||maintenanceOpen80)){Navigate57(4);return true;}
+        if(k==Keys.Escape&&modules110&&energy110){energy110=false;Render();return true;}
+        if(k==Keys.Escape&&(modules110||healthOpen80||setup80||maintenanceOpen80)){Navigate57(4);return true;}
         if(findGame!=null && findGame.Visible && k==Keys.Escape){EndSearch42();return true;}
         if(findGame!=null && findGame.Focused)return base.ProcessCmdKey(ref msg,k);
         if (k == Keys.Escape)

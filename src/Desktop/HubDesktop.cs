@@ -127,7 +127,7 @@ partial class Luz
 
     void StartHub()
     {
-        if (hub != null || hubAddress == "")
+        if (!edition110.Has("mobile") || hub != null || hubAddress == "")
             return;
         IPAddress address;
         if (!IPAddress.TryParse(hubAddress, out address) || !Addresses().Contains(address))
@@ -165,7 +165,7 @@ partial class Luz
     void NetworkTick()
     {
         SuiteTick();
-        if (DateTime.UtcNow < nextNetwork || hubAddress == "")
+        if (!edition110.Has("mobile") || hubAddress == "" || DateTime.UtcNow < nextNetwork)
             return;
         nextNetwork = DateTime.UtcNow.AddSeconds(15);
         if (hub != null && !Addresses().Any(a => a.ToString() == hubAddress))
@@ -184,7 +184,7 @@ partial class Luz
 
     async void ShowHub()
     {
-        if(!Start57(7))return;
+        if(!Require110("mobile")||!Start57(7))return;
         if (hubDialog != null)
         {
             hubDialog.Activate();

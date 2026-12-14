@@ -56,6 +56,7 @@ partial class Luz {
             Title54(g,titles[i],new Rectangle(x+16,y+61,248,31),17,white,true);
             Title54(g,sub[i],new Rectangle(x+16,y+93,248,33),14,C(0xc2ccdf),true);
         }
+        if(first)Chip("Mi equipo",26,493,209,OpenModules110,false,0xe7f4,42);
         if(first)Chip("Analizar equipo",690,493,199,ShowHealth80,true,0xe9d9,42);
         else{
             Chip(auto80?"Aviso al iniciar   ·   Sí":"Aviso al iniciar   ·   No",26,493,219,ToggleUpdates80,auto80,0xe787,42);

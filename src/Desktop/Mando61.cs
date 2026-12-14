@@ -9,7 +9,7 @@ using System.Windows.Forms;
 partial class Luz
 {
     async void OpenPad61(){
-        if(!Start57(9))return;
+        if(!Require110("controllers")||!Start57(9))return;
         try{
             using(var page=new PadPage61(()=>PadGames61(),s=>Layout62(s),(s,v)=>ChangeMap62(s,v),
                 s=>Virtual62(s),(s,v)=>ChangeVirtual62(s,v),()=>PadStatus61(),()=>PadCalibrate61())){
