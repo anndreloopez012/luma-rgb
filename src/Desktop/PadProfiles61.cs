@@ -228,19 +228,18 @@ partial class Luz
     async void PadCalibrate61(){
         string target=Id62;
         if(CurrentPad62==null){MessageBox.Show(this,"Enciende o elige un mando en Ajustes.","Luma");return;}
-        using(var dialog=new Form{Text="Luma   ·   Calibrar mando",FormBorderStyle=FormBorderStyle.FixedDialog,
-            StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(526,344),MaximizeBox=false,MinimizeBox=false,
-            AutoScaleMode=AutoScaleMode.None,ShowInTaskbar=false,KeyPreview=true,BackColor=Color.FromArgb(12,23,37),ForeColor=Color.White})
+        using(var dialog=new StudioForm117{Text="Luma   ·   Calibrar mando",FormBorderStyle=FormBorderStyle.FixedDialog,
+            StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(884,540),MaximizeBox=false,MinimizeBox=false,
+            AutoScaleMode=AutoScaleMode.None,ShowInTaskbar=false,KeyPreview=true,BackColor=Studio117.Base,ForeColor=Color.White})
         using(var timer=new System.Windows.Forms.Timer{Interval=25}){
             int step=0;bool released=false,done=false;
             string sequence="",letters="ABXY";
             string[] places={"abajo","derecha","izquierda","arriba"};
             string notice="Suelta los cuatro botones para empezar";
-            var apply=new Button{Text="Guardar",Bounds=new Rectangle(342,274,150,42),FlatStyle=FlatStyle.Flat,Enabled=false,
-                BackColor=Color.FromArgb(79,229,197),ForeColor=Color.FromArgb(9,30,44),Cursor=Cursors.Hand};
-            var cancel=new Button{Text="Cancelar",Bounds=new Rectangle(34,274,130,42),FlatStyle=FlatStyle.Flat,DialogResult=DialogResult.Cancel};
-            var reset=new Button{Text="Restablecer",Bounds=new Rectangle(174,274,150,42),FlatStyle=FlatStyle.Flat};
-            dialog.Controls.AddRange(new Control[]{apply,cancel,reset});dialog.CancelButton=cancel;
+            var apply=new StudioButton117(dialog,"Guardar",679,473,199,50,()=>{}){Enabled=false,BackColor=C(0x514285)};
+            var cancel=new StudioButton117(dialog,"Cancelar",6,473,154,50,()=>{}){DialogResult=DialogResult.Cancel};
+            var reset=new StudioButton117(dialog,"Restablecer",173,473,157,50,()=>{});
+            dialog.CancelButton=cancel;
             Action<string> save=map=>{
                 if(CurrentPad62==null||Id62!=target){
                     notice="Vuelve a conectar el mando seleccionado.";
@@ -254,20 +253,38 @@ partial class Luz
             apply.Click+=delegate{if(done&&PadOrder61(sequence))save(sequence);};
             dialog.Paint+=delegate(object sender,PaintEventArgs e){
                 var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using(var small=new Font("Segoe UI Semibold",15,GraphicsUnit.Pixel))
-                using(var title=new Font("Segoe UI Semibold",28,GraphicsUnit.Pixel))
-                using(var accent=new SolidBrush(Color.FromArgb(105,241,215)))
-                using(var dim=new SolidBrush(Color.FromArgb(164,190,211)))
-                using(var normal=new SolidBrush(Color.FromArgb(34,54,74))){
-                    g.DrawString("MANDO     /     "+(done?"LISTO":(step+1)+" DE 4"),small,accent,30,24);
-                    g.DrawString(done?"Distribución reconocida":"Pulsa el botón de "+places[step],title,Brushes.White,28,52);
-                    for(int i=0;i<4;i++){
-                        float x=40+i*117;
-                        g.FillEllipse(i<=step?accent:normal,x,117,72,72);
-                        g.DrawString(new[]{"↓","→","←","↑"}[i],title,i<=step?normal:dim,x+21,132);
+                var sea=Studio117.Sea;var violet=Studio117.Violet;var text=Studio117.Paper;var dim=Studio117.Dim;
+                var tile=Studio117.Tile;var edge=Studio117.Border;
+                Studio117.Heading(g,0xe7fc,"Calibrar mando",261,525);
+                Studio117.Text(g,done?"CONFIGURACIÓN LISTA":"PASO   "+(step+1)+"   /   4",new Rectangle(574,9,300,43),14,done?sea:violet,true,true);
+                Studio117.Plate(g,new Rectangle(5,76,510,368),Studio117.Tint(tile,violet,11),tile,edge,20);
+                Studio117.Plate(g,new Rectangle(529,76,350,368),Studio117.Tint(tile,sea,9),tile,edge,20);
+                Studio117.Text(g,done?"Distribución reconocida":"Pulsa el botón de "+places[step],new Rectangle(30,94,460,48),25,text,true);
+                Studio117.Text(g,"Sigue la posición física, sin importar la letra.",new Rectangle(31,141,453,31),15,dim);
+                var pos=new[]{new Point(704,348),new Point(790,263),new Point(618,263),new Point(704,178)};
+                var arrows=new[]{0xe74b,0xe72a,0xe72b,0xe74a};
+                for(int i=0;i<4;i++){
+                    bool known=i<sequence.Length,active=i==step;
+                    var tint=known?sea:active?violet:dim;var center=pos[i];
+                    int x=29+i*116;
+                    Studio117.Plate(g,new Rectangle(x,195,103,110),Studio117.Tint(tile,tint,active?22:8),tile,active||known?tint:edge,14);
+                    Studio117.Text(g,(i+1).ToString("00"),new Rectangle(x+12,203,42,22),12,tint,true);
+                    if(known)Studio117.Glyph(g,0xe73e,new Rectangle(x+66,202,30,21),14,sea);
+                    Studio117.Glyph(g,arrows[i],new Rectangle(x,223,103,41),23,tint);
+                    Studio117.Text(g,char.ToUpper(places[i][0])+places[i].Substring(1),new Rectangle(x,264,103,30),15,text,true,true);
+                    var part=new Rectangle(center.X-35,center.Y-35,70,70);
+                    using(var fill=new SolidBrush(active?tint:Studio117.Tint(tile,tint,known?22:6)))
+                    using(var stroke=new Pen(active?text:known?tint:C(0x55596d),active?2f:1.2f)){
+                        g.FillEllipse(fill,part);g.DrawEllipse(stroke,part);
                     }
-                    g.DrawString(notice,small,dim,new RectangleF(32,206,460,57));
+                    if(known)Studio117.Text(g,sequence[i].ToString(),part,29,tint,true,true);
+                    else Studio117.Glyph(g,arrows[i],part,24,active?Studio117.Base:dim);
                 }
+                Studio117.Glyph(g,0xe7fc,new Rectangle(667,236,74,56),29,dim);
+                Studio117.Text(g,"VISTA DEL MANDO",new Rectangle(540,95,328,32),13,sea,true,true);
+                Studio117.Text(g,"Los botones guardados aparecen con su letra.",new Rectangle(548,395,311,37),13,dim,false,true,true);
+                Studio117.Badge(g,done?0xe73e:0xe946,29,349,42,done?sea:violet);
+                Studio117.Text(g,notice,new Rectangle(86,324,401,92),16,text,false,false,true);
             };
             timer.Tick+=delegate{
                 if(done||dialog.IsDisposed||!dialog.Visible){timer.Stop();released=false;return;}

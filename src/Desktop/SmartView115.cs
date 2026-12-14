@@ -20,8 +20,13 @@ partial class Luz {
         Bitmap poster;
         readonly Button byGame,byPlug,toggle,apply,remove,enable,audioSettings;
         readonly Timer timer=new Timer{Interval=850};
-        static readonly Color Ink=C(0xf7f7ff),Mint=C(0x85efd6),Pink=C(0xc2b1ff),Dim=C(0xb9c1df),
-            Card=C(0x20263b),Slate=C(0x171c2e),Violet=C(0x514486);
+        static Color Ink {get{return MixView117.Ink;}}
+        static Color Mint {get{return MixView117.Sea;}}
+        static Color Pink {get{return MixView117.Accent;}}
+        static Color Dim {get{return MixView117.Muted;}}
+        static Color Card {get{return MixView117.Chip;}}
+        static Color Slate {get{return MixView117.Bg;}}
+        static Color Violet {get{return MixView117.Selected;}}
         readonly List<Choice> choices=new List<Choice>();
         readonly int powerAC=Power110.Read(false),powerDC=(SystemInformation.PowerStatus.BatteryChargeStatus&BatteryChargeStatus.NoSystemBattery)!=0?-1:Power110.Read(true);
         Smart115.Rule draft=new Smart115.Rule();
@@ -29,51 +34,50 @@ partial class Luz {
         string flash="",stamp="",listStamp="";
         ComboBox source;
         static Panel Block(Control parent,int x,int y,int w,int h,Color back){
-            var p=new Panel{Bounds=new Rectangle(x,y,w,h),BackColor=back};
-            parent.Controls.Add(p);return p;
+            if(h<220&&h>30){
+                Color tint=back==Slate?Pink:back==Card?C(hues55[2]):Mint;
+                return MixView117.Tile(parent,x,y,w,h,tint);
+            }
+            var p=new Panel{Bounds=new Rectangle(x,y,w,h),BackColor=back};parent.Controls.Add(p);return p;
         }
         static Label Text115(Control p,string title,int x,int y,int width,int h,int size,bool bold,Color ink){
-            var cap=Label51(p,title,x,y,width,h,size,bold);
-            cap.BackColor=Color.Transparent;cap.ForeColor=ink;Info57(cap,()=>cap.Text);
-            return cap;
+            return MixView117.Caption(p,title,x,y,width,h,size,bold,ink);
         }
-        static Button Btn(Control p,string name,int x,int y,int w,int h,Action press){
-            var b=Btn51(p,name,x,y,w,h,press);b.BackColor=C(0x2a324c);b.UseMnemonic=false;b.AutoEllipsis=true;
-            return b;
+        static Button Btn(Control p,string name,int x,int y,int w,int h,Action press,int glyph=0){
+            return MixView117.Key(p,name,x,y,w,h,press,glyph);
         }
         static void Clear(Panel area){while(area.Controls.Count>0)area.Controls[0].Dispose();}
         static void Mark(Control p,int glyph,int x,int y,Color ink){
-            var l=Text115(p,((char)glyph).ToString(),x,y,35,38,15,false,ink);
-            l.Font=new Font("Segoe MDL2 Assets",20,GraphicsUnit.Pixel);l.TextAlign=ContentAlignment.MiddleCenter;
+            MixView117.Badge(p,glyph,x+4,y+5,ink,28);
         }
         internal SmartPage115(Luz owner){
-            app=owner;Text="Luma · Perfiles inteligentes";BackColor=C(0x101420);ForeColor=Ink;
+            app=owner;Text="Luma · Perfiles inteligentes";BackColor=MixView117.Bg;ForeColor=Ink;
             AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(884,540);DoubleBuffered=true;
             Font=new Font("Segoe UI",14,GraphicsUnit.Pixel);
             bar=Block(this,0,0,220,540,Slate);
-            Text115(bar,"Perfiles",16,11,190,39,26,true,Ink);
-            Text115(bar,"AUTOMATIZACIONES",17,49,194,22,11,true,Mint);
-            toggle=Btn(bar,"",12,81,196,37,Pause);
-            Btn(bar,"+   Nuevo perfil",12,127,196,37,()=>New(false));
-            list=Block(bar,10,177,206,252,Slate);list.AutoScroll=true;
-            Btn(bar,"Perfiles de luz",12,446,196,35,app.ProfilesMenu);
-            audioSettings=Btn(bar,"Configurar audio",12,489,196,35,app.OpenAudio113);
+            MixView117.Rail(bar,2,431);
+            Text115(bar,"Perfiles",54,8,145,42,23,true,Ink);
+            toggle=Btn(bar,"",8,60,196,36,Pause);
+            Btn(bar,"Nuevo perfil",8,106,196,38,()=>New(false),0xe710);
+            list=Block(bar,6,155,206,268,Slate);list.AutoScroll=true;
+            Btn(bar,"Perfiles de luz",8,444,196,37,app.ProfilesMenu,0xe793);
+            audioSettings=Btn(bar,"Configurar audio",8,490,196,37,app.OpenAudio113,0xe767);
             Info57(audioSettings,()=>"Crea o elige una mezcla sin perder este borrador.");
             hero=Block(this,236,4,644,98,Slate);hero.Paint+=Banner;
             heading=Text115(hero,"LUMA    /    PERFILES INTELIGENTES",16,8,358,20,11,true,Mint);
             headline=Text115(hero,"",15,28,429,38,23,true,Ink);
             sub=Text115(hero,"",17,65,448,25,13,false,C(0xe2e3fa));
-            byGame=Btn(this,"Al jugar",236,113,132,34,()=>{if(device)New(false);});
-            byPlug=Btn(this,"Al conectar audio",376,113,186,34,()=>{if(!device)New(true);});
+            byGame=Btn(this,"Al jugar",236,113,132,34,()=>{if(device)New(false);},0xe7fc);
+            byPlug=Btn(this,"Al conectar audio",376,113,186,34,()=>{if(!device)New(true);},0xe7f6);
             enable=Btn(this,"",708,113,172,34,()=>{draft.enabled=!draft.enabled;Dirty();PaintState();});
             selector=Block(this,236,156,644,44,Card);
             studio=Block(this,236,211,644,229,BackColor);
             summary=Text115(this,"",237,443,641,24,13,false,Dim);
             status=Text115(this,"",237,467,641,23,13,true,Mint);
             remove=Btn(this,"Eliminar",236,499,113,37,Delete);
-            Btn(this,"Descartar",358,499,122,37,()=>LoadRule(app.book115.rules.FirstOrDefault(r=>r.key==draft.key),device));
-            apply=Btn(this,"Guardar perfil",657,499,223,37,Commit);
-            apply.BackColor=C(0x6553bc);
+            Btn(this,"Descartar",358,499,139,37,()=>LoadRule(app.book115.rules.FirstOrDefault(r=>r.key==draft.key),device),0xe7a7);
+            apply=Btn(this,"Guardar perfil",657,499,223,37,Commit,0xe74e);
+            apply.BackColor=MixView117.Main;
             timer.Tick+=delegate{if(Visible&&Enabled&&!Controls.ContainsKey(alert115))RefreshState();};
             Shown+=delegate{timer.Start();};
             FormClosed+=delegate{timer.Dispose();if(poster!=null)poster.Dispose();};
@@ -81,12 +85,15 @@ partial class Luz {
         }
         void Banner(object sender,PaintEventArgs e){
             var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-            using(var b=new LinearGradientBrush(hero.ClientRectangle,C(0x392b67),C(0x123744),10))g.FillRectangle(b,hero.ClientRectangle);
+            Ribbon56(g,468,49,160,24,Pink,Mint,.7);
             if(poster!=null){
-                g.DrawImage(poster,new Rectangle(11,7,58,84));
-                using(var edge=new Pen(A(120,Pink)))g.DrawRectangle(edge,11,7,58,84);
+                var state=g.Save();
+                using(var crop=Round(11,7,58,84,8)){
+                    g.SetClip(crop,CombineMode.Intersect);g.DrawImage(poster,new Rectangle(11,7,58,84));
+                    g.Restore(state);using(var edge=new Pen(A(120,Pink)))g.DrawPath(edge,crop);
+                }
             }
-            var spots=new[]{new Point(489,22),new Point(480,72),new Point(603,20),new Point(615,68)};
+            var spots=new[]{new Point(486,25),new Point(486,73),new Point(608,25),new Point(608,73)};
             var colors=new[]{Pink,Mint,C(0xffbf87),C(0x86bdff)};
             var glyphs=new[]{0xe793,0xe767,0xe7fc,0xe945};
             var enabled=new[]{draft.light!="",draft.audio!="",draft.face!="",draft.ac>=0||draft.dc>=0};
@@ -179,15 +186,15 @@ partial class Luz {
             foreach(var rule in app.book115.rules){
                 var chosen=rule;
                 bool on=rule.key==app.currentRule115||rule.key==app.deviceRule115;
-                var btn=Btn(list,rule.title,1,y,185,44,()=>ChangeRule(chosen,chosen.Device));
-                btn.Padding=new Padding(28,0,9,0);btn.TextAlign=ContentAlignment.MiddleLeft;
-                btn.BackColor=rule.key==draft.key?Violet:C(0x22293d);
+                var btn=Btn(list,rule.title,1,y,app.book115.rules.Length*50-6>list.Height?185:198,44,()=>ChangeRule(chosen,chosen.Device));
+                btn.Padding=new Padding(31,0,15,0);btn.TextAlign=ContentAlignment.MiddleLeft;
+                btn.BackColor=rule.key==draft.key?Violet:Card;
                 Info57(btn,()=>chosen.title+(on?" · En uso":!chosen.enabled?" · En pausa":""));
                 btn.Paint+=(s,e)=>{
                     using(var font=new Font("Segoe MDL2 Assets",14,GraphicsUnit.Pixel))
                     using(var ink=new SolidBrush(on?Mint:chosen.enabled?Pink:Dim))
                         e.Graphics.DrawString(((char)(!chosen.enabled?0xe769:chosen.Device?0xe767:0xe7fc)).ToString(),font,ink,7,13);
-                    if(on)e.Graphics.FillEllipse(Brushes.Aquamarine,173,19,6,6);
+                    if(on)e.Graphics.FillEllipse(Brushes.Aquamarine,btn.Width-13,19,6,6);
                 };
                 y+=50;
             }
@@ -228,7 +235,7 @@ partial class Luz {
             if(draft.key!="")add(draft.key,draft.title,draft.title+(device?"  ·  Desconectada":"  ·  Guardado"));
             source.Items.AddRange(choices.Cast<object>().ToArray());
             source.SelectedIndex=Math.Max(0,choices.FindIndex(c=>c.id==draft.key));
-            Picker52(selector,source);
+            MixView117.Picker(selector,source);
             source.SelectedIndexChanged+=delegate{
                 if(ignore||source.IsDisposed||source.SelectedIndex<0)return;
                 var chosen=(Choice)source.SelectedItem;
@@ -255,12 +262,12 @@ partial class Luz {
             selector.ResumeLayout();ignore=false;
         }
         ComboBox Field(int x,int y,int icon,string title,string[] labels,int index,Action<int> set,bool enabled=true){
-            var card=Block(studio,x,y,317,78,Card);
+            var card=MixView117.Tile(studio,x,y,317,78,!enabled?Dim:icon==0xe767?Mint:icon==0xe793?Pink:C(hues55[2]));
             Mark(card,icon,5,0,enabled?Mint:Dim);
             Text115(card,title,43,3,268,30,14,true,enabled?Ink:Dim);
             var combo=new ComboBox{Bounds=new Rectangle(10,38,297,30),DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName=title};
             combo.Items.AddRange(labels);combo.SelectedIndex=Math.Max(0,Math.Min(index,labels.Length-1));
-            combo.Enabled=enabled;card.Controls.Add(combo);Picker52(card,combo);
+            combo.Enabled=enabled;card.Controls.Add(combo);MixView117.Picker(card,combo);
             combo.SelectedIndexChanged+=delegate{if(ignore||combo.IsDisposed||combo.SelectedIndex<0)return;set(combo.SelectedIndex);Dirty();};
             return combo;
         }
@@ -297,7 +304,7 @@ partial class Luz {
                 string then=draft.light;
                 if(then!="")labels.Add("Escena · "+EffectName(then));
                 Field(0,87,0xe793,lights?"Iluminación":"Módulo de luces inactivo",labels.ToArray(),draft.light==""?0:6,i=>draft.light=i<6?app.MakeLights115(i):then,lights);
-                var energy=Block(studio,327,87,317,78,Card);
+                var energy=MixView117.Tile(studio,327,87,317,78,C(0xffbe87));
                 Mark(energy,0xe945,5,0,C(0xffbe87));
                 Text115(energy,"Energía de Windows",43,3,264,30,14,true,Ink);
                 PowerChooser(energy,false,10);PowerChooser(energy,true,162);
@@ -319,7 +326,7 @@ partial class Luz {
             card.Controls.Add(combo);
             combo.Items.AddRange(new[]{prefix+(supported?" · Igual":" · N/D"),prefix+" · Ahorro",prefix+" · Equilibrio",prefix+" · Máximo"});
             combo.SelectedIndex=(dc?draft.dc:draft.ac)+1;combo.Enabled=supported;
-            Picker52(card,combo);
+            MixView117.Picker(card,combo);
             combo.SelectedIndexChanged+=delegate{
                 if(ignore||combo.IsDisposed||combo.SelectedIndex<0)return;
                 if(dc)draft.dc=combo.SelectedIndex-1;else draft.ac=combo.SelectedIndex-1;
@@ -353,8 +360,8 @@ partial class Luz {
             sub.Text=draft.key==""?"Elige qué debe cambiar. Luma recupera tus ajustes al salir.":
                 (draft.Device?"Dispositivo":draft.key=="all-games"?"Perfil general":draft.key.StartsWith("pn")?"Playnite":"Aplicación de Windows")+"    /    "+(n==1?"1 cambio":n+" cambios")+(has&&!dirty?"    /    Guardado":"");
             byGame.BackColor=device?Card:Violet;byPlug.BackColor=device?Violet:Card;
-            toggle.Text=paused?"Reanudar perfiles":"Pausar perfiles";toggle.BackColor=paused?Violet:C(0x24534f);
-            enable.Text=draft.enabled?"✓  Perfil activado":"Perfil desactivado";enable.BackColor=draft.enabled?C(0x235052):Card;
+            toggle.Text=paused?"Reanudar perfiles":"Pausar perfiles";toggle.BackColor=paused?Violet:MixView117.Active;
+            enable.Text=draft.enabled?"✓  Perfil activado":"Perfil desactivado";enable.BackColor=draft.enabled?MixView117.Active:Card;
             remove.Visible=has;remove.Text=confirm?"Confirmar":"Eliminar";
             apply.Enabled=draft.Valid()&&n>0&&app.loadError115=="";
             apply.Text=has?"Guardar cambios":"Crear perfil";

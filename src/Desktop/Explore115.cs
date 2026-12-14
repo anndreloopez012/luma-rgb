@@ -110,38 +110,50 @@ partial class Luz {
         internal int shelf;
         internal void FocusSearch(){search.Focus();search.SelectAll();}
         internal ExplorePage115(Link115[] links,int first){
-            this.links=links;shelf=first;
-            BackColor=C(0x101423);ForeColor=Color.White;ClientSize=new Size(884,540);Text="Luma · Menú";
+            this.links=links;shelf=Math.Max(0,Math.Min(first,shelves115.Length-1));
+            BackColor=Studio117.Base;ForeColor=Studio117.Paper;ClientSize=new Size(884,540);Text="Luma · Menú";
             DoubleBuffered=true;AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",14,GraphicsUnit.Pixel);
-            var rail=new Panel{Bounds=new Rectangle(0,4,212,530),BackColor=C(0x191e31)};Controls.Add(rail);
-            Label51(rail,"Explorar",16,11,184,48,26,true);
-            Label51(rail,"TODO LUMA",18,62,172,26,12,true).ForeColor=glows115[2];
+            var rail=new Panel{Bounds=new Rectangle(1,1,207,538),BackColor=Studio117.Tile};Controls.Add(rail);
+            Radius53(rail,17);
+            rail.Paint+=(o,e)=>{
+                var g=e.Graphics;
+                Studio117.Plate(g,rail.ClientRectangle,Studio117.Tint(Studio117.Tile,Studio117.Violet,11),Studio117.Tile,Studio117.Border,17);
+                Studio117.Glyph(g,0xe700,new Rectangle(15,20,31,36),21,Studio117.Violet);
+                Studio117.Text(g,"Explorar",new Rectangle(53,12,144,49),23,Studio117.Paper,true);
+                Ribbon56(g,20,78,165,26,Studio117.Violet,Studio117.Sea,.4);
+                Studio117.Plate(g,new Rectangle(16,411,96,36),C(0x29293b),C(0x202234),C(0x47435b),10);
+                Studio117.Text(g,"Ctrl + K",new Rectangle(16,411,96,36),15,Studio117.Violet,true,true);
+                Studio117.Text(g,"Busca desde cualquier pantalla de Luma.",new Rectangle(18,450,171,66),14,Studio117.Dim,false,false,true);
+            };
             for(int i=0;i<4;i++){
                 int group=i;
-                var b=Btn51(rail,shelves115[i],10,107+i*65,191,54,()=>{shelf=group;search.Clear();ShowLinks();});
-                b.Padding=new Padding(37,0,0,0);b.TextAlign=ContentAlignment.MiddleLeft;
-                b.Paint+=(o,e)=>{
-                    using(var f=new Font("Segoe MDL2 Assets",19,GraphicsUnit.Pixel))
-                    using(var ink=new SolidBrush(glows115[group]))e.Graphics.DrawString(((char)symbols115[group]).ToString(),f,ink,10,16);
+                var b=new StudioButton117(rail,shelves115[i],10,109+i*65,187,54,()=>{shelf=group;search.Clear();ShowLinks();});
+                b.RenderContent=(g,hot)=>{
+                    var tone=glows115[group];bool selected=search.Text.Trim()==""&&shelf==group;
+                    var wash=Studio117.Tint(Studio117.Tile,tone,selected?26:hot?13:3);
+                    Studio117.Plate(g,b.ClientRectangle,wash,Studio117.Tint(Studio117.Tile,tone,selected?10:1),hot?tone:selected?A(128,tone):Studio117.Border,12);
+                    Studio117.Glyph(g,symbols115[group],new Rectangle(8,7,34,40),19,tone);
+                    Studio117.Text(g,b.Text,new Rectangle(48,5,132,44),15,selected?Color.White:Studio117.Dim,true);
                 };nav[i]=b;
             }
-            Label51(rail,"Ctrl + K",19,420,170,28,17,true).ForeColor=glows115[0];
-            Label51(rail,"Busca desde cualquier pantalla de Luma.",19,453,169,61,14,false);
-            var input=new Panel{Bounds=new Rectangle(228,4,652,55),BackColor=C(0x222b44)};
-            Controls.Add(input);
-            var lens=Label51(input,((char)0xe721).ToString(),15,6,36,42,18,false);
-            lens.Font=new Font("Segoe MDL2 Assets",20,GraphicsUnit.Pixel);lens.ForeColor=glows115[2];
-            Label51(input,"Buscar",48,5,75,44,15,true).ForeColor=glows115[2];
-            search=new TextBox{Bounds=new Rectangle(122,16,425,31),AccessibleName="Buscar por nombre o función",BorderStyle=BorderStyle.None,BackColor=input.BackColor,ForeColor=Color.White,Font=new Font("Segoe UI",17,GraphicsUnit.Pixel)};
+            var input=new Panel{Bounds=new Rectangle(226,2,655,54),BackColor=Studio117.Tile};
+            Controls.Add(input);Radius53(input,14);
+            input.Paint+=(o,e)=>{
+                Studio117.Plate(e.Graphics,input.ClientRectangle,input.BackColor,input.BackColor,input.ContainsFocus?C(0x685c99):Studio117.Border,14);
+                Studio117.Glyph(e.Graphics,0xe721,new Rectangle(12,4,36,46),19,Studio117.Sea);
+                Studio117.Text(e.Graphics,"Buscar",new Rectangle(51,6,71,42),15,Studio117.Sea,true);
+            };
+            search=new TextBox{Bounds=new Rectangle(125,15,408,26),AccessibleName="Buscar por nombre o función",BorderStyle=BorderStyle.None,BackColor=input.BackColor,ForeColor=Color.White,Font=new Font("Segoe UI",17,GraphicsUnit.Pixel)};
             input.Controls.Add(search);
-            var cue=Label51(input,"Escribe una función, un dispositivo o un ajuste",121,6,420,43,15,false);
-            cue.BringToFront();cue.Click+=delegate{search.Focus();cue.Hide();};
-            search.GotFocus+=delegate{cue.Hide();};
-            search.LostFocus+=delegate{cue.Visible=search.TextLength==0;};
-            Btn51(input,"Limpiar",562,11,80,33,()=>{search.Clear();FocusSearch();});
-            title=Label51(this,"",230,70,386,41,23,true);
-            hint=Label51(this,"",614,74,263,32,13,false);hint.TextAlign=ContentAlignment.MiddleRight;
-            body=new Panel{Bounds=new Rectangle(228,120,656,416),AutoScroll=true,BackColor=BackColor};Controls.Add(body);
+            var cue=Label51(input,"Escribe una función, dispositivo o ajuste",124,6,409,42,16,false);
+            cue.BackColor=input.BackColor;cue.BringToFront();
+            cue.Click+=delegate{search.Focus();cue.Hide();};
+            search.GotFocus+=delegate{cue.Hide();input.Invalidate();};
+            search.LostFocus+=delegate{cue.Visible=search.TextLength==0;input.Invalidate();};
+            new StudioButton117(input,"Limpiar",548,8,98,38,()=>{search.Clear();FocusSearch();}){BackColor=C(0x292d40)};
+            title=Label51(this,"",226,65,340,46,23,true);
+            hint=Label51(this,"",574,71,305,34,14,false);hint.TextAlign=ContentAlignment.MiddleRight;
+            body=new Panel{Bounds=new Rectangle(226,120,658,418),AutoScroll=true,BackColor=BackColor};Studio117.Scroll(body);Controls.Add(body);
             search.TextChanged+=delegate{cue.Visible=search.TextLength==0&&!search.Focused;ShowLinks();};
             search.KeyDown+=(o,e)=>{
                 if(e.KeyCode!=Keys.Enter&&e.KeyCode!=Keys.Down)return;
@@ -153,29 +165,26 @@ partial class Luz {
         }
         void ShowLinks(){
             string term=search.Text.Trim();
-            for(int i=0;i<4;i++)nav[i].BackColor=term==""&&shelf==i?C(0x4b407f):C(0x20273c);
+            foreach(var b in nav)b.Invalidate();
             var result=links.Where(l=>term.Length==0?l.group==shelf:l.Matches(term)).ToArray();
             title.Text=term==""?shelves115[shelf]:"Resultados";
-            hint.Text=term==""?"Selecciona una opción":result.Length+" coincidencias   ·   Enter para abrir";
+            hint.Text=term==""?result.Length+" opciones":result.Length==0?"Sin coincidencias":result.Length==1?"1 resultado    ·    Enter para abrir":result.Length+" resultados    ·    Enter para abrir";
             body.SuspendLayout();body.AutoScrollPosition=Point.Empty;
             while(body.Controls.Count>0)body.Controls[0].Dispose();
             if(result.Length==0)Label51(body,"Prueba con «sonido», «mando» o «actualizar».",6,18,612,60,16,false);
-            int w=result.Length>8?309:320;
+            int w=(body.Width-12-(result.Length>8?SystemInformation.VerticalScrollBarWidth+3:0))/2;
             for(int i=0;i<result.Length;i++){
                 var link=result[i];
                 var tint=glows115[link.group];
-                var b=Btn51(body,"",(i%2)*(w+10),(i/2)*105,w,94,()=>{action=link.open;Close();});
-                b.BackColor=C(0x1c2339);b.AccessibleName=link.name;b.AccessibleDescription=link.detail;
-                b.TabIndex=i;
-                b.Paint+=(sender,e)=>{
-                    var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-                    using(var left=new LinearGradientBrush(b.ClientRectangle,A(b.Focused?64:30,tint),A(0,tint),0f))g.FillRectangle(left,b.ClientRectangle);
-                    using(var ink=new SolidBrush(A(30,tint)))g.FillEllipse(ink,11,25,42,42);
-                    using(var f=new Font("Segoe MDL2 Assets",21,GraphicsUnit.Pixel))
-                    using(var ink=new SolidBrush(tint))g.DrawString(((char)link.glyph).ToString(),f,ink,18,36);
-                    Title54(g,link.name,new Rectangle(62,12,w-81,34),16,Color.White,false);
-                    Title54(g,link.detail,new Rectangle(62,43,w-75,40),13,C(0xc9d4e8));
-                    using(var pen=new Pen(A(156,tint),1.6f))g.DrawLines(pen,new[]{new Point(w-20,19),new Point(w-16,23),new Point(w-20,27)});
+                var b=new StudioButton117(body,"",(i%2)*(w+10),(i/2)*106,w,96,()=>{action=link.open;Close();});
+                b.AccessibleName=link.name;b.AccessibleDescription=link.detail;b.TabIndex=i;
+                b.RenderContent=(g,hot)=>{
+                    var start=Studio117.Tint(Studio117.Tile,tint,hot?24:11);
+                    Studio117.Plate(g,b.ClientRectangle,start,Studio117.Tile,hot?tint:A(75,tint),16);
+                    Studio117.Badge(g,link.glyph,14,26,44,tint);
+                    Studio117.Text(g,link.name,new Rectangle(70,11,w-98,34),17,Studio117.Paper,true);
+                    Studio117.Text(g,link.detail,new Rectangle(70,42,w-84,41),14,Studio117.Dim,false,false,true);
+                    Studio117.Glyph(g,0xe76c,new Rectangle(w-28,12,19,30),12,tint);
                 };
             }
             body.ResumeLayout();

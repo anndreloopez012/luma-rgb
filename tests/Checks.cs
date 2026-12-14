@@ -164,6 +164,7 @@ static class Checks
         Check(Luz.Stats60("{\"sampleUtc\":111}").StartsWith("{\"sampleUtc\":111,\"serverUtc\":"),"Tiempo del servidor sin duplicar muestra");
         HubChecks.Run(Check);
         Luz.CheckViews(Check);
+        Luz.CheckStudio117(Check);
         Luz.CheckFind102(Check);
         Luz.TestEdition110(Check);
         Luz.TestIcons102(Check);

@@ -26,9 +26,7 @@ partial class Luz {
                 var banner=Region113(guide,4,6,876,110,Side);
                 banner.Paint+=(s,e)=>{
                     var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-                    using(var b=new LinearGradientBrush(banner.ClientRectangle,C(0x342c5b),C(0x17313e),10))
-                        g.FillRectangle(b,banner.ClientRectangle);
-                    Ribbon56(g,561,22,278,69,Lilac,Sea,1.25);
+                    Ribbon56(g,561,55,278,56,Lilac,Sea,1.25);
                 };
                 Caption(banner,"AUDIO    /    ECUALIZADOR",24,16,493,23,12,true,Sea);
                 Caption(banner,"Cómo viaja el sonido",22,39,489,54,30,true,Color.White);
@@ -40,7 +38,7 @@ partial class Luz {
                 };
                 int[] glyphs={0xe767,0xe8ab,0xe9d9};
                 for(int i=0;i<3;i++){
-                    var step=Region113(guide,4+296*i,130,284,208,Card);
+                    var step=MixView117.Tile(guide,4+296*i,130,284,208,i==1?Lilac:i==0?Sea:C(hues55[2]));
                     Icon113(step,glyphs[i],14,13,i==1?Lilac:Sea);
                     Caption(step,"0"+(i+1),231,13,41,31,16,true,Dim);
                     Caption(step,titles[i],16,49,254,34,18,true,Color.White);
@@ -50,7 +48,7 @@ partial class Luz {
                 Caption(tip,"¿Solo tienes una salida física?",18,7,838,34,18,true,Sea);
                 Caption(tip,"Si ya tienes un cable virtual local sin reenvío, elige su entrada de reproducción como principal y duplica a tus altavoces. Evita devolver la copia al cable o a un dispositivo de transmisión.",18,42,835,63,15,false,Color.White);
                 Caption(guide,"Las apps con una salida directa conservan su propio sonido.",6,480,565,47,14,false,Dim);
-                Key(guide,"Entendido",669,482,211,43,guide.Close).BackColor=C(0x6553c0);
+                Key(guide,"Entendido",669,482,211,43,guide.Close,0xe73e).BackColor=MixView117.Main;
                 await Detail57(guide,this);
             }
             if(!IsDisposed&&action115.CanFocus)action115.Focus();
@@ -63,7 +61,7 @@ partial class Luz {
             bool held;
             const int top=36,bottom=134;
             internal Spectrum115(Func<int[]> values,Action<int,int> update){
-                get=values;change=update;BackColor=C(0x1b2135);DoubleBuffered=true;
+                get=values;change=update;BackColor=Back;DoubleBuffered=true;
                 AccessibleRole=AccessibleRole.Slider;AccessibleName="Bandas de ecualización";
                 AccessibleDescription="Izquierda y derecha para elegir frecuencia. Arriba y abajo cambian la ganancia. Inicio la restablece.";
                 TabStop=true;Cursor=Cursors.Hand;
@@ -111,7 +109,7 @@ partial class Luz {
                 var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
                 var levels=get();
                 Point[] points=new Point[10];
-                using(var wash=new LinearGradientBrush(ClientRectangle,C(0x262547),C(0x152937),9f))g.FillRectangle(wash,ClientRectangle);
+                Studio117.Plate(g,ClientRectangle,Studio117.Tint(Card,Lilac,11),Studio117.Tint(Card,Sea,8),A(72,Lilac));
                 using(var soft=new Pen(A(25,Lilac)))
                 using(var mid=new Pen(A(85,Lilac))){
                     for(int k=-12;k<=12;k+=6)g.DrawLine(k==0?mid:soft,12,Y(k),Width-12,Y(k));
@@ -128,7 +126,7 @@ partial class Luz {
                     path.AddLine(points[9],new Point(points[9].X,bottom+6));path.AddLine(X(9),bottom+6,X(0),bottom+6);path.CloseFigure();
                     g.FillPath(fog,path);
                 }
-                using(var f=new Font("Segoe UI",13,FontStyle.Bold,GraphicsUnit.Pixel))
+                using(var f=new Font("Segoe UI Semibold",13,GraphicsUnit.Pixel))
                 using(var selected=new SolidBrush(A(30,Sea)))
                 using(var core=new SolidBrush(C(0x182336))){
                     for(int i=0;i<10;i++){
@@ -172,7 +170,7 @@ partial class Luz {
             var preview=Key(rows,listening115?"Reproduciendo…":"Oír antes y después",427,223,218,38,()=>{
                 if(destination!=null)Preview115(destination.Id);
             });
-            preview.BackColor=C(0x23574f);preview.Enabled=destination!=null&&!listening115;
+            preview.BackColor=MixView117.Active;preview.Enabled=destination!=null&&!listening115;
         }
 
         async void Preview115(string id){
@@ -210,18 +208,18 @@ partial class Luz {
                 Key(card,"Elegir salidas",67,105,169,38,()=>Tab115(0));
                 return;
             }
-            int y=0;
+            int y=0,extra=draft.targets.Length<=2?22:0;
             foreach(string id in draft.targets){
                 string current=id;
                 var device=snapshot.outputs.FirstOrDefault(o=>o.Id==current);
                 var info=snapshot.active==draft.id?snapshot.links.FirstOrDefault(p=>p.id==current):null;
-                var card=Region113(rows,0,y,624,79,Card);y+=86;
+                var card=MixView117.Tile(rows,0,y,624+extra,79,C(hues55[2]));y+=86;
                 string label=device==null?"Salida desconectada":device.Name;
-                Caption(card,label,14,5,372,26,14,true,Color.White);
+                Caption(card,label,14,2,364+extra,35,14,true,Color.White);
                 string live=device==null?"Se recupera al conectar":info==null?"Guarda para ver la estimación":
                     (info.driver<0?"Sin estimación":"Windows "+info.driver+" ms")+"   ·   "+(info.limited?"Límite ":"Retardo ")+info.delay+" ms";
-                Caption(card,live,14,36,290,26,12,false,info==null?Dim:info.limited?C(0xffc28e):Sea);
-                var value=Caption(card,"",400,35,84,29,14,true,Lilac);
+                Caption(card,live,14,38,280+extra,24,12,false,info==null?Dim:info.limited?C(0xffc28e):Sea);
+                var value=Caption(card,"",400+extra,35,84,29,14,true,Lilac);
                 value.TextAlign=ContentAlignment.MiddleCenter;
                 var meter=Region113(card,16,65,260,4,C(0x3e455e));
                 meter.Paint+=(sender,e)=>{
@@ -240,12 +238,12 @@ partial class Luz {
                     paint();titleRefresh();
                 };
                 paint();
-                Caption(card,"AJUSTE MANUAL",389,3,164,25,11,true,Dim);
-                Key(card,"−10",296,33,49,34,()=>move(-10)).AccessibleName="Restar 10 ms en "+label;
-                Key(card,"−1",350,33,44,34,()=>move(-1)).AccessibleName="Restar 1 ms en "+label;
-                Key(card,"+1",488,33,44,34,()=>move(1)).AccessibleName="Añadir 1 ms en "+label;
-                Key(card,"+10",537,33,50,34,()=>move(10)).AccessibleName="Añadir 10 ms en "+label;
-                Key(card,"Cero",548,3,61,26,()=>move(0)).AccessibleName="Quitar ajuste de "+label;
+                Caption(card,"AJUSTE MANUAL",389+extra,3,164,25,11,true,Dim);
+                Key(card,"−10",296+extra,33,49,34,()=>move(-10)).AccessibleName="Restar 10 ms en "+label;
+                Key(card,"−1",350+extra,33,44,34,()=>move(-1)).AccessibleName="Restar 1 ms en "+label;
+                Key(card,"+1",488+extra,33,44,34,()=>move(1)).AccessibleName="Añadir 1 ms en "+label;
+                Key(card,"+10",537+extra,33,50,34,()=>move(10)).AccessibleName="Añadir 10 ms en "+label;
+                Key(card,"Cero",548+extra,3,61,26,()=>move(0)).AccessibleName="Quitar ajuste de "+label;
             }
             if(draft.targets.Length==1){
                 string source=draft.main==""?AudioProfiles113.Default(snapshot.outputs):draft.main;
@@ -253,12 +251,12 @@ partial class Luz {
                 var origin=snapshot.outputs.FirstOrDefault(o=>o.Id==source&&AudioProfiles113.Physical(o.Name));
                 var other=snapshot.outputs.FirstOrDefault(o=>o.Id==copy&&AudioProfiles113.Physical(o.Name));
                 if(origin!=null&&other!=null){
-                    var tip=Region113(rows,0,y+2,624,105,C(0x1a2d3b));
+                    var tip=Region113(rows,0,y+2,624+extra,105,C(0x1a2d3b));
                     Icon113(tip,0xe8ab,12,21,Sea);
                     Caption(tip,"¿Oyes la principal antes que la copia?",54,10,377,28,16,true,Sea);
                     Caption(tip,"Invierte el orden para poder retrasar la primera.",54,39,391,23,13,false,Color.White);
                     Caption(tip,"Principal actual   ·   "+AudioProfiles113.ShortName(origin.Name),54,65,383,23,13,false,Dim,origin.Name);
-                    var flip=Key(tip,"Intercambiar",461,31,145,39,()=>{
+                    var flip=Key(tip,"Intercambiar",461+extra,31,145,39,()=>{
                         Edit();draft.main=copy;draft.targets=new[]{source};
                         draft.dsp.trim.Clear();Rebuild();
                     });

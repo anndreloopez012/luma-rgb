@@ -169,40 +169,4 @@ partial class Luz {
         }
     }
 
-    async void Notice116(int i,string headline,string body){
-        using(var view=new Form{Text=titles116[i],ClientSize=new Size(884,535),BackColor=bg}){
-            view.Controls.Add(new Label{Text=titles116[i].ToUpperInvariant(),ForeColor=mint,Bounds=new Rectangle(48,94,775,35),Font=new Font("Segoe UI",12,FontStyle.Bold)});
-            view.Controls.Add(new Label{Text=headline,ForeColor=white,Bounds=new Rectangle(46,145,778,68),Font=new Font("Segoe UI",23,FontStyle.Bold)});
-            view.Controls.Add(new Label{Text=body,ForeColor=muted,Bounds=new Rectangle(49,223,710,112),Font=new Font("Segoe UI",13)});
-            Btn51(view,"Volver",49,361,154,45,view.Close);
-            await Page57(view,ModuleTab116+i);
-        }
-    }
-
-    async void Guide116(){
-        if(!Start57(GuideTab116))return;
-        string path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Guia-Luma.txt");
-        using(var view=new Form{Text="Guía de Luma",ClientSize=new Size(884,539),BackColor=bg}){
-            view.Controls.Add(new Label{Text="Guía de Luma",Font=new Font("Segoe UI",21,FontStyle.Bold),ForeColor=white,Bounds=new Rectangle(16,4,500,54)});
-            var search=new TextBox{BackColor=card,ForeColor=white,BorderStyle=BorderStyle.FixedSingle,AccessibleName="Buscar en la guía",Bounds=new Rectangle(453,14,252,34),Font=new Font("Segoe UI",13)};
-            var doc=new RichTextBox{ReadOnly=true,DetectUrls=false,BorderStyle=BorderStyle.None,BackColor=card,ForeColor=white,Font=new Font("Segoe UI",12),Bounds=new Rectangle(17,72,848,456),ScrollBars=RichTextBoxScrollBars.Vertical};
-            try{doc.Text=File.ReadAllText(path);}
-            catch(IOException){doc.Text="Vuelve a instalar el manual desde el instalador de Luma.";}
-            catch(UnauthorizedAccessException){doc.Text="Windows no permite leer este manual.";}
-            doc.SelectAll();doc.SelectionIndent=18;doc.SelectionRightIndent=18;doc.Select(0,0);
-            view.Controls.AddRange(new Control[]{search,doc});
-            var next=Btn51(view,"Buscar",716,9,147,40,()=>{
-                string term=search.Text.Trim();
-                if(term.Length==0){search.Focus();return;}
-                int pos=doc.SelectionStart+doc.SelectionLength;
-                int hit=doc.Text.IndexOf(term,Math.Min(doc.TextLength,pos),StringComparison.CurrentCultureIgnoreCase);
-                if(hit<0)hit=doc.Text.IndexOf(term,StringComparison.CurrentCultureIgnoreCase);
-                search.ForeColor=hit<0?Color.LightSalmon:white;
-                if(hit>=0){doc.HideSelection=false;doc.Select(hit,term.Length);doc.ScrollToCaret();}
-            });
-            search.TextChanged+=delegate{search.ForeColor=white;};
-            view.AcceptButton=next;
-            await Page57(view,GuideTab116);
-        }
-    }
 }
