@@ -19,7 +19,7 @@ partial class Luz
 
         var f = new Form
         {
-            Text = "Luma Hub 10.0",
+            Text = "Luma Hub 10.1",
             ClientSize = new Size(776, 534),
             StartPosition = FormStartPosition.CenterScreen,
             BackColor = bg,
