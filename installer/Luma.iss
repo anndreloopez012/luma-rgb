@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=10.2
+AppVersion=11.0
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,9 +23,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-102
+OutputBaseFilename=Luma-Bundle-110
 #else
-OutputBaseFilename=Luma-Setup-102
+OutputBaseFilename=Luma-Setup-110
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -37,25 +37,40 @@ LicenseFile=Avisos.txt
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Tasks]
-Name: "rgb"; Description: "Descargar y comprobar OpenRGB para la iluminación (22 MB si falta)"
-Name: "mando"; Description: "Activar el puente de mandos SDL de Luma y abrirlo al entrar en Windows"; Flags: unchecked
+Name: "widgets"; Description: "Widgets   ·   Xbox Game Bar (requiere registro permitido)"
+Name: "mobile"; Description: "Teléfono   ·   Luma Hub, Deck y control móvil por HTTPS"
+Name: "stream"; Description: "Transmisión   ·   Vincular otro equipo en red local"; Flags: unchecked
+Name: "saves"; Description: "Partidas portátiles   ·   Emuladores y juegos compatibles de Epic y GOG"; Flags: unchecked
+Name: "emulators"; Description: "Emuladores   ·   Elegir consolas en el paso siguiente"; Flags: unchecked
+Name: "rgb"; Description: "Iluminación del gabinete y periféricos   ·   OpenRGB"
+Name: "mando"; Description: "Mandos   ·   Perfiles, calibración y salidas virtuales"; Flags: unchecked
 Name: "mando\vigembus"; Description: "Descargar ViGEmBus 1.22 para mandos virtuales (6 MB, sin mantenimiento)"; Check: MissingBus; Flags: unchecked dontinheritcheck checkedonce
 Name: "mando\hidhide"; Description: "Evitar entradas duplicadas con HidHide (instalar el controlador si falta, requiere administrador)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "startup"; Description: "Iniciar Luma en la bandeja al entrar en Windows"
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 #ifdef PlaynitePath
 Name: "playnite"; GroupDescription: "Modo consola opcional"; Description: "Añadir Luma Deck a Playnite 10.67 en pantalla completa"; Flags: unchecked
-Name: "playnite\download"; GroupDescription: "Modo consola opcional"; Description: "Descargar Playnite 10.67 de GitHub y abrir su instalador oficial (159 MB)"; Check: PlayniteMissing; Flags: unchecked dontinheritcheck checkedonce
-Name: "playnite\frontend"; GroupDescription: "Modo consola opcional"; Description: "Usar Playnite al pulsar Consola en Luma Hub si está instalado"; Flags: unchecked dontinheritcheck checkedonce
+Name: "playnite\download"; GroupDescription: "Modo consola opcional"; Description: "Descargar Playnite 10.67 de GitHub y abrir su instalador oficial (159 MB)"; Check: PlayniteMissing
+Name: "playnite\frontend"; GroupDescription: "Modo consola opcional"; Description: "Usar Playnite al pulsar Consola en Luma Hub si está instalado"
 Name: "playnite\startup"; GroupDescription: "Modo consola opcional"; Description: "Iniciar Playnite en pantalla completa al entrar en Windows"; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\legendary"; GroupDescription: "Modo consola opcional"; Description: "Descargar Legendary para instalar juegos de Epic (18 MB)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\addons"; GroupDescription: "Modo consola opcional"; Description: "Descargar Steam Friends Fullscreen y SuccessStory para amigos y logros"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 #endif
-#ifdef PlaynitePath
 [Registry]
+Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "Edition"; ValueData: "{code:EditionName110}"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "Modules"; ValueData: "{code:ModulesList110}"; Flags: uninsdeletevalue
+#ifdef PlaynitePath
 Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "ConsoleFrontEnd"; ValueData: "Playnite"; Tasks: playnite\frontend; Check: PlayniteAvailable
 #endif
 [Files]
+Source: "Saves110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
+Source: "SaveVolume110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
+Source: "Emu110*.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
+Source: "Emu110Panel.xaml"; DestDir: "{app}\Modules"; Flags: ignoreversion
+Source: "Emu110.lock.json"; DestDir: "{app}\Modules"; Flags: ignoreversion
+Source: "Emulators110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
+Source: "Stream110*.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion; Tasks: stream
+Source: "Lamp110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion; Tasks: rgb
 Source: "..\LICENSE"; DestDir: "{app}\Licencias"; DestName: "Luma-MIT.txt"; Flags: ignoreversion
 Source: "..\build\WakeScan.exe"; Flags: dontcopy
 Source: "..\build\Controller\ManbaConsola.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
@@ -68,6 +83,8 @@ Source: "..\build\Controller\*LICENSE.txt"; DestDir: "{app}\Controller"; Flags: 
 Source: "..\.cache\HidHide_1.5.230_x64.exe"; DestDir: "{tmp}"; Tasks: mando\hidhide
 Source: "Deps65.ps1"; DestDir: "{tmp}"
 Source: "..\docs\licencias\*.txt"; DestDir: "{app}\Licencias\licencias"; Flags: ignoreversion recursesubdirs
+Source: "..\docs\STREAM-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\EMULADORES-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\TERCEROS.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 #ifdef PlaynitePath
 Source: "{#PlaynitePath}\bundle\*"; DestDir: "{app}\Integraciones\Playnite\bundle"; Tasks: playnite; Flags: ignoreversion recursesubdirs
@@ -77,17 +94,17 @@ Source: "PlayniteAddons.ps1"; DestDir: "{tmp}"; Tasks: playnite\addons; Flags: d
 Source: "{#PlaynitePath}\Guia-Playnite.md"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "{#PlaynitePath}\Playnite-license.txt"; DestDir: "{app}\Licencias"; Tasks: playnite; Flags: ignoreversion
 #endif
-Source: "GameBar.ps1"; DestDir: "{app}\GameBar\6.5"; Flags: ignoreversion
-Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\6.5"; Flags: ignoreversion
+Source: "GameBar.ps1"; DestDir: "{app}\GameBar\6.5"; Flags: ignoreversion; Tasks: widgets
+Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\6.5"; Flags: ignoreversion; Tasks: widgets
 Source: "..\.cache\sdk\license.txt"; DestDir: "{app}\Licencias"; DestName: "GameBar-SDK.txt"; Flags: ignoreversion
 Source: "..\.cache\libs\LICENSE.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Libs.txt"; Flags: ignoreversion
 Source: "..\.cache\libs\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Libs-ThirdParty.txt"; Flags: ignoreversion
 Source: "..\.cache\runtime\LICENSE.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Runtime.txt"; Flags: ignoreversion
 Source: "..\.cache\runtime\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Runtime-ThirdParty.txt"; Flags: ignoreversion
 #ifdef SignedWidget
-Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\6.5"; DestName: "LumaWidget.msix"; Flags: ignoreversion
+Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\6.5"; DestName: "LumaWidget.msix"; Flags: ignoreversion; Tasks: widgets
 #else
-Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.5\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.5\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs; Tasks: widgets
 #endif
 #ifdef SignedCore
 Source: "..\build\signed\Luma.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -119,11 +136,12 @@ Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; Tasks: desktopicon
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
 [UninstallRun]
 Filename: "{app}\Controller\LumaFilter.exe"; Parameters: "--disable"; WorkingDir: "{app}\Controller"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "LumaFilter65"
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.5\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.5\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"; Tasks: widgets
 [Run]
 Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait; Check: not ExistingManba
 Filename: "{app}\Luma.exe"; Parameters: "--bienvenida"; Description: "Abrir Luma y configurar el equipo"; Flags: nowait postinstall skipifsilent
 [Code]
+#include "Modules110.iss"
 function MissingBus: Boolean;
 begin
   Result := (not WizardSilent) and (not RegKeyExists(HKLM64, 'SYSTEM\CurrentControlSet\Services\ViGEmBus'));
@@ -240,6 +258,8 @@ begin
   if CurStep = ssInstall then PrepareToInstallPlaynite();
 #endif
   if CurStep <> ssPostInstall then Exit;
+  Note := 'Luma instalado. Abre Más → Mi equipo para configurar los módulos.';
+  if WizardIsTaskSelected('widgets') then begin
   Note := 'No se pudo iniciar la integración de Xbox Game Bar.';
   Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\6.5\GameBar.ps1') + '"';
   WizardForm.StatusLabel.Caption := 'Configurando Luma RGB en Xbox Game Bar…';
@@ -247,6 +267,7 @@ begin
     Log('Resultado de Game Bar ' + IntToStr(Code));
     if LoadStringsFromFile(ExpandConstant('{app}\GameBar\6.5\estado.txt'),Lines) then
       if GetArrayLength(Lines)>0 then Note := Lines[0];
+  end;
   end;
   Log(Note);
   if WizardIsTaskSelected('rgb') then begin
@@ -270,6 +291,7 @@ begin
       Note := Note + #13#10 + ConfigurePlayniteAddons();
   end;
 #endif
+  InstallModules110(Note);
   FinalStatus := Note;
 end;
 
@@ -278,6 +300,7 @@ var
   Summary: TNewMemo;
   Y: Integer;
 begin
+  if CurPageID = wpSelectTasks then DescribeModules110();
   if (CurPageID <> wpFinished) or (FinalStatus = '') then Exit;
   { Keep the launch checkbox below the report even with large text. }
   WizardForm.FinishedLabel.Visible := False;
@@ -313,6 +336,7 @@ begin
 #ifdef PlaynitePath
   PlayniteDownload := CreateDownloadPage('Descargando Playnite 10.67', 'Se comprobará el SHA-256 antes de abrir el asistente.', nil);
 #endif
+  InitModules110();
   WakeNote := 'No se pudo comprobar el adaptador.';
   try
     ExtractTemporaryFile('WakeScan.exe');
@@ -327,9 +351,10 @@ end;
 
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
-  Result := 'Wake-on-LAN' + NewLine + Space + WakeNote + NewLine + NewLine +
+  Result := 'Luma   /   '+ Role110.CheckListBox.ItemCaption[Role110.SelectedValueIndex] + NewLine + NewLine + 'Wake-on-LAN' + NewLine + Space + WakeNote + NewLine + NewLine +
     'El panel y el Deck funcionan sin iluminación. Si falta el motor RGB, se necesita Internet para obtenerlo.' + NewLine + NewLine +
     'Se conservan los perfiles y teléfonos vinculados. Cierra Luma desde la bandeja antes de actualizar.' + NewLine + NewLine + MemoDirInfo + NewLine + MemoTasksInfo;
+  if WizardIsTaskSelected('emulators') and (SystemSelection110()<>'') then Result := Result + NewLine + 'Consolas seleccionadas   ·   ' + SystemSelection110() + NewLine;
   if MissingBus() and WizardIsTaskSelected('mando\vigembus') then
     Result := Result + NewLine + NewLine + 'ViGEmBus 1.22.0 es opcional y ya no recibe mantenimiento. Tras verificar la descarga se abrirá el asistente oficial de Nefarius. Windows puede pedir permiso de administrador. Elige tú cuándo reiniciar.';
   if (not WizardSilent) and WizardIsTaskSelected('mando\hidhide') then

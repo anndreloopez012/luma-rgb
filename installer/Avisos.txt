@@ -1,4 +1,4 @@
-﻿Luma Hub 10.2 · Componentes de terceros
+﻿Luma Hub 11.0 · Componentes de terceros
 El código propio de Luma se publica bajo la licencia MIT. Consulta Licencias\Luma-MIT.txt. Esta edición de prueba no tiene firma de editor.
 
 La integración de Xbox Game Bar incluye componentes del SDK de Microsoft, bibliotecas UWP y Microsoft.NET.CoreRuntime.2.2. Las licencias y avisos se incluyen en la carpeta Licencias. El instalador comprueba las dependencias y respeta la configuración de seguridad de Windows. El widget de desarrollo requiere un equipo ya habilitado. Para distribución general se requiere una compilación con el widget firmado.
@@ -24,3 +24,6 @@ La instalación es local para tu cuenta. El acceso móvil es opcional. Al desins
 Fuse.js 7.1.0 · Kiro Risk · Apache License 2.0 · Licencia incluida en /fuse-license.txt del Hub.
 
 Nintendo virtual es experimental y opcional. VIIPER y usbip-win2 son proveedores externos y no se instalan con este paquete. Los mandos en modo Switch conservan la salida física.
+
+
+Las descargas opcionales requieren conexión. Moonlight Qt, Sunshine, RetroArch, los núcleos Libretro, Eden, PCSX2, RPCS3 y shadPS4 pertenecen a sus respectivos proyectos y mantienen sus propias licencias. Consulta EMULADORES-110.md y STREAM-110.md en Licencias. Se verifican las descargas con SHA-256. Luma no incluye claves, juegos, BIOS ni firmware. Usa únicamente archivos que tengas derecho a utilizar.

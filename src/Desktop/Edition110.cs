@@ -67,7 +67,7 @@ partial class Luz {
     string powerMessage110="";
     void OpenModules110(){
         if(!Home57())return;
-        Reveal();Tab42(4);modules110=true;Render();
+        edition110=Edition110.Read();Reveal();Tab42(4);modules110=true;Render();
     }
     void OpenEnergy110(){
         if(!edition110.handheld)return;
@@ -104,17 +104,17 @@ partial class Luz {
         string[] title={portable?"Recibir juegos":"Compartir juegos","Emuladores","Partidas portátiles",portable?"Energía":"Playnite",portable?"Control integrado":"Mandos",portable?"Luz de consola":"Iluminación"};
         string[] info={portable?"Enlaza Moonlight y actualiza la lista":"Servidor y juegos para Moonlight","Instalar, importar y configurar","Carpeta de guardado y memoria",portable?"Batería y corriente por separado":"Biblioteca en pantalla completa","Salida, perfiles y calibración",portable?"Color y dispositivos compatibles":"Gabinete y periféricos"};
         string[] keys={"stream","emulators","saves",portable?"":"playnite","controllers","lighting"};
-        int[] symbols={0xe8e7,0xe7f4,0xe74e,portable?0xe945:0xe8f1,0xe7fc,0xe793};
+        int[] symbols={0xe701,0xe7f4,0xe74e,portable?0xe945:0xe8f1,0xe7fc,0xe793};
         Action[] open={()=>RunModule110("Stream110"),()=>RunModule110("Emulators110"),()=>RunModule110("Saves110"),()=>{if(portable)OpenEnergy110();else Launch42("console");},OpenPad61,()=>{if(portable)RunModule110("Lamp110");else Navigate57(0);}};
         for(int i=0;i<6;i++){
             int n=i,x=26+i%3*292,y=170+i/3*156;
             bool available=keys[i]==""||edition110.Has(keys[i]);
-            bool hover=Hit(x,y,281,144,()=>{if(keys[n]==""||Require110(keys[n]))open[n]();});
+            bool hover=Hit(x,y,281,144,()=>{if(keys[n]==""||keys[n]=="emulators"||keys[n]=="saves"&&edition110.Has("emulators")||Require110(keys[n]))open[n]();});
             Color tone=available?C(hues55[i]):muted;
             Surface53(x,y,281,144,tone,hover);Dot(x+37,y+32,22,A(38,tone));Ico(symbols[i],x+37,y+32,22,tone);
             Ico(available?0xe76c:0xe710,x+246,y+30,15,tone);
             Title54(g,title[i],new Rectangle(x+16,y+60,249,30),18,white,true);
-            Title54(g,available?info[i]:"Añadir desde el instalador",new Rectangle(x+16,y+91,249,40),14,available?C(0xc2ccdf):muted,true);
+            Title54(g,available?info[i]:i==1?"Elegir y añadir consolas":i==2&&edition110.Has("emulators")?"Seleccionar carpeta de emuladores":"Añadir desde el instalador",new Rectangle(x+16,y+91,249,40),14,available?C(0xc2ccdf):muted,true);
         }
         Chip("Diagnóstico",26,493,220,ShowHealth80,false,0xe9d9,41);
         Chip("Mantenimiento",260,493,220,Maintenance80,false,0xe74e,41);

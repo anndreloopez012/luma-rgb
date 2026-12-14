@@ -84,12 +84,22 @@ function Get-LumaItems{
         if(!$seen[$manifest] -or "Id: $($record[0])" -notin (Get-Content -LiteralPath "$source\$manifest")){throw 'Identificador no valido.'}
     }
 }
+function New-LumaFirstProfile110([string]$Config){
+    Assert-PlainPath $Config
+    if((Test-PlayerOpen) -or [IO.File]::Exists($Config)){return}
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Config))
+    # Minimal Playnite 10.67 profile. Never write a new default over an existing profile.
+    $text='{"Theme":"Default","Columns":5,"EnableGameControllerSupport":true,"HorizontalLayout":true,"ShowGameTitles":false,"EnableMainBackgroundImage":true,"MainBackgroundImageDarkAmount":3,"MainBackgroundImageBlurAmount":0,"ShowClock":true,"SmoothScrolling":true,"MinimizeAfterGameStartup":false,"BackgroundVolume":0.12,"InterfaceVolume":0.38,"MuteInBackground":true}'
+    $st=[IO.File]::Open($Config,'CreateNew','Write','None')
+    try{$b=$utf.GetBytes($text);$st.Write($b,0,$b.Length);$st.Flush($true)}finally{$st.Dispose()}
+}
 function Install-LumaProfile{
     $cfg="$homeData\fullscreenConfig.json"
     if(!$Trial){
         if((Test-PlayerOpen) -or (Test-Path -LiteralPath "$homeData\extinstalls.json")){return 2}
         if(!(Test-Path -LiteralPath "$binary\Playnite.FullscreenApp.exe") -or !(Test-Path -LiteralPath "$binary\Playnite.dll") -or
             (Get-Item -LiteralPath "$binary\Playnite.dll").VersionInfo.ProductVersion -notmatch '^10\.67(\.0)*$'){return 4}
+        if($Apply -and !(Test-Path -LiteralPath $cfg)){New-LumaFirstProfile110 $cfg}
         if(!(Test-Path -LiteralPath $cfg)){return 3}
     }
     Assert-PlainPath $cfg
@@ -175,6 +185,12 @@ try{
         if($code -ne 0 -or (Install-LumaProfile) -ne 0){throw 'Trial failed'}
         $c=[IO.File]::ReadAllText("$homeData\fullscreenConfig.json")|ConvertFrom-Json
         if($c.MinimizeAfterGameStartup -ne $false -or $c.Theme -ne $tid -or $c.Other -ne 'ok' -or !(Test-Path "$homeData\Extensions\$pidLuma\LumaCollections.dll")){throw 'Trial mismatch'}
+        $homeData="$trialDir\NewUser"
+        New-LumaFirstProfile110 "$homeData\fullscreenConfig.json"
+        if((Install-LumaProfile) -ne 0){throw 'First run'}
+        New-LumaFirstProfile110 "$homeData\fullscreenConfig.json"
+        $new=([IO.File]::ReadAllText("$homeData\fullscreenConfig.json")|ConvertFrom-Json)
+        if($new.Theme -ne $tid -or !$new.EnableGameControllerSupport){throw 'First run settings'}
         Write-Output 'PASS standalone Luma Deck install and second run'
     }
     if($Interactive){

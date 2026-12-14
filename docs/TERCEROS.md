@@ -1,4 +1,4 @@
-# Componentes de terceros · Luma 10.2 para Windows x64
+# Componentes de terceros · Luma 11.0 para Windows x64
 
 El instalador separa los archivos que entrega Luma de las descargas que el usuario selecciona. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
 
@@ -76,3 +76,12 @@ El ZIP de OpenRGB 1.1 incluye bibliotecas adicionales. El archivo de fuentes de 
 ## Proveedores opcionales para Switch 2 Pro
 
 El cliente de Luma puede conectarse a [VIIPER 0.10.0](https://github.com/Alia5/VIIPER/tree/v0.10.0) de Peter Repukat y colaboradores por la interfaz local con [usbip-win2 0.9.8.1](https://github.com/vadimgrn/usbip-win2/tree/v.0.9.8.1) de Vadym Hrynchyshyn y colaboradores. Son proyectos independientes con sus propias licencias. No se redistribuyen los binarios, controladores ni herramientas de Microsoft en este paquete. [Requisitos y pruebas](MANDO-81.md).
+
+
+## Módulos de escritorio y consola portátil
+
+El instalador incluye los gestores de Luma. Los motores provienen de sus proyectos originales bajo sus propias licencias y se descargan al seleccionar un módulo. La licencia MIT de Luma cubre solo el código propio. Revisa las condiciones de cada proyecto antes de redistribuir otros binarios.
+
+- [Moonlight Qt, Sunshine y clientes compatibles](STREAM-110.md). El equipo puede conservar un servidor existente compatible.
+- [Catálogo de emuladores y créditos por plataforma](EMULADORES-110.md). Incluye referencias a RetroArch, Libretro, Mupen64Plus-Next, melonDS DS, Azahar, Dolphin, Eden, Snes9x, Gambatte, mGBA, Beetle PSX, PCSX2, RPCS3, shadPS4, FinalBurn Neo y Genesis Plus GX.
+- Las carpetas de juegos, las claves privadas, el firmware, las partidas y las cuentas de cada jugador permanecen fuera de los paquetes y del repositorio.

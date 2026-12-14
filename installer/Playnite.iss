@@ -20,7 +20,7 @@ begin
   Result := True;
   if CurPageID <> wpReady then Exit;
   PlayniteVerified := False;
-  if (not PlayniteMissing()) or (not WizardIsTaskSelected('playnite\download')) then Exit;
+  if (not WizardIsTaskSelected('playnite')) or (not PlayniteMissing()) or (not WizardIsTaskSelected('playnite\download')) then Exit;
   PlayniteDownload.Clear;
   PlayniteDownload.Add(PlayniteSource, 'Playnite1067.exe', PlayniteHash);
   PlayniteDownload.Show;
@@ -45,7 +45,7 @@ var
   FileName: String;
   Code: Integer;
 begin
-  if (not PlayniteVerified) or (not PlayniteMissing()) or
+  if (not WizardIsTaskSelected('playnite')) or (not PlayniteVerified) or (not PlayniteMissing()) or
     (not WizardIsTaskSelected('playnite\download')) then Exit;
   PlayniteVerified := False;
   FileName := ExpandConstant('{tmp}\Playnite1067.exe');
