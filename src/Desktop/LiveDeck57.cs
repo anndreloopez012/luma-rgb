@@ -11,15 +11,37 @@ internal sealed partial class HubServer
         {"gpuTemp","Temp. GPU"},{"cpuTemp","Temp. CPU"},{"watts","Potencia GPU"},{"fan","Ventilador GPU"},
         {"down","Descarga"},{"up","Subida"},{"time","Sesión"},
         {"clock","Reloj"},{"rpm","Ventilador"},{"pump","Bomba"},{"download","Descarga Steam"},
-        {"scene","Modo RGB"},{"baseColor","Color base"},{"brightness","Brillo"},{"leds","LED activos"}
+        {"scene","Modo RGB"},{"baseColor","Color base"},{"brightness","Brillo"},{"leds","LED activos"},
+        {"ramFree","RAM libre"},{"vramFree","VRAM libre"},{"frameMs","Cuadro medio"},{"stability","1 % low / FPS"},
+        {"networkTotal","Subida + bajada"},{"micStatus","Micrófono"},{"soundStatus","Audio"},
+        {"sleepLeft","Apagado en"},{"cpuPower","Potencia CPU"},{"padsConnected","Mandos"},{"padMode","Modo mando"}
     };
 }
 
 partial class Luz
 {
+    static string DefaultAction102(string id){
+        if(id=="micStatus")return "mic";
+        if(id=="soundStatus")return "silent";
+        if(id=="sleepLeft")return "tools";
+        return Group57(id)==4?"lights":"monitor";
+    }
+    long animatedStamp102=-1;
+    readonly System.Diagnostics.Stopwatch transition102=new System.Diagnostics.Stopwatch();
+    bool StartWidgetMotion102(){
+        if(stale60||stamp60<=0||stamp60==animatedStamp102||
+            !SystemInformation.IsMenuAnimationEnabled||SystemInformation.HighContrast)return false;
+        animatedStamp102=stamp60;transition102.Restart();return true;
+    }
+    double Progress102(){
+        if(!transition102.IsRunning)return 1;
+        double left=1-transition102.ElapsedMilliseconds/285.0;
+        return left<=0?1:1-left*left*left;
+    }
     static readonly Dictionary<string,string> Units57=new Dictionary<string,string>{
         {"cpu"," %"},{"gpu"," %"},{"ram"," GB"},{"vram"," GB"},{"fps",""},{"low",""},
-        {"gpuTemp"," °C"},{"cpuTemp"," °C"},{"watts"," W"},{"fan"," %"},{"down"," Mbps"},{"up"," Mbps"},{"time",""},{"pump"," RPM"},{"rpm"," RPM"},{"download"," %"}
+        {"gpuTemp"," °C"},{"cpuTemp"," °C"},{"watts"," W"},{"fan"," %"},{"down"," Mbps"},{"up"," Mbps"},{"time",""},{"pump"," RPM"},{"rpm"," RPM"},{"download"," %"},
+        {"ramFree"," GB"},{"vramFree"," GB"},{"frameMs"," ms"},{"stability"," %"},{"networkTotal"," Mbps"},{"cpuPower"," W"},{"padsConnected",""}
     };
     void Readout57(Graphics canvas,Rectangle r,HubServer.PadKey item,Color shade){
         string action;
@@ -39,7 +61,7 @@ partial class Luz
         string reading=Reading57(id);
         if(string.IsNullOrWhiteSpace(reading))reading="—";
         int mid=r.Height/2;
-        bool data=reading!="—"&&history57.ContainsKey(id)&&history57[id].Count>=2;
+        bool data=!stale60&&reading!="—"&&history57.ContainsKey(id)&&history57[id].Count>=2;
         int w=r.Width,h=r.Height;
         if((item.wide>1||item.tall>1)&&w>=175&&h>=85){
             bool tall=h>=137;
@@ -78,13 +100,13 @@ partial class Luz
         }
         Title54(canvas,reading,new Rectangle(5,4,r.Width-10,mid),Math.Min(mid-5,25),shade,true);
         Title54(canvas,item.title,new Rectangle(6,mid+2,r.Width-12,Math.Max(14,mid-7)),r.Width<117?12:14,white,true);
-        double cap=(id=="cpu"||id=="gpu"||id=="fan")?100:(id=="ram"||id=="vram")?Read42(id+"Max"):0;
-        if(r.Height>=66&&cap>0&&Read42(id)>=0){
+        double fraction=Fraction57(id);
+        if(r.Height>=66&&fraction>=0){
             using(var bar=new SolidBrush(A(48,shade)))
             using(var active=new SolidBrush(shade)){
                 w=r.Width-30;
                 canvas.FillRectangle(bar,15,r.Height-9,w,2);
-                canvas.FillRectangle(active,15,r.Height-9,(float)(w*Math.Min(1,Read42(id)/cap)),2);
+                canvas.FillRectangle(active,15,r.Height-9,(float)(w*fraction),2);
             }
         }
     }

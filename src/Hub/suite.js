@@ -813,6 +813,7 @@ const Suite=(()=>{
       const d=sheet(indicators57[k.metric]);
       const card=node(d,'div','','padKey scope58 wide58 tall58');card.dataset.tone=k.tone;
       live57(card,k.metric);node(card,'span',k.title);
+      if(notes102[k.metric])node(d,'p',notes102[k.metric]);
       const hint=node(d,'p','');hint.className='range58';
       const read=()=>{
         const data=trends57.get(k.metric);
@@ -871,25 +872,61 @@ const Suite=(()=>{
   const indicators57={
     cpu:'CPU',gpu:'GPU',ram:'RAM',vram:'VRAM',fps:'FPS',low:'1 % low',gpuTemp:'Temp. GPU',cpuTemp:'Temp. CPU',
     watts:'Potencia GPU',fan:'Ventilador GPU',down:'Descarga',up:'Subida',time:'Sesión',clock:'Reloj',
-    rpm:'Ventilador',pump:'Bomba',download:'Descarga Steam',brightness:'Brillo',scene:'Modo RGB',baseColor:'Color base',leds:'LED activos'
+    rpm:'Ventilador',pump:'Bomba',download:'Descarga Steam',brightness:'Brillo',scene:'Modo RGB',baseColor:'Color base',leds:'LED activos',
+    ramFree:'RAM libre',vramFree:'VRAM libre',frameMs:'Cuadro medio',stability:'1 % low / FPS',networkTotal:'Subida + bajada',
+    micStatus:'Micrófono',soundStatus:'Audio',padsConnected:'Mandos',padMode:'Modo mando',sleepLeft:'Apagado en',cpuPower:'Potencia CPU'
   };
   const groups57=[
-    ['Rendimiento',1,'cpu','gpu','ram','vram'],['Partida',0,'fps','low','time','clock'],
-    ['Sensores',4,'gpuTemp','cpuTemp','fan','watts','pump','rpm'],['Red',2,'down','up','download'],
-    ['Iluminación',3,'brightness','scene','baseColor','leds']
+    ['Rendimiento',1,'cpu','gpu','ram','vram','ramFree','vramFree'],['Partida',0,'fps','low','frameMs','stability','time','clock'],
+    ['Sensores',4,'gpuTemp','cpuTemp','fan','watts','pump','rpm'],['Red',2,'down','up','networkTotal','download'],
+    ['Iluminación',3,'brightness','scene','baseColor','leds'],
+    ['Equipo',5,'micStatus','soundStatus','padsConnected','padMode','sleepLeft','cpuPower']
   ];
   const group57=id=>groups57.find(g=>g.slice(2).includes(id));
+  const units102={ramFree:' GB',vramFree:' GB',frameMs:' ms',stability:' %',networkTotal:' Mbps'};
+  const padLabels102=new Map([['xbox','Xbox'],['ps','PS4'],['switch','Switch'],['ns2pro','Switch 2'],['mixed','Mixto'],['none','Sin mando']]);
+  const notes102={
+    frameMs:'Tiempo medio estimado a partir de los FPS. Requiere una lectura de la partida.',
+    stability:'Relación entre el 1 % low y los FPS de la misma muestra. Una cifra cercana al 100 % indica mayor uniformidad.',
+    networkTotal:'Suma de los caudales de subida y bajada de las interfaces activas de la PC.',
+    ramFree:'RAM física disponible según Windows.',vramFree:'VRAM disponible según el controlador de gráficos.',
+    micStatus:'Estado de silencio del micrófono predeterminado de Windows.',soundStatus:'Estado de silencio de la salida de audio predeterminada.',
+    sleepLeft:'Tiempo restante del apagado programado en Luma.',cpuPower:'Lectura del sensor de potencia del procesador.',
+    padsConnected:'Mandos detectados por Luma o, si falta el puente, mediante XInput.',padMode:'Salida activa de los mandos detectados.'
+  };
+  const valid102=v=>Number.isFinite(v)&&v>=0;
+  function measurement102(s,key){
+    let n=null;
+    if(key==='ramFree'||key==='vramFree'){
+      const k=key==='ramFree'?'ram':'vram',max=s[k+'Max'];
+      if(valid102(s[k])&&valid102(max)&&max>0&&max>=s[k])n=max-s[k];
+    }else if(key==='frameMs'){
+      if(valid102(s.fps)&&s.fps>0)n=1000/s.fps;
+    }else if(key==='stability'){
+      if(valid102(s.fps)&&s.fps>0&&valid102(s.low))n=100*s.low/s.fps;
+    }else if(key==='networkTotal'){
+      if(valid102(s.down)&&valid102(s.up))n=s.down+s.up;
+    }else return s[key];
+    return valid102(n)?Math.round(n*10)/10:null;
+  }
+  const reduce102=matchMedia('(prefers-reduced-motion: reduce)');
+  function tween102(element,frames,duration){
+    if(!element?.animate||!element.isConnected||reduce102.matches||document.hidden||paused)return;
+    element.animate(frames,{duration,easing:'cubic-bezier(.18,.85,.35,1)'});
+  }
+  const traces102=[...Object.keys(metrics),...Object.keys(units102)];
   const trends57=new Map();
   function history57(sample){
-    for(const key of Object.keys(metrics)){
-      if(sample[key]==null){trends57.delete(key);continue;}
+    for(const key of traces102){
+      const measurement=measurement102(sample,key);
+      if(!valid102(measurement)){trends57.delete(key);continue;}
       const series=trends57.get(key)||[];
-      series.push(sample[key]);if(series.length>18)series.shift();trends57.set(key,series);
+      series.push(measurement);if(series.length>18)series.shift();trends57.set(key,series);
     }
   }
   function graph57(tile,id){
     const series=trends57.get(id);
-    if(!tile.closest('.catalog57')&&!tile.matches('.wide58,.tall58')&&['cpu','gpu','ram','vram','fan','download'].includes(id))return;
+    if(!tile.closest('.catalog57')&&!tile.matches('.wide58,.tall58')&&['cpu','gpu','ram','vram','ramFree','vramFree','stability','fan','download'].includes(id))return;
     let svg=tile.querySelector('.trend57');
     if(!can(1)||!series||series.length<2){svg?.remove();return;}
     if(!svg){
@@ -904,16 +941,48 @@ const Suite=(()=>{
       svg.firstChild.setAttribute('points',data);
       if(!svg.children[1])svg.append(document.createElementNS(svg.namespaceURI,'polygon'));
       svg.children[1].setAttribute('points','0,24 '+data+' 100,24');
+      if(!svg.children[2]){
+        const dot=document.createElementNS(svg.namespaceURI,'circle');
+        dot.setAttribute('cx','98');dot.setAttribute('r','1.4');svg.append(dot);
+      }
+      const last=high>low?21-18*(series[series.length-1]-low)/(high-low):12;
+      svg.children[2].setAttribute('cy',last);
+      if(tile.matches('.padKey'))tween102(svg.children[2],[{opacity:0},{opacity:1}],300);
     }
+  }
+  const glyphs102={
+    micStatus:'M9 7a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0ZM6 11v1a6 6 0 0 0 12 0v-1M12 18v3M9 21h6',
+    soundStatus:'M4 10h3l5-4v12l-5-4H4ZM15 9q3 3 0 6M18 6q6 6 0 12',
+    padMode:'M9 7h6Q20 5 21 16q0 4-5-1H8q-5 5-5 1Q4 5 9 7ZM6 11h4M8 9v4M15 12h.2M17 10h.2',
+    sleepLeft:'M12 4v7M7 7a7 7 0 1 0 10 0',
+    cpuPower:'M14 4 6 13h5l-1 7 8-10h-5Z',
+    networkTotal:'M8 17V5m-4 4 4-4 4 4m4-2v12m-4-4 4 4 4-4',
+    up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14m-6-6 6 6 6-6',
+    frameMs:'M3 12h4l2-6 4 12 3-8 2 2h3',
+    time:'M9 3h6M12 3v3M20 6l-2 2M19 13a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 9v4l3 2',
+    gpuTemp:'M10 6a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0ZM12 11v6M17 7h2M17 10h1'
+  };
+  function dial102(tile,id){
+    const dial=node(tile,'div','','dial57');
+    dial.setAttribute('aria-hidden','true');
+    if(['clock','cpu','gpu','fan','ram','vram','ramFree','vramFree','stability','brightness','download'].includes(id)){
+      dial.classList.add('needle57');return;
+    }
+    if(group57(id)===groups57[4]){dial.classList.add('bulb57');return;}
+    const alias={padsConnected:'padMode',watts:'cpuPower',fps:'frameMs',low:'frameMs',cpuTemp:'gpuTemp'};
+    const path=glyphs102[alias[id]||id];
+    if(!path){mark55(dial,group57(id)===groups57[2]?7:0);return;}
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','sensor102');
+    const line=document.createElementNS(ns,'path');line.setAttribute('d',path);
+    svg.append(line);dial.append(svg);
   }
   function live57(tile,id){
     tile.dataset.metric=id;
-    if(tile.matches('.wide58,.tall58')){
-      const dial=node(tile,'div','','dial57');
-      if(id==='clock'||['cpu','gpu','fan','ram','vram','brightness','download'].includes(id))dial.classList.add('needle57');
-      else if(group57(id)===groups57[4])dial.classList.add('bulb57');
-      else mark55(dial,group57(id)===groups57[2]?3:group57(id)===groups57[1]?6:0);
-      dial.setAttribute('aria-hidden','true');
+    const compact=tile.closest('.deckGrid')&&!tile.matches('.wide58,.tall58');
+    if(compact||tile.matches('.wide58,.tall58')||tile.closest('.catalog57')){
+      dial102(tile,id);
+      if(compact)tile.querySelector('.dial57').classList.add('mini102');
     }
     const number=node(tile,'strong','—','value57');
     const meter=node(tile,'i','','track57');
@@ -922,9 +991,20 @@ const Suite=(()=>{
   }
   function read57(tile,number,bar){
     const id=tile.dataset.metric,rgb=group57(id)===groups57[4];
-    const permitted=id==='clock'||(rgb?online.rgb:can(1));
+    const audio=id==='micStatus'||id==='soundStatus';
+    const permitted=id==='clock'||(rgb?online.rgb:can(audio?4:1));
     const now=new Date();
-    let value=stats[id],unit=metrics[id]?.[1]||'';
+    let value=measurement102(stats,id),unit=units102[id]||metrics[id]?.[1]||'';
+    if(id==='padsConnected'&&!valid102(value))value=null;
+    if(id==='padMode')value=padLabels102.get(value);
+    if(audio){
+      const state=id==='micStatus'?online.mic60:online.sound60;
+      value=state===0?'Activo':state===1?'Silenciado':null;
+    }
+    if(id==='sleepLeft'){
+      const s=stats.timer;
+      value=!valid102(s)?null:s===0?'Inactivo':[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
+    }
     if(id==='fps'||id==='low')unit='';
     if(id==='time'&&!value)value='Sin juego';
     if(id==='clock')value=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
@@ -932,21 +1012,28 @@ const Suite=(()=>{
     if(id==='brightness'){value=online.brightness;unit=' %';}
     if(id==='baseColor')value='#'+Number(online.color||0).toString(16).padStart(6,'0').toUpperCase();
     if(id==='leds')value=online.leds;
-    const paused=stale60()&&!rgb&&id!=='clock';
-    const label=!permitted?'Sin acceso':paused?'En pausa':value==null||value===''?'Sin señal':String(value)+unit;
+    const stale=stale60()&&!rgb&&!audio&&id!=='clock';
+    const label=!permitted?'Sin acceso':stale?'En pausa':value==null||value===''?'Sin señal':String(value)+unit;
+    const live=permitted&&!stale&&value!=null&&value!=='';
     if(number.textContent!==label){
-      if(number.textContent!=='—'&&number.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)number.animate([{opacity:.55,transform:'translateY(2px)'},{opacity:1,transform:'none'}],{duration:210});
+      if(number.textContent!=='—'){
+        tween102(number,[{opacity:.55,transform:'translateY(2px)'},{opacity:1,transform:'none'}],230);
+        tween102(tile.querySelector('.sensor102'),[{transform:'scale(.86)',opacity:.45},{transform:'scale(1.05)',offset:.65},{transform:'scale(1)',opacity:1}],300);
+      }
       number.textContent=label;
+      number.style.setProperty('--chars102',String(Math.max(4,label.length)));
     }
-    tile.classList.toggle('noSignal57',!permitted||value==null);
-    const cap=['cpu','gpu','fan','download','brightness'].includes(id)?100:stats[id+'Max'];
-    const amount=cap&&value!=null&&permitted?Math.min(100,Math.max(0,Number(value)*100/cap)):null;
+    tile.classList.toggle('noSignal57',!live);
+    const cap=['cpu','gpu','fan','download','brightness','stability'].includes(id)?100:
+      id==='ramFree'?stats.ramMax:id==='vramFree'?stats.vramMax:stats[id+'Max'];
+    const amount=cap&&live?Math.min(100,Math.max(0,Number(value)*100/cap)):null;
     bar.hidden=amount===null;
     if(amount!==null)bar.style.setProperty('--amount',amount+'%');
     const dial=tile.querySelector('.dial57');
     if(dial){
+      if(audio)dial.classList.toggle('muted102',live&&value==='Silenciado');
       dial.style.setProperty('--position',((id==='clock'?now.getSeconds()/60:amount/100)*270-135)+'deg');
-      if(rgb&&permitted)dial.style.setProperty('--bulb','var(--scene)');
+      if(rgb)dial.style.setProperty('--bulb',live?'var(--scene)':'transparent');
     }
     graph57(tile,id);
     const desc=tile.querySelector('span')?.textContent||indicators57[id];
@@ -963,7 +1050,8 @@ const Suite=(()=>{
     if(k.folder)label="Abrir "+(k.folder==="home"?"General":k.folder);
     if(!available(id)&&!k.folder)label="Sin acceso";
     if(target.textContent!=="↗ "+label)target.textContent="↗ "+label;
-    tile.setAttribute("aria-label",k.title+" · "+label);
+    const reading=tile.querySelector('.value57')?.textContent;
+    tile.setAttribute("aria-label",k.title+(reading?' · '+reading:'')+" · "+label);
   }
   function updateTiles57(){
     if(paused||document.hidden||page!==2)return;
@@ -979,11 +1067,8 @@ const Suite=(()=>{
       for(const id of g.slice(2)){
         const tile=button(area,'',()=>{pick(id,g[1]);dialog.close();},'padKey');
         tile.dataset.tone=g[1];
-        const dial=node(tile,'div','','dial57');dial.setAttribute('aria-hidden','true');
-        if(id==='clock'||['cpu','gpu','fan','ram','vram','brightness','download'].includes(id))dial.classList.add('needle57');
-        else if(g===groups57[4])dial.classList.add('bulb57');
-        else mark55(dial,g===groups57[2]?3:g===groups57[1]?6:0);
         live57(tile,id);
+        if(notes102[id]){tile.title=notes102[id];tile.setAttribute('aria-description',notes102[id]);}
         node(tile,'span',indicators57[id]);
       }
     }

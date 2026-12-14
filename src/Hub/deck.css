@@ -396,3 +396,62 @@ body .sheet.panels60{
 @media(max-width:340px){
  .sheet.panels60 section:has(>.choices60 button:only-child){grid-template-columns:minmax(0,1fr) 72px}
 }
+
+/* Las transiciones solo se reproducen al recibir datos o cambiar de estado. */
+body .padKey .dial57 svg.sensor102{
+  display:block;width:100%;height:100%;margin:0;stroke:currentColor;stroke-width:1.55;
+  fill:none;stroke-linecap:round;stroke-linejoin:round;border-radius:50%;pointer-events:none;
+  background:color-mix(in srgb,currentColor 9%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 15%,transparent)
+}
+body .padKey .dial57.muted102{color:#ff9cae}
+body .padKey .dial57.muted102:after{
+  content:"";position:absolute;left:12%;width:76%;height:2px;top:48%;
+  border-radius:3px;transform:rotate(-45deg);background:currentColor;box-shadow:0 2px #25293e
+}
+body .padKey .trend57 circle{fill:var(--inkpad);stroke:none}
+.padKey .dial57.mini102{display:none;color:var(--inkpad);pointer-events:none;position:relative;width:42px;height:42px;flex:none}
+@container (min-width:103px) and (min-height:145px){
+  #suite #deckBody .stage60 .deckGrid .padKey[data-metric]>.mini102{
+    display:block;margin:-3px auto -7px;transform:scale(.76)
+  }
+  #suite #deckBody .stage60 .deckGrid .padKey[data-metric]:has(>.mini102)>.value57{
+    font-size:clamp(13px,min(calc(149cqw / var(--chars102,5)),19cqh),38px)
+  }
+}
+@container (min-width:246px) and (min-height:90px) and (max-height:144px){
+  #suite #deckBody .stage60 .deckGrid .padKey[data-metric]>.mini102{
+    display:block;position:absolute;top:calc(50% - 22px);left:6%
+  }
+  #suite #deckBody .stage60 .deckGrid .padKey[data-metric]:has(>.mini102)>.value57{
+    font-size:clamp(15px,min(calc(97cqw / var(--chars102,5)),25cqh),37px)
+  }
+}
+body .catalog57 .catalogGrid57 .value57{
+  line-height:1.15;font-size:clamp(15px,calc((45vw - 40px) * 1.6 / var(--chars102,5)),26px);
+  white-space:nowrap;max-width:100%;letter-spacing:-.5px;font-variant-numeric:tabular-nums
+}
+body .catalog57 .catalogGrid57 .padKey{padding:14px 12px 21px;isolation:isolate}
+body .catalog57 .catalogGrid57 .padKey>span{width:100%;font-size:clamp(12px,3.35vw,14px);text-wrap:balance}
+body .catalog57 .catalogGrid57 .padKey>.dial57{flex:none;margin-bottom:auto}
+body .catalog57 .catalogGrid57 .padKey:focus-visible{outline:3px solid var(--inkpad);outline-offset:2px}
+body .catalog57 .filters57 button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #cebcff6e,0 4px 14px #0d0f212f}
+#suite #deckBody .stage60 .deckGrid .padKey[data-metric]>.value57{
+  font-size:clamp(11px,min(calc(153cqw / var(--chars102,5)),28cqh),40px);
+  white-space:nowrap;font-variant-numeric:tabular-nums
+}
+#suite #deckBody .stage60 .deckGrid .padKey[data-metric].noSignal57>.value57{
+  font-size:clamp(11px,min(calc(148cqw / var(--chars102,5)),26cqh),20px)
+}
+@container (max-width:112px){
+  #suite #deckBody .stage60 .deckGrid .padKey[data-metric]>.value57{
+    white-space:normal;overflow-wrap:anywhere;line-height:1.02
+  }
+  #suite #deckBody .stage60 .deckGrid .padKey[data-metric]>span{
+    font-size:clamp(10px,min(12.5cqw,15cqh),13px);line-height:1.08
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .padKey .dial57,.padKey .dial57.bulb57{transition:background-color .32s,color .24s,opacity .22s,box-shadow .35s}
+  .padKey .trend57 circle{transition:cy .24s ease-out}
+}
