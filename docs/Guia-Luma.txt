@@ -1,4 +1,4 @@
-LUMA HUB 12.0 RC  ·  Guía rápida
+LUMA HUB 12.1 RC  ·  Guía rápida
 
 Menú  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando
 
@@ -17,9 +17,9 @@ Los accesos dependen de la edición y los módulos elegidos. En Menú → Dispos
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 12.0 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-120.exe. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 12.1 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-121.exe. Abre el asistente y elige PC de escritorio o PC de mano.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.15.2. Comprueba que la cabecera del teléfono indique 12.0. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.15.2. Comprueba que la cabecera del teléfono indique 12.1. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 Al iniciar sesión, Luma queda en el área de notificaciones, junto al reloj. Si Windows oculta el icono circular, abre la flecha de iconos ocultos. Un clic abre los controles y el botón derecho permite cambiar de modo. También puedes buscar Luma RGB en Inicio.
 Minimizar o pulsar la X oculta los controles. Elige Salir de Luma en el menú del icono para cerrar la aplicación.
@@ -112,7 +112,7 @@ En Mouse desliza el dedo sobre el borde derecho para desplazarte. En Teclado pul
 
 ENCENDIDO DESDE LA RED LOCAL
 
-Con la PC conectada por Ethernet, abre la PWA instalada y concede Energía a ese teléfono en la PC. En Deck → Encender, verifica que el destino esté guardado. Si Windows detecta Wake-on-LAN, Luma recuerda automáticamente la dirección local, la MAC y la difusión. Cuando la PC no responde, toca Encender mi PC. Luma Wake u otra aplicación nativa envía la señal por la misma red. Prueba primero en suspensión. El arranque tras apagar depende del equipo y del firmware.
+Con la PC conectada por Ethernet, abre la PWA instalada y concede Energía a ese teléfono en la PC. En Deck → Encender, verifica que el destino esté guardado. Si Windows detecta Wake-on-LAN, Luma recuerda automáticamente la dirección local, la MAC y la difusión. Cuando la PC no responde, toca Encender mi PC. El navegador necesita un emisor local siempre encendido. Si cuentas con Luma Relay o Home Assistant, usa Conectar móvil → Permisos → Encendido web para guardar su enlace HTTPS. Vuelve a abrir la PWA aún con la PC encendida. La versión nativa de Luma Hub incluye un emisor propio. Conoce los requisitos en https://github.com/anndreloopez012/luma-rgb/tree/main/companions/wake . Prueba primero en suspensión. El arranque tras apagar depende del equipo y del firmware.
 
 Prueba primero con Ethernet, en la misma red y con el equipo suspendido. El encendido tras un apagado completo depende de la placa, el adaptador y el firmware.
 

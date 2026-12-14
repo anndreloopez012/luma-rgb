@@ -62,7 +62,7 @@ Mantén el entorno de compilación aislado. Revisa los recursos, licencias, depe
 .\scripts\Sign-Luma80.ps1 -InnoCompiler $compiler -CheckInputs
 $approved = Read-Host 'SHA-256 de la revisión de Inno y del conjunto firmado'
 .\scripts\setup.ps1 -Compiler $compiler -WithPlaynite -SignedCore -ExpectedSha256 $approved @editor
-$signed = '.\build\signed\Luma-Bundle-120.exe'
+$signed = '.\build\signed\Luma-Bundle-121.exe'
 Get-AuthenticodeSignature -LiteralPath $signed
 Get-FileHash -LiteralPath $signed -Algorithm SHA256
 ```

@@ -1,4 +1,4 @@
-# Privacidad de Luma Hub 12.0 RC
+# Privacidad de Luma Hub 12.1 RC
 
 **Versión candidata de prueba para Windows, 13 de diciembre de 2026.** Este aviso describe los flujos revisados en esta versión y las opciones que tienes para controlarlos. La distribución gratuita internacional está en revisión. Quedan decisiones pendientes al final del documento.
 
@@ -33,7 +33,11 @@ En la PC, abre **Menú → Dispositivos → Conectar móvil**. Usa una red de co
 
 Si autorizas **Energía** y el equipo comunica un destino compatible, la PWA recuerda en el teléfono la IP privada de la PC, el puerto HTTPS, la dirección MAC y la de difusión. Este registro está asociado al origen de la conexión. Sirve para volver a conectar o preparar el encendido cuando la PC esté apagada. El QR y el secreto de sesión quedan fuera de ese registro. El navegador y la PWA instalada pueden tener almacenes distintos.
 
-La PWA puede pasar la MAC y la dirección de difusión a [Luma Wake](../companions/wake/README.md) mediante un enlace local. Comprueba qué aplicación lo abre y revisa el destino antes de confirmar. El envío del paquete de red requiere una aplicación nativa compatible y una red de confianza. Si decides recordar el equipo en la aplicación nativa, esa copia es independiente y puede participar en las copias del sistema operativo. Si copias los datos a otra aplicación, revisa también su tratamiento del portapapeles.
+Con **Encendido web** se guarda una URL privada por teléfono. Windows la protege con DPAPI del usuario actual. La PWA la guarda cifrada en IndexedDB con una clave no exportable de ese origen, junto a la fecha límite de la sesión. El código que se ejecuta en el mismo origen puede usar esa clave. Trata el acceso al dispositivo y la dirección del emisor como privados. Tras pulsar Encender, se envía una petición HTTPS sin cookies ni referencia al emisor. Este ve la dirección de red del teléfono, el origen del panel y su propio enlace. Evita registrar la ruta en proxies o servidores. La política del documento puede mostrar la IP y el prefijo del emisor a quienes alcancen el servidor local. El secreto se entrega solo al teléfono correspondiente.
+
+Si revocas un teléfono, **invalida primero su enlace en el emisor**. Cambia también la configuración de los demás teléfonos que compartieran el enlace. Cerrar la sesión en la PC no revoca un enlace conocido por otra persona. La PWA elimina su copia al detectar la retirada del permiso o una sesión caducada, al recibir el destino sin emisor o al elegir Olvidar estos datos.
+
+La [aplicación móvil de prueba](../companions/wake/README.md) guarda la IP del panel y usa una sesión web independiente. La cámara es opcional para el QR. La lectura es local. Puedes guardar la MAC y la dirección de difusión en la app para enviar la señal directamente desde la Wi-Fi. Al abrir un enlace local de encendido comprueba qué aplicación lo recibe y revisa los datos antes de confirmar. Si copias los datos, ten en cuenta el portapapeles del sistema.
 
 Al retirar **Energía** o revocar el teléfono, una PWA sin conexión desconoce el cambio hasta que recibe la respuesta de la PC. El permiso de Luma controla el acceso a los datos y funciones del Hub. No impide que otra aplicación que ya conoce el destino envíe una señal de encendido por la red local.
 
@@ -42,7 +46,7 @@ Al retirar **Energía** o revocar el teléfono, una PWA sin conexión desconoce 
 | Datos | Duración y gestión |
 | --- | --- |
 | Vínculos móviles | **Revocar** elimina la autorización elegida. **Desactivar acceso** detiene el servidor y conserva la configuración. El vencimiento impide usar la sesión, aunque su registro puede persistir hasta que se depure. Revoca antes de desactivar el acceso. |
-| Datos de encendido | En la PWA usa **Olvidar estos datos** para quitar el destino e impedir que se guarde automáticamente hasta que vuelvas a elegir **Guardar para usar sin conexión**. Al recibir una revocación o la retirada de Energía, la PWA olvida el destino. En Luma Wake usa **Olvidar equipo guardado** por separado. |
+| Datos de encendido | En la PWA usa **Olvidar estos datos** para quitar el destino e impedir que se guarde automáticamente hasta que vuelvas a elegir **Guardar para usar sin conexión**. Al recibir una revocación o la retirada de Energía, la PWA olvida el destino. En la versión nativa usa **Olvidar equipo guardado** por separado. |
 | Datos del teléfono | Ante un fallo de conexión, conserva los datos del sitio. Revisa la red, la dirección y el certificado, y prueba con un QR nuevo. Si quieres retirar Luma, revoca primero el vínculo y conserva lo que necesites. Borrar los datos del sitio puede cerrar la sesión y perder preferencias y acceso sin conexión. Revisa también la PWA instalada, los archivos recibidos y la raíz de confianza de Luma si dejas de usarla. |
 | Copias de recuperación | Las nuevas copias locales incluyen el Deck de la PC, ajustes admitidos y los perfiles de audio y reglas por juego guardados, con referencias a programas y dispositivos. Se protegen con DPAPI para la cuenta de Windows. Las exportaciones del Deck en JSON son legibles y se guardan aparte. Consulta [cómo gestionarlas](RECUPERACION-119.md). |
 | Perfiles y diagnóstico | Los ajustes, informes, copias y registros locales pueden persistir hasta que los sustituyas o elimines. El historial del monitor mantiene hasta 20 sesiones en `Hub\Local\sessions.txt`. Los archivos de diagnóstico y copias pueden revelar rutas personales. |

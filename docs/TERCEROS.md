@@ -1,4 +1,4 @@
-# Componentes de terceros · Luma 12.0 RC para Windows x64
+# Componentes de terceros · Luma 12.1 RC para Windows x64
 
 El instalador de prueba separa los archivos que entrega Luma de las descargas que el usuario selecciona. Los módulos opcionales se eligen durante la instalación. Si actualizas, revisa las opciones que se hayan conservado. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
 
@@ -11,7 +11,7 @@ El instalador de prueba separa los archivos que entrega Luma de las descargas qu
 | Mando | Puente de Luma, SDL, ViGEmClient y asistente de filtro | La emulación necesita un bus compatible. El asistente puede descargar ViGEmBus 1.22.0 si falta y se autoriza expresamente |
 | Evitar doble entrada | Instalador oficial de HidHide x64, sin modificar | Se solicita elevación si se elige la opción y falta el controlador. Puede requerir reiniciar Windows |
 | Xbox Game Bar | El widget de desarrollo queda fuera del instalador público | Se mantiene el código del widget para desarrollo. La distribución pública y la ficha de Microsoft Store siguen pendientes. |
-| Encendido desde el teléfono | Integración del Hub con Wake-on-LAN | [Luma Wake](../companions/wake/README.md) es un complemento nativo de prueba separado. También puedes emplear otra aplicación compatible bajo sus propias condiciones. |
+| Encendido desde el teléfono | [Luma Hub móvil](../companions/wake/README.md) y [Luma Relay](../companions/relay/README.md) · código de Luma bajo MIT | La app Android incluye jsQR 1.4.0 con su [licencia Apache-2.0](../companions/wake/android/app/src/main/assets/jsQR-license.txt). Node.js y [Home Assistant](https://www.home-assistant.io/integrations/wake_on_lan/) son opciones externas independientes. |
 | Playnite, en la edición con Deck | Tema y complemento de Luma | Playnite desde su publicación oficial si hace falta. Son opcionales Legendary, Steam Friends Fullscreen y SuccessStory |
 | Transmisión | Gestores de catálogo y enlace de Luma | Sunshine en el escritorio y Moonlight Qt en la portátil, si hacen falta. El usuario vincula ambos equipos. |
 | Emulación | Gestor, ajustes de cada motor y sonda SDL de Luma | Motores seleccionados desde sus proyectos. Cada persona aporta los juegos y archivos de sistema que tenga derecho a utilizar. |
@@ -42,7 +42,7 @@ HidHide es compartido por otras aplicaciones. La [guía del proyecto](https://gi
 
 ## Widget y bibliotecas de Microsoft
 
-El widget 6.7 es una prueba de desarrollo excluida del instalador público 12.0 RC. Conservamos estas referencias para quienes revisen el código o mantengan una instalación anterior. Para el público general, Microsoft indica [publicar el widget en Microsoft Store](https://learn.microsoft.com/en-us/xbox/game-bar/guide/distribution). La aplicación de escritorio puede enlazar a la ficha cuando se publique. Queda revisar las [políticas de la tienda](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Consulta el [estado del lanzamiento](LANZAMIENTO.md) y el [aviso de privacidad de la prueba](PRIVACIDAD.md).
+El widget 6.7 es una prueba de desarrollo excluida del instalador público 12.1 RC. Conservamos estas referencias para quienes revisen el código o mantengan una instalación anterior. Para el público general, Microsoft indica [publicar el widget en Microsoft Store](https://learn.microsoft.com/en-us/xbox/game-bar/guide/distribution). La aplicación de escritorio puede enlazar a la ficha cuando se publique. Queda revisar las [políticas de la tienda](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Consulta el [estado del lanzamiento](LANZAMIENTO.md) y el [aviso de privacidad de la prueba](PRIVACIDAD.md).
 
 | Paquete de Microsoft Corporation | Referencia y versión | Documentos que acompañan al widget |
 | --- | --- | --- |

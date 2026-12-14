@@ -1,4 +1,4 @@
-# Luma Hub 12.0 RC · Vinculación
+# Luma Hub 12.1 RC · Vinculación
 
 En la barra inferior encontrarás **Deck, Juegos, Control, Luces, Monitor y Más**. En **Más** puedes buscar una función o abrirla por categoría. La PC define qué puede usar cada dispositivo. Consulta también [las acciones del Deck](DECK-MOVIL-60.md) y [el control táctil](HUB-100.md).
 
@@ -24,7 +24,8 @@ En esa misma sección de **Dispositivos** encontrarás **Periféricos** para con
 - Al leer el QR desde una sesión activa, la PC indica **Teléfono vinculado** y conserva su Deck. Si la cámara no enfoca, usa **Leer foto del QR**. Borra la foto después. No compartas el código ni autorices solicitudes que no reconozcas.
 - Si hay varias redes, elige al activar el servidor la IPv4 cuyos tres primeros números coincidan con el teléfono. La PWA pertenece a esa dirección. Una reserva de IP en tu router ayuda a conservarla. Cambiar de dirección requiere otra verificación del certificado y puede requerir otra vinculación.
 - El permiso **Ratón y teclado** se puede marcar al vincular o después, en **Permisos**. No hay que reactivarlo en cada uso. El cursor puede moverse aunque el panel de conexión siga abierto. Haz clic en el programa de destino antes de escribir. Luma protege sus propias ventanas y Windows puede bloquear entradas a aplicaciones elevadas.
-- Con **Energía** y Ethernet preparada, abre la PWA instalada una vez con la PC encendida. **Deck → Encender** confirma la dirección guardada. Si se apaga la PC, la aplicación muestra **Encender mi PC** tras el intento de reconexión. Necesitas [Luma Wake o una aplicación de Wake-on-LAN](../companions/wake/README.md) y la misma red. **Olvidar estos datos** impide el guardado automático. Borra también el destino del complemento si lo guardaste allí.
+- Con **Energía** y Ethernet preparada, abre la PWA instalada una vez con la PC encendida. En **Deck → Encender** comprueba la dirección guardada. Si la PC no responde, aparece **Encender mi PC**. Para usarlo sin instalar nada en el teléfono, necesitas [Luma Relay o Home Assistant](../companions/relay/README.md) en un dispositivo que siga encendido. En Windows, abre **Conectar móvil → Permisos → Encendido web**, pega el enlace privado, guarda y vuelve a abrir la PWA. Al pulsar el botón se envía una sola solicitud. El panel vuelve en cuanto responde la PC.
+- Si el router no tiene esa función y no hay otro emisor, [Luma Hub móvil](../companions/wake/README.md) reúne el panel y el envío directo en una aplicación nativa de prueba. Android dispone de APK. iOS requiere una firma y el permiso de red de Apple. Si quitas el acceso, cambia el secreto en el emisor y olvida los datos de cada dispositivo.
 
 ## Durante la partida
 

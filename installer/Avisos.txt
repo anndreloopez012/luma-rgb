@@ -1,4 +1,4 @@
-﻿Luma Hub 12.0 · Componentes de terceros
+﻿Luma Hub 12.1 · Componentes de terceros
 El código propio de Luma se publica bajo la licencia MIT. Consulta Licencias\Luma-MIT.txt. Esta edición de prueba no tiene firma de editor.
 
 El instalador público de prueba no distribuye el widget de Xbox Game Bar. Se conserva la instalación previa. La variante de desarrollo tiene avisos y requisitos adicionales.
