@@ -1,14 +1,16 @@
-LUMA HUB 10.1  ·  Guía rápida
+LUMA HUB 10.2  ·  Guía rápida
 
 En Más → Diagnóstico consulta el estado del equipo, los mandos y la biblioteca. Reconectar servicios vuelve a consultar las luces y el acceso móvil. Más → Mantenimiento incluye Primeros pasos, Compatibilidad, copias y comprobación de actualizaciones. Las copias .luma pertenecen a tu cuenta de Windows. Los paneles móviles se exportan por separado. El aviso de versión nueva es opcional. Actualización automática requiere una edición con firma de editor y solo afecta al panel y al Hub.
 
 En Playnite abre la biblioteca para sincronizar juegos visibles, portadas, actividad y logros disponibles. El panel web requiere permiso de biblioteca para acceder a estos datos. Los juegos sin instalar se gestionan en la consola de Playnite.
 
-Si actualizas desde una edición anterior, termina tu partida y vuelve a abrir Playnite para cargar el tema 1.14.0. Para ver la versión en el teléfono, comprueba que la cabecera indique 10.1. Guarda primero los cambios en el Deck y abre Más → Este dispositivo → Actualizar aplicación si aún ves la versión anterior.
+Si actualizas desde una edición anterior, termina tu partida y vuelve a abrir Playnite para cargar el tema 1.14.0. Para ver la versión en el teléfono, comprueba que la cabecera indique 10.2. Guarda primero los cambios en el Deck y abre Más → Este dispositivo → Actualizar aplicación si aún ves la versión anterior.
 
 Al arrancar, Luma consulta Windows y los motores de iluminación disponibles. En Periféricos → Mi equipo verás el inventario actualizado al conectar y desconectar dispositivos. El panel móvil usa Periféricos → Inventario. Los controles de color se muestran solo cuando el motor admite controlar las luces. Los receptores USB y los indicadores de estado pueden ofrecer únicamente configuración.
 
 En Mando → Salida en Windows selecciona el modo antes de abrir el juego. Entrada única indica que el dispositivo físico está filtrado al emular. Entrada física indica conexión directa. Los juegos que ya tenían abierto un dispositivo pueden conservarlo al cambiar de modo. Si ocurre, cierra el juego y vuelve a abrirlo con el perfil elegido. La aplicación Xbox tiene prioridad mientras está activa.
+
+Para añadir una app en la PC, selecciona una tecla en Deck, pulsa Al pulsar y elige Apps. En el móvil, toca Deck → Editar, selecciona una tecla y pulsa Aplicaciones. Filtra por nombre y comprueba el icono en la vista previa. Si el acceso es web o falta la imagen, verás un símbolo. Los widgets dependen de los sensores y permisos disponibles.
 
 En Deck, elige Esta PC para editar el perfil local. Pulsa Consola para usar el perfil guardado con mando o teclado. También puedes abrirlo en la bandeja de Windows. En Organizar puedes duplicar páginas e importar una copia JSON de confianza. Los cambios asignados se conservan como borrador hasta que pulses Guardar.
 
