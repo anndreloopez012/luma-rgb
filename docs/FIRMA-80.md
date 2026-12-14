@@ -1,4 +1,4 @@
-# Firma opcional de Luma para Windows
+﻿# Firma opcional de Luma para Windows
 
 [Instalador](../installer/Playnite.md) · [Código del proceso](../scripts/Sign-Luma80.ps1) · [Registro y pruebas de distribución](DISTRIBUCION-115.md) · [Créditos](TERCEROS.md)
 
@@ -24,7 +24,9 @@ Comprueba el repositorio, el manifiesto y la compilación antes de aceptar el re
 
 `-CheckInputs` no requiere certificado ni herramientas de firma. Solo comprueba las entradas. Si se omite el parámetro, el proceso exige todas las credenciales y herramientas de publicación.
 
-## 2. Firmar el widget y compilar el instalador
+## 2. Preparar el editor y los seis ejecutables
+
+La publicación firmada usa un único EXE con el desinstalador firmado por Inno Setup. Revisa los avisos de prueba antes de preparar una entrega distinta. Conserva la identidad del editor separada de las firmas de terceros.
 
 Elige el certificado de tu editor y proporciona la dirección de su servicio de sellado. Comprueba la huella directamente con el titular.
 
@@ -33,47 +35,50 @@ $editor = @{
     CertificateThumbprint = Read-Host 'Huella exacta del certificado de firma'
     TimestampUrl = Read-Host 'URL HTTPS del servicio RFC 3161'
 }
-.\scripts\Sign-Luma80.ps1 -WidgetDirectory .\build\Widget -ExpectedSha256 $widget.InputSha256 @editor
 ```
 
-El script utiliza una copia temporal para cambiar `CN=LumaLocal` por el sujeto del certificado y generar `build\signed\LumaWidget.msix`. Verifica la firma, el sello de tiempo y la identidad del paquete resultante. Se conserva intacto el manifiesto de desarrollo. Un editor distinto puede producir otra familia de paquete. Comprueba una actualización desde una versión anterior y una instalación limpia con Xbox Game Bar antes de distribuirla.
+**Widget de desarrollo separado.** La distribución pública de prueba lo omite. Si necesitas probar el flujo MSIX en un entorno autorizado, completa primero el paso 1. Ejecuta `.\scripts\Sign-Luma80.ps1 -WidgetDirectory .\build\Widget -ExpectedSha256 $widget.InputSha256 @editor` para crear una copia temporal del manifiesto con el editor correcto. La salida es `build\signed\LumaWidget.msix`. La firma técnica no concede permiso para distribuir el widget. Consulta las [instrucciones de Microsoft](https://learn.microsoft.com/en-us/xbox/game-bar/guide/distribution).
 
-Compila y prueba primero el módulo de Playnite según [su guía](../integrations/playnite/README.md). Desde la raíz ejecuta lo siguiente con el compilador de Inno Setup disponible en la ruta de herramientas.
+Compila y prueba el módulo de Playnite según [su guía](../integrations/playnite/README.md). Usa el compilador verificado de Inno Setup. Genera primero una compilación de prueba para obtener todos los archivos. El comando de compilación no instala Luma.
 
 ```powershell
-foreach ($name in 'Luma.exe','LumaUpdate.exe') {
-    $core = .\scripts\Sign-Luma80.ps1 -Core $name -CheckInputs
-    $core
+$compiler = (Get-Command ISCC.exe -CommandType Application).Source
+.\scripts\setup.ps1 -Compiler $compiler -WithPlaynite
+$tools = 'Luma.exe','LumaUpdate.exe','WakeScan.exe','ManbaConsola.exe','LumaFilter.exe','LumaEmuPads.exe'
+foreach ($name in $tools) {
+    .\scripts\Sign-Luma80.ps1 -Core $name -CheckInputs
     $approved = Read-Host 'SHA-256 del binario que acabas de revisar'
     .\scripts\Sign-Luma80.ps1 -Core $name -ExpectedSha256 $approved @editor
 }
-.\scripts\setup.ps1 -WithPlaynite -SignedCore -WidgetMsix .\build\signed\LumaWidget.msix
 ```
 
-## 3. Firmar el instalador ya compilado
+El script verifica la ruta, la identidad del programa y la huella aprobada. Los cuatro auxiliares históricos declaran la versión interna `0.0.0.0`. Verifica especialmente su procedencia en la compilación limpia. Se conserva el original y se firma una copia en `build\signed`. La firma del panel y el actualizador requiere además la versión y el producto de Luma. Ningún destino existente se sobrescribe.
 
-Conserva la huella SHA-256 producida por la compilación revisada del instalador. Si utilizaste `-SplitMedia`, indica la ruta del ejecutable que devolvió esa compilación.
+## 3. Firmar el instalador y el desinstalador
+
+Mantén el entorno de compilación aislado. Revisa los recursos, licencias, dependencias y el paquete de Playnite. El resumen del siguiente paso incluye el ejecutable de ISCC, los cuatro archivos Inno y los seis programas de Luma ya firmados. Los demás insumos se revisan aparte. No vuelvas a compilar los auxiliares ni a mezclar versiones durante la preparación.
 
 ```powershell
-$installer = Read-Host 'Ruta del ejecutable Luma-Bundle generado por Inno'
-$approved = Read-Host 'SHA-256 de la compilación revisada'
-.\scripts\Sign-Luma80.ps1 -Bundle $installer -ExpectedSha256 $approved -CheckInputs
-.\scripts\Sign-Luma80.ps1 -Bundle $installer -ExpectedSha256 $approved @editor
-$signed = Join-Path .\build\signed (Split-Path $installer -Leaf)
+.\scripts\Sign-Luma80.ps1 -InnoCompiler $compiler -CheckInputs
+$approved = Read-Host 'SHA-256 de la revisión de Inno y del conjunto firmado'
+.\scripts\setup.ps1 -Compiler $compiler -WithPlaynite -SignedCore -ExpectedSha256 $approved @editor
+$signed = '.\build\signed\Luma-Bundle-120.exe'
 Get-AuthenticodeSignature -LiteralPath $signed
 Get-FileHash -LiteralPath $signed -Algorithm SHA256
 ```
 
-La salida firmada se escribe en `build\signed\`. Si el destino ya existe, se detiene para que puedas conservarlo. No se sobrescriben originales. El ejecutable firmado debe conservar su nombre y permanecer junto a los volúmenes `.bin` de la misma compilación. La firma del ejecutable no cubre los volúmenes externos. Genera y publica huellas nuevas para el conjunto completo y comprueba cada volumen tras descargarlo.
+Con `-SignedCore` se exige un solo archivo, los seis ejecutables del mismo editor con sellos de tiempo, una huella revisada y un servicio HTTPS de sellado. Inno llama al [SignTool](https://jrsoftware.org/ishelp/topic_setup_signtool.htm) verificado durante la compilación para cubrir las copias temporales, el [desinstalador](https://jrsoftware.org/ishelp/topic_setup_signeduninstaller.htm) y el instalador. El comando de firma se construye desde datos validados. Acepta una URL HTTPS pública sin credenciales, parámetros ni fragmentos. El paquete se verifica en una carpeta temporal y solo se entrega en `build\signed` si coinciden la firma, el editor y el sello.
+
+La opción heredada `-Bundle` sirve para inspeccionar un instalador sin firma con `-CheckInputs`. Firmar únicamente el EXE final tras compilarlo no cubre el desinstalador. En una PC limpia, verifica también el editor y el sello de `unins000.exe` antes de ejecutar la desinstalación. No distribuyas material intermedio ni directorios de preparación.
 
 ## Antes de publicar
 
 - Comprueba el editor y el sello de tiempo del MSIX y del EXE. Verifica los paquetes desde otra PC sin el certificado privado.
 - Prueba Game Bar, el estado del widget, la actualización y la desinstalación en un perfil limpio. Si el equipo ya tiene la edición de desarrollo, el instalador puede conservarla para evitar un conflicto.
 - Si el servicio de sellado o la comprobación de la cadena fallan, corrige el requisito y vuelve a generar la salida. Evita distribuir archivos parciales.
-- El flujo anterior firma el paquete del widget, el panel, el actualizador y el instalador. Los componentes y controladores externos conservan sus firmas. La reputación en SmartScreen depende también de otros factores.
+- El flujo de entrega cubre el panel, el actualizador, los cuatro auxiliares, el instalador y el desinstalador. El widget tiene un proceso separado. Los componentes y controladores externos conservan sus firmas. La reputación en SmartScreen depende también de otros factores.
 
-En la edición de prueba se verificaron la comprobación previa del widget y rechazos por ruta, producto, huella, servicio de tiempo y certificado ausente. La firma real queda pendiente de un certificado del editor y su servicio de sellado.
+En la edición de prueba se verificaron las entradas sin firma de los seis programas, la comprobación previa del widget y rechazos por ruta, producto, huella, servicio de tiempo y certificado ausente. La firma real queda pendiente de un certificado del editor y su servicio de sellado.
 
 ## Actualización automática del panel y del Hub desde 10.0
 

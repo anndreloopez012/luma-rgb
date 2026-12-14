@@ -9,7 +9,8 @@ Run -CheckInputs first. This mode never signs or contacts a timestamp service.
 param(
     [Parameter(ParameterSetName='Widget')][string]$WidgetDirectory,
     [Parameter(Mandatory,ParameterSetName='Bundle')][string]$Bundle,
-    [Parameter(Mandatory,ParameterSetName='Core')][ValidateSet('Luma.exe','LumaUpdate.exe')][string]$Core,
+    [Parameter(Mandatory,ParameterSetName='Core')][ValidateSet('Luma.exe','LumaUpdate.exe','LumaFilter.exe','ManbaConsola.exe','LumaEmuPads.exe','WakeScan.exe')][string]$Core,
+    [Parameter(Mandatory,ParameterSetName='Inno')][string]$InnoCompiler,
     [string]$ExpectedSha256,
     [string]$CertificateThumbprint,
     [string]$TimestampUrl,
@@ -125,16 +126,61 @@ function Get-LumaTreeHash80([object[]]$Items){
     finally{$sha.Dispose()}
 }
 
-if($isWidget){
+# Resolve only known outputs, never arbitrary executables supplied by a caller.
+$programs120=[ordered]@{
+    'Luma.exe'='Luma.exe'
+    'LumaUpdate.exe'='LumaUpdate.exe'
+    'WakeScan.exe'='WakeScan.exe'
+    'ManbaConsola.exe'='Controller\ManbaConsola.exe'
+    'LumaFilter.exe'='Controller\LumaFilter.exe'
+    'LumaEmuPads.exe'='EmuPads\LumaEmuPads.exe'
+}
+function Assert-LumaProgram120($File,[string]$Name){
+    $info=$File.VersionInfo
+    if($File.Name -cne $Name -or $info.OriginalFilename -cne $Name){throw 'Unexpected filename.'}
+    if($Name -in 'Luma.exe','LumaUpdate.exe'){
+        if($info.CompanyName -cne 'Luma RGB' -or $info.ProductName -cne 'Luma Hub' -or $info.ProductVersion -cne $info.FileVersion -or $info.FileVersion -ne '12.0.0.0'){throw 'Unexpected core identity.'}
+    }else{
+        # The four legacy helpers have no product metadata. Read the assembly
+        # identity without loading code. A reviewed digest is still mandatory.
+        $assembly=[Reflection.AssemblyName]::GetAssemblyName($File.FullName)
+        if($assembly.Name -cne $File.BaseName -or $assembly.Version -ne [version]'0.0.0.0' -or
+           $info.InternalName -cne $Name -or $info.FileVersion -cne '0.0.0.0'){
+            throw 'Unexpected helper identity.'
+        }
+    }
+}
+function Get-LumaInnoInputs120([string]$CompilerFile){
+    $compiler120=Assert-LumaLocalFile80 $CompilerFile
+    if($compiler120.Name -ine 'ISCC.exe'){throw 'Use the full path of the reviewed ISCC.exe.'}
+    $files=[ordered]@{'compiler\ISCC.exe'=$compiler120.FullName}
+    foreach($file in 'Luma.iss','Modules110.iss','Playnite.iss','Readiness120.iss'){
+        $files["installer\$file"]=Join-Path $repo "installer\$file"
+    }
+    foreach($file in $programs120.Keys){
+        $entry=Assert-LumaLocalFile80 (Join-Path $build "signed\$file")
+        Assert-LumaProgram120 $entry $file
+        $files["signed\$file"]=$entry.FullName
+    }
+    foreach($entry in $files.GetEnumerator()){
+        $path=(Assert-LumaLocalFile80 $entry.Value).FullName
+        [pscustomobject]@{Relative=$entry.Key;Hash=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash}
+    }
+}
+
+if($InnoCompiler){
+    $inputs=@(Get-LumaInnoInputs120 $InnoCompiler)
+    $digest=Get-LumaTreeHash80 $inputs
+    $name='Inno Setup + 6 binaries'
+}elseif($isWidget){
     if(!$WidgetDirectory){$WidgetDirectory=Join-Path $build 'Widget'}
     $inputs=@(Read-LumaWidget80 $WidgetDirectory)
     $digest=Get-LumaTreeHash80 $inputs
     $name='LumaWidget.msix'
 }elseif($Core){
     $name=$Core
-    $exe=Assert-LumaLocalFile80 (Join-Path $build $name)
-    $info=$exe.VersionInfo
-    if($info.CompanyName -cne 'Luma RGB' -or $info.ProductName -cne 'Luma Hub' -or $info.ProductVersion -cne $info.FileVersion -or $info.FileVersion -ne '12.0.0.0' -or $info.OriginalFilename -cne $name){throw 'Unexpected core identity.'}
+    $exe=Assert-LumaLocalFile80 (Join-Path $build $programs120[$name])
+    Assert-LumaProgram120 $exe $name
     if((Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status -ne 'NotSigned'){throw 'Expected an unsigned input.'}
     $digest=(Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash
 }else{
@@ -165,7 +211,7 @@ $cert=Get-LumaPublisher80 $CertificateThumbprint
 $previous=Join-Path $build 'signed'
 if(Test-Path -LiteralPath $previous -PathType Container){
     $null=Assert-LumaLocalFile80 $previous $true
-    foreach($known in 'Luma.exe','LumaUpdate.exe','LumaWidget.msix'){
+    foreach($known in (@($programs120.Keys)+@('LumaWidget.msix'))){
         $existing=Join-Path $previous $known
         if(!(Test-Path -LiteralPath $existing -PathType Leaf)){continue}
         $checked=Assert-LumaLocalFile80 $existing
@@ -177,6 +223,21 @@ if(Test-Path -LiteralPath $previous -PathType Container){
     }
 }
 $signTool=Get-LumaSdkTool80 'signtool.exe'
+if($InnoCompiler){
+    if($tsa.AbsoluteUri -cnotmatch '^https://[A-Za-z0-9.-]+/[A-Za-z0-9_./~-]*$' -or $signTool -match '["$]'){
+        throw 'Use a simple HTTPS timestamp endpoint and a standard Windows SDK path.'
+    }
+    foreach($entry in $programs120.Keys){
+        $source=(Assert-LumaLocalFile80 (Join-Path $previous $entry)).FullName
+        & $signTool verify /pa /all /tw $source | Out-Host
+        if($LASTEXITCODE -ne 0){throw "SignTool rejected $entry"}
+    }
+    # ISCC substitutes only its own quoted file path. There is no shell,
+    # user-supplied command template, private key file or password argument.
+    $command='/SLumaPublisher120=$q'+$signTool+'$q sign /s My /sha1 '+$cert.Thumbprint+
+        ' /fd SHA256 /tr $q'+$tsa.AbsoluteUri+'$q /td SHA256 $f'
+    return [pscustomobject]@{Argument=$command;Tool=$signTool;Publisher=[Convert]::ToBase64String($cert.RawData)}
+}
 if($isWidget){$makeAppx=Get-LumaSdkTool80 'makeappx.exe'}
 $null=Assert-LumaLocalFile80 $build $true
 $output=Join-Path $build 'signed'

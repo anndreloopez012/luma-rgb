@@ -6,7 +6,20 @@
 #define IncludeWidget 1
 #endif
 #endif
+#ifdef SignedCore
+#define PadPath "..\build\signed"
+#define EmuPath "..\build\signed"
+#define WakePath "..\build\signed"
+#else
+#define PadPath "..\build\Controller"
+#define EmuPath "..\build\EmuPads"
+#define WakePath "..\build"
+#endif
 [Setup]
+#ifdef SignedCore
+SignTool=LumaPublisher120
+SignedUninstaller=yes
+#endif
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
 AppVersion=12.0
@@ -78,7 +91,7 @@ Source: "Panel110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "Route116.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "Saves110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "SaveVolume110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
-Source: "..\build\EmuPads\LumaEmuPads.exe"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
+Source: "{#EmuPath}\LumaEmuPads.exe"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
 Source: "..\build\EmuPads\SDL2.dll"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
 Source: "..\build\EmuPads\SDL3.dll"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
 Source: "..\build\EmuPads\README-SDL.txt"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
@@ -91,10 +104,10 @@ Source: "Emulators110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "Stream110*.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion; Tasks: stream
 Source: "Lamp110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion; Tasks: rgb
 Source: "..\LICENSE"; DestDir: "{app}\Licencias"; DestName: "Luma-MIT.txt"; Flags: ignoreversion
-Source: "..\build\WakeScan.exe"; Flags: dontcopy
-Source: "..\build\Controller\ManbaConsola.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
-Source: "..\build\Controller\ManbaConsola.exe"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall onlyifdestfileexists; Tasks: mando; Check: ExistingManba
-Source: "..\build\Controller\LumaFilter.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
+Source: "{#WakePath}\WakeScan.exe"; Flags: dontcopy
+Source: "{#PadPath}\ManbaConsola.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
+Source: "{#PadPath}\ManbaConsola.exe"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall onlyifdestfileexists; Tasks: mando; Check: ExistingManba
+Source: "{#PadPath}\LumaFilter.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "..\build\Controller\SDL3.dll"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "..\build\Controller\ViGEmClient.dll"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "..\build\Controller\*LICENSE.txt"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando

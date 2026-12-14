@@ -1,11 +1,24 @@
 ﻿[CmdletBinding()]
-param([string]$Compiler = 'ISCC.exe', [string]$WidgetMsix, [switch]$WithPlaynite, [switch]$SplitMedia, [switch]$SignedCore, [switch]$DevelopmentWidget)
+param([string]$Compiler = 'ISCC.exe', [string]$WidgetMsix, [switch]$WithPlaynite, [switch]$SplitMedia, [switch]$SignedCore, [switch]$DevelopmentWidget,
+    [string]$CertificateThumbprint, [string]$TimestampUrl, [string]$ExpectedSha256)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $extra=@()
     if($DevelopmentWidget -and ($WidgetMsix -or $SignedCore)){throw 'Usa una compilación de desarrollo separada.'}
     if($DevelopmentWidget){$extra+='/DDevelopmentWidget=1'}
+    if($SignedCore){
+        if($SplitMedia){throw 'La edición de editor requiere un solo ejecutable.'}
+        if(!$CertificateThumbprint -or !$TimestampUrl -or $ExpectedSha256 -notmatch '^[A-Fa-f0-9]{64}$'){
+            throw 'Indica el certificado, el servicio RFC 3161 y la huella aprobada de -InnoCompiler -CheckInputs.'
+        }
+        $Compiler=(Get-Command -Name $Compiler -CommandType Application -ErrorAction Stop).Source
+        $pin=$CertificateThumbprint
+        $signer="$PSScriptRoot\Sign-Luma80.ps1"
+        $plan=& $signer -InnoCompiler $Compiler -CertificateThumbprint $pin -TimestampUrl $TimestampUrl -ExpectedSha256 $ExpectedSha256
+        if(!$plan.Argument -or !$plan.Tool -or !$plan.Publisher){throw 'Falta la configuración de firma de Inno.'}
+        $extra+=@('/DSignedCore=1',$plan.Argument)
+    }
     $includeWidget=[bool]($DevelopmentWidget -or $WidgetMsix)
     if(!(Test-Path -LiteralPath 'docs\licencias\HidHide-1.5.230.0-MIT.txt' -PathType Leaf)){throw 'Falta la licencia de HidHide'}
     & "$PWD\installer\Deps65.ps1" -Component Prepare
@@ -24,20 +37,9 @@ try {
         $extra+=("/DSplitMedia="+$media)
         $output=Join-Path $media (Split-Path $output -Leaf)
     }
-    & "$PSScriptRoot\build.ps1" -Test -Widget:$includeWidget
-    & "$PSScriptRoot\controller.ps1"
-    if($SignedCore){
-        $pin=$null
-        foreach($name in 'Luma.exe','LumaUpdate.exe'){
-            $path=Join-Path "$PWD\build\signed" $name
-            $signature=Get-AuthenticodeSignature -LiteralPath $path
-            $info=(Get-Item -LiteralPath $path).VersionInfo
-            if($info.FileVersion -ne '12.0.0.0' -or $info.OriginalFilename -cne $name -or $info.ProductName -cne 'Luma Hub' -or
-               $signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate){throw 'Firma de Luma no válida.'}
-            if($pin -and $signature.SignerCertificate.Thumbprint -ne $pin){throw 'Los editores no coinciden.'}
-            $pin=$signature.SignerCertificate.Thumbprint
-        }
-        $extra+='/DSignedCore=1'
+    if(!$SignedCore){
+        & "$PSScriptRoot\build.ps1" -Test -Widget:$includeWidget
+        & "$PSScriptRoot\controller.ps1"
     }
     if($WidgetMsix){
         $signed=(Resolve-Path -LiteralPath $WidgetMsix).Path
@@ -52,11 +54,37 @@ try {
         }finally{$zip.Dispose()}
         $extra+=("/DSignedWidget="+$signed)
     }
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:build\WakeScan.exe installer\WakeScan.cs src\Desktop\Wake.cs
-    if ($LASTEXITCODE) { throw 'Falló el detector de red' }
+    if(!$SignedCore){
+        & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:build\WakeScan.exe installer\WakeScan.cs src\Desktop\Wake.cs
+        if ($LASTEXITCODE) { throw 'Falló el detector de red' }
+    }
     & "$PSScriptRoot\Notices117.ps1" -IncludeWidget:$includeWidget
+    if($SignedCore){
+        $final=Join-Path "$PWD\build\signed" (Split-Path -Leaf $output)
+        if(Test-Path -LiteralPath $final){throw 'Conserva la entrega firmada anterior en otra carpeta.'}
+        $stage=Join-Path "$PWD\build" ('verify-'+[guid]::NewGuid().ToString('N'))
+        [void][IO.Directory]::CreateDirectory($stage)
+        $output=Join-Path $stage (Split-Path -Leaf $output)
+        $extra+="/O$stage"
+        # Reject any change to the approved compiler, Inno scripts or signed payload.
+        $null=& $signer -InnoCompiler $Compiler -ExpectedSha256 $ExpectedSha256 -CheckInputs
+    }
     & $Compiler /Q @extra installer\Luma.iss
     if ($LASTEXITCODE) { throw 'Error al empaquetar Luma' }
+    if($SignedCore){
+        $null=& $signer -InnoCompiler $Compiler -ExpectedSha256 $ExpectedSha256 -CheckInputs
+        $file=Get-Item -LiteralPath $output -Force
+        if($file.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Ruta de salida inesperada.'}
+        & $plan.Tool verify /pa /all /tw $file.FullName
+        if($LASTEXITCODE){throw 'No se verificó la firma del instalador.'}
+        $signature=Get-AuthenticodeSignature -LiteralPath $file.FullName
+        if($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or
+           [Convert]::ToBase64String($signature.SignerCertificate.RawData) -cne $plan.Publisher){
+            throw 'No coincide el editor o falta el sello de tiempo.'
+        }
+        [IO.File]::Move($file.FullName,$final)
+        $output=$final
+    }
     Get-FileHash -LiteralPath $output -Algorithm SHA256
     if($SplitMedia){
         $parts=@(Get-ChildItem -LiteralPath $media -File -Filter '*.bin')
