@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 10.2 para Windows x64. Tus juegos, tu mando y tus luces.">
+  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 11.0 para Windows x64. Tus juegos, tu mando y tus luces.">
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-10.2-playnite-1.14.0.zip">Descargar Luma para Windows</a></strong>
-  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.2-playnite-1.14.0/SHA256.txt">Verificar SHA-256</a>
+  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.0-playnite-1.15.0.zip">Descargar Luma para Windows</a></strong>
+  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.0-playnite-1.15.0/SHA256.txt">Verificar SHA-256</a>
   &nbsp; · &nbsp; <a href="installer/Playnite.md">Instalación</a>
   &nbsp; · &nbsp; <a href="docs/TERCEROS.md">Créditos y licencias</a>
 </p>
@@ -15,9 +15,24 @@ Enciende la PC, elige un juego desde el sofá y deja que Luma aplique su perfil 
 
 | En la PC | En el televisor | En el teléfono |
 | --- | --- | --- |
-| [Iluminación y periféricos](docs/PERIFERICOS.md) por dispositivo. Monitor de CPU y GPU y perfiles por juego. | [Luma Deck 1.14.0](integrations/playnite/Guia-Playnite.md) para Playnite 10.67. Portadas, colecciones, logros, música y amigos. | [Panel web instalable](docs/HUB.md) para iPhone y Android. Botones, widgets, teclado y ratón por la red local. |
+| [Iluminación y periféricos](docs/PERIFERICOS.md) por dispositivo. Monitor de CPU y GPU y perfiles por juego. | [Luma Deck 1.15.0](integrations/playnite/Guia-Playnite.md) para Playnite 10.67. Portadas, colecciones, logros, música y amigos. | [Panel web instalable](docs/HUB.md) para iPhone y Android. Botones, widgets, teclado y ratón por la red local. |
 
-### Luma 10.2 · Edición de prueba
+### Luma 11.0 · Edición de prueba
+
+**Un instalador, dos ediciones.** Al empezar elige **PC de escritorio** o **PC de mano**. Marca los módulos que vas a usar. Los emuladores y el streaming son opcionales. Luma descarga y verifica los paquetes necesarios durante la instalación. Necesitarás conexión a Internet para las descargas y tus propias cuentas de las tiendas.
+
+<p align="center">
+  <img src="docs/visual/desktop-110.png" width="49%" alt="Mi escritorio con selección de juegos compartidos">
+  <img src="docs/visual/handheld-110.png" width="49%" alt="Consola portátil con cliente, mando integrado y energía">
+</p>
+
+| Quiero… | En Luma |
+| --- | --- |
+| Compartir juegos de mi PC | **Más → Mi equipo → Compartir juegos**. Elige los títulos instalados que estarán disponibles para los clientes vinculados. |
+| Jugar en una portátil Windows | **Mi equipo → Recibir juegos**. Empareja Moonlight con el escritorio y actualiza **Juegos en streaming** en Playnite. [Guía de red local](docs/STREAM-110.md). |
+| Añadir otra consola | **Mi equipo → Emuladores**. [Catálogo de 14 plataformas](docs/EMULADORES-110.md), selección por equipo y archivos propios. |
+| Llevar mis partidas | **Mi equipo → Partidas portátiles**. Elige la unidad y vincula individualmente los juegos de Epic y GOG sin nube. [Cómo se guardan los cambios](docs/VALIDACION-110.md#partidas-portátiles). |
+| Ajustar una portátil | **Mi equipo → Energía**. Perfiles independientes de Windows para batería y corriente. Los botones especiales, los sensores y el control eléctrico dependen del fabricante. |
 
 **Tu Deck, de un vistazo.** Elige aplicaciones por su icono, busca juegos por nombre o tienda y revisa la tecla antes de guardar. Hay **32 widgets** en seis categorías. Puedes combinar un dato en vivo con una acción, por ejemplo ver el micrófono y tocar para silenciarlo.
 
@@ -36,7 +51,7 @@ Enciende la PC, elige un juego desde el sofá y deja que Luma aplique su perfil 
 
 **Ratón y teclado** da acceso inmediato a la ventana activa desde un teléfono autorizado. Revisa los dispositivos vinculados en **Conectar móvil → Permisos**. Al retirar el permiso se detiene el control. La escritura directa mantiene intacto el portapapeles.
 
-[Resultados de la versión](docs/VALIDACION-102.md) · [Prueba de instalación limpia](https://github.com/anndreloopez012/luma-rgb/actions/runs/49186030034) · [Luma Wake para Android y simulador de iOS](https://github.com/anndreloopez012/luma-rgb/actions/runs/49176952412)
+[Resultados de la versión](docs/VALIDACION-110.md) · [Prueba de instalación limpia](https://github.com/anndreloopez012/luma-rgb/actions/runs/49190972362) · [Luma Wake para Android y simulador de iOS](https://github.com/anndreloopez012/luma-rgb/actions/runs/49176952412)
 
 | Si quieres… | Abre |
 | --- | --- |
@@ -44,23 +59,23 @@ Enciende la PC, elige un juego desde el sofá y deja que Luma aplique su perfil 
 | Cambiar de juego sin duplicar entradas | **Mando → Salida en Windows**. Consulta la [guía de aislamiento y perfiles](docs/MANDO-81.md). |
 | Consultar horas, descargas, logros o emuladores | **Playnite → Extensiones → Mi consola**. [Controles y tiendas](integrations/playnite/Guia-Playnite.md). |
 | Identificar qué admite tu equipo | **Más → Mantenimiento → Compatibilidad**. [Guías y fichas de la comunidad](docs/CATALOGO-80.md). |
-| Hacer una copia o preparar otra versión | **Más → Mantenimiento**. [Recuperación, actualizaciones y pruebas](docs/VALIDACION-102.md). |
+| Hacer una copia o preparar otra versión | **Más → Mantenimiento**. [Recuperación, actualizaciones y pruebas](docs/VALIDACION-110.md). |
 | Despertar una PC de la red | **Deck → Encender**. El [proyecto nativo Luma Wake](companions/wake/README.md) requiere instalación independiente. También puedes usar un cliente Wake-on-LAN compatible. |
 
-El asistente y el widget de esta edición **no tienen firma de editor**. La instalación del widget requiere que Windows permita el registro de desarrollo. Los módulos externos se obtienen desde sus proyectos originales. Las funciones sociales y de instalación dependen del proveedor. [Alcance comprobado](docs/VALIDACION-102.md) · [Firma opcional](docs/FIRMA-80.md).
+El asistente y el widget de esta edición **no tienen firma de editor**. La instalación del widget requiere que Windows permita el registro de desarrollo. Los módulos externos se obtienen desde sus proyectos originales. Las funciones sociales y de instalación dependen del proveedor. [Alcance comprobado](docs/VALIDACION-110.md) · [Firma opcional](docs/FIRMA-80.md).
 
 ## Empieza aquí
 
 **Windows 10 desde la compilación 17763 o Windows 11 · x64 · .NET Framework 4.8 · Windows PowerShell 5.1**
 
-1. **[Descarga el paquete completo](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-10.2-playnite-1.14.0.zip)** y extrae todo en una carpeta local. El botón verde *Code* de la rama principal descarga el código fuente.
-2. Comprueba las [huellas de los archivos](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.2-playnite-1.14.0/SHA256.txt). El instalador de Luma aún no tiene firma de editor.
-3. Abre **`Luma-Bundle-102.exe`** desde tu cuenta habitual. Deja los tres archivos `.bin` a su lado. El asistente los lee directamente.
-4. Elige los módulos. Si instalas Playnite por primera vez, vincula tus tiendas, abre los modos escritorio y pantalla completa y ciérralos. Si el tema quedó pendiente, entra en **Inicio → Configurar Luma Deck**. Para reintentar una descarga abre otra vez el instalador.
+1. **[Descarga el paquete completo](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.0-playnite-1.15.0.zip)** y extrae todo en una carpeta local. El botón verde *Code* de la rama principal descarga el código fuente.
+2. Comprueba las [huellas de los archivos](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.0-playnite-1.15.0/SHA256.txt). El instalador de Luma aún no tiene firma de editor.
+3. Abre **`Luma-Bundle-110.exe`** desde tu cuenta habitual. Deja los tres archivos `.bin` a su lado. El asistente los lee directamente.
+4. Elige la edición y después los módulos. Para ver los títulos de otra PC en Playnite, marca Playnite y Transmisión en ambos equipos. Si instalas Playnite por primera vez, vincula tus tiendas, abre los modos escritorio y pantalla completa y ciérralos. Si el tema quedó pendiente, entra en **Inicio → Configurar Luma Deck**. Para reintentar una descarga abre otra vez el instalador.
 5. Abre Luma desde la bandeja. En **Mando** elige tu distribución. En **Conectar móvil** empareja el teléfono si quieres control a distancia.
 
 > [!TIP]
-> ¿Ya tienes Playnite y solo quieres cambiar su interfaz? [Descarga únicamente Luma Deck](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-10.2-playnite-1.14.0/Luma-Deck-1.14.0-Playnite.zip). Extrae el ZIP, abre el complemento `.pext` y el tema `.pthm` con Playnite y elige Luma Deck en los ajustes de pantalla completa. El paquete completo ya incluye ambos.
+> ¿Ya tienes Playnite y solo quieres cambiar su interfaz? [Descarga únicamente Luma Deck](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-11.0-playnite-1.15.0/Luma-Deck-1.15.0-Playnite.zip). Extrae el ZIP, abre el complemento `.pext` y el tema `.pthm` con Playnite y elige Luma Deck en los ajustes de pantalla completa. El paquete completo ya incluye ambos.
 
 <details>
 <summary><strong>Comprobar la descarga con PowerShell</strong></summary>
@@ -68,11 +83,11 @@ El asistente y el widget de esta edición **no tienen firma de editor**. La inst
 En la carpeta extraída, abre PowerShell y ejecuta lo siguiente antes de iniciar el asistente.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-102.exe, .\Luma-Bundle-102-*.bin, .\Luma-Deck-1.14.0-Playnite.zip |
+Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-110.exe, .\Luma-Bundle-110-*.bin, .\Luma-Deck-1.15.0-Playnite.zip |
     Format-List Path, Hash
 ```
 
-Compara cada valor con el [inventario publicado](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.2-playnite-1.14.0/SHA256.txt). Si alguno difiere, detente. Las huellas ayudan a detectar una descarga dañada. La identidad del editor requiere una firma independiente.
+Compara cada valor con el [inventario publicado](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.0-playnite-1.15.0/SHA256.txt). Si alguno difiere, detente. Las huellas ayudan a detectar una descarga dañada. La identidad del editor requiere una firma independiente.
 
 </details>
 
@@ -162,9 +177,9 @@ Consulta [desarrollo en Windows](docs/DESARROLLO.md), [compilación de Playnite]
 .\scripts\review-widget.ps1
 ```
 
-Para probar la actualización de la aplicación web y las transiciones de Playnite, sigue [la guía de verificación](docs/VALIDACION-102.md#cómo-repetir-las-pruebas).
+Para probar la actualización de la aplicación web y las transiciones de Playnite, sigue [la guía de verificación](docs/VALIDACION-110.md#cómo-repetir-las-pruebas).
 
-[GitHub Actions](.github/workflows/windows.yml) ejecuta las pruebas automatizadas de Windows al actualizar dev y main. Para ejecutarlas localmente usa `.\scripts\validate80.ps1` con los requisitos de [la guía de verificación](docs/VALIDACION-102.md).
+[GitHub Actions](.github/workflows/windows.yml) ejecuta las pruebas automatizadas de Windows al actualizar dev y main. Para ejecutarlas localmente usa `.\scripts\validate80.ps1` con los requisitos de [la guía de verificación](docs/VALIDACION-110.md).
 
 Cada mejora parte de una rama `feature/`. Los cambios comprobados pasan por `dev` y llegan a `main`. Las ediciones descargables van en `dist/`. [Contribuciones](CONTRIBUTING.md) · [Pruebas manuales](docs/PRUEBAS.md) · [Arquitectura y privacidad](docs/ARQUITECTURA.md)
 
