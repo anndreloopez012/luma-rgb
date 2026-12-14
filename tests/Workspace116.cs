@@ -39,7 +39,7 @@ partial class Luz {
                             var box=(System.Windows.Controls.Viewbox)host.Child;
                             if(i==1&&step==0){
                                 var content=((System.Windows.Controls.Border)box.Child).Child as System.Windows.Controls.Grid;
-                                var library=content.Children.OfType<System.Windows.Controls.ListBox>().Single();
+                                var library=content.Children.OfType<System.Windows.Controls.Grid>().SelectMany(g=>g.Children.OfType<System.Windows.Controls.Border>()).Select(b=>b.Child).OfType<System.Windows.Controls.ListBox>().Single(list=>list.Name=="Platforms");
                                 if(library.Items.Count!=14)throw new Exception("platform count");
                                 int was=library.SelectedIndex;library.SelectedIndex=(was+1)%library.Items.Count;
                                 if(library.SelectedIndex==was)throw new Exception("selection");library.SelectedIndex=was;

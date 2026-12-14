@@ -7,107 +7,265 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
     $isServer=$Kind -eq 'desktop'
     [xml]$markup=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Luma · Moonlight" Width="868" Height="718" MinWidth="620" MinHeight="410" FontFamily="Segoe UI" FontSize="14"
- WindowStartupLocation="CenterScreen" Background="#0B0E19" Foreground="#F3F5FF" UseLayoutRounding="True">
+ Title="Luma · Moonlight" WindowStartupLocation="CenterScreen" Width="950" Height="655" MinWidth="810" MinHeight="435"
+ Background="#101117" Foreground="#F6F7FF" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
  <Window.Resources>
+  <LinearGradientBrush x:Key="Accent" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#826BF0"/><GradientStop Offset="1" Color="#6046C7"/></LinearGradientBrush>
+  <LinearGradientBrush x:Key="Violet" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#202438"/><GradientStop Offset="1" Color="#2D293F"/></LinearGradientBrush>
+  <LinearGradientBrush x:Key="Sea" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#1F2538"/><GradientStop Offset="1" Color="#22333D"/></LinearGradientBrush>
+  <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+  <Style x:Key="Sub" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="#C4C8DF"/><Setter Property="FontSize" Value="13.5"/></Style>
+  <Style x:Key="Section" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style x:Key="Tile" TargetType="Border">
+    <Setter Property="Background" Value="#1B1D2B"/><Setter Property="CornerRadius" Value="16"/><Setter Property="Padding" Value="16,12"/>
+    <Setter Property="BorderBrush" Value="#34384D"/><Setter Property="BorderThickness" Value="1"/>
+  </Style>
   <Style TargetType="Button">
-   <Setter Property="Foreground" Value="#F7F8FF"/><Setter Property="Background" Value="#292F48"/><Setter Property="Cursor" Value="Hand"/>
-   <Setter Property="MinHeight" Value="39"/><Setter Property="MinWidth" Value="72"/><Setter Property="Margin" Value="0,4,8,4"/><Setter Property="Padding" Value="16,8"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border Name="ButtonBox" Background="{TemplateBinding Background}" CornerRadius="10" BorderThickness="1.5" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
-     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+    <Setter Property="Background" Value="#32354C"/><Setter Property="Foreground" Value="#F6F6FF"/><Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="MinHeight" Value="36"/><Setter Property="FontSize" Value="13.5"/><Setter Property="Padding" Value="13,6"/>
+    <Setter Property="Margin" Value="0,3,7,3"/><Setter Property="BorderBrush" Value="#464963"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <Border Name="Edge" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="#BDAFFF"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="#82F7D8"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Edge" Property="Opacity" Value=".7"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Edge" Property="Opacity" Value=".46"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Go" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="BorderBrush" Value="#9384F7"/><Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+   <Style TargetType="ScrollBar" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style.Triggers><Trigger Property="Orientation" Value="Vertical">
+     <Setter Property="Width" Value="12"/>
+     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+      <Grid Background="Transparent">
+       <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+        <Track.Resources>
+         <Style TargetType="RepeatButton">
+          <Setter Property="Focusable" Value="False"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
+         </Style>
+        </Track.Resources>
+        <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
+        <Track.Thumb><Thumb Cursor="Hand"><Thumb.Template><ControlTemplate TargetType="Thumb">
+         <Border x:Name="Grip" Background="#484962" Margin="3,2" CornerRadius="4"/>
+         <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Background" Value="#9784ED"/></Trigger>
+          <Trigger Property="IsDragging" Value="True"><Setter TargetName="Grip" Property="Background" Value="#8DF0DD"/></Trigger>
+         </ControlTemplate.Triggers>
+        </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+       </Track>
+      </Grid>
+     </ControlTemplate></Setter.Value></Setter>
+    </Trigger></Style.Triggers>
+   </Style>
+  <Style TargetType="TextBox">
+   <Setter Property="Foreground" Value="#F1F4FE"/><Setter Property="Background" Value="#121622"/><Setter Property="CaretBrush" Value="#8EF8DE"/>
+   <Setter Property="Padding" Value="8,4"/><Setter Property="MinHeight" Value="37"/><Setter Property="BorderBrush" Value="#414961"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+    <Border Name="Entry" Background="{TemplateBinding Background}" CornerRadius="9" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}">
+     <ScrollViewer x:Name="PART_ContentHost"/>
     </Border>
     <ControlTemplate.Triggers>
-     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBox" Property="BorderBrush" Value="#ACA3FF"/></Trigger>
-     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonBox" Property="BorderBrush" Value="#74F0CE"/></Trigger>
-     <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonBox" Property="Opacity" Value="0.65"/></Trigger>
-     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBox" Property="Opacity" Value=".46"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Entry" Property="BorderBrush" Value="#85EFD6"/></Trigger>
     </ControlTemplate.Triggers>
    </ControlTemplate></Setter.Value></Setter>
   </Style>
-  <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
-  <Style TargetType="TextBox"><Setter Property="Foreground" Value="#F1F4FE"/><Setter Property="Background" Value="#0B0E19"/><Setter Property="CaretBrush" Value="#8EF8DE"/>
-   <Setter Property="Padding" Value="10,8"/><Setter Property="MinHeight" Value="38"/><Setter Property="BorderBrush" Value="#485174"/>
-  </Style>
-  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#E3E6FF"/><Setter Property="Margin" Value="4,5,15,5"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="MinHeight" Value="30"/></Style>
-  <Style TargetType="ComboBox"><Setter Property="Margin" Value="0,7,12,5"/><Setter Property="Padding" Value="9,6"/><Setter Property="MinHeight" Value="36"/></Style>
-  <Style x:Key="Card" TargetType="Border"><Setter Property="CornerRadius" Value="16"/><Setter Property="Padding" Value="18,14"/><Setter Property="Margin" Value="0,0,0,12"/><Setter Property="Background" Value="#171C2E"/></Style>
-  <Style x:Key="Sub" TargetType="TextBlock"><Setter Property="Foreground" Value="#B7BEDC"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,5,0,8"/></Style>
- </Window.Resources>
- <Grid Margin="22,16">
-  <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-   <StackPanel Name="Controls" Margin="0,0,6,0">
-    <Border Style="{StaticResource Card}" Padding="23,18">
-     <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#222447" Offset="0"/><GradientStop Color="#372C71" Offset=".61"/><GradientStop Color="#194451" Offset="1"/></LinearGradientBrush></Border.Background>
+  <Style TargetType="CheckBox">
+   <Setter Property="Foreground" Value="#E6E9F9"/><Setter Property="MinHeight" Value="36"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+    <Border Name="Frame" Padding="6,5" Background="Transparent" CornerRadius="8" BorderThickness="1" BorderBrush="Transparent">
      <DockPanel>
-      <Viewbox DockPanel.Dock="Right" Width="118" Height="80" Margin="12,0,0,0" IsHitTestVisible="False">
-       <Canvas Width="116" Height="80">
-        <Ellipse Width="78" Height="78" Canvas.Left="18" Stroke="#50A785FA" StrokeThickness="2"/>
-        <Ellipse Width="62" Height="62" Canvas.Top="8" Canvas.Left="26" Stroke="#638BB3FF" StrokeThickness="2"/>
-        <Path Stroke="#BDFFF1" StrokeThickness="3" Data="M2,40 L27,40 36,27 45,57 58,14 69,65 80,32 86,40 114,40" StrokeLineJoin="Round"/>
-       </Canvas>
-      </Viewbox>
-      <StackPanel><TextBlock Foreground="#83F2D8" FontWeight="Bold" FontSize="12" Text="LUMA     /     MOONLIGHT"/>
-       <TextBlock Name="Title" Margin="0,3" FontWeight="SemiBold" FontSize="25"/>
-       <TextBlock Name="Intro" Foreground="#D9DCF9"/>
-      </StackPanel>
+      <Border Name="Box" Width="19" Height="19" VerticalAlignment="Center" Margin="0,0,9,0" CornerRadius="6" BorderThickness="1" BorderBrush="#717995" Background="#151927">
+       <Path Name="Check" Visibility="Collapsed" Data="M1,6 L5,10 L12,2" Stroke="#103D37" StrokeThickness="2" VerticalAlignment="Center" HorizontalAlignment="Center" StrokeLineJoin="Round"/>
+      </Border>
+      <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
      </DockPanel>
     </Border>
-    <DockPanel Name="PickerBar" Margin="0,0,0,8" Visibility="Collapsed">
-     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Name="Pick">Elegir Moonlight.exe</Button><Button Name="Auto">Detectar</Button></StackPanel>
-     <TextBlock Name="Player" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Foreground="#9CEAD9" VerticalAlignment="Center" Margin="6,0,8,0"/>
-    </DockPanel>
-    <Border Name="InstallBox" Style="{StaticResource Card}" Visibility="Collapsed">
-     <StackPanel><TextBlock Name="Need" Style="{StaticResource Sub}"/><Button Name="Install" HorizontalAlignment="Left" Background="#664ED3">Instalar componente</Button></StackPanel>
-    </Border>
-    <StackPanel Name="HostPane" Visibility="Collapsed">
-     <Border Style="{StaticResource Card}"><StackPanel>
-      <TextBlock Name="Endpoint" FontSize="19" Foreground="#86F1D8" FontWeight="SemiBold"/>
-      <TextBlock Style="{StaticResource Sub}" Text="En la portátil, escribe la dirección de tu red local. Inicia el enlace y confirma aquí el PIN que muestra Moonlight."/>
-      <WrapPanel><Button Name="Web" Background="#6147CD">Abrir servidor y PIN</Button><Button Name="Params">Vídeo, audio y mandos</Button></WrapPanel>
-     </StackPanel></Border>
-     <Border Style="{StaticResource Card}"><StackPanel>
-      <DockPanel><TextBlock Name="Count" DockPanel.Dock="Right" Foreground="#90F2D7" VerticalAlignment="Center"/><TextBlock FontWeight="SemiBold" FontSize="18" Text="Juegos en streaming"/></DockPanel>
-      <TextBlock Style="{StaticResource Sub}" Text="Comparte juegos instalados con los clientes vinculados. Las aplicaciones externas se conservan."/>
-      <DockPanel Margin="0,0,0,6">
-       <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Margin="10,0,0,0"><Button Name="All">Marcar visibles</Button><Button Name="None">Desmarcar</Button></StackPanel>
-       <TextBox Name="Search" VerticalAlignment="Center" ToolTip="Buscar por título o tienda" AutomationProperties.Name="Buscar por título o tienda"/>
-      </DockPanel>
-      <ListBox Name="Games" MinHeight="100" MaxHeight="205" Background="#0F1321" BorderThickness="0" Foreground="#F6F7FF" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-       <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="6,1"/><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
-      </ListBox>
-     </StackPanel></Border>
-    </StackPanel>
-    <StackPanel Name="ClientPane" Visibility="Collapsed">
-     <Border Style="{StaticResource Card}"><StackPanel>
-      <TextBlock Text="Tu escritorio" FontSize="18" FontWeight="SemiBold"/>
-      <TextBlock Style="{StaticResource Sub}" Text="Escribe la IP y el puerto que muestra Luma en tu PC. Solo necesitas vincular cada equipo una vez."/>
-      <DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0"><Button Name="Pair" Background="#6249D0">Vincular</Button><Button Name="Open">Moonlight</Button></StackPanel>
-       <TextBox Name="Address" ToolTip="IP privada o IP:puerto" VerticalAlignment="Center" MaxLength="21" AutomationProperties.Name="Dirección del escritorio"/></DockPanel>
-     </StackPanel></Border>
-     <Border Style="{StaticResource Card}"><StackPanel>
-      <TextBlock Text="Calidad de la sesión" FontSize="18" FontWeight="SemiBold"/>
-      <WrapPanel Margin="0,6,0,8"><Button Name="Travel">Ahorro · 720p</Button><Button Name="Balance">Equilibrado · 800p</Button><Button Name="Detail">Nítido · 1080p</Button></WrapPanel>
-      <UniformGrid Columns="3">
-       <StackPanel><TextBlock Text="Resolución"/><ComboBox Name="Resolution" AutomationProperties.Name="Resolución"/></StackPanel>
-       <StackPanel><TextBlock Text="FPS"/><ComboBox Name="Rate" AutomationProperties.Name="FPS"/></StackPanel>
-       <StackPanel><TextBlock Text="Mbps"/><TextBox Name="Bits" Margin="0,7,12,5" MaxLength="3" AutomationProperties.Name="Mbps"/></StackPanel>
-      </UniformGrid>
-      <UniformGrid Columns="2">
-       <StackPanel><TextBlock Text="Códec"/><ComboBox Name="Codec" AutomationProperties.Name="Códec"/></StackPanel>
-       <StackPanel><TextBlock Text="Audio"/><ComboBox Name="Audio" AutomationProperties.Name="Audio"/></StackPanel>
-      </UniformGrid>
-      <WrapPanel Margin="0,5,0,0"><CheckBox Name="Multi">Varios mandos</CheckBox><CheckBox Name="Overlay">Estadísticas</CheckBox><CheckBox Name="LocalSound">Audio en la PC</CheckBox><CheckBox Name="Hdr">HDR</CheckBox></WrapPanel>
-      <TextBlock Style="{StaticResource Sub}" Text="Usa Auto si desconoces el códec compatible. El panel de estadísticas muestra la latencia y la pérdida de paquetes durante la sesión."/>
-     </StackPanel></Border>
-    </StackPanel>
-   </StackPanel>
-  </ScrollViewer>
-  <DockPanel Grid.Row="1" Margin="0,9,0,0">
-   <WrapPanel DockPanel.Dock="Right"><Button Name="Save" Visibility="Collapsed">Guardar</Button><Button Name="Apply" Background="#6449D7" FontWeight="SemiBold">Publicar selección</Button></WrapPanel>
-   <TextBlock Name="Note" Margin="0,0,10,0" Foreground="#A4EAD5" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsChecked" Value="True"><Setter TargetName="Check" Property="Visibility" Value="Visible"/><Setter TargetName="Box" Property="Background" Value="#84EED3"/><Setter TargetName="Box" Property="BorderBrush" Value="#84EED3"/><Setter TargetName="Frame" Property="Background" Value="#1D284443"/></Trigger>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="#34374B"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#85EFD6"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Frame" Property="Opacity" Value=".46"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ComboBoxItem">
+   <Setter Property="Foreground" Value="#F3F4FF"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
+    <Border Name="Option" CornerRadius="7" Background="#24273B" Padding="10,7"><ContentPresenter/></Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsSelected" Value="True"><Setter TargetName="Option" Property="Background" Value="#4E437B"/></Trigger>
+     <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Option" Property="Background" Value="#384962"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ComboBox">
+   <Setter Property="Foreground" Value="#F3F4FF"/><Setter Property="MinHeight" Value="37"/><Setter Property="MaxDropDownHeight" Value="212"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+    <Grid>
+     <ToggleButton Focusable="False" ClickMode="Press" Cursor="Hand" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}">
+      <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+       <Border Background="Transparent"><Path Data="M1,1 L6,6 L11,1" StrokeThickness="1.75" Stroke="#BFB6EE" StrokeLineJoin="Round" Margin="0,0,13,0" HorizontalAlignment="Right" VerticalAlignment="Center"/></Border>
+      </ControlTemplate></ToggleButton.Template>
+     </ToggleButton>
+     <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" Margin="11,0,32,0" VerticalAlignment="Center"/>
+     <Border Name="Select" CornerRadius="9" BorderThickness="1" BorderBrush="#434B64" Background="#131725" Panel.ZIndex="-1"/>
+     <Popup Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}">
+      <Border CornerRadius="10" Background="#24273B" BorderBrush="#5A6080" BorderThickness="1" Padding="4" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}">
+       <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+      </Border>
+     </Popup>
+    </Grid>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Select" Property="BorderBrush" Value="#BDAFFF"/></Trigger>
+     <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Select" Property="BorderBrush" Value="#85EFD6"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Grid Margin="12,8,12,6">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Margin="0,0,0,12">
+   <Border DockPanel.Dock="Right" CornerRadius="12" Background="#243540" Padding="12,6" VerticalAlignment="Center"><TextBlock FontWeight="SemiBold" Foreground="#92F3DB" FontSize="13">Moonlight</TextBlock></Border>
+   <Border Width="38" Height="38" CornerRadius="19" Background="#263D48" VerticalAlignment="Center">
+    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe MDL2 Assets" Text="&#xE701;" FontSize="22" Foreground="#81F2D8"/>
+   </Border>
+   <TextBlock VerticalAlignment="Center" Margin="12,0,0,0" FontSize="22" FontWeight="SemiBold" Name="Title"/>
+   <Grid HorizontalAlignment="Left"><Viewbox Width="226" Height="32" IsHitTestVisible="False" Margin="23,0,0,0">
+  <Canvas Width="228" Height="32">
+    <Canvas.Resources><LinearGradientBrush x:Key="Pulse" StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#A587FF"/><GradientStop Color="#609CFA" Offset=".5"/><GradientStop Color="#73EECE" Offset="1"/></LinearGradientBrush></Canvas.Resources>
+    <Path Stroke="{StaticResource Pulse}" StrokeThickness="1" Opacity="0.28" Data="M0,16 C66,18 74,43.2 110,16 S174,14.4 228,16"/>
+    <Path Stroke="{StaticResource Pulse}" StrokeThickness="1" Opacity="0.48" Data="M0,16 C66,18 74,34.7 110,16 S174,14.9 228,16"/>
+    <Path Stroke="{StaticResource Pulse}" StrokeThickness="1" Opacity="0.7" Data="M0,16 C66,18 74,26.2 110,16 S174,15.4 228,16"/>
+    <Path Stroke="{StaticResource Pulse}" StrokeThickness="1" Opacity="1" Data="M0,16 C66,18 74,19.4 110,16 S174,15.8 228,16"/>
+    <Path Stroke="{StaticResource Pulse}" StrokeThickness="1" Opacity="1" Data="M0,16 C66,18 74,12.6 110,16 S174,16.2 228,16"/>
+    <Path Stroke="{StaticResource Pulse}" StrokeThickness="1" Opacity="0.7" Data="M0,16 C66,18 74,5.800000000000001 110,16 S174,16.6 228,16"/>
+    <Path Stroke="{StaticResource Pulse}" StrokeThickness="1" Opacity="0.48" Data="M0,16 C66,18 74,-2.6999999999999993 110,16 S174,17.1 228,16"/>
+    <Path Stroke="{StaticResource Pulse}" StrokeThickness="1" Opacity="0.28" Data="M0,16 C66,18 74,-11.2 110,16 S174,17.6 228,16"/>
+  </Canvas>
+</Viewbox></Grid>
   </DockPanel>
+  <Grid Name="Controls" Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="312"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,12,0">
+    <StackPanel>
+     <Border Style="{StaticResource Tile}" Background="{StaticResource Sea}" BorderBrush="#395A65" Padding="16,14">
+      <StackPanel>
+       <DockPanel><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Foreground="#86F3D7" Text="&#xE839;" FontSize="18" Margin="0,0,10,0"/><TextBlock Style="{StaticResource Section}" Text="Conexión local"/></DockPanel>
+       <TextBlock Name="Intro" Style="{StaticResource Sub}" Margin="0,6,0,0"/>
+       <StackPanel Name="HostPane" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource Sub}" Text="Dirección del servidor" Margin="0,16,0,3"/>
+        <Border Background="#19212D" Padding="10,8" CornerRadius="10">
+         <TextBlock Name="Endpoint" FontSize="17" Foreground="#95F5DF" FontWeight="SemiBold"/>
+        </Border>
+        <TextBlock Margin="0,12,0,8" Style="{StaticResource Sub}" Text="Añade esta dirección en Moonlight y confirma aquí el PIN de la portátil."/>
+        <Button Name="Web" Margin="0,3" Style="{StaticResource Go}">Abrir servidor y PIN</Button>
+        <Button Name="Params" Margin="0,4,0,0">Vídeo, audio y mandos</Button>
+       </StackPanel>
+       <StackPanel Name="Connection" Visibility="Collapsed">
+        <TextBlock Text="IP y puerto del escritorio" Style="{StaticResource Sub}" Margin="0,12,0,4"/>
+        <TextBox Name="Address" MaxLength="21" ToolTip="IP privada o IP:puerto" AutomationProperties.Name="Dirección del escritorio"/>
+        <UniformGrid Columns="2" Margin="0,6,0,0"><Button Name="Pair" Style="{StaticResource Go}">Vincular</Button><Button Name="Open" Margin="0,3">Moonlight</Button></UniformGrid>
+       </StackPanel>
+      </StackPanel>
+     </Border>
+     <Border Style="{StaticResource Tile}" Margin="0,11,0,0" Visibility="{Binding ElementName=HostPane,Path=Visibility}">
+      <StackPanel>
+       <DockPanel><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Foreground="#C3B4FE" Text="&#xE8F1;" FontSize="18" Margin="0,0,10,0"/><TextBlock Style="{StaticResource Section}" Text="Biblioteca compartida"/></DockPanel>
+       <TextBlock Style="{StaticResource Sub}" FontSize="13" Margin="0,5,0,0" Text="Publica tu selección y sincroniza la portátil. Las demás apps del servidor se conservan."/>
+      </StackPanel>
+     </Border>
+     <Border Name="PickerBar" Style="{StaticResource Tile}" Margin="0,11,0,0" Visibility="Collapsed">
+      <StackPanel>
+       <DockPanel><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Foreground="#C3B4FE" Text="&#xE8B7;" FontSize="18" Margin="0,0,10,0"/><TextBlock Style="{StaticResource Section}" Text="Cliente Moonlight"/></DockPanel>
+       <TextBlock Name="Player" Style="{StaticResource Sub}" FontSize="13" Margin="0,5,0,7"/>
+       <WrapPanel><Button Name="Pick" Padding="10,5" ToolTip="Elegir Moonlight.exe">Elegir archivo</Button><Button Name="Auto" Padding="10,5">Detectar</Button></WrapPanel>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+   </ScrollViewer>
+   <Border Name="InstallBox" Grid.Column="1" Style="{StaticResource Tile}" Background="{StaticResource Violet}" BorderBrush="#50496B" Visibility="Collapsed">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel VerticalAlignment="Center">
+      <DockPanel><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Foreground="#C3B4FE" Text="&#xE896;" FontSize="18" Margin="0,0,10,0"/><TextBlock Style="{StaticResource Section}" Text="Preparar el equipo"/></DockPanel>
+      <TextBlock Name="Need" Style="{StaticResource Sub}" Margin="0,8,0,12"/>
+      <Button Name="Install" HorizontalAlignment="Left" Style="{StaticResource Go}">Instalar componente</Button>
+     </StackPanel>
+    </ScrollViewer>
+   </Border>
+   <Border Name="Catalog" Grid.Column="1" Style="{StaticResource Tile}" Visibility="Collapsed">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <StackPanel>
+      <DockPanel Margin="0,0,0,8">
+       <TextBlock Name="Count" DockPanel.Dock="Right" Foreground="#91EBD6" FontSize="13" VerticalAlignment="Center"/>
+       <DockPanel><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Foreground="#C3B4FE" Text="&#xE7FC;" FontSize="18" Margin="0,0,10,0"/><TextBlock Style="{StaticResource Section}" Text="Juegos en streaming"/></DockPanel>
+      </DockPanel>
+      <Grid Margin="0,0,0,6">
+       <TextBox Name="Search" Padding="32,4,8,4" AutomationProperties.Name="Buscar por título o tienda"/>
+       <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE721;" FontSize="15" VerticalAlignment="Center" Margin="11,0,0,0" Foreground="#BCAFF2" IsHitTestVisible="False"/>
+       <TextBlock Foreground="#ABB3CE" Text="Buscar por título o tienda" Margin="35,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ElementName=Search,Path=Text}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+       </TextBlock>
+      </Grid>
+     </StackPanel>
+     <ListBox Name="Games" Grid.Row="1" Margin="0,4,0,5" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Juegos instalados" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
+      <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+       <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Focusable" Value="False"/>
+       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border Background="Transparent"><ContentPresenter HorizontalAlignment="Stretch"/></Border></ControlTemplate></Setter.Value></Setter>
+      </Style></ListBox.ItemContainerStyle>
+     </ListBox>
+     <TextBlock Name="Empty" Grid.Row="1" Style="{StaticResource Sub}" Text="Aún no hay juegos instalados en la biblioteca." TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12"/>
+     <WrapPanel Grid.Row="2" Margin="0,5,0,0"><Button Name="All">Marcar visibles</Button><Button Name="None">Desmarcar visibles</Button></WrapPanel>
+    </Grid>
+   </Border>
+   <Border Name="ClientPane" Grid.Column="1" Style="{StaticResource Tile}" Visibility="Collapsed" Padding="0">
+    <ScrollViewer Name="Quality" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="16,12" Focusable="False">
+     <StackPanel>
+      <DockPanel><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Foreground="#C3B4FE" Text="&#xE9D9;" FontSize="18" Margin="0,0,10,0"/><TextBlock Style="{StaticResource Section}" Text="Calidad de la sesión"/></DockPanel>
+      <WrapPanel Margin="0,8,0,9">
+       <Button Name="Travel" ToolTip="720p a 60 FPS y 8 Mbps">Ahorro · 720p</Button>
+       <Button Name="Balance" ToolTip="800p a 60 FPS y 15 Mbps">Equilibrado · 800p</Button>
+       <Button Name="Detail" ToolTip="1080p a 60 FPS y 25 Mbps">Nítido · 1080p</Button>
+      </WrapPanel>
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <StackPanel Margin="0,0,10,0"><TextBlock Text="Resolución" Style="{StaticResource Sub}" Margin="0,0,0,5"/><ComboBox Name="Resolution" AutomationProperties.Name="Resolución"/></StackPanel>
+       <Grid Grid.Column="1"><StackPanel Margin="0,0,10,0"><TextBlock Text="FPS" Style="{StaticResource Sub}" Margin="0,0,0,5"/><ComboBox Name="Rate" AutomationProperties.Name="FPS"/></StackPanel></Grid>
+       <StackPanel Grid.Column="2"><TextBlock Text="Mbps" Style="{StaticResource Sub}" Margin="0,0,0,5"/><TextBox Name="Bits" MaxLength="3" AutomationProperties.Name="Mbps"/></StackPanel>
+      </Grid>
+      <UniformGrid Columns="2" Margin="0,8,0,10">
+       <StackPanel Margin="0,0,10,0"><TextBlock Text="Códec" Style="{StaticResource Sub}" Margin="0,0,0,5"/><ComboBox Name="Codec" AutomationProperties.Name="Códec"/></StackPanel>
+       <StackPanel Margin="0"><TextBlock Text="Audio" Style="{StaticResource Sub}" Margin="0,0,0,5"/><ComboBox Name="Audio" AutomationProperties.Name="Audio"/></StackPanel>
+      </UniformGrid>
+      <UniformGrid Columns="2" Margin="0,0,0,6"><CheckBox Name="Multi">Varios mandos</CheckBox><CheckBox Name="Overlay">Estadísticas</CheckBox><CheckBox Name="LocalSound">Audio en la PC</CheckBox><CheckBox Name="Hdr">HDR</CheckBox></UniformGrid>
+      <TextBlock Style="{StaticResource Sub}" Text="Usa el códec automático si tienes dudas. Activa las estadísticas para consultar la latencia y la pérdida de paquetes."/>
+     </StackPanel>
+    </ScrollViewer>
+   </Border>
+  </Grid>
+  <Border Grid.Row="2" BorderBrush="#303344" BorderThickness="0,1,0,0" Padding="0,7,0,0" Margin="0,10,0,0">
+   <DockPanel>
+    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Margin="12,0,0,0">
+     <Button Name="Save" MinHeight="39" Visibility="Collapsed" Background="#202230">Guardar</Button>
+     <Button Name="Apply" MinHeight="39" Style="{StaticResource Go}" Margin="0,3,0,3">Publicar selección</Button>
+    </StackPanel>
+    <StackPanel VerticalAlignment="Center">
+
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="57" Focusable="False">
+      <TextBlock Name="Note" Style="{StaticResource Sub}" Foreground="#B7BBD0" AutomationProperties.LiveSetting="Polite"/>
+     </ScrollViewer>
+    </StackPanel>
+   </DockPanel>
+  </Border>
  </Grid>
 </Window>
 '@
@@ -148,20 +306,34 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
     }
     function Set-StreamFilter110 {
         $text=$ui.Search.Text.Trim()
-        $count=0
+        $count=0;$matches110=0
         foreach($cb in $state.rows){
             if($cb.IsChecked){$count++}
-            $cb.Visibility=if($cb.ToolTip.IndexOf($text,[StringComparison]::OrdinalIgnoreCase) -ge 0){'Visible'}else{'Collapsed'}
+            $cb.Visibility=if($cb.ToolTip.IndexOf($text,[StringComparison]::OrdinalIgnoreCase) -ge 0){$matches110++;'Visible'}else{'Collapsed'}
         }
+        $ui.Empty.Visibility=if($matches110){'Collapsed'}else{'Visible'}
+        $ui.Empty.Text=if($state.rows.Count){'No se encontraron juegos. Prueba con otra búsqueda.'}else{'Aún no hay juegos instalados en la biblioteca.'}
+        $ui.All.IsEnabled=$ui.None.IsEnabled=($matches110 -gt 0)
         $ui.Count.Text="$count de $($state.rows.Count) marcados"
     }
 
+    function Update-StreamPreset117 {
+        $current=[string]$ui.Resolution.SelectedItem+'|'+[string]$ui.Rate.SelectedItem+'|'+$ui.Bits.Text
+        foreach($choice in $ui.Travel,$ui.Balance,$ui.Detail){
+            $on=$current -eq $choice.Tag
+            $choice.Background=if($on){'#493D7A'}else{'#32354C'}
+            $choice.BorderBrush=if($on){'#9C8DF5'}else{'#464963'}
+            [Windows.Automation.AutomationProperties]::SetName($choice,([string]$choice.Content+$(if($on){', seleccionado'})))
+        }
+    }
     function Initialize-StreamView110 {
         $ui.InstallBox.Visibility='Collapsed'
+        $ui.Catalog.Visibility=$ui.Connection.Visibility=$ui.HostPane.Visibility='Collapsed'
+        $ui.Apply.Visibility='Collapsed'
         $ui.Apply.IsEnabled=$false
         if($isServer){
             $ui.Title.Text='Transmite desde tu PC'
-            $ui.Intro.Text='Selecciona en el escritorio y juega desde tu consola de mano.'
+            $ui.Intro.Text='Comparte los juegos que elijas con todos los equipos vinculados.'
             $state.server=Get-StreamServer110
             if(!$state.server){
                 $ui.InstallBox.Visibility='Visible'
@@ -170,7 +342,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
                 return
             }
             $srv=$state.server
-            $ui.HostPane.Visibility='Visible'
+            $ui.HostPane.Visibility=$ui.Catalog.Visibility=$ui.Apply.Visibility='Visible'
             $ui.Title.Text=$srv.name+'  ·  Escritorio'
             $ips=foreach($nic in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()){
                 if($nic.OperationalStatus -ne 'Up'){continue}
@@ -189,14 +361,28 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
                 $selected=@{}
                 foreach($entry in $catalog.apps){if(Test-StreamOwned110 $entry){$selected[$entry.uuid]=$true}}
                 $ui.Games.Items.Clear()
+                $ui.All.IsEnabled=$ui.None.IsEnabled=$false
                 $state.rows=@(foreach($g in (Get-StreamLocal110 $LumaShelf|Sort-Object name)){
                     $row=[Windows.Controls.CheckBox]::new()
                     $row.Tag=$g
                     $row.ToolTip=$g.name+'    ·    '+$g.source
                     $label=[Windows.Controls.TextBlock]::new()
-                    $label.Text=$row.ToolTip
+                    $label.Text=$g.name
+                    $entry=[Windows.Controls.DockPanel]::new()
+                    $shop=[Windows.Controls.TextBlock]::new()
+                    $shop.Text=$g.source
+                    $shop.FontSize=12.5
+                    $shop.MaxWidth=125
+                    $shop.TextWrapping='Wrap'
+                    $shop.VerticalAlignment='Center'
+                    $shop.Margin='10,0,3,0'
+                    $shop.Foreground='#BFB1F1'
+                    [Windows.Controls.DockPanel]::SetDock($shop,'Right')
+                    [void]$entry.Children.Add($shop)
+                    [void]$entry.Children.Add($label)
+                    [Windows.Automation.AutomationProperties]::SetName($row,$row.ToolTip)
                     $label.TextWrapping='Wrap'
-                    $row.Content=$label
+                    $row.Content=$entry
                     $row.IsChecked=!!$selected[$g.id]
                     $row.add_Click({Set-StreamFilter110})
                     [void]$ui.Games.Items.Add($row)
@@ -208,7 +394,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
             }catch{Set-StreamNote110 $_.Exception.Message -Warn}
         }else{
             $ui.Title.Text='Juega desde tu portátil'
-            $ui.Intro.Text='La PC ejecuta los juegos. Tu pantalla, audio y mandos viajan con Moonlight.'
+            $ui.Intro.Text='Usa la dirección que muestra Luma en tu PC y confirma allí el PIN de Moonlight.'
             $ui.Apply.Content='Guardar y sincronizar'
             $ui.PickerBar.Visibility='Visible'
             $file=Get-StreamMoonlight110
@@ -222,7 +408,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
                 $ui.Install.Content='Instalar Moonlight'
                 return
             }
-            $ui.ClientPane.Visibility='Visible'
+            $ui.ClientPane.Visibility=$ui.Connection.Visibility=$ui.Apply.Visibility='Visible'
             $ui.Save.Visibility='Visible'
             $ui.Apply.IsEnabled=$true
             $p=Get-StreamProfile110
@@ -329,6 +515,12 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
         }catch{Set-StreamNote110 $_.Exception.Message -Warn}
     })
     $ui.Save.add_Click({try{Save-StreamProfile110;Set-StreamNote110 'Perfil guardado. Sincroniza si cambiaste el escritorio.'}catch{Set-StreamNote110 $_.Exception.Message -Warn}})
+    $ui.Travel.Tag='1280x720|60|8'
+    $ui.Balance.Tag='1280x800|60|15'
+    $ui.Detail.Tag='1920x1080|60|25'
+    $ui.Resolution.add_SelectionChanged({Update-StreamPreset117})
+    $ui.Rate.add_SelectionChanged({Update-StreamPreset117})
+    $ui.Bits.add_TextChanged({Update-StreamPreset117})
     $ui.Travel.add_Click({$ui.Resolution.SelectedItem='1280x720';$ui.Rate.SelectedItem=60;$ui.Bits.Text='8'})
     $ui.Balance.add_Click({$ui.Resolution.SelectedItem='1280x800';$ui.Rate.SelectedItem=60;$ui.Bits.Text='15'})
     $ui.Detail.add_Click({$ui.Resolution.SelectedItem='1920x1080';$ui.Rate.SelectedItem=60;$ui.Bits.Text='25'})

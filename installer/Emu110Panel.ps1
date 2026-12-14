@@ -3,6 +3,11 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
     Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms
     [xml]$x=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Emu110Panel.xaml'))
     $window=[Windows.Markup.XamlReader]::Load([Xml.XmlNodeReader]::new($x))
+    $work=[Windows.SystemParameters]::WorkArea
+    $window.MinWidth=[math]::Min($window.MinWidth,$work.Width)
+    $window.MinHeight=[math]::Min($window.MinHeight,$work.Height)
+    $window.Width=[math]::Min($window.Width,$work.Width)
+    $window.Height=[math]::Min($window.Height,$work.Height)
     $ui=@{}
     foreach($n in $x.SelectNodes('//*[@Name]')){ $ui[$n.Name]=$window.FindName($n.Name) }
     $view=@{busy=$false;job=$null;worker=$null;current='switch';refresh=$false}
@@ -67,7 +72,7 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
         $ui.Toggle.Visibility=if($ready){'Visible'}else{'Collapsed'}
         $ui.Toggle.Content=if($profile.enabled){'Ocultar en Playnite'}else{'Mostrar en Playnite'}
         $ui.Folders.IsEnabled=$ready
-        $ui.Extra.IsEnabled=$ready
+        $ui.Files.IsEnabled=$ready
         $ui.Extra.Visibility=if($e.id -eq 'switch'){'Visible'}else{'Collapsed'}
         $ui.OpenFirmware.Visibility=if($profile.Firmware){'Visible'}else{'Collapsed'}
         $ui.Import.Content=if($e.id -eq 'switch'){'Importar claves'}elseif($e.id -eq 'ps3'){'Instalar firmware'}else{'Importar BIOS'}
@@ -81,10 +86,12 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
     function Update-EmuList{
         $view.refresh=$true
         $prefs=Get-EmuPreferences
+        $marks=@{n64='64';nds='DS';'3ds'='3DS';gamecube='GC';switch='SW';snes='SN';gb='GB';gba='GBA';ps1='PS';ps2='PS2';ps3='PS3';ps4='PS4';arcade='AR';sega='SG'}
         $list=foreach($e in $script:EmuLock.catalog){
             $p=$prefs.profiles|Where-Object id -eq $e.id
             $state=if($p.enabled){'En la biblioteca'}elseif($p){'Oculta'}else{$e.engine}
-            [pscustomobject]@{title=$e.platform;id=$e.id;state=$state;tone=$(if($p.enabled){'#88E9D4'}else{'#B9B9D7'})}
+            $plate,$ink=if($e.id -like 'ps*'){'#293F60','#ACCEFF'}elseif($e.id -in 'arcade','sega'){'#24454A','#8CEFD9'}elseif($e.id -eq 'switch'){'#553549','#FFAFC8'}else{'#383354','#C9BAFF'}
+            [pscustomobject]@{title=$e.platform;id=$e.id;state=$state;plate=$plate;ink=$ink;mark=$marks[$e.id];tone=$(if($p.enabled){'#88E9D4'}else{'#B9B9D7'})}
         }
         $ui.Platforms.ItemsSource=$list
         $ui.Platforms.SelectedItem=$list|Where-Object id -eq $view.current
@@ -151,8 +158,8 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
     foreach($language in $script:EmuLanguages113.Keys){
         $choice=[Windows.Controls.Button]::new()
         $choice.Tag=$language
-        $choice.MinWidth=@{es=94;'es-419'=134;en=82;fr=95;de=95}[$language]
-        $choice.Padding=[Windows.Thickness]::new(11,7,11,7)
+        $choice.MinWidth=@{es=92;'es-419'=127;en=82;fr=90;de=90}[$language]
+        $choice.Padding=[Windows.Thickness]::new(9,6,9,6)
         $choice.Add_Click({
             $code=$this.Tag
             Invoke-EmuUi {
@@ -178,6 +185,9 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
             }
         })
         [void]$ui.Levels.Children.Add($choice)
+    }
+    foreach($section in $ui.Library,$ui.Controls,$ui.Performance){
+        $section.Add_Checked({$ui.Details.ScrollToTop()})
     }
     $ui.Platforms.Add_SelectionChanged({
         if(!$view.refresh -and $ui.Platforms.SelectedItem){$view.current=$ui.Platforms.SelectedItem.id;$ui.Details.ScrollToTop();Invoke-EmuUi {Update-EmuPanel}}
@@ -240,7 +250,7 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
         Start-EmuWork 'Configura el emulador y ciérralo para volver a Luma.' ([Diagnostics.Process]::Start($start))
     }})
     Update-EmuList
-    Show-EmuStatus 'Usa juegos, firmware y claves propios. La aplicación conserva los datos en tu equipo.'
+    Show-EmuStatus 'Usa tus propios juegos, claves y firmware. Luma no incluye estos archivos.'
     if($Inspect){
         $window.Measure([Windows.Size]::new(980,680));$window.Arrange([Windows.Rect]::new(0,0,980,680));$window.UpdateLayout()
         if($ui.Platforms.Items.Count -ne 14 -or $ui.Platform.Text -ne 'Nintendo Switch'){throw 'Panel incompleto'}

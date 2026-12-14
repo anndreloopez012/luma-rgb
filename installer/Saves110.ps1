@@ -111,49 +111,68 @@ function Invoke-GameSaves110([string]$Conf,[string]$GameId,[string]$Stage){
 function Show-SavePanel110 {
     Add-Type -AssemblyName System.Windows.Forms,System.Drawing
     [Windows.Forms.Application]::EnableVisualStyles()
-    $form=[Windows.Forms.Form]@{Text='Luma    /    Partidas';StartPosition='CenterScreen';ClientSize=[Drawing.Size]::new(688,530);Font=[Drawing.Font]::new('Segoe UI',10);BackColor='#111421';ForeColor='#F2F4FF';FormBorderStyle='FixedDialog';MaximizeBox=$false;AutoScaleMode='Dpi'}
-    function Add-SaveItem110($type,$x,$y,$w,$h,$text){
-        $item=New-Object "System.Windows.Forms.$type"
-        $item.SetBounds($x,$y,$w,$h);$item.Text=$text;$item.ForeColor='#F4F4FF'
-        if($type -eq 'Button'){$item.FlatStyle='Flat';$item.FlatAppearance.BorderSize=0;$item.BackColor='#473BA5';$item.Cursor='Hand'}
-        elseif($type -eq 'ComboBox'){$item.DropDownStyle='DropDownList';$item.BackColor='#24283C';$item.FlatStyle='Flat'}
-        $form.Controls.Add($item);return $item
-    }
+    . "$PSScriptRoot\Panel110.ps1"
+    $embedded=!!(Get-Variable LumaPage116 -ValueOnly -ErrorAction SilentlyContinue)
+    $form=[Luma.Modules.Page117]::new($false,$embedded)
     function Pick-SaveFolder110($title){
         $pick=[Windows.Forms.FolderBrowserDialog]::new();$pick.Description=$title
         try{if($pick.ShowDialog($form) -eq 'OK'){return $pick.SelectedPath}}finally{$pick.Dispose()}
     }
-    $h=Add-SaveItem110 Label 28 20 630 45 'Partidas portátiles'
-    $h.Font=[Drawing.Font]::new('Segoe UI Semibold',21)
-    $desc=Add-SaveItem110 Label 31 72 620 44 'Elige una carpeta común o una memoria. Usa la misma carpeta en los dos equipos. Conecta la unidad antes de jugar y espera a que termine la copia.'
-    $rootLabel=Add-SaveItem110 Label 31 124 425 48 'Unidad sin configurar';$rootLabel.ForeColor='#84F2D2';$rootLabel.AutoEllipsis=$true
-    $select=Add-SaveItem110 Button 464 118 191 44 'Elegir carpeta'
-    $label=Add-SaveItem110 Label 31 184 626 30 'EPIC  /  GOG      •      Sincronizar al abrir y cerrar en Playnite'
-    $label.ForeColor='#A9BAFF'
-    $list=Add-SaveItem110 ComboBox 31 220 624 32 ''
-    $local=Add-SaveItem110 Label 31 263 620 54 'Añade un juego sin sincronización en la nube.';$local.AutoEllipsis=$true
-    $choose=Add-SaveItem110 Button 31 320 363 46 'Vincular carpeta de este juego'
-    $unlink=Add-SaveItem110 Button 408 320 247 46 'Desvincular';$unlink.BackColor='#303550'
-    $msg=Add-SaveItem110 Label 31 386 629 62 'Elige exclusivamente la carpeta de partidas. Las versiones anteriores se conservan. Al desvincular se mantienen las copias.'
-    $msg.ForeColor='#BFC8DD'
-    $close=Add-SaveItem110 Button 492 462 163 43 'Listo';$close.Add_Click({$form.Close()})
+    $rootLabel=$form.Field('vault','Ruta de destino',195,121,425)
+    $select=$form.Key('folder','Elegir carpeta',0xe8d5,650,109,198,$true)
+    $list=$form.Choice
+    $local=$form.Field('local','Partidas locales del juego',72,348,767)
+    $choose=$form.Key('link','Vincular carpeta de este juego',0xe71b,32,398,310,$true)
+    $unlink=$form.Key('unlink','Desvincular',0xe738,355,398,193,$false)
+    $close=$form.Key('done','Listo',0xe73e,698,490,176,$false)
+    $select.TabIndex=0;$rootLabel.TabIndex=1;$list.TabIndex=2;$local.TabIndex=3
+    $choose.TabIndex=4;$unlink.TabIndex=5;$close.TabIndex=6
+    $close.Add_Click({$form.Close()})
     $lib=Join-Path (Split-Path $PSScriptRoot -Parent) 'Console\library.json'
     $entries=@()
-    if([IO.File]::Exists($lib)){$entries=@(([IO.File]::ReadAllText($lib)|ConvertFrom-Json).games|Where-Object {$_.source -match 'Epic|GOG' -and $_.installed -and $_.id -match '^[A-Fa-f0-9-]{32,36}$'}|Sort-Object name)}
+    $problem=$false
+    if([IO.File]::Exists($lib)){
+        try{$entries=@(([IO.File]::ReadAllText($lib)|ConvertFrom-Json).games|Where-Object {$_.source -match 'Epic|GOG' -and $_.installed -and $_.id -match '^[A-Fa-f0-9-]{32,36}$'}|Sort-Object name)}
+        catch{$problem=$true}
+    }
     foreach($item in $entries){[void]$list.Items.Add("$($item.name)   ·   $($item.source)")}
-    if(!$entries.Count){[void]$list.Items.Add('Abre Playnite para importar los juegos instalados de Epic y GOG.')}
+    if(!$entries.Count){
+        [void]$list.Items.Add($(if($problem){'No se pudo leer la biblioteca. Actualízala en Playnite.'}else{'Abre Playnite para importar los juegos instalados de Epic y GOG.'}))
+        $list.Enabled=$false
+    }
     $refresh={
-        $choose.Enabled=$unlink.Enabled=$false
+        $choose.Enabled=$unlink.Enabled=$form.Linked=$form.Available=$false
+        $form.StateText='Sin carpeta de destino'
+        $form.Details='Sin vincular'
+        $rootLabel.Text='Elige una carpeta local o una memoria USB'
+        $local.Text='Elige primero la carpeta de destino.'
+        $form.Message('Espera a que termine la copia antes de desconectar la memoria.')
         try{
             $vault=Get-LumaSaveRoot110 $configuration
             if(!$vault){return}
+            $form.Available=$true;$form.StateText='Unidad conectada'
             $rootLabel.Text=$vault
-            if(!$entries.Count){return}
+            $select.Text='Cambiar carpeta';$select.AccessibleName=$select.Text
+            if(!$entries.Count){
+                $local.Text='Cuando tengas un juego disponible, podrás vincular su carpeta.'
+                $form.Details='Sin juegos instalados'
+                return
+            }
             $item=$entries[$list.SelectedIndex]
             $record=([IO.File]::ReadAllText($configuration)|ConvertFrom-Json).games|Where-Object id -eq $item.id
-            $local.Text=if($record){$record.dir}else{'Sin vincular. Selecciona la carpeta donde guarda este juego.'}
+            $form.Linked=!!$record
+            $local.Text=if($record){$record.dir}else{'Elige la carpeta local donde este juego guarda sus partidas.'}
+            $choose.Text=if($record){'Cambiar carpeta del juego'}else{'Vincular carpeta de este juego'}
+            $choose.AccessibleName=$choose.Text
             $choose.Enabled=$true;$unlink.Enabled=!!$record
-        }catch{$rootLabel.Text=$_.Exception.Message}
+            $form.Details=if($record){'Carpeta vinculada'}else{'Sin vincular'}
+            $form.Message($(if($record){'Al desvincular se conservan las copias anteriores.'}else{'Vincula únicamente las partidas de un juego cerrado y sin guardado en nube.'}))
+        }catch{
+            $form.Available=$false;$form.StateText='Revisa la unidad'
+            $rootLabel.Text=$_.Exception.Message
+            $local.Text='Conecta la memoria configurada o cambia la carpeta de destino.'
+            $form.Message('Revisa la unidad antes de jugar. Las partidas locales se conservan.')
+        }finally{$form.Invalidate()}
     }
     $save={
         param([bool]$add)
