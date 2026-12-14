@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=11.5
+AppVersion=11.6
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,9 +23,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-115
+OutputBaseFilename=Luma-Bundle-116
 #else
-OutputBaseFilename=Luma-Setup-115
+OutputBaseFilename=Luma-Setup-116
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -63,6 +63,7 @@ Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "Modules"; 
 Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "ConsoleFrontEnd"; ValueData: "Playnite"; Tasks: playnite\frontend; Check: PlayniteAvailable
 #endif
 [Files]
+Source: "Route116.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "Saves110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "SaveVolume110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "..\build\EmuPads\LumaEmuPads.exe"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
@@ -158,7 +159,7 @@ Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile
 [Run]
 Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait; Check: not ExistingManba
 Filename: "{app}\Luma.exe"; Parameters: "--bienvenida"; Description: "Abrir Luma y configurar el equipo"; Flags: nowait postinstall skipifsilent
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy RemoteSigned -File ""{app}\Modules\Emulators110.ps1"" -Action Configure"; Description: "Configurar emuladores, idioma y carpetas"; Tasks: emulators; Flags: runhidden nowait postinstall skipifsilent 64bit
+Filename: "{app}\Luma.exe"; Parameters: "--emuladores"; Description: "Configurar emuladores, idioma y carpetas"; Tasks: emulators; Flags: nowait postinstall skipifsilent
 [Code]
 #include "Modules110.iss"
 function MissingBus: Boolean;

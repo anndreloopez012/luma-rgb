@@ -1,4 +1,4 @@
-# Componentes de terceros · Luma 11.5 para Windows x64
+# Componentes de terceros · Luma 11.6 para Windows x64
 
 El instalador separa los archivos que entrega Luma de las descargas que el usuario selecciona. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
 
