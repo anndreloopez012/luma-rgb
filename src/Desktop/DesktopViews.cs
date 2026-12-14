@@ -210,7 +210,7 @@ partial class Luz
         if (desktopTab == 0)
         {
             Dot(36, 592, 4, hub != null ? mint : muted);
-            Txt(hub == null ? "Acceso móvil desactivado" : "Luma Hub   ·   " + hub.Devices.Length + (hub.Devices.Length == 1 ? " vinculado" : " vinculados"), 51, 592, 14, muted);
+            Txt(hub == null ? "Móvil inactivo" : hub.Devices.Length + (hub.Devices.Length == 1 ? " vinculado" : " vinculados"), 51, 592, 14, muted);
             StudioBar();
         }
         else

@@ -116,10 +116,11 @@ partial class Luz {
             Title54(g,title[i],new Rectangle(x+16,y+60,249,30),18,white,true);
             Title54(g,available?info[i]:i==1?"Elegir y añadir consolas":i==2&&edition110.Has("emulators")?"Seleccionar carpeta de emuladores":"Añadir desde el instalador",new Rectangle(x+16,y+91,249,40),14,available?C(0xc2ccdf):muted,true);
         }
-        Chip("Diagnóstico",26,493,220,ShowHealth80,false,0xe9d9,41);
-        Chip("Mantenimiento",260,493,220,Maintenance80,false,0xe74e,41);
-        Chip("Apariencia",494,493,196,Appearance62,false,0xe790,41);
-        Chip("Configurar",704,493,184,Tour80,true,0xe713,41);
+        Chip("Audio",26,493,134,OpenAudio113,false,0xe767,41);
+        Chip("Diagnóstico",171,493,174,ShowHealth80,false,0xe9d9,41);
+        Chip("Mantenimiento",356,493,191,Maintenance80,false,0xe74e,41);
+        Chip("Apariencia",558,493,158,Appearance62,false,0xe790,41);
+        Chip("Configurar",727,493,161,Tour80,true,0xe713,41);
     }
     void PowerView110(){
         Heading56("Energía",0,204,235,mint);

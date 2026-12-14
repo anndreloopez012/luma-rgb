@@ -1107,6 +1107,8 @@ partial class Luz : Form
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
+        ctx.Items.Add("Audio…",null,delegate{OpenAudio113();});
+        ctx.Items.Add("Emuladores…",null,delegate{RunModule110("Emulators110");});
         ctx.Items.Add("Mi equipo…",null,delegate{OpenModules110();});
         if(edition110.Has("controllers"))ctx.Items.Add("Mando…",null,delegate{OpenPad61();});
         ctx.Items.Add("Apariencia…",null,delegate{if(Start57(4))Appearance62();});
@@ -1896,6 +1898,7 @@ partial class Luz : Form
             return;
         }
 
+        if(audioHub113!=null)audioHub113.Dispose();
         ClearPosters80();
         ClearDeckIcons102();
         StopInventory66();
@@ -1931,6 +1934,7 @@ partial class Luz : Form
         if(args.Contains("--probar-inicio"))Interlocked.Exchange(ref restarting80,1);
         var restored80=RestorePending80();
         var f = new Luz();
+        f.BeginAudio113();
         f.FormClosed += delegate
         {
             Application.ExitThread();
