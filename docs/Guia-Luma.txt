@@ -1,4 +1,4 @@
-LUMA HUB 11.3  ·  Guía rápida
+LUMA HUB 11.5  ·  Guía rápida
 
 En Más → Mi equipo encontrarás tus módulos. En el escritorio selecciona Compartir juegos para publicar títulos. En la portátil abre Recibir juegos y vincula Moonlight. La categoría Juegos en streaming se llena con la selección publicada. En Emuladores añade consolas o elige la carpeta de tus juegos. Configura Partidas portátiles y comprueba que la unidad esté conectada antes de jugar.
 
@@ -8,7 +8,7 @@ En Más → Diagnóstico consulta el estado del equipo, los mandos y la bibliote
 
 En Playnite abre la biblioteca para sincronizar juegos visibles, portadas, actividad y logros disponibles. El panel web requiere permiso de biblioteca para acceder a estos datos. Los juegos sin instalar se gestionan en la consola de Playnite.
 
-Si actualizas desde una edición anterior, termina tu partida y vuelve a abrir Playnite para cargar el tema 1.15.1. Para ver la versión en el teléfono, comprueba que la cabecera indique 11.3. Guarda primero los cambios en el Deck y abre Más → Este dispositivo → Actualizar aplicación si aún ves la versión anterior.
+Si actualizas desde una edición anterior, termina tu partida y vuelve a abrir Playnite para cargar el tema 1.15.1. Para ver la versión en el teléfono, comprueba que la cabecera indique 11.5. Guarda primero los cambios en el Deck y abre Más → Este dispositivo → Actualizar aplicación si aún ves la versión anterior.
 
 Al arrancar, Luma consulta Windows y los motores de iluminación disponibles. En Periféricos → Mi equipo verás el inventario actualizado al conectar y desconectar dispositivos. El panel móvil usa Periféricos → Inventario. Los controles de color se muestran solo cuando el motor admite controlar las luces. Los receptores USB y los indicadores de estado pueden ofrecer únicamente configuración.
 
@@ -141,3 +141,6 @@ En Iluminación abre Emuladores. En Mis consolas elige una y cambia Idioma. Espa
 
 Audio
 Abre Audio desde Iluminación. Normal recupera tus salidas. Todas duplica la mezcla principal en las salidas físicas detectadas. Para tu propia selección usa Nuevo, Salidas y Por programa. Guarda y cambia de perfil en Win + G → Luma → Audio. Revisa la selección antes de compartir conversaciones. Antes de desinstalar vuelve a Normal con tus programas abiertos. Guía en Licencias\AUDIO-113.md.
+
+Perfiles inteligentes
+Usa Iluminación → Perfiles. Puedes elegir Todos mis juegos o un título de Playnite, un programa abierto o un .exe. Elige sonido, distribución del mando, luces y energía de Windows. Al conectar audio permite cambiar el sonido según el dispositivo. En Audio encontrarás el ecualizador de las copias y la sincronía. Prueba las funciones de este equipo en Diagnóstico → Pruebas.

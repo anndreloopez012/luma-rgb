@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=11.3
+AppVersion=11.5
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,9 +23,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-113
+OutputBaseFilename=Luma-Bundle-115
 #else
-OutputBaseFilename=Luma-Setup-113
+OutputBaseFilename=Luma-Setup-115
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -93,6 +93,10 @@ Source: "..\docs\STREAM-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversio
 Source: "..\docs\MANDOS-112.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\IDIOMAS-113.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\AUDIO-113.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\PERFILES-115.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\SONIDO-115.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\COMPATIBILIDAD-115.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\DISTRIBUCION-115.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\AUDIO-MIRROR-113.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\AUDIO-APPS-113.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\SONYPADS-112.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
