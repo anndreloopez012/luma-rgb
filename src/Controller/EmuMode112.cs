@@ -8,12 +8,17 @@ public partial class Pad
     static long pollEmulator112;
     static string emulator112="";
     static readonly string[] emuRoutes112={"switch","ps","xbox"};
+    static readonly string emulatorEvent112=@"Local\Luma.Emulator112."
+#if ENGINE_FIXTURES
+        +"test."+Guid.NewGuid().ToString("N")+"."
+#endif
+        ;
     static string ReadEmulator112()
     {
         foreach(string family in emuRoutes112){
             try{
                 EventWaitHandle evt;
-                if(EventWaitHandle.TryOpenExisting(@"Local\Luma.Emulator112."+family,EventWaitHandleRights.Synchronize,out evt)){
+                if(EventWaitHandle.TryOpenExisting(emulatorEvent112+family,EventWaitHandleRights.Synchronize,out evt)){
                     using(evt)if(evt.WaitOne(0))return family;
                 }
             }catch(UnauthorizedAccessException){}catch(WaitHandleCannotBeOpenedException){}

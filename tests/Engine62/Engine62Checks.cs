@@ -578,6 +578,11 @@ public partial class Pad
     public static int TestEngine()
     {
         try{
+            Assert(ReadEmulator112()=="","isolated emulator channel");
+            using(var signal=new System.Threading.EventWaitHandle(true,System.Threading.EventResetMode.ManualReset,emulatorEvent112+"switch")){
+                Assert(ReadEmulator112()=="switch","isolated event activation");
+                signal.Reset();Assert(ReadEmulator112()=="","isolated event release");
+            }
             Assert(EmulatedFamily112("ps","switch","xbox",true,false,true)=="ps","Sony session");
             Assert(EmulatedFamily112("switch","switch","xbox",true,false,true)=="switch","native Nintendo");
             Assert(EmulatedFamily112("switch","xbox","auto",true,false,true)=="ns2pro","virtual Nintendo");
