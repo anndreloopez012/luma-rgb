@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 using System.Text.RegularExpressions;
 
-[assembly: System.Reflection.AssemblyFileVersion("11.7.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("12.0.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Luma Hub")]
 [assembly: System.Reflection.AssemblyCompany("Luma RGB")]
 // This worker never accepts a file path, command or shell fragment from the channel.
@@ -22,12 +22,27 @@ internal static class Core100 {
         if(!Regex.IsMatch(version??"",@"\A[1-9][0-9]?\.[0-9]\z")||
            !Regex.IsMatch(hash??"",@"\A[0-9a-fA-F]{64}\z")||
            !String.Equals(Digest(next),hash,StringComparison.OrdinalIgnoreCase))return false;
-        foreach(var file in new[]{App,next,Worker,Root,Path.GetDirectoryName(Area),Area})
+        foreach(var file in new[]{next,Path.GetDirectoryName(next),Path.GetDirectoryName(Area),Area})
             if((File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)return false;
         var old=FileVersionInfo.GetVersionInfo(App);
         var info=FileVersionInfo.GetVersionInfo(next);
         if(info.OriginalFilename!="Luma.exe"||info.ProductName!="Luma Hub"||info.FileVersion!=version+".0.0"||
            new Version(info.FileVersion)<=new Version(old.FileVersion))return false;
+        return Signed119(next);
+    }
+    // No download is useful for a trial installation. The first signed version
+    // requires the full installer, never a key supplied by the update channel.
+    internal static bool SignedInstallation119(){
+        try{
+            using(var cert=new System.Security.Cryptography.X509Certificates.X509Certificate2(App)){
+                if(cert.GetRawCertData().Length==0)return false;
+            }
+            return Signed119(App);
+        }catch(CryptographicException){return false;}
+    }
+    static bool Signed119(string next){
+        foreach(var file in new[]{App,Worker,Root})
+            if((File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)return false;
         const string script=@"$ErrorActionPreference='Stop';try{
           $pin=$null;foreach($p in @($env:LUMA_OLD,$env:LUMA_NEW,$env:LUMA_RUN)){
             $s=Microsoft.PowerShell.Security\Get-AuthenticodeSignature -LiteralPath $p

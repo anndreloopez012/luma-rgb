@@ -16,8 +16,8 @@ partial class Luz {
     void BackupNow80(){
         try{
             var local=Snapshot80();BackupDeck60(local);
-            MessageBox.Show("Se guardaron perfiles y Deck en esta cuenta de Windows. Los diseños de los teléfonos se exportaron por separado y se pueden importar desde el Deck.","Copia local");
-        }catch{MessageBox.Show("No se pudo completar la copia. Revisa el espacio disponible y los permisos de la carpeta de Luma.");}
+            MessageBox.Show("Se guardaron el Deck y los perfiles de esta cuenta de Windows, incluidos los de audio y juego que tengas guardados. Los diseños móviles se exportaron por separado y se pueden importar desde el Deck.","Copia local");
+        }catch{MessageBox.Show("No se pudo completar la copia. Revisa los perfiles de audio y juego, el espacio disponible y los permisos de la carpeta de Luma.");}
     }
     void PickRestore80(){
         if(!Directory.Exists(Vault80)||!Directory.EnumerateFiles(Vault80,"*.luma").Any()){
@@ -29,7 +29,11 @@ partial class Luz {
                 if(!String.Equals(Path.GetDirectoryName(dialog.FileName),Vault80,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException();
                 string name=Path.GetFileName(dialog.FileName);
                 var snapshot=ReadBackup80(name);
-                if(MessageBox.Show("Recuperar "+snapshot.values.Count+" ajustes y el Deck de esta PC al volver a abrir Luma. Antes se guardará otra copia. Las sesiones móviles se conservan. ¿Programar la restauración?","Luma · Recuperar",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                string audio=snapshot.audio==null?"Audio · conservar perfiles actuales":"Audio · recuperar perfiles guardados";
+                string games=snapshot.games==null?"Juegos · conservar reglas actuales":"Juegos · recuperar reglas guardadas";
+                if(MessageBox.Show("Al volver a abrir Luma se recuperarán "+snapshot.values.Count+" ajustes y el Deck de esta PC.\n\n"+
+                    audio+"\n"+games+"\n\nSe guardará una copia antes de empezar. Las sesiones móviles y las partidas se conservan. ¿Programar la restauración?",
+                    "Luma · Recuperar",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
                 Atomic60(Pending80,name);
                 MessageBox.Show("Al terminar tu partida, usa Salir de Luma en la bandeja y vuelve a abrirla. También se aplicará al iniciar sesión.");
             }catch{MessageBox.Show("Selecciona una copia válida de esta cuenta en la carpeta de Luma.");}
@@ -39,12 +43,12 @@ partial class Luz {
         bool first=setup80;
         Heading56(first?"Prepara tu equipo":"Mantenimiento",first?0:2,337,195,lav);
         Chip(first?"Terminar":"Volver",747,77,144,()=>Navigate57(4),false,0xe72b);
-        Txt(first?"Configura solo lo que uses. Puedes volver desde Más → Mantenimiento.":
+        Txt(first?"Configura solo lo que uses. Vuelve desde Menú → Sistema → Mantenimiento.":
             "Perfiles y Deck de esta cuenta   ·   Windows conserva tus sesiones vinculadas",27,140,14,muted);
         string[] titles=first?new[]{"Detectar mi equipo","Configurar mando","Elegir iluminación","Conectar teléfono","Abrir Playnite","Ver diagnóstico"}:
             new[]{"Guardar perfiles","Restaurar copia","Compatibilidad",checking80?"Comprobando…":"Buscar actualización","Versión anterior","Primeros pasos"};
         string[] sub=first?new[]{"Luces, entradas y audio","Salida y calibración","Escena normal y juegos","Emparejamiento con QR","Sincronizar la biblioteca","Estado y recuperación"}:
-            new[]{"Ajustes y Deck de esta PC","Con copia de seguridad previa","Catálogo de hardware","Descarga verificada","Preparar la edición previa","Repetir la configuración"};
+            new[]{"Audio, juegos y Deck","Con copia de seguridad previa","Catálogo de hardware","Descarga verificada","Preparar la edición previa","Repetir la configuración"};
         Action[] act=first?new Action[]{Devices51,OpenPad61,()=>Navigate57(0),ShowHub,()=>{if(File.Exists(PlaynitePath))Launch42("console");else MessageBox.Show("Abre el instalador de Luma y selecciona Añadir Luma Deck.");},ShowHealth80}:
             new Action[]{BackupNow80,PickRestore80,Catalog80,()=>Updates80(false,false),()=>Updates80(true,false),Tour80};
         for(int i=0;i<6;i++){

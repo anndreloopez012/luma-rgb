@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 internal static class Releases80 {
-    internal const string Current="11.7";
+    internal const string Current="12.0";
     public sealed class Part {
         public string name {get;set;}
         public string sha256 {get;set;}
@@ -28,8 +28,8 @@ internal static class Releases80 {
     }
     const string Repo="https://raw.githubusercontent.com/anndreloopez012/luma-rgb/";
     internal static bool Valid(Release r){
-        if(r==null||!Regex.IsMatch(r.version??"",@"\A[1-9]\d?\.\d\z")||
-           !Regex.IsMatch(r.branch??"",@"\Adist/luma-"+Regex.Escape(r.version)+@"-playnite-\d+\.\d+\.\d+\z")||
+        if(r==null||!Regex.IsMatch(r.version??"",@"\A[1-9][0-9]?\.[0-9]\z")||
+           !Regex.IsMatch(r.branch??"",@"\Adist/luma-"+Regex.Escape(r.version)+@"-playnite-[0-9]+\.[0-9]+\.[0-9]+\z")||
            r.files==null||r.files.Length<1||r.files.Length>12)return false;
         if(r.core!=null&&(r.core.name!="Luma.exe"||r.core.size<1||r.core.size>32000000||
            !Regex.IsMatch(r.core.sha256??"",@"\A[0-9A-Fa-f]{64}\z")))return false;
@@ -61,7 +61,8 @@ internal static class Releases80 {
         using(var s=new MemoryStream()){
             Download(Repo+"main/updates/windows.json",s,16000);
             var ch=new JavaScriptSerializer().Deserialize<Channel>(System.Text.Encoding.UTF8.GetString(s.ToArray()));
-            if(ch==null||!Valid(ch.current)||(ch.previous!=null&&!Valid(ch.previous)))throw new InvalidDataException();
+            if(ch==null||!Valid(ch.current)||(ch.previous!=null&&(!Valid(ch.previous)||
+                new Version(ch.previous.version)>=new Version(ch.current.version))))throw new InvalidDataException();
             return ch;
         }
     }
@@ -69,30 +70,52 @@ internal static class Releases80 {
         if(part.size!=stream.Length)return false;
         using(var sha=SHA256.Create())return String.Equals(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-",""),part.sha256,StringComparison.OrdinalIgnoreCase);
     }
-    internal static string PrepareCore(Release r,string root){
-        if(!Valid(r)||r.core==null||new Version(r.version)<=new Version(Current))throw new InvalidDataException();
-        string id=Guid.NewGuid().ToString("N"),dir=Path.Combine(root,id),path=Path.Combine(dir,"Luma.exe");
+    static void SafeFolder119(string path){
+        for(string p=Path.GetFullPath(path);!String.IsNullOrEmpty(p);p=Path.GetDirectoryName(p))
+            if(Directory.Exists(p)&&(File.GetAttributes(p)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
+    }
+    internal static string Fetch119(Release r,string root,bool core,Action<string,Stream,long> fetch){
+        if(!Valid(r)||core&&(r.core==null||new Version(r.version)<=new Version(Current)))throw new InvalidDataException();
+        string id=Guid.NewGuid().ToString("N");
+        string dir=Path.Combine(root,core?id:r.version+"-"+id);
+        var parts=core?new[]{r.core}:r.files;
+        SafeFolder119(root);
+        if(Directory.Exists(dir))throw new IOException();
         Directory.CreateDirectory(dir);
-        using(var s=new FileStream(path+".partial",FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None)){
-            Download(Repo+r.branch+"/Luma.exe",s,r.core.size);
-            s.Position=0;if(!Verify(r.core,s))throw new InvalidDataException();
+        try{
+            SafeFolder119(dir);
+            foreach(var part in parts){
+                var path=Path.Combine(dir,part.name+".partial");
+                using(var s=new FileStream(path,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None)){
+                    fetch(Repo+r.branch+"/"+part.name,s,part.size);
+                    s.Position=0;if(!Verify(part,s))throw new InvalidDataException();
+                }
+            }
+            // Publish the .exe last. Never offer an incomplete set for installation.
+            foreach(var part in parts.Reverse()){
+                string path=Path.Combine(dir,part.name);
+                File.Move(path+".partial",path);
+            }
+            return core?id:dir;
+        }catch{
+            // Only this attempt's allowlisted filenames. Keep other versions intact.
+            try{
+                SafeFolder119(dir);
+                foreach(var part in parts){
+                    string path=Path.Combine(dir,part.name);
+                    File.Delete(path);
+                    File.Delete(path+".partial");
+                }
+                Directory.Delete(dir);
+            }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
+            throw;
         }
-        File.Move(path+".partial",path);
-        return id;
+    }
+    internal static string PrepareCore(Release r,string root){
+        return Fetch119(r,root,true,Download);
     }
     internal static string Stage(Release r){
-        if(!Valid(r))throw new InvalidDataException();
-        var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LumaPC","Updates",r.version+"-"+Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
-        foreach(var file in r.files){
-            var path=Path.Combine(dir,file.name);
-            using(var s=new FileStream(path+".partial",FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None)){
-                Download(Repo+r.branch+"/"+file.name,s,file.size);
-                s.Position=0;if(!Verify(file,s))throw new InvalidDataException();
-            }
-        }
-        foreach(var file in r.files.Reverse())File.Move(Path.Combine(dir,file.name+".partial"),Path.Combine(dir,file.name));
-        return dir;
+        return Fetch119(r,Path.Combine(Core100.Root,"Updates"),false,Download);
     }
 }
 partial class Luz {
@@ -131,11 +154,15 @@ partial class Luz {
             }
             if(background){
                 if(!auto80)return;
-                if(release.core!=null&&CanApply100()&&File.Exists(Core100.Worker)&&System.Diagnostics.FileVersionInfo.GetVersionInfo(Core100.Worker).ProductName=="Luma Hub"){
+                if(release.core!=null&&CanApply100()&&File.Exists(Core100.Worker)&&System.Diagnostics.FileVersionInfo.GetVersionInfo(Core100.Worker).ProductName=="Luma Hub"&&
+                   await Task.Run(()=>Core100.SignedInstallation119())&&CanApply100()){
                     string id=await Task.Run(()=>Releases80.PrepareCore(release,Core100.Area));
                     string file=Path.Combine(Core100.Area,id,"Luma.exe");
                     bool trusted=await Task.Run(()=>Core100.SamePublisher(file,release.core.sha256,release.version));
-                    if(trusted&&CanApply100()){
+                    if(!trusted||!CanApply100()){
+                        try{File.Delete(file);Directory.Delete(Path.GetDirectoryName(file));}catch(IOException){}catch(UnauthorizedAccessException){}
+                        if(!trusted)throw new InvalidDataException();
+                    }else{
                         Snapshot80();
                         var args=System.Diagnostics.Process.GetCurrentProcess().Id+" "+id+" "+release.core.sha256+" "+release.version;
                         using(var worker=System.Diagnostics.Process.Start(Core100.Start(Core100.Worker,args))){
@@ -143,13 +170,15 @@ partial class Luz {
                             quit=true;Close();return;
                         }
                     }
-                    if(!trusted)throw new InvalidDataException();
                 }
                 if(stop||IsDisposed)return;
-                tray.ShowBalloonTip(7000,"Luma "+release.version+" disponible","Abre Más → Mantenimiento para revisar la actualización.",ToolTipIcon.Info);return;
+                tray.ShowBalloonTip(7000,"Luma "+release.version+" disponible","Revisa el instalador completo en Menú → Sistema → Mantenimiento.",ToolTipIcon.Info);return;
+            }
+            if(previous&&new Version(release.version)>=new Version(Releases80.Current)){
+                MessageBox.Show("El canal no ofrece una edición anterior a la que usas.","Luma · Actualizaciones");return;
             }
             string prompt=previous?"Preparar la versión anterior ":"Descargar la versión ";
-            if(MessageBox.Show(prompt+release.version+" y crear una copia de los perfiles actuales. La edición de prueba no tiene firma de editor. Se verificarán los archivos antes de abrir la carpeta. ¿Continuar?","Luma · Actualizaciones",MessageBoxButtons.YesNo,MessageBoxIcon.Information)!=DialogResult.Yes)return;
+            if(MessageBox.Show(prompt+release.version+" y guardar una copia de tus ajustes, perfiles de audio y juego y Deck. Esta edición de prueba no tiene firma de editor. Luma comprobará cada archivo y abrirá la carpeta. Para instalar, ejecuta el EXE sin separarlo de los archivos de datos. ¿Continuar?","Luma · Actualizaciones",MessageBoxButtons.YesNo,MessageBoxIcon.Information)!=DialogResult.Yes)return;
             Snapshot80();
             var folder=await Task.Run(()=>Releases80.Stage(release));
             if(!stop&&!IsDisposed)System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(folder){UseShellExecute=true});

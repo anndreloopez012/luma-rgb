@@ -123,12 +123,16 @@ internal sealed class AudioProfiles113 : IDisposable {
             if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);
         }finally{if(File.Exists(tmp))File.Delete(tmp);}
     }
+    internal static Store Decode119(string text){
+        var data=new JavaScriptSerializer{RecursionLimit=16}.Deserialize<Store>(text);
+        if(data==null||data.active==null||data.restore==null||data.restoreConsole==null||data.saved==null||data.saved.Length>24||!data.saved.All(Valid)||data.defaults==null||!data.defaults.All(ValidRule))throw new InvalidDataException();
+        return data;
+    }
     void Read(){
         var info=new FileInfo(file);
         if(!info.Exists)return;
         if(info.Length>1048576||(info.Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
-        var data=new JavaScriptSerializer().Deserialize<Store>(File.ReadAllText(file));
-        if(data==null||data.active==null||data.restore==null||data.restoreConsole==null||data.saved==null||data.saved.Length>24||!data.saved.All(Valid)||data.defaults==null||!data.defaults.All(ValidRule))throw new InvalidDataException();
+        var data=Decode119(File.ReadAllText(file));
         store=data;manual=String.IsNullOrEmpty(data.lastManual)?data.active:data.lastManual;
     }
     void Save(){Atomic(file,new JavaScriptSerializer().Serialize(store));}

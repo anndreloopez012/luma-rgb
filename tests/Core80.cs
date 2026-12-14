@@ -50,6 +50,7 @@ partial class Luz {
         b[b.Length-1]^=1;rejected=false;
         try{Unseal80(b);}catch(CryptographicException){rejected=true;}check(rejected,"Corrupt backup");
         check(!Setting80("HubAddress")&&!Setting80("Run")&&Setting80("Map11")&&!Setting80("Map12"),"Settings allowlist");
+        TestRecovery119(check);
         var release=new Releases80.Release{version="8.0",branch="dist/luma-8.0-playnite-1.13.0",files=new[]{new Releases80.Part{name="Luma-Bundle-80.exe",size=3,sha256="BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"}}};
         check(Releases80.Valid(release),"Valid version");
         check(Releases80.Verify(release.files[0],new MemoryStream(Encoding.UTF8.GetBytes("abc"))),"Valid download");
