@@ -137,7 +137,7 @@ function Confirm-CleanRejections100 {
 }
 function Confirm-CleanInstall100 {
     $entry=Get-ItemProperty -LiteralPath $appsKey
-    Assert-Clean100 ($entry.DisplayVersion -eq '11.6' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 11.6'
+    Assert-Clean100 ($entry.DisplayVersion -eq '11.7' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 11.7'
     Assert-Clean100 (Test-Path -LiteralPath $programLink -PathType Leaf) 'Start menu shortcut'
     foreach($file in 'Luma.exe','LumaUpdate.exe','Modules\Emu110Language.ps1','Modules\Emu110Panel.xaml','Modules\Emulators110.ps1','Licencias\IDIOMAS-113.md','Licencias\AUDIO-113.md','Licencias\SONIDO-115.md','Licencias\PERFILES-115.md','Licencias\COMPATIBILIDAD-115.md','QRCoder.dll','NAudio.dll','SharpDX.dll','SharpDX.DXGI.dll','SharpDX.Direct3D11.dll'){
         $source=Join-Path "$repo\build" $file
@@ -146,7 +146,7 @@ function Confirm-CleanInstall100 {
         Assert-Clean100 ((Get-FileHash -LiteralPath "$app\$file").Hash -ceq (Get-FileHash -LiteralPath $source).Hash) "Installed $file matches build"
     }
     foreach($file in 'Luma.exe','LumaUpdate.exe'){
-        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '11.6.0.0') "$file version 11.6.0.0"
+        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '11.7.0.0') "$file version 11.7.0.0"
     }
     foreach($file in "$app\Licencias\Luma-MIT.txt","$app\Licencias\TERCEROS.md","$app\Guia-Luma.txt","$app\unins000.exe",
         "$widget\Widget\AppxManifest.xml","$widget\Widget\entrypoint\LumaPanel.exe","$widget\Microsoft.NET.CoreRuntime.2.2.appx"){
@@ -189,8 +189,8 @@ Confirm-CleanOptional100
 $compiler=Get-CleanCompiler100
 & "$repo\scripts\setup.ps1" -Compiler $compiler
 if($LASTEXITCODE){throw 'Build failed.'}
-$setup=Join-Path $repo 'build\Luma-Setup-116.exe'
-Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-116.exe")) 'Base installer without Playnite'
+$setup=Join-Path $repo 'build\Luma-Setup-117.exe'
+Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-117.exe")) 'Base installer without Playnite'
 Assert-Clean100 (!(Test-Path -LiteralPath "$app\Luma.exe") -and !(Test-Path -LiteralPath $appsKey)) 'No prior installation after compilation'
 $tasks='/TASKS=widgets,!mobile,!stream,!saves,!emulators,!rgb,!mando,!mando\vigembus,!mando\hidhide,!startup,!desktopicon'
 $uninstaller=Join-Path $app 'unins000.exe'
@@ -217,4 +217,4 @@ try{
     }
 }
 Confirm-CleanRemoval100
-Write-Host 'PASS Luma 11.6 clean installation, Game Bar rejection and silent uninstall'
+Write-Host 'PASS Luma 11.7 clean installation, Game Bar rejection and silent uninstall'

@@ -1,6 +1,6 @@
 ﻿# Emuladores en Luma para Windows x64
 
-**Acceso desde Luma 11.3** · Abre **Emuladores** en la pantalla de iluminación o desde el icono de la bandeja. Si marcas Emuladores al instalar, deja seleccionada **Configurar emuladores, idioma y carpetas** al terminar. En **Mis consolas** encontrarás [Idioma](IDIOMAS-113.md), con español como valor inicial. Los juegos, claves, actualizaciones, DLC, firmware y partidas los aporta cada persona desde sus propias carpetas.
+Abre **Menú → Jugar → Emuladores** en Luma o usa el icono de la bandeja. Si marcas Emuladores al instalar, deja seleccionada **Configurar emuladores, idioma y carpetas** al terminar. En **Mis consolas** encontrarás [Idioma](IDIOMAS-113.md), con español como valor inicial. Los juegos, claves, actualizaciones, DLC, firmware y partidas los aporta cada persona desde sus propias carpetas.
 
 Elige las consolas en el instalador o abre **Mis consolas** más adelante. La primera vez que elijas un núcleo Libretro se descargan RetroArch y el paquete común de núcleos. Se extrae solo el núcleo elegido. Según la selección, la descarga compartida ronda los 430 MB. **Ocultar en Playnite** conserva tus archivos y permite reactivar la consola. No desinstala el motor.
 
@@ -38,7 +38,9 @@ Elige las consolas en el instalador o abre **Mis consolas** más adelante. La pr
 | Arcade | [FinalBurn Neo](https://docs.libretro.com/library/fbneo/) | ZIP o 7Z compatibles. Conserva los nombres de archivo |
 | Sega | [Genesis Plus GX](https://docs.libretro.com/library/genesis_plus_gx/) | Master System, Game Gear, Mega Drive y Sega CD. El CD requiere BIOS |
 
-[RetroArch y Libretro](https://www.retroarch.com/platforms.html) proporcionan el entorno para los núcleos de Nintendo clásicos, 3DS, GameCube, PS1, Arcade y Sega. Los demás motores son independientes. Los nombres y derechos pertenecen a sus titulares. Cada proyecto conserva su licencia, incluidas las condiciones de uso no comercial de algunos núcleos. La licencia MIT de Luma solo alcanza al código de Luma. Los archivos de terceros se descargan de sus respectivos proyectos al elegir componentes. El [catálogo de versiones y huellas SHA-256](../installer/Emu110.lock.json) permite revisar las fuentes y rechazar descargas distintas.
+[RetroArch y Libretro](https://www.retroarch.com/platforms.html) proporcionan el entorno para los núcleos de Nintendo clásicos, 3DS, GameCube, PS1, Arcade y Sega. Los demás motores son independientes. Los nombres y derechos pertenecen a sus titulares. Cada proyecto conserva su licencia, incluidas las condiciones de uso no comercial de algunos núcleos. La licencia MIT de Luma solo alcanza al código de Luma. Los archivos de terceros se descargan de sus respectivos proyectos al elegir componentes. El [catálogo de versiones y huellas SHA-256](https://github.com/anndreloopez012/luma-rgb/blob/main/installer/Emu110.lock.json) muestra las fuentes actuales. En la carpeta de instalación, `Modules\Emu110.lock.json` contiene las direcciones y huellas que usa tu versión para verificar las descargas.
+
+La selección de esta edición incluye [RetroArch y su paquete de núcleos 1.22.2](https://buildbot.libretro.com/stable/1.22.2/windows/x86_64/), [Azahar 2127.1.1](https://github.com/azahar-emu/azahar/releases/tag/2127.1.1), [Eden 0.2.1](https://git.eden-emu.dev/eden-emu/eden/src/tag/v0.2.1), [PCSX2 2.8.2](https://github.com/PCSX2/pcsx2/releases/tag/v2.8.2), [RPCS3 0.0.44-20769](https://github.com/RPCS3/rpcs3-binaries-win/releases/tag/build-33afa21ffc9df88724b54fe610661dff569353ef) y [shadPS4 0.21.0](https://github.com/shadps4-emu/shadPS4/releases/tag/v.0.21.0). Los datos de sistema de Dolphin se identifican por su huella en el catálogo.
 
 ## Rendimiento y partidas
 

@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=11.6
+AppVersion=11.7
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,9 +23,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-116
+OutputBaseFilename=Luma-Bundle-117
 #else
-OutputBaseFilename=Luma-Setup-116
+OutputBaseFilename=Luma-Setup-117
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -33,7 +33,7 @@ CloseApplications=yes
 CloseApplicationsFilter=Luma.exe,ManbaConsola.exe,OpenRGB.exe,LumaPanel.exe
 RestartApplications=no
 UsePreviousTasks=yes
-LicenseFile=Avisos.txt
+LicenseFile=..\build\Luma-Notices.txt
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Tasks]
@@ -63,6 +63,8 @@ Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "Modules"; 
 Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "ConsoleFrontEnd"; ValueData: "Playnite"; Tasks: playnite\frontend; Check: PlayniteAvailable
 #endif
 [Files]
+Source: "Panel110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
+; Shared visual controls for portable saves and console lighting.
 Source: "Route116.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "Saves110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "SaveVolume110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
@@ -91,6 +93,8 @@ Source: "..\.cache\HidHide_1.5.230_x64.exe"; DestDir: "{tmp}"; Tasks: mando\hidh
 Source: "Deps65.ps1"; DestDir: "{tmp}"
 Source: "..\docs\licencias\*.txt"; DestDir: "{app}\Licencias\licencias"; Flags: ignoreversion recursesubdirs
 Source: "..\docs\STREAM-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\MANDO-81.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\build\Luma-Notices.txt"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\MANDOS-112.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\IDIOMAS-113.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\AUDIO-113.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion

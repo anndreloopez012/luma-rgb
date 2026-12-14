@@ -1,7 +1,16 @@
-﻿Luma Hub 11.6 · Componentes de terceros
+﻿Luma Hub 11.7 · Componentes de terceros
 El código propio de Luma se publica bajo la licencia MIT. Consulta Licencias\Luma-MIT.txt. Esta edición de prueba no tiene firma de editor.
 
-La integración de Xbox Game Bar incluye componentes del SDK de Microsoft, bibliotecas UWP y Microsoft.NET.CoreRuntime.2.2. Las licencias y avisos se incluyen en la carpeta Licencias. El instalador comprueba las dependencias y respeta la configuración de seguridad de Windows. El widget de desarrollo requiere un equipo ya habilitado. Para distribución general se requiere una compilación con el widget firmado.
+Widget opcional de Xbox Game Bar
+La integración incluye componentes de Microsoft Corporation, titular de sus derechos. El widget de desarrollo necesita un equipo ya habilitado. Para distribución general se requiere una compilación firmada. El instalador comprueba las dependencias y respeta la configuración de seguridad de Windows.
+
+En el asistente, antes de aceptar, desplázate hasta el final de los avisos para leer la licencia MIT de Luma y los textos originales de Microsoft. El SDK de Game Bar 7.3.2511061, las bibliotecas UWP 6.2.15 y el entorno de ejecución 2.2.14 tienen condiciones propias de uso y distribución. Para distribuir estos componentes, Microsoft exige la aceptación de términos de protección al menos equivalente por parte de los distribuidores y usuarios finales externos. El apartado 2.b.ii del SDK se refiere al código redistribuible y a Microsoft. El apartado 3.b de UWP se refiere al código redistribuible.
+
+SDK de Game Bar · https://www.nuget.org/packages/Microsoft.Gaming.XboxGameBar/7.3.2511061/License
+UWP · https://github.com/microsoft/dotnet/blob/master/releases/UWP/LICENSE.TXT
+Privacidad · https://privacy.microsoft.com/es-es/privacystatement
+
+En la carpeta Licencias encontrarás GameBar-SDK.txt, Widget-Libs.txt, Widget-Runtime.txt, Widget-Libs-ThirdParty.txt y Widget-Runtime-ThirdParty.txt. La licencia MIT de Luma alcanza únicamente al código propio.
 
 NAudio 1.10.0 © Mark Heath 2020. Microsoft Public License.
 SharpDX, SharpDX.DXGI y SharpDX.Direct3D11 4.2.0 © 2010–2016 Alexandre Mutel. MIT.
@@ -10,7 +19,7 @@ jsQR 1.4.0 © Cosmo Wolfe. Apache License 2.0.
 
 Iluminación opcional. Si falta el motor y seleccionas OpenRGB, el asistente descarga el ZIP oficial de OpenRGB 1.1 para Windows x64 desde Codeberg y comprueba su SHA-256. Funciona como proceso independiente. Código y licencia GPL v2 en https://codeberg.org/OpenRGB/OpenRGB/src/tag/release_1.1. Puedes repetir la instalación con conexión si la descarga falla.
 
-Mandos. El puente opcional usa SDL3 y ViGEmClient. La emulación virtual requiere un controlador ViGEmBus compatible. HidHide 1.5.230 de Nefarius (MIT) se incluye sin cambios. Solo si seleccionas la opción de evitar entradas duplicadas, Luma configura el filtro y, si falta, solicita autorización de administrador para el instalador oficial. El controlador afecta a Windows. Es posible que debas reiniciar manualmente. Al quitar Luma se solicita retirar su configuración del filtro y se conservan los controladores de Windows.
+Mandos. El puente opcional usa SDL 3.4.22 y ViGEmClient.dll 1.21.233.0. La DLL identifica a Nefarius Software Solutions e.U. © 2017–2020. Consulta la licencia MIT de Benjamin Höglinger-Stelzer en Controller\ViGEmClient-LICENSE.txt. La emulación virtual requiere un controlador ViGEmBus compatible. HidHide 1.5.230 de Nefarius (MIT) se incluye sin cambios. Solo si seleccionas la opción de evitar entradas duplicadas, Luma configura el filtro y, si falta, solicita autorización de administrador para el instalador oficial. El controlador afecta a Windows. Es posible que debas reiniciar manualmente. Al quitar Luma se solicita retirar su configuración del filtro y se conservan los controladores de Windows.
 
 ViGEmBus 1.22.0 es opcional y ya no recibe mantenimiento. Si falta y marcas su casilla, Luma descarga la versión final desde GitHub, comprueba su SHA-256 y la firma de Nefarius, y abre el asistente oficial. Windows puede pedirte permiso de administrador. Luma no reinicia tu equipo. Más información en https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0.
 

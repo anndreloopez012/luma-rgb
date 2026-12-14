@@ -1,4 +1,4 @@
-LUMA HUB 11.6  ·  Guía rápida
+LUMA HUB 11.7  ·  Guía rápida
 
 Menú  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando
 
@@ -17,9 +17,9 @@ Los accesos dependen de la edición y los módulos elegidos. En Menú → Dispos
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 11.6 es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae Luma-Bundle-116.exe con todos sus archivos .bin. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 11.7 es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae Luma-Bundle-117.exe con todos sus archivos .bin. Abre el asistente y elige PC de escritorio o PC de mano.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.15.2. Comprueba que la cabecera del teléfono indique 11.6. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.15.2. Comprueba que la cabecera del teléfono indique 11.7. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 Al iniciar sesión, Luma queda en el área de notificaciones, junto al reloj. Si Windows oculta el icono circular, abre la flecha de iconos ocultos. Un clic abre los controles y el botón derecho permite cambiar de modo. También puedes buscar Luma RGB en Inicio.
 Minimizar o pulsar la X oculta los controles. Elige Salir de Luma en el menú del icono para cerrar la aplicación.
