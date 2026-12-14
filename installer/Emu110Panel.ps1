@@ -27,7 +27,27 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
             else{'Conecta los mandos antes de jugar. Luma asigna cada puesto y restaura tu modo al salir.'}
         Update-EmuPadBadge112
     }
+    function Update-EmuLangCard113{
+        $selected=Get-EmuLanguage113 $view.current
+        foreach($button in $ui.Languages.Children){
+            $button.Visibility=if(Test-EmuLanguage113 $view.current $button.Tag){'Visible'}else{'Collapsed'}
+            $active=$button.Tag -ceq $selected
+            $button.Background=if($active){'#6751D7'}else{'#36354F'}
+            $button.Content=$(if($active){'✓  '})+$script:EmuLanguages113[$button.Tag].label
+            [Windows.Automation.AutomationProperties]::SetName($button,($script:EmuLanguages113[$button.Tag].label+$(if($active){', seleccionado'})))
+        }
+        $ui.LanguageScope.Text=if($view.current -in 'ps3','ps4'){'Consola'}elseif($view.current -in 'switch','nds','3ds','gamecube'){'Menú y juegos'}else{'Menú'}
+        $ui.LanguageHint.Text=switch($view.current){
+            'switch'{'Cambia el menú de Eden y los juegos con esa traducción. Se conserva la región.'}
+            'ps2'{'El menú cambia tras el asistente de PCSX2. El idioma del juego depende de la BIOS o del disco.'}
+            'ps3'{'Los juegos compatibles usan el idioma de la consola. El menú requiere su propia traducción.'}
+            'ps4'{'Los juegos con esa traducción usan el idioma de la consola al iniciar.'}
+            {$_ -in 'nds','3ds','gamecube'}{'Cambia el menú de RetroArch y los juegos compatibles con ese idioma.'}
+            default{'Cambia el menú de RetroArch. El idioma del juego depende de la edición y de su BIOS.'}
+        }
+    }
     function Update-EmuPanel{
+        Update-EmuLangCard113
         Update-EmuPadCard112
         $prefs=Get-EmuPreferences
         $e=Get-EmuProfile $view.current
@@ -128,6 +148,21 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
     $window.Add_Closing({param($sender,$eventArgs)
         if($view.busy){$eventArgs.Cancel=$true;Show-EmuStatus 'Espera al fin de la operación o cierra el emulador.'}
     })
+    foreach($language in $script:EmuLanguages113.Keys){
+        $choice=[Windows.Controls.Button]::new()
+        $choice.Tag=$language
+        $choice.MinWidth=@{es=94;'es-419'=134;en=82;fr=95;de=95}[$language]
+        $choice.Padding=[Windows.Thickness]::new(11,7,11,7)
+        $choice.Add_Click({
+            $code=$this.Tag
+            Invoke-EmuUi {
+                Set-EmuLanguage113 $view.current $code
+                Update-EmuLangCard113
+                Show-EmuStatus ((Get-EmuProfile $view.current).platform+'  ·  '+$script:EmuLanguages113[$code].label+' guardado para el próximo inicio.')
+            }
+        })
+        [void]$ui.Languages.Children.Add($choice)
+    }
     foreach($name in 'Auto','Básico','Medio','Avanzado'){
         $choice=[Windows.Controls.Button]::new()
         $choice.Content=$name;$choice.Tag=$name
@@ -145,7 +180,7 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
         [void]$ui.Levels.Children.Add($choice)
     }
     $ui.Platforms.Add_SelectionChanged({
-        if(!$view.refresh -and $ui.Platforms.SelectedItem){$view.current=$ui.Platforms.SelectedItem.id;Invoke-EmuUi {Update-EmuPanel}}
+        if(!$view.refresh -and $ui.Platforms.SelectedItem){$view.current=$ui.Platforms.SelectedItem.id;$ui.Details.ScrollToTop();Invoke-EmuUi {Update-EmuPanel}}
     })
     $ui.Saves.Add_Click({Invoke-EmuUi {& (Join-Path $PSScriptRoot 'Saves110.ps1') -Action Configure;Update-EmuPanel;Show-EmuStatus 'La ruta de partidas se comprueba al abrir cada juego.'}})
     $ui.Roms.Add_Click({Invoke-EmuUi {Select-EmuFolder 'games'}})
@@ -209,6 +244,14 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
     if($Inspect){
         $window.Measure([Windows.Size]::new(980,680));$window.Arrange([Windows.Rect]::new(0,0,980,680));$window.UpdateLayout()
         if($ui.Platforms.Items.Count -ne 14 -or $ui.Platform.Text -ne 'Nintendo Switch'){throw 'Panel incompleto'}
+        foreach($row in $ui.Platforms.Items){
+            $ui.Platforms.SelectedItem=$row
+            $choices=@($ui.Languages.Children|Where-Object {$_.Visibility -eq 'Visible'})
+            $expected=if($row.id -in 'switch','ps2','ps4'){5}else{4}
+            $active=@($choices|Where-Object {$_.Content -like '✓*'})
+            if($choices.Count -ne $expected -or $active.Count -ne 1 -or $active[0].Tag -cne (Get-EmuLanguage113 $row.id) -or !$ui.LanguageHint.Text){throw 'Selector de idioma incompleto.'}
+        }
+        $ui.Platforms.SelectedItem=$ui.Platforms.Items|Where-Object id -eq 'switch'
         if($Preview){
             $grid=$window.Content
             $grid.Measure([Windows.Size]::new(980,680));$grid.Arrange([Windows.Rect]::new(0,0,980,680));$grid.UpdateLayout()

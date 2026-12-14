@@ -3,6 +3,7 @@
 . (Join-Path $PSScriptRoot 'SaveVolume110.ps1')
 . (Join-Path $PSScriptRoot 'Emu110Artwork.ps1')
 . (Join-Path $PSScriptRoot 'Emu110Pads.ps1')
+. (Join-Path $PSScriptRoot 'Emu110Language.ps1')
 $script:EmuLock=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Emu110.lock.json')) | ConvertFrom-Json
 $script:EmuData=Join-Path $PSScriptRoot 'EmuData'
 $script:EmuIndex=Join-Path $PSScriptRoot 'emulators.json'
@@ -222,6 +223,7 @@ function Set-EmuOptions($E,[string]$Tier,[string]$Save){
         )
         [void](New-EmuFolder (Join-Path $Save 'Estados'))
         Write-EmuText $cfg (($settings -join [Environment]::NewLine)+[Environment]::NewLine)
+        Sync-EmuLanguage113 $E (Get-EmuLanguage113 $E.id)
         return $cfg
     }
     switch($E.id){
@@ -256,6 +258,7 @@ function Set-EmuOptions($E,[string]$Tier,[string]$Save){
             Write-EmuText $cfg ($doc|ConvertTo-Json -Depth 50)
         }
     }
+    Sync-EmuLanguage113 $E (Get-EmuLanguage113 $E.id)
 }
 function Get-EmuFiles($E,[string]$Folder,[string[]]$Excluded=@()){
     Assert-LumaFolder110 $Folder
@@ -355,7 +358,7 @@ function Add-EmuProfile([string]$Id){
     }
     $p.enabled=$true
     Save-LumaJson110 $script:EmuStates $prefs
-    if(!$e.core -and !(Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension((Get-EmuExe $e))) -ErrorAction SilentlyContinue)){
+    if(!(Test-EmuRunning112 $e)){
         [void](Set-EmuOptions $e (Get-EmuTier $prefs.tier) (Get-EmuSavePath $e))
     }
 }

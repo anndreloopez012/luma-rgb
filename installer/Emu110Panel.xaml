@@ -15,6 +15,32 @@
        </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
    </Style>
+   <Style TargetType="ScrollBar" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style.Triggers><Trigger Property="Orientation" Value="Vertical">
+     <Setter Property="Width" Value="13"/>
+     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+      <Grid Background="Transparent">
+       <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+        <Track.Resources>
+         <Style TargetType="RepeatButton">
+          <Setter Property="Focusable" Value="False"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
+         </Style>
+        </Track.Resources>
+        <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
+        <Track.Thumb><Thumb Cursor="Hand"><Thumb.Template><ControlTemplate TargetType="Thumb">
+         <Border x:Name="Grip" Background="#494965" Margin="3,2" CornerRadius="4"/>
+         <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Background" Value="#9784ED"/></Trigger>
+          <Trigger Property="IsDragging" Value="True"><Setter TargetName="Grip" Property="Background" Value="#8DF0DD"/></Trigger>
+         </ControlTemplate.Triggers>
+        </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+       </Track>
+      </Grid>
+     </ControlTemplate></Setter.Value></Setter>
+    </Trigger></Style.Triggers>
+   </Style>
    <Style TargetType="ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -42,7 +68,7 @@
      <StackPanel><TextBlock Text="{Binding title}" FontSize="15" Foreground="#F6F6FF"/><TextBlock Text="{Binding state}" Foreground="{Binding tone}" FontSize="12"/></StackPanel>
    </DataTemplate></ListBox.ItemTemplate>
   </ListBox>
-  <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+  <ScrollViewer Name="Details" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto">
    <StackPanel Name="Editor" Margin="0,0,5,0">
     <Border Padding="21,18" CornerRadius="18">
      <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#3D3469"/><GradientStop Offset="1" Color="#1A2A3A"/></LinearGradientBrush></Border.Background>
@@ -51,6 +77,25 @@
       <TextBlock Name="Platform" FontSize="27" FontWeight="SemiBold" TextWrapping="Wrap"/>
       <TextBlock Name="Hint" Style="{StaticResource note}" Margin="0,6,0,9"/>
       <WrapPanel><Button Name="Install" Background="#6751D7"/><Button Name="Open" Content="Abrir emulador"/><Button Name="Toggle"/></WrapPanel>
+     </StackPanel>
+    </Border>
+    <Border CornerRadius="15" Padding="18,14" Margin="0,12,0,0" BorderThickness="1" BorderBrush="#473F69">
+     <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#292741"/><GradientStop Offset="1" Color="#1B1C2C"/></LinearGradientBrush></Border.Background>
+     <StackPanel>
+      <DockPanel>
+       <Border DockPanel.Dock="Right" Background="#3C345A" VerticalAlignment="Center" Padding="10,4" CornerRadius="12">
+        <TextBlock Name="LanguageScope" Foreground="#D4C9FF" FontSize="13" FontWeight="SemiBold"/>
+       </Border>
+       <StackPanel Orientation="Horizontal">
+        <Viewbox Width="26" Height="22" Margin="0,0,10,0"><Canvas Width="26" Height="26">
+         <Ellipse Stroke="#C8B8FF" StrokeThickness="1.8" Width="24" Height="24" Canvas.Left="1" Canvas.Top="1"/>
+         <Path Stroke="#C8B8FF" StrokeThickness="1.6" Data="M 13,1 C 5,7 5,19 13,25 C 21,19 21,7 13,1 M 2,9 L 24,9 M 2,17 L 24,17"/>
+        </Canvas></Viewbox>
+        <TextBlock FontSize="17" FontWeight="SemiBold" Text="Idioma"/>
+       </StackPanel>
+      </DockPanel>
+      <WrapPanel Name="Languages" Margin="0,7,0,1"/>
+      <TextBlock Name="LanguageHint" Style="{StaticResource note}"/>
      </StackPanel>
     </Border>
     <Border CornerRadius="15" Padding="18,14" Margin="0,12,0,0" BorderThickness="1" BorderBrush="#324B56">
