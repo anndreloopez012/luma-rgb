@@ -46,12 +46,13 @@ public sealed partial class LumaCollections {
         }).Value;
     }
     sealed class Buffer110:IDisposable{public void Dispose(){}}
-    static async Task CheckDatabase110(){
+    static async Task CheckDatabase110(string folder){
         var platforms=new List<Platform>{new Platform("Nintendo Switch")};
         var user=new Game("Mi juego"){Favorite=true,IsInstalled=true};
         var games=new List<Game>{user};
         var sources=new List<GameSource>();
         var presets=new List<FilterPreset>();
+        int copies=0;
         var data=new Proxy110<IGameDatabaseAPI>((method,args)=>{
             switch(method){
                 case "get_IsOpen":return true;
@@ -60,6 +61,12 @@ public sealed partial class LumaCollections {
                 case "get_Sources":return Collection110(sources);
                 case "get_FilterPresets":return Collection110(presets);
                 case "BufferedUpdate":return new Buffer110();
+                case "GetFileStoragePath":return folder;
+                case "GetFullFilePath":return Path.Combine(folder,(string)args[0]);
+                case "AddFile":
+                    var name="copied-"+(++copies)+".png";
+                    File.Copy((string)args[0],Path.Combine(folder,name));
+                    return name;
                 default:throw new Exception("Unhandled SDK operation "+method);
             }
         }).Value;
@@ -94,6 +101,40 @@ public sealed partial class LumaCollections {
         var sorted=Arrange(presets,platforms,edits).Select(id=>presets.Single(p=>p.Id==id).Name).ToList();
         Assert110(sorted.Take(6).SequenceEqual(new[]{"Instalados","Recientes","Favorites","Steam","Xbox Game Pass",Module110.Remote}),"filter order");
         Assert110(Module110.Systems.All(p=>sorted.Count(t=>t==p)==1)&&!Plan(games,platforms,links,presets).Any(),"14 platform tabs, idempotent");
+        // Start from an existing library without an import history (1.15.0).
+        owner.metadata111=Path.Combine(folder,"test-ledger.json");
+        var poster=Path.Combine(folder,"placeholder.png");
+        var official=Path.Combine(folder,"art.png");
+        File.WriteAllBytes(poster,new byte[]{1,2});
+        File.WriteAllBytes(official,new byte[]{3,4});
+        var old=emu.Select(r=>games.Single(g=>g.Id==Module110.ManagedKey(Module110.Emu,r.id))).ToArray();
+        old[0].Name="Mi edición";old[0].CoverImage="foto.jpg";
+        old[4].Favorite=true;old[4].Playtime=188;
+        for(int i=0;i<emu.Count;i++){
+            emu[i].previousName=emu[i].name;emu[i].name="Nombre "+i;
+            emu[i].cover=poster;emu[i].generated=true;
+        }
+        Assert110(await owner.Apply110(Module110.Emu,emu,folder)&&File.Exists(owner.metadata111),"migrate and store ownership");
+        Assert110(old[0].Name=="Mi edición"&&old[0].CoverImage=="foto.jpg","preserve manual metadata");
+        Assert110(old[4].Name==emu[4].name&&old[4].Favorite&&old[4].Playtime==188,"migrate without resetting history");
+        Assert110(copies==emu.Count-1&&old.Skip(1).All(g=>File.Exists(Path.Combine(folder,g.CoverImage))),"attach generated covers once");
+        string edited=old[2].CoverImage,original=old[4].CoverImage;
+        old[1].Name="Elegido";old[1].CoverImage="manual.jpg";
+        File.WriteAllBytes(Path.Combine(folder,edited),new byte[]{5,6});
+        foreach(var r in emu){r.name+=" corregido";r.cover=official;r.generated=false;}
+        Assert110(await owner.Apply110(Module110.Emu,emu,folder),"next refresh reads ownership from disk");
+        Assert110(old[1].Name=="Elegido"&&old[1].CoverImage=="manual.jpg"&&old[2].CoverImage==edited,"manual and in-place edits protected");
+        Assert110(old[4].Name==emu[4].name&&old[4].CoverImage!=original&&
+            File.ReadAllBytes(Path.Combine(folder,old[4].CoverImage)).SequenceEqual(File.ReadAllBytes(official)),"upgrade poster to real art");
+        Assert110(await owner.Apply110(Module110.Emu,emu,folder)&&copies==2*emu.Count-4,"no duplicate art");
+        emu[4].cover=poster;emu[4].generated=true;
+        Assert110(await owner.Apply110(Module110.Emu,emu,folder)&&copies==2*emu.Count-4,"never downgrade artwork");
+        var newRow=new Module110.Row{id="new1",name="New",platform="Nintendo Switch",cover=official};
+        int previousCopies=copies;
+        emu.Add(newRow);
+        Assert110(await owner.Apply110(Module110.Emu,emu,folder)&&copies==previousCopies+1,"initial real cover");
+        newRow.name="Newer";
+        Assert110(await owner.Apply110(Module110.Emu,emu,folder)&&games.Single(g=>g.Id==Module110.ManagedKey(Module110.Emu,newRow.id)).Name=="Newer","fresh import follows updates");
         owner.modules110=new Module110.Options("desktop","stream");
         owner.UpdateModuleTabs110();
         Assert110(!presets.Single(p=>p.Name==Module110.Remote).ShowInFullscreeQuickSelection,"desktop stream filter hidden");
@@ -122,6 +163,8 @@ public sealed partial class LumaCollections {
             string json="{\"games\":[{\"id\":\"switch_abc\",\"name\":\"Prueba {Name} -Path bad\",\"platform\":\"Nintendo Switch\",\"path\":\"bad.exe\",\"cover\":\"https://invalid/cover\"}]}";
             var row=Module110.Parse(Module110.Emu,json,folder).Single();
             Assert110(row.cover=="","no external artwork");
+            var tagged=Module110.Parse(Module110.Emu,json.Replace("[{","[{\"previousName\":\"  A\\rB  \",\"generated\":true,"),folder).Single();
+            Assert110(tagged.generated&&tagged.previousName=="AB"&&!row.generated&&row.previousName=="","legacy and current artwork contracts");
             foreach(var malformed in new[]{"[]","{","{}","{\"games\":null}",json.Replace("Nintendo Switch","GameGuru"),json.Replace("switch_abc","../x"),json.Replace("[{","[{\"id\":\"switch_ABC\",\"name\":\"duplicate\",\"platform\":\"Nintendo Switch\"},{")})
                 Reject110(()=>Module110.Parse(Module110.Emu,malformed,folder),"invalid catalog");
             var file=Path.Combine(folder,"cover.png");File.WriteAllBytes(file,new byte[]{1});
@@ -140,14 +183,16 @@ public sealed partial class LumaCollections {
             Assert110(GameCenter.Filter90(new[]{remote,summary},6).Single()==remote&&GameCenter.Filter90(new[]{remote,summary},0).Single()==summary,"remote filter");
             action.Path="other.exe";
             Assert110(!Module110.Match(game,Module110.Emu)&&!GameCenter.CanStart90(summary,game),"modified actions");
-            File.Delete(file);
-        }finally{Directory.Delete(folder);}
-        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-        var frame=new DispatcherFrame();
-        var task=CheckDatabase110();
-        task.ContinueWith(t=>frame.Continue=false,TaskScheduler.FromCurrentSynchronizationContext());
-        Dispatcher.PushFrame(frame);
-        task.GetAwaiter().GetResult();
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            var frame=new DispatcherFrame();
+            var task=CheckDatabase110(folder);
+            task.ContinueWith(t=>frame.Continue=false,TaskScheduler.FromCurrentSynchronizationContext());
+            Dispatcher.PushFrame(frame);
+            task.GetAwaiter().GetResult();
+        }finally{
+            foreach(var file in Directory.GetFiles(folder))File.Delete(file);
+            Directory.Delete(folder);
+        }
         Console.WriteLine("PASS Luma modules · "+assertions+" SDK checks, 14 platforms, Moonlight, duplicate prevention, save routing and recovery");
     }
 }

@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -26,8 +27,10 @@ public sealed partial class LumaCollections {
         internal sealed class Row {
             public string id {get;set;}
             public string name {get;set;}
+            public string previousName {get;set;}
             public string platform {get;set;}
             public string cover {get;set;}
+            public bool generated {get;set;}
         }
         internal sealed class Catalog {
             public List<Row> games {get;set;}
@@ -132,6 +135,7 @@ public sealed partial class LumaCollections {
                     (kind==Emu?!Systems.Contains(r.platform):r.platform!="Streaming"&&r.platform!=Remote))
                     throw new InvalidDataException();
                 r.name=Text70(r.name,240);
+                r.previousName=Text70(r.previousName,240);
                 if(r.name.Length==0)throw new InvalidDataException();
                 r.cover=Cover(r.cover,root);
             }
@@ -162,6 +166,7 @@ public sealed partial class LumaCollections {
     }
 
     Module110.Options modules110=new Module110.Options(null,null);
+    string metadata111;
     DispatcherTimer scan110;
     bool busy110,refreshing110;
     readonly Dictionary<string,string> versions110=new Dictionary<string,string>();
@@ -185,6 +190,7 @@ public sealed partial class LumaCollections {
     }
     void StartModules110(){
         modules110=Module110.Read();
+        metadata111=Path.Combine(GetPluginUserDataPath(),"emulator-art-111.json");
         Poll110();
         if(!modules110.emulators&&!modules110.stream&&!modules110.playnite)return;
         scan110=new DispatcherTimer(DispatcherPriority.Background,dispatcher){Interval=TimeSpan.FromSeconds(6)};
@@ -236,8 +242,64 @@ public sealed partial class LumaCollections {
             }
         }finally{busy110=false;}
     }
-    async Task<bool> Apply110(string kind,List<Module110.Row> rows){
+    // A catalog file is a suggestion, not evidence that we own an existing
+    // title or picture. Remember only values we have actually imported into
+    // this Playnite profile. Never modify or remove a user's existing files.
+    sealed class Imported111 {
+        public string title,poster,sha256;
+        internal bool Rename(Game game,Module110.Row row,bool creating){
+            if(!creating&&game.Name!=(title??row.previousName))return false;
+            title=row.name;
+            if(game.Name==row.name)return false;
+            game.Name=row.name;
+            return true;
+        }
+        static string Digest(string path){
+            if(String.IsNullOrEmpty(path))return null;
+            using(var hash=SHA256.Create())
+            using(var stream=File.OpenRead(path)){
+                return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-","");
+            }
+        }
+        internal bool ReplacesPoster(IGameDatabaseAPI db,Game game,Module110.Row row){
+            if(row.generated||String.IsNullOrEmpty(sha256)||poster!=game.CoverImage)return false;
+            string existing=Module110.Cover(db.GetFullFilePath(poster),db.GetFileStoragePath(game.Id));
+            return Digest(existing)==sha256&&Digest(row.cover)!=sha256;
+        }
+        internal void Remember(string cover,string file,bool generated){
+            poster=generated?cover:null;
+            sha256=generated?Digest(file):null;
+        }
+        internal static Dictionary<Guid,Imported111> Read(string path){
+            if(!String.IsNullOrEmpty(path)&&Stream70.ApplicationFile(path)&&new FileInfo(path).Length<=Limit70){
+                var records=JsonConvert.DeserializeObject<Dictionary<Guid,Imported111>>(File.ReadAllText(path),
+                    new JsonSerializerSettings{MaxDepth=4,TypeNameHandling=TypeNameHandling.None});
+                if(records!=null)return records;
+            }
+            return new Dictionary<Guid,Imported111>();
+        }
+        internal static void Write(string path,Dictionary<Guid,Imported111> records){
+            if(!LocalArtFolder(Path.GetDirectoryName(path)))throw new InvalidDataException();
+            var json=JsonConvert.SerializeObject(records,new JsonSerializerSettings{NullValueHandling=NullValueHandling.Ignore});
+            if(Encoding.UTF8.GetByteCount(json)>Limit70)throw new InvalidDataException();
+            var temp=path+"."+Guid.NewGuid().ToString("N");
+            try{
+                File.WriteAllText(temp,json,new UTF8Encoding(false));
+                if(!File.Exists(path))File.Move(temp,path);
+                else if(Stream70.ApplicationFile(path))File.Replace(temp,path,null);
+                else throw new InvalidDataException();
+            }finally{if(File.Exists(temp))File.Delete(temp);}
+        }
+    }
+    async Task<bool> Apply110(string kind,List<Module110.Row> rows,string moduleRoot=null){
         var db=api.Database;
+        bool emulators=kind==Module110.Emu,saveMetadata=false;
+        Dictionary<Guid,Imported111> imported=null;
+        if(emulators&&rows.Count>0){
+            try{imported=await Task.Run(()=>Imported111.Read(metadata111));}
+            catch(Exception ex){logger.Warn("Luma · historial de carátulas "+ex.GetType().Name);}
+            if(!running||!db.IsOpen)return false;
+        }
         var wanted=new HashSet<Guid>(rows.Select(r=>Module110.ManagedKey(kind,r.id)));
         var scope=db.Games.Where(g=>Module110.Token(g,kind)!=null).ToArray();
         if(scope.Length==0&&rows.Count==0)return true;
@@ -278,17 +340,30 @@ public sealed partial class LumaCollections {
                         if(game.IsRunning||game.IsLaunching){retry=true;continue;}
                         dirty=Module110.Visibility(game,kind,true);
                     }
-                    if(String.IsNullOrEmpty(game.CoverImage)&&!String.IsNullOrEmpty(row.cover)){
+                    Imported111 entry=null;
+                    if(imported!=null)imported.TryGetValue(identity,out entry);
+                    if(entry==null)entry=new Imported111();
+                    var previous=entry.title;
+                    if(emulators&&entry.Rename(game,row,creating))dirty=true;
+                    bool artChanged=false;
+                    if(!String.IsNullOrEmpty(row.cover)){
                         try{
-                            var file=Module110.Cover(row.cover,Module110.Root);
-                            if(file!=""){
-                                game.CoverImage=db.AddFile(file,identity);
-                                dirty=true;
+                            var file=Module110.Cover(row.cover,moduleRoot??Module110.Root);
+                            if(file!=""&&(String.IsNullOrWhiteSpace(game.CoverImage)||emulators&&entry.ReplacesPoster(db,game,row))){
+                                var added=db.AddFile(file,identity);
+                                if(String.IsNullOrWhiteSpace(added))throw new IOException();
+                                game.CoverImage=added;
+                                artChanged=dirty=true;
+                                if(emulators)entry.Remember(added,file,row.generated);
                             }
-                        }catch{ /* Missing artwork must not remove a playable title. */ }
+                        }catch(Exception ex){logger.Warn("Luma · importación de carátula "+ex.GetType().Name);}
                     }
                     if(creating){db.Games.Add(game);changes++;}
                     else if(dirty){db.Games.Update(game);changes++;}
+                    if(imported!=null&&(previous!=entry.title||artChanged)){
+                        imported[identity]=entry;
+                        saveMetadata=true;
+                    }
                 }
             }
             await Dispatcher.Yield(DispatcherPriority.Background);
@@ -304,6 +379,10 @@ public sealed partial class LumaCollections {
             }
         }
         if(changes>0){Schedule();Queue70();}
+        if(saveMetadata&&!String.IsNullOrEmpty(metadata111)){
+            try{await Task.Run(()=>Imported111.Write(metadata111,imported));}
+            catch(Exception ex){logger.Warn("Luma · guardado de carátulas "+ex.GetType().Name);}
+        }
         return !retry;
     }
 

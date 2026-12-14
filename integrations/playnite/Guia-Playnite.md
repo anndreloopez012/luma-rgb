@@ -24,6 +24,8 @@ La biblioteca visible se actualiza al arrancar Playnite y con los cambios que co
 | Portátil con cliente | **Mi consola → Transmitir → Configurar Moonlight** | Elige el anfitrión y la calidad. Entra en **Actualizar juegos** y abre **Explorar juegos**. La lista más reciente queda disponible aunque el servidor se desconecte. |
 | Ambos equipos | **Mi consola → Emuladores → Gestionar emuladores** | Añade consolas cuando las necesites. Selecciona tus juegos y los componentes propios que exija cada emulador. Pulsa **Actualizar juegos** al modificar tus carpetas. |
 
+Al actualizar, Luma Deck corrige los títulos de emulación que siguen teniendo su nombre de importación y añade las carátulas disponibles. Si ves un póster creado por Luma, una actualización posterior podrá sustituirlo por la carátula del juego. Puedes editar el título o elegir otra imagen en Playnite. Tus cambios se conservan y los archivos de tus juegos siguen en su sitio.
+
 En la portátil, la pestaña **Juegos en streaming** aparece al importar el primer título. Cada tarjeta muestra la cinta **MOONLIGHT**. Elige una ficha y pulsa **Jugar con Moonlight**. El anfitrión debe estar encendido, accesible y vinculado. Las partidas de esas sesiones pertenecen al equipo anfitrión. Playnite considera estos accesos ejecutables y puede incluirlos entre los instalados de su biblioteca general. El filtro **Instalados** de **Mi consola → Colección** los excluye.
 
 Las consolas con títulos visibles tienen su propia pestaña y cinta. Por ejemplo, una ROM de GameCube y una de Switch se agrupan por separado. Retirar una entrada del catálogo oculta su acceso administrado y conserva sus horas y favoritos. Al regresar con el mismo identificador vuelve a estar disponible. Una entrada que ocultaste manualmente seguirá oculta.
@@ -79,13 +81,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.15.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.15.1, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.15.0
+## Aspecto y controles de la versión 1.15.1
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
