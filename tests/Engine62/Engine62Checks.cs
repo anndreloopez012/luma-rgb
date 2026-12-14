@@ -578,6 +578,13 @@ public partial class Pad
     public static int TestEngine()
     {
         try{
+            Assert(EmulatedFamily112("ps","switch","xbox",true,false,true)=="ps","Sony session");
+            Assert(EmulatedFamily112("switch","switch","xbox",true,false,true)=="switch","native Nintendo");
+            Assert(EmulatedFamily112("switch","xbox","auto",true,false,true)=="ns2pro","virtual Nintendo");
+            Assert(EmulatedFamily112("ps","xbox","auto",true,false,false)=="switch","native without isolation");
+            Assert(EmulatedFamily112("ps","switch","xbox",true,true,true)=="xbox","Xbox foreground priority");
+            Assert(EmulatedFamily112("","switch","ps",true,false,true)=="ps","restore player preference");
+            Assert(EmulatedFamily112("xbox","ps","switch",false,false,true)=="switch","bridge offline");
             // Never instantiate the production filter or call its CLI in tests.
             filterStatus65=()=>"off";
             filterHidden65=id=>false;

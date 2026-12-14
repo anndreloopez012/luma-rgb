@@ -485,6 +485,7 @@ public partial class Pad
     // lifecycle. A change of the editing selection cannot reconnect a pad.
     static void OutputTick(long now)
     {
+        PollEmulator112(now);
         CollectTargets(now);
         bool profile=xboxWindow&&autoXbox!=null&&autoXbox.Checked;
         bool active=lumaActive65();
@@ -509,6 +510,7 @@ public partial class Pad
         // Closing Luma leaves its last saved profile on disk. Once isolation
         // is enabled that stale file must not keep a second input alive.
         string desired=active?DesiredOutput(t,xboxForced,family=="xbox",gameProfile):"switch";
+        desired=EmulatedFamily112(emulator112,family,desired,active,xboxForced,settings.exclusive);
         // Switch and Joy-Con stay native. "switch" always means passthrough
         // in legacy files. Only an explicit "ns2pro" can start the client.
         if(desired=="ns2pro"&&family=="switch")desired="switch";

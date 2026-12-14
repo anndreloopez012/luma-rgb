@@ -570,7 +570,7 @@ public partial class Pad
     {
         var list=pads.Values.OrderByDescending(p=>p==selected).ThenBy(p=>p.id).Take(16)
             .Select(p=>p.Snapshot()).ToArray();
-        return serializer.Serialize(new{id=selected==null?"":selected.key,pads=list,virtualAvailable=busPresent||vigemAvailable,
+        return serializer.Serialize(new{emulator112,id=selected==null?"":selected.key,pads=list,virtualAvailable=busPresent||vigemAvailable,
             pulseAck81,pulseAccepted81,
             hideStatus=filterStatus65(),hidden=selected!=null&&selected.hidden65,compatibleHide=selected!=null&&selected.collection65!="",
             output=settings.output,activeOutput=activeOutput,outputStatus=outputStatus,
