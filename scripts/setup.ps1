@@ -45,7 +45,7 @@ try {
         try{
             $reader=[IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open())
             try{[xml]$xml=$reader.ReadToEnd()}finally{$reader.Dispose()}
-            if($xml.Package.Identity.Publisher -cne $firma.SignerCertificate.Subject -or $xml.Package.Identity.Publisher -eq 'CN=LumaLocal' -or $xml.Package.Identity.ProcessorArchitecture -ne 'x64' -or $xml.Package.Identity.Name -ne 'Luma.RGB.Widget' -or $xml.Package.Identity.Version -ne '6.6.0.0' -or $xml.Package.Applications.Application.Id -ne 'Panel'){throw 'Identidad o versión del widget incorrecta'}
+            if($xml.Package.Identity.Publisher -cne $firma.SignerCertificate.Subject -or $xml.Package.Identity.Publisher -eq 'CN=LumaLocal' -or $xml.Package.Identity.ProcessorArchitecture -ne 'x64' -or $xml.Package.Identity.Name -ne 'Luma.RGB.Widget' -or $xml.Package.Identity.Version -ne '6.7.0.0' -or $xml.Package.Applications.Application.Id -ne 'Panel'){throw 'Identidad o versión del widget incorrecta'}
         }finally{$zip.Dispose()}
         $extra+=("/DSignedWidget="+$signed)
     }

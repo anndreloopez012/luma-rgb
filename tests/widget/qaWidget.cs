@@ -16,19 +16,21 @@ class Review {
   }
   [DllImport("user32.dll")]static extern bool MoveWindow(IntPtr h,int x,int y,int w,int height,bool repaint);
   static int result=1;
+  static Grid sheet;
   [STAThread] static int Main() {
     try{
-      using(var win=new Forms.Form{ShowInTaskbar=false,Left=-6000,Top=-3000,StartPosition=Forms.FormStartPosition.Manual,ClientSize=new System.Drawing.Size(800,320)})
+      using(var win=new Forms.Form{ShowInTaskbar=false,Left=-6000,Top=-3000,StartPosition=Forms.FormStartPosition.Manual,ClientSize=new System.Drawing.Size(1680,700)})
       using(var manager=WindowsXamlManager.InitializeForCurrentThread())
       using(var source=new DesktopWindowXamlSource()){
         var host=(IHost)(object)source;
         host.AttachToWindow(win.Handle);
         var hwnd=host.get_WindowHandle();
-        MoveWindow(hwnd,0,0,800,320,true);
+        MoveWindow(hwnd,0,0,1680,700,true);
         win.Shown+=async (s,e)=>{
           try {
             var root=new Grid{HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top,Width=430,Height=176};
-            source.Content=root;
+            sheet=new Grid{HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
+            sheet.Children.Add(root);source.Content=sheet;
             var dir=Path.Combine(Path.GetFullPath("build"),"widget-test-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
             var state=Path.Combine(dir,"state.txt");
@@ -114,6 +116,7 @@ class Review {
               }
             }
             await CheckAudio(ui,root,dir,cmd,padCommand);
+            await Gallery67(ui,root,dir,state,pad);
             var padAgain=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(ui.PadKeys[1]);
             ((Windows.UI.Xaml.Automation.Provider.IInvokeProvider)padAgain.GetPattern(Windows.UI.Xaml.Automation.Peers.PatternInterface.Invoke)).Invoke();
             var again=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(ui.Keys[2]);
@@ -137,7 +140,7 @@ class Review {
           win.Close();
         };
         Forms.Application.Run(win);
-        source.Content=null;
+        source.Content=null;sheet=null;
       }
     }catch(Exception ex){Console.WriteLine(ex);return 2;}
     return result;
@@ -226,11 +229,66 @@ class Review {
     File.Delete(audio);File.Delete(select);
     Console.WriteLine("Audio navigation, controls, acknowledgement, stale heartbeat, reconnection and isolation OK");
   }
-  static async Task Shot(FrameworkElement root,string name){
+  // Examples use invented profile labels and in-memory identifiers. They are
+  // rendered by the shipping XAML with no access to LocalState or real devices.
+  static async Task Gallery67(LumaPanel.LightPanel ui,Grid root,string dir,string state,string pad){
+    var look=Path.Combine(dir,"look62.txt");
+    var device=Path.Combine(dir,"device63.txt");
+    var sound=Path.Combine(dir,"audio113.txt");
+    var command=Path.Combine(dir,"audio-select113.txt");
+    var previousHue=File.ReadAllText(state);
+    var previousPad=File.ReadAllText(pad);
+    var profile=new string('a',32);
+    var speakers=new string('d',32);
+    var mock="1\t"+profile+"\t+\t0\nsystem\tNormal\tSeguir Windows\t1\nall\tTodas\tSalidas físicas\t1\n"+
+        profile+"\tCompetitivo\t2 apps\t1\n"+speakers+"\tCine en casa\t2 salidas\t1";
+    try{
+        File.WriteAllText(look,"B7A9FF 60E6BA 101117 xbox aurora -");
+        File.WriteAllText(state,LumaPanel.LightPanel.Colors[2]+" 2");
+        File.WriteAllText(pad,"xbox");
+        File.WriteAllText(device,"xbox-one");
+        root.Width=442;root.Height=176;
+        ui.Poll();await Shot(root,"widget-cover67",3);
+        root.Width=540;root.Height=204;await Shot(root,"widget-cover67-native");
+        foreach(var b in ui.Keys)CheckBox(root,b);
+        foreach(var b in ui.PadKeys)CheckBox(root,b);
+        File.WriteAllText(sound,mock);
+        await Click(ui.AudioOpen);
+        await Shot(root,"widget-mix67-native");
+        root.Width=442;root.Height=176;await Shot(root,"widget-mix67",3);
+        foreach(var b in ui.AudioKeys)CheckBox(root,b);
+        if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.AudioKeys[2])!="En uso")throw new Exception("Detached audio selection");
+        ui.FocusMode();
+        if(File.Exists(command))throw new Exception("Focus changed profile");
+        await Click(ui.AudioBack);
+        root.Width=540;root.Height=204;
+        File.WriteAllText(look,"FF956A FFD687 1B1012 ps ember -");
+        File.WriteAllText(state,LumaPanel.LightPanel.Colors[5]+" 1");
+        File.WriteAllText(device,"ps");
+        File.WriteAllText(pad,"ps");
+        ui.Poll();await Shot(root,"widget-ember67",3);
+        root.Width=352;root.Height=112;
+        File.WriteAllText(look,"72BFFF 5AF2ED 081521 switch ocean -");
+        File.WriteAllText(state,LumaPanel.LightPanel.Colors[3]+" 0");
+        File.WriteAllText(device,"switch");
+        File.WriteAllText(pad,"switch");
+        ui.Poll();await Shot(root,"widget-pocket67",3);
+        Console.WriteLine("6.7 · three palettes, controller focus and synthetic gallery OK");
+    }finally{
+        foreach(var file in new[]{look,device,sound})if(File.Exists(file))File.Delete(file);
+        File.WriteAllText(state,previousHue);
+        File.WriteAllText(pad,previousPad);
+        root.Width=442;root.Height=176;ui.Poll();
+    }
+  }
+  static async Task Shot(FrameworkElement root,string name,int scale=1){
+    sheet.Width=root.Width*scale;sheet.Height=root.Height*scale;
+    if(scale>1)root.RenderTransform=new Windows.UI.Xaml.Media.ScaleTransform{ScaleX=scale,ScaleY=scale};
     root.UpdateLayout();
     await Task.Delay(180);
     var bmp=new RenderTargetBitmap();
-    await bmp.RenderAsync(root);
+    await bmp.RenderAsync(scale==1?root:sheet);
+    if(scale>1){root.RenderTransform=null;sheet.Width=root.Width;sheet.Height=root.Height;root.UpdateLayout();}
     var arr=(await bmp.GetPixelsAsync()).ToArray();
     using(var pic=new System.Drawing.Bitmap(bmp.PixelWidth,bmp.PixelHeight,System.Drawing.Imaging.PixelFormat.Format32bppPArgb)){
       var data=pic.LockBits(new System.Drawing.Rectangle(0,0,pic.Width,pic.Height),System.Drawing.Imaging.ImageLockMode.WriteOnly,pic.PixelFormat);

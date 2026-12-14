@@ -87,7 +87,7 @@ namespace LumaPanel
             if(win.Visible)tick.Start();
             win.Closed+=(s,e)=>{tick.Stop();widget=null;};
             if(args==null)File.WriteAllText(Path.Combine(Dir,"standalone.txt"),"ok");
-            else Mark("Game Bar conectada · 6.6");
+            else Mark("Game Bar conectada · 6.7");
         }
     }
 }

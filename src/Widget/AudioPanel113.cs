@@ -51,9 +51,6 @@ namespace LumaPanel
                 Background=new SolidColorBrush(Windows.UI.Colors.Transparent)};
             AutomationProperties.SetName(b,title);
             ToolTipService.SetToolTip(b,title);
-            b.PointerEntered+=(s,e)=>b.Opacity=.8;
-            b.PointerExited+=(s,e)=>b.Opacity=1;
-            b.PointerCaptureLost+=(s,e)=>b.Opacity=1;
             return b;
         }
         static FontIcon AudioGlyph(string code,double size) {
@@ -72,6 +69,7 @@ namespace LumaPanel
             strip.Children.Add(audioLabel);
             audioPill.Child=strip;
             AudioOpen.Content=audioPill;
+            Respond67(AudioOpen,audioPill,1.035);
             AudioOpen.Margin=new Thickness(8,0,0,0);
             AudioOpen.Width=76;
             AudioOpen.MaxHeight=29;
@@ -92,11 +90,12 @@ namespace LumaPanel
             var title=Text("Audio",16);
             title.Margin=new Thickness(7,0,5,0);
             back.Children.Add(title);
-            AudioBack.Padding=new Thickness(7,0,0,0);
-            AudioBack.Content=back;AudioBack.Click+=(s,e)=>ShowAudio113(false);
+            var previous=new Border{Child=back,CornerRadius=new CornerRadius(9),Padding=new Thickness(7,0,4,0),Background=Glass(0x8594cf,31)};
+            AudioBack.Content=previous;Respond67(AudioBack,previous,1.035);AudioBack.Click+=(s,e)=>ShowAudio113(false);
             Add(audioBar,AudioBack,0);
             audioStatus.TextTrimming=TextTrimming.CharacterEllipsis;
-            audioStatus.Margin=new Thickness(7,0,7,0);
+            audioStatus.Margin=new Thickness(21,0,5,0);
+            Add(audioBar,signal67,1);
             AutomationProperties.SetLiveSetting(audioStatus,Windows.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
             Add(audioBar,audioStatus,1);
             Add(audioBar,audioPages,2);
@@ -104,6 +103,10 @@ namespace LumaPanel
             AudioPrevious.Width=AudioNext.Width=30;
             AudioPrevious.Content=AudioGlyph("\uE76B",12);
             AudioNext.Content=AudioGlyph("\uE76C",12);
+            AudioPrevious.Background=AudioNext.Background=Glass(0xa8b0ff,23);
+            AudioPrevious.MaxHeight=AudioNext.MaxHeight=27;
+            Respond67(AudioPrevious,(FontIcon)AudioPrevious.Content,1.16);
+            Respond67(AudioNext,(FontIcon)AudioNext.Content,1.16);
             AudioPrevious.Click+=(s,e)=>MoveAudio113(-1);
             AudioNext.Click+=(s,e)=>MoveAudio113(1);
             audioPageCount.Margin=new Thickness(3,0,3,0);
@@ -113,12 +116,17 @@ namespace LumaPanel
                 var button=AudioKeys[k]=AudioButton("",21+k);
                 button.Margin=new Thickness(3,2,3,2);
                 var tile=audioTiles[k]=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(11),IsHitTestVisible=false};
-                button.Content=tile;
+                button.Content=tile;Respond67(button,tile);
                 var layout=new Grid();
                 Col(layout,0);Col(layout);
                 tile.Child=layout;
+                var sound=soundLines[k]=Contour67(audioWaveInk,7,.27);
+                sound.Margin=new Thickness(0,1,5,1);sound.VerticalAlignment=VerticalAlignment.Bottom;
+                sound.HorizontalAlignment=HorizontalAlignment.Right;sound.Width=63;sound.Height=25;
+                Add(layout,sound,1);
                 var icon=audioIcons[k]=AudioGlyph("\uE7F5",18);
-                Add(layout,icon,0);
+                var badge=speakerBadges[k]=new Border{CornerRadius=new CornerRadius(11),Child=icon,VerticalAlignment=VerticalAlignment.Center};
+                Add(layout,badge,0);
                 var body=new StackPanel {VerticalAlignment=VerticalAlignment.Center};
                 Add(layout,body,1);
                 var name=audioNames[k]=Text("",14);
@@ -178,12 +186,13 @@ namespace LumaPanel
                 audioPage=Math.Max(0,choices.FindIndex(p=>p.Id==audioActive)/4);
                 PaintAudio113();
                 FocusAudio113();
-            }else AudioOpen.Focus(FocusState.Programmatic);
+                Reveal67(audio,1);
+            }else {AudioOpen.Focus(FocusState.Programmatic);Reveal67(header,-1);}
         }
         void MoveAudio113(int offset) {
             if(PageCount<2)return;
             audioPage=(audioPage+PageCount+offset)%PageCount;
-            PaintAudio113();
+            PaintAudio113();Reveal67(audio,offset);
             if(AudioNext.FocusState==FocusState.Unfocused&&AudioPrevious.FocusState==FocusState.Unfocused)
                 FocusAudio113();
         }
@@ -261,15 +270,15 @@ namespace LumaPanel
             try {
                 audioSent=DateTime.UtcNow;
                 File.WriteAllText(audioCommand,audioSent.Ticks.ToString(CultureInfo.InvariantCulture)+" "+choice.Id);
-                audioPending=choice.Id;audioFailed=false;
+                audioPending=choice.Id;audioFailed=false;Emphasize67(audioTiles[slot]);
             } catch(IOException){ audioFailed=true; }
               catch(UnauthorizedAccessException){ audioFailed=true; }
             PaintAudio113();
         }
 
         void PaintAudio113() {
-            audioPill.Background=Blend(Tint62(panelSecond,panelBase,24),Tint62(panelAccent,panelBase,24));
-            audioPill.BorderBrush=Ink(Tint62(panelSecond,panelBase,54));
+            audioPill.Background=Prism(Tint62(panelSecond,panelBase,35),Tint62(panelSecond,panelBase,11),Tint62(panelAccent,panelBase,36));
+            audioPill.BorderBrush=Blend(Tint62(panelSecond,panelBase,70),Tint62(panelAccent,panelBase,52));
             audioWaveInk.GradientStops[0].Color=ColorOf(Tint62(panelSecond,0xffffff,85));
             audioWaveInk.GradientStops[1].Color=ColorOf(panelAccent);
             if(!audioOpen)return;
@@ -281,7 +290,8 @@ namespace LumaPanel
             bool warning=audioWarning||current==null||!current.Available;
             audioStatus.Text=choices.Count==0?"Sin conexión":audioPending!=null?"Aplicando…":audioFailed?"Vuelve a intentarlo":
                 warning?"Revisa las salidas":audioMirrors>0?(audioMirrors+1)+" salidas activas":"En uso · "+current.Name;
-            audioStatus.Foreground=Ink(audioFailed||warning?0xffc483:Tint62(panelSecond,0xffffff,78));
+            audioStatus.Foreground=Ink(audioFailed||warning?0xffc483:Tint62(panelSecond,0xffffff,62));
+            signal67.Background=Ink(audioFailed||warning?0xffc483:panelSecond);
             ToolTipService.SetToolTip(audioStatus,audioStatus.Text);
             int shown=choices.Count-4*audioPage;
             audioWave.Visibility=shown==1?Visibility.Visible:Visibility.Collapsed;
@@ -299,11 +309,14 @@ namespace LumaPanel
                 var tile=audioTiles[k];
                 int accent=pending||unavailable?0xffc483:on?panelSecond:item.Id=="system"?0x9bcfff:
                     item.Id=="all"?0x73e8da:item.Id[0]=='o'?0x96c5ff:panelAccent;
-                tile.Background=on?Blend(Tint62(accent,panelBase,32),Tint62(accent,panelBase,13)):
-                    Blend(Tint62(accent,panelBase,15),Tint62(accent,panelBase,5));
-                tile.BorderBrush=Ink(on||pending?accent:Tint62(accent,panelBase,29));
+                tile.Background=on?Prism(Tint62(accent,panelBase,32),Tint62(accent,panelBase,14),Tint62(panelAccent,panelBase,25),.64):
+                    Blend(Tint62(accent,panelBase,16),Tint62(accent,panelBase,4));
+                tile.BorderBrush=on||pending?Blend(Tint62(accent,0xffffff,73),Tint62(accent,panelBase,42)):
+                    Blend(Tint62(accent,panelBase,27),Tint62(accent,panelBase,11));
+                speakerBadges[k].Background=on&&!unavailable?Blend(Tint62(accent,0xffffff,61),Tint62(accent,0x729ef1,80)):Glass(accent,31);
+                soundLines[k].Visibility=on&&!unavailable&&shown!=1?Visibility.Visible:Visibility.Collapsed;
                 var icon=audioIcons[k];
-                icon.Foreground=Ink(Tint62(accent,0xffffff,82));
+                icon.Foreground=Ink(on&&!unavailable?0x101d2b:Tint62(accent,0xffffff,77));
                 icon.Glyph=unavailable?"\uE7BA":pending?"\uE895":on?"\uE73E":
                     item.Id=="system"?"\uE7F4":item.Id=="all"?"\uE767":item.Id[0]=='o'?"\uE7F5":"\uE9E9";
                 audioNames[k].Text=item.Name;
@@ -325,7 +338,8 @@ namespace LumaPanel
             audioLabel.FontSize=height<139?11:12;
             if(!audioOpen)return;
             double available=height-Root.Padding.Top-Root.Padding.Bottom;
-            double cap=Math.Min(36,Math.Max(24,Math.Round(available*.22)));
+            double cap=Math.Min(39,Math.Max(25,Math.Round(available*.22)));
+            audioBar.Margin=new Thickness(3,1,3,height<139?2:5);
             audio.RowDefinitions[0].Height=new GridLength(cap);
             audioStatus.FontSize=narrow?11:12;
             audioWave.Width=Math.Min(128,width*.25);
@@ -335,22 +349,27 @@ namespace LumaPanel
                 double tileHeight=(available-cap)*Grid.GetRowSpan(AudioKeys[k])/2-6;
                 double tileWidth=(width-Root.Padding.Left-Root.Padding.Right)*Grid.GetColumnSpan(AudioKeys[k])/2-8;
                 var icon=audioIcons[k];
-                int pad=narrow||height<139?8:12;
-                icon.Width=audioWave.Visibility==Visibility.Visible?25:narrow?15:18;
-                icon.FontSize=icon.Width;
-                icon.Margin=new Thickness(pad,0,pad,0);
+                int pad=narrow||height<139?6:10;
+                double glyphWidth=audioWave.Visibility==Visibility.Visible?40:narrow||height<139?25:34;
+                icon.FontSize=glyphWidth*.55;
+                speakerBadges[k].Width=speakerBadges[k].Height=glyphWidth;
+                speakerBadges[k].CornerRadius=new CornerRadius(glyphWidth*.34);
+                speakerBadges[k].Margin=new Thickness(pad,0,pad,0);
+                soundLines[k].Height=Math.Max(13,Math.Min(33,tileHeight*.5));
+                soundLines[k].Width=Math.Min(74,tileWidth*.33);
                 double gap=audioWave.Visibility==Visibility.Visible?audioWave.Width+20:0;
-                double lineWidth=tileWidth-3*pad-icon.Width-gap;
+                double lineWidth=tileWidth-3*pad-glyphWidth-gap;
                 var name=audioNames[k];
                 var detail=audioDetails[k];
                 name.Margin=detail.Margin=new Thickness(0,0,pad+gap,0);
-                name.FontSize=audioWave.Visibility==Visibility.Visible?17:height<139?12:narrow?13:15;
+                name.FontWeight=Windows.UI.Text.FontWeights.Bold;
+                name.FontSize=audioWave.Visibility==Visibility.Visible?18:height<139?12:narrow?13:15;
                 detail.FontSize=height<139?10:narrow?11:12;
                 name.TextWrapping=TextWrapping.NoWrap;
                 name.MaxLines=1;
                 name.Measure(new Size(1000,100));
                 if(name.DesiredSize.Width-pad-gap>lineWidth) {
-                    name.FontSize=Math.Max(11,Math.Min(name.FontSize,name.FontSize*lineWidth/(name.DesiredSize.Width-pad-gap)));
+                    name.FontSize=Math.Max(11,Math.Min(name.FontSize,name.FontSize*(lineWidth-7)/(name.DesiredSize.Width-pad-gap)));
                     name.TextWrapping=TextWrapping.Wrap;
                     name.MaxLines=2;
                 }
@@ -358,6 +377,7 @@ namespace LumaPanel
                 detail.Visibility=Visibility.Visible;
                 detail.Measure(new Size(lineWidth+pad+gap,100));
                 if(name.DesiredSize.Height+detail.DesiredSize.Height>tileHeight)detail.Visibility=Visibility.Collapsed;
+                soundLines[k].Opacity=detail.Visibility==Visibility.Collapsed||lineWidth<140||detail.Text.Length>=14 ? .16 : .74;
             }
         }
     }

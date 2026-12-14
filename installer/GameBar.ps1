@@ -7,7 +7,7 @@ $dev=Join-Path $root 'Widget'
 $msix=Join-Path $root 'LumaWidget.msix'
 $runtime=Join-Path $root 'Microsoft.NET.CoreRuntime.2.2.appx'
 $name='Luma.RGB.Widget'
-$version=[version]'6.6.0.0'
+$version=[version]'6.7.0.0'
 function Finish-Widget([int]$Code,[string]$Status){
     Write-Output $Status
     if(!$Check -and !$Uninstall){

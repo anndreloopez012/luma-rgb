@@ -15,7 +15,7 @@ if($env:GITHUB_ACTIONS -cne 'true' -or $env:LUMA_RUNNER_CLASS -cne 'github-hoste
 }
 $work=Join-Path $env:RUNNER_TEMP 'LumaClean100'
 $app=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'LumaPC'
-$widget=Join-Path $app 'GameBar\6.6'
+$widget=Join-Path $app 'GameBar\6.7'
 $devKey='HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
 $devProperty='AllowDevelopmentWithoutDevLicense'
 
