@@ -233,17 +233,17 @@ Write-Host 'PASS Luma 12.1 clean installation, Game Bar rejection and silent uni
 
 # Run the bytes delivered to testers, independently of the base build above.
 # Fetch only from a pinned revision. Never run on a mismatch or follow a moving channel.
-$published120=Join-Path $work 'Luma-Bundle-120.exe'
-& curl.exe -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 180 -o $published120 'https://raw.githubusercontent.com/anndreloopez012/luma-rgb/7f60a8ad2c06fe0de64ab6d173b894513f99e04a/Luma-Bundle-120.exe'
-if($LASTEXITCODE){throw 'Cannot verify the published 12.0 trial.'}
-$expected120='3B8276D0A169CCAE28AC43D686A4734A28ACA7435BD3DA5AA77712CE26B39E8B'
+$published120=Join-Path $work 'Luma-Bundle-121.exe'
+& curl.exe -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 180 -o $published120 'https://raw.githubusercontent.com/anndreloopez012/luma-rgb/ff96eab43b868a4c5cf99d77c53ecc2df151b851/Luma-Bundle-121.exe'
+if($LASTEXITCODE){throw 'Cannot verify the published 12.1 trial.'}
+$expected120='1D39ED69120E76E8D1828656316C6E7EA6A21BA3F3333C1773310A4151E441DA'
 Assert-Clean100 ((Get-FileHash -LiteralPath $published120).Hash -ceq $expected120) 'Exact public bundle SHA256'
 $profile120=Join-Path $app 'Profiles\smart115.json'
 try{
     $flags120='/EDITION=desktop /TASKS=mobile,!playnite,!mando,!stream,!rgb,!emulators,!saves,!startup,!desktopicon /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS'
     Invoke-CleanSetup100 $published120 $flags120 "$work\public120.log"
-    Assert-Clean100 ((Get-FileHash "$app\Luma.exe").Hash -ceq '33F323051C48F28E77E94EC7C5CEFBDB49449402B525540F10437F44BE4FFAD0') 'Public panel and mobile assets'
-    Assert-Clean100 ((Get-FileHash "$app\LumaUpdate.exe").Hash -ceq 'F92621932A7315D2F7E8E9A3D9261B0EBA9A09911FB4FA85AF029A260589349B') 'Public update worker'
+    Assert-Clean100 ((Get-FileHash "$app\Luma.exe").Hash -ceq 'ABE8F9DF97F7BD4A74F8D33FDA44F5DC624ECC32B693A85675612A77286CAFE5') 'Public panel and mobile assets'
+    Assert-Clean100 ((Get-FileHash "$app\LumaUpdate.exe").Hash -ceq '3E6CE5C07C8487A368E0EE90C9754364B0B13693DE4D4DA636C83AAEE4949EA4') 'Public update worker'
     Assert-Clean100 ((Get-FileHash "$app\Luma-120.ico").Hash -ceq 'F3320055CBEFBED04EA8AE4434D18BAA6EFF91AD9F1B5B8CB077E46FECBB959E') 'Public shortcut artwork'
     Assert-Clean100 ((Get-ItemProperty 'HKCU:\Software\LumaPC').Modules -eq 'mobile') 'Public mobile-only module selection'
     Assert-Clean100 (!(Test-Path "$app\GameBar") -and !(Test-Path "$app\Controller") -and !(Test-Path "$app\Integraciones\Playnite")) 'Optional modules stay out'
@@ -256,4 +256,4 @@ try{
     if(Test-Path -LiteralPath $uninstaller -PathType Leaf){Invoke-CleanSetup100 $uninstaller '' "$work\public-uninstall120.log"}
 }
 Confirm-CleanRemoval100
-Write-Host 'PASS Luma 12.0 public candidate, phone only, repair and removal'
+Write-Host 'PASS Luma 12.1 public candidate, phone only, repair and removal'
