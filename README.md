@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 11.7 para Windows x64">
+  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 12.0 para Windows x64">
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.7-playnite-1.15.2.zip">Descargar para Windows x64</a></strong>
+  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-12.0-playnite-1.15.2.zip">Descargar para Windows x64</a></strong>
   &nbsp; · &nbsp; <a href="https://anndreloopez012.github.io/luma-rgb/">Guía interactiva</a>
-  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.7-playnite-1.15.2/SHA256.txt">Verificar la descarga</a>
-  &nbsp; · &nbsp; <a href="docs/VALIDACION-117.md">Pruebas de la versión</a>
+  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-12.0-playnite-1.15.2/SHA256.txt">Verificar la descarga</a>
+  &nbsp; · &nbsp; <a href="docs/VALIDACION-120.md">Pruebas de la versión</a>
 </p>
 
 # Luma Hub
@@ -22,20 +22,26 @@
 > [!IMPORTANT]
 > **[Estado del lanzamiento](docs/LANZAMIENTO.md) · [Privacidad](docs/PRIVACIDAD.md) · [Contacto para asuntos sensibles](SECURITY.md)**
 >
-> **11.7 es una edición de prueba sin firma de editor.** Descárgala desde este repositorio y comprueba sus huellas antes de abrirla. El instalador permite elegir módulos. Consulta la [auditoría de instalación](docs/AUDITORIA-INSTALACION-117.md) antes de probar integraciones opcionales. Los motores y complementos opcionales pueden requerir Internet, permisos de Windows y cuentas propias.
+> **12.0 RC es una candidata de prueba sin firma de editor.** Descárgala desde este repositorio y comprueba sus huellas antes de abrirla. El instalador permite elegir módulos. Consulta el [estado del lanzamiento](docs/LANZAMIENTO.md) antes de probar integraciones opcionales. Los motores y complementos opcionales pueden requerir Internet, permisos de Windows y cuentas propias.
 
 [![Guía de Luma](site/images/setup.png)](https://anndreloopez012.github.io/luma-rgb/)
 
 **Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [24 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
 
+## Novedades de 12.0 RC
+
+- **[Un solo instalador de Windows](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/7f60a8ad2c06fe0de64ab6d173b894513f99e04a/Luma-Bundle-120.exe)** de 12,9 MB. Puedes obtener el ZIP completo con los avisos y las guías más abajo. Las integraciones opcionales se descargan por separado desde el asistente.
+- **[Conectar móvil](docs/HUB.md)** reconoce un escaneo en una pestaña abierta. Una vez autorizado, el ratón y el teclado están disponibles al entrar. La biblioteca coloca la tienda o la consola sobre cada portada.
+- **[Recuperación](docs/RECUPERACION-119.md)** incorpora audio y perfiles por juego. Separa las sesiones del teléfono, los juegos y las partidas, que siguen fuera de la copia.
+
 ## Instalar en Windows
 
-Necesitas **Windows x64**, Windows 10 desde la compilación 17763 o Windows 11, .NET Framework 4.8 y Windows PowerShell 5.1. El widget requiere además la compilación 19041 o posterior, Xbox Game Bar y un equipo que permita registrar el paquete de desarrollo.
+Necesitas **Windows x64**, Windows 10 desde la compilación 17763 o Windows 11, .NET Framework 4.8 y Windows PowerShell 5.1. El instalador comprueba estos requisitos. Game Bar se mantiene como módulo de desarrollo separado para equipos compatibles.
 
-1. **[Descarga el paquete de instalación](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.7-playnite-1.15.2.zip)**. Extrae todo el ZIP en una carpeta local. El botón verde **Code** de GitHub descarga las fuentes.
-2. Compara los archivos con el [inventario SHA-256](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.7-playnite-1.15.2/SHA256.txt). Ante cualquier discrepancia, detén la instalación.
-3. Abre **`Luma-Bundle-117.exe`** desde tu cuenta habitual. Deja todos los archivos `.bin` junto al ejecutable.
-4. Deja sin marcar el widget de Game Bar en una PC de uso normal. Es una versión de desarrollo. Elige **PC de escritorio** o **PC de mano** y marca los módulos que quieras. Puedes volver a abrir el asistente para añadir otros más adelante.
+1. **[Descarga el paquete de instalación](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-12.0-playnite-1.15.2.zip)**. Extrae todo el ZIP en una carpeta local. El botón verde **Code** de GitHub descarga las fuentes.
+2. Compara los archivos con el [inventario SHA-256](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-12.0-playnite-1.15.2/SHA256.txt). Ante cualquier discrepancia, detén la instalación.
+3. Abre **`Luma-Bundle-120.exe`** desde tu cuenta habitual. El instalador es un único archivo.
+4. Elige **PC de escritorio** o **PC de mano** y marca los módulos que quieras. Puedes volver a abrir el asistente para añadir otros más adelante.
 5. Abre Luma desde su icono junto al reloj. Empieza con un perfil sencillo y comprueba el resultado en tu equipo.
 
 <details>
@@ -44,7 +50,7 @@ Necesitas **Windows x64**, Windows 10 desde la compilación 17763 o Windows 11, 
 Abre PowerShell en la carpeta extraída y ejecuta este comando. Compara el nombre y la huella de cada archivo con el inventario publicado.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-117.exe, .\Luma-Bundle-117-*.bin, .\Luma-Deck-1.15.2-Playnite.zip |
+Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-120.exe, .\Luma-Deck-1.15.2-Playnite.zip |
     Format-List Path, Hash
 ```
 
@@ -58,7 +64,7 @@ Las huellas permiten comprobar que la descarga coincide con los archivos publica
 | --- | --- | --- |
 | Jugar con mando en la TV | **Añadir Luma Deck** y **Mandos** | Vincula tus tiendas en Playnite. Puedes activar su inicio en pantalla completa. |
 | Usar el móvil como panel de control | **Teléfono** | Abre **Menú → Dispositivos → Conectar móvil** y asigna permisos al vincular cada dispositivo. |
-| Cambiar luces y sonido en un juego | **Widgets** e **Iluminación** | Abre **Win + G → Luma RGB**. La iluminación requiere un dispositivo compatible con OpenRGB. |
+| Cambiar luces y sonido en un juego | **Iluminación** | Usa **Perfiles** o el **Deck**. Si ya tienes registrado el widget, abre **Win + G → Luma RGB**. La iluminación requiere un dispositivo compatible con OpenRGB. |
 | Jugar en otra pantalla | **Transmisión** y **Añadir Luma Deck** en ambas PC | El escritorio ofrece los títulos. La portátil los recibe con Moonlight. |
 | Organizar mis consolas | **Emuladores** y, si quieres, **Partidas portátiles** | Selecciona las plataformas. Al terminar, abre **Configurar emuladores, idioma y carpetas**. |
 
@@ -68,7 +74,7 @@ Las huellas permiten comprobar que la descarga coincide con los archivos publica
 
 ![Menú de Luma en el escritorio](site/images/menu.png)
 
-**En la PC, la cabecera de 11.7 reúne Menú · Juegos · Deck · Luces · Audio · Mando.** Cambia de sección con un clic. Al entrar en una página secundaria verás una flecha para volver. Los accesos disponibles dependen de los módulos instalados.
+**En la PC, la cabecera de 12.0 reúne Menú · Juegos · Deck · Luces · Audio · Mando.** Cambia de sección con un clic. Al entrar en una página secundaria verás una flecha para volver. Los accesos disponibles dependen de los módulos instalados.
 
 Para encontrar el resto, pulsa **Ctrl + K** o abre **Menú** y escribe una palabra. Por ejemplo, busca «auriculares» para ver los ajustes de sonido. La [guía rápida](docs/Guia-Luma.txt) también está disponible sin conexión en **Menú → Sistema → Guía de Luma**.
 
@@ -159,7 +165,7 @@ En **Deck → Editar**, arrastra botones y cambia el tamaño de los widgets desd
 
 **Control** usa el teclado y el ratón sobre la ventana activa en cuanto el teléfono tiene permiso. Para retirarlo, abre **Menú → Dispositivos → Conectar móvil → Permisos** en la PC. Si la web conserva una versión anterior, visita `/actualizar` en el navegador vinculado. [Pantallas y controles](docs/HUB-100.md)
 
-El encendido remoto requiere hardware configurado para Wake-on-LAN y otro dispositivo capaz de enviar la señal. [Luma Wake](companions/wake/README.md) es un proyecto móvil independiente.
+Con **Energía** y Ethernet compatible, la PWA guarda en el teléfono la IP, el puerto, la MAC y la dirección de difusión. **Encender mi PC** funciona desde la pantalla sin conexión con [Luma Wake](companions/wake/README.md) u otra aplicación que envíe la señal local. Prueba primero desde suspensión. El arranque tras apagar depende del hardware y del firmware.
 
 ## Playnite desde el sofá
 
@@ -198,7 +204,7 @@ En un diálogo compatible mantén **L3 + R3** un segundo y suelta. Mueve el punt
 <details>
 <summary><strong>Ya tengo Playnite y solo necesito el tema y el complemento</strong></summary>
 
-[Descarga Luma Deck 1.15.2](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-11.7-playnite-1.15.2/Luma-Deck-1.15.2-Playnite.zip). Verifica el ZIP, extráelo y abre el complemento `.pext` y el tema `.pthm` con Playnite. Selecciona Luma Deck en los ajustes de pantalla completa. Los accesos a funciones de Luma requieren sus módulos de Windows.
+[Descarga Luma Deck 1.15.2](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-12.0-playnite-1.15.2/Luma-Deck-1.15.2-Playnite.zip). Verifica el ZIP, extráelo y abre el complemento `.pext` y el tema `.pthm` con Playnite. Selecciona Luma Deck en los ajustes de pantalla completa. Los accesos a funciones de Luma requieren sus módulos de Windows.
 
 </details>
 
@@ -234,9 +240,9 @@ En **Menú → Jugar → Partidas** selecciona una unidad. Para Epic y GOG sin s
 | Falta una luz o un periférico | **Menú → Sistema → Mantenimiento → Compatibilidad**. Comprueba el modelo y la detección de OpenRGB. Algunas memorias requieren PawnIO y permisos adicionales. |
 | Quieres cambiar de versión o desinstalar | En **Audio** vuelve a **Normal** con los programas abiertos. Crea una copia desde **Mantenimiento** y consulta la [guía de distribución](docs/DISTRIBUCION-115.md). |
 
-El panel de pruebas distingue la señal detectada de tu valoración. Una prueba en un equipo concreto no certifica todos los modelos. [Pruebas guiadas](docs/COMPATIBILIDAD-115.md) · [Resultados de 11.7](docs/VALIDACION-117.md)
+El panel de pruebas distingue la señal detectada de tu valoración. Una prueba en un equipo concreto no certifica todos los modelos. [Pruebas guiadas](docs/COMPATIBILIDAD-115.md) · [Resultados de 12.0](docs/VALIDACION-120.md)
 
-**Historial** · [11.6](docs/VALIDACION-116.md) · **11.5** · [Resultados](docs/VALIDACION-115.md) · [Instalación limpia de esa versión](https://github.com/anndreloopez012/luma-rgb/actions/runs/49207735722)
+**Historial** · [11.7](docs/VALIDACION-117.md) · [11.6](docs/VALIDACION-116.md) · **11.5** · [Resultados](docs/VALIDACION-115.md) · [Instalación limpia de esa versión](https://github.com/anndreloopez012/luma-rgb/actions/runs/49207735722)
 
 - Limita el acceso del teléfono a tu red local. No abras puertos en el router. Revisa los permisos y revoca los dispositivos que ya no uses.
 - La mezcla de audio puede incluir avisos o conversaciones. Revisa las salidas antes de duplicarla.
@@ -249,7 +255,7 @@ El panel de pruebas distingue la señal detectada de tu valoración. Una prueba 
 | [src](src) | Aplicación de Windows, Hub móvil, widget, puente SDL y comprobación del filtro. |
 | [integrations/playnite](integrations/playnite) | Tema, complemento y pruebas de la biblioteca. |
 | [installer](installer) · [scripts](scripts) | Asistente de instalación, dependencias, compilación y verificación. |
-| [companions/wake](companions/wake) | Proyectos móviles para Wake-on-LAN. [Compilaciones de prueba](https://github.com/anndreloopez012/luma-rgb/actions/runs/49176952412). |
+| [companions/wake](companions/wake) | Proyectos móviles para Wake-on-LAN. [Compilaciones de prueba](https://github.com/anndreloopez012/luma-rgb/actions/runs/49220663959). |
 | [site](site) | Página de ayuda interactiva, animaciones y ejemplos sin datos personales. |
 | [tests](tests) · [docs](docs) | Pruebas aisladas, guías y límites de compatibilidad. |
 

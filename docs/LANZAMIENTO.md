@@ -4,7 +4,7 @@
 
 **12.0 RC es una candidata de prueba sin firma de editor de Luma.** El objetivo es una descarga gratuita internacional en GitHub. La recomendación de lanzamiento estable queda pendiente de probar la entrega final en otros equipos, verificar la firma y cerrar la revisión de derechos y privacidad por módulo y por mercado.
 
-[Recuperación](RECUPERACION-119.md) · [Privacidad](PRIVACIDAD.md) · [Terceros](TERCEROS.md) · [Contacto privado provisional](../SECURITY.md) · [Auditoría de 11.7](AUDITORIA-INSTALACION-117.md) · [Resultados de 11.7](VALIDACION-117.md)
+[Resultados de 12.0 RC](VALIDACION-120.md) · [Recuperación](RECUPERACION-119.md) · [Privacidad](PRIVACIDAD.md) · [Terceros](TERCEROS.md) · [Contacto privado provisional](../SECURITY.md) · [Auditoría de 11.7](AUDITORIA-INSTALACION-117.md) · [Resultados de 11.7](VALIDACION-117.md)
 
 ## Qué cambia en esta candidata
 
@@ -32,7 +32,7 @@
 | 4 · Pruebas físicas | Ensayar el paquete descargado de GitHub en Windows 10 y 11 x64, escritorio y portátil. Registrar límites por fabricante. | Matriz pública con equipos, versiones y resultados para luces, mandos, audio, móvil y transmisión. Un equipo sin RGB o giroscopio conserva las demás funciones. |
 | 5 · Derechos y privacidad | Revisar los puntos de la tabla siguiente antes de promover cada módulo. | Conservar evidencia por versión. Un módulo pendiente se puede retirar del paquete general sin impedir el uso de los demás. |
 
-La [auditoría de 11.7](AUDITORIA-INSTALACION-117.md) recoge el alcance histórico de la prueba base en Windows Server 2022. Las [pruebas aisladas de recuperación](../tests/Recovery119.cs) usan datos temporales. Para aceptar una entrega hay que guardar evidencia de la instalación real descargada y del flujo completo. En Android e iOS quedan por comprobar la cámara, el certificado, la conservación del destino, el envío por red local y el encendido físico. La suspensión y el apagado dependen del firmware y de la tarjeta de red. La distribución pública de Luma Wake necesita sus propios procesos de firma y publicación.
+La [auditoría de 11.7](AUDITORIA-INSTALACION-117.md) recoge el alcance histórico de la prueba base en Windows Server 2022. Las [pruebas aisladas de recuperación](../tests/Recovery119.cs) usan datos temporales. En [la prueba de la descarga de 12.0 RC](https://github.com/anndreloopez012/luma-rgb/actions/runs/49222055339) se verificó la instalación del módulo Teléfono, su reparación y la desinstalación en una máquina temporal. Falta el recorrido interactivo con usuarios y equipos físicos. En Android e iOS quedan por comprobar la cámara, el certificado, la conservación del destino, el envío por red local y el encendido físico. La suspensión y el apagado dependen del firmware y de la tarjeta de red. La distribución pública de Luma Wake necesita sus propios procesos de firma y publicación.
 
 ## Revisión de derechos y datos
 
