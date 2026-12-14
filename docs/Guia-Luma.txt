@@ -1,4 +1,4 @@
-LUMA HUB 11.2  ·  Guía rápida
+LUMA HUB 11.3  ·  Guía rápida
 
 En Más → Mi equipo encontrarás tus módulos. En el escritorio selecciona Compartir juegos para publicar títulos. En la portátil abre Recibir juegos y vincula Moonlight. La categoría Juegos en streaming se llena con la selección publicada. En Emuladores añade consolas o elige la carpeta de tus juegos. Configura Partidas portátiles y comprueba que la unidad esté conectada antes de jugar.
 
@@ -8,7 +8,7 @@ En Más → Diagnóstico consulta el estado del equipo, los mandos y la bibliote
 
 En Playnite abre la biblioteca para sincronizar juegos visibles, portadas, actividad y logros disponibles. El panel web requiere permiso de biblioteca para acceder a estos datos. Los juegos sin instalar se gestionan en la consola de Playnite.
 
-Si actualizas desde una edición anterior, termina tu partida y vuelve a abrir Playnite para cargar el tema 1.15.1. Para ver la versión en el teléfono, comprueba que la cabecera indique 11.2. Guarda primero los cambios en el Deck y abre Más → Este dispositivo → Actualizar aplicación si aún ves la versión anterior.
+Si actualizas desde una edición anterior, termina tu partida y vuelve a abrir Playnite para cargar el tema 1.15.1. Para ver la versión en el teléfono, comprueba que la cabecera indique 11.3. Guarda primero los cambios en el Deck y abre Más → Este dispositivo → Actualizar aplicación si aún ves la versión anterior.
 
 Al arrancar, Luma consulta Windows y los motores de iluminación disponibles. En Periféricos → Mi equipo verás el inventario actualizado al conectar y desconectar dispositivos. El panel móvil usa Periféricos → Inventario. Los controles de color se muestran solo cuando el motor admite controlar las luces. Los receptores USB y los indicadores de estado pueden ofrecer únicamente configuración.
 
@@ -135,3 +135,9 @@ Abre Emuladores y pulsa Actualizar biblioteca. Los juegos reciben título y port
 
 Mandos en emuladores
 Conecta todos los mandos antes de abrir el juego desde Playnite. En Emuladores → Mandos puedes dejar la asignación automática o conservar el perfil manual de cada consola. En Switch elige A abajo o A derecha. Al terminar, cierra el emulador para recuperar tu modo habitual.
+
+Emuladores e idioma
+En Iluminación abre Emuladores. En Mis consolas elige una y cambia Idioma. Español es el valor inicial. El juego debe incluir la traducción. Puedes abrir el mismo panel al finalizar la instalación. Guía en Licencias\IDIOMAS-113.md.
+
+Audio
+Abre Audio desde Iluminación. Normal recupera tus salidas. Todas duplica la mezcla principal en las salidas físicas detectadas. Para tu propia selección usa Nuevo, Salidas y Por programa. Guarda y cambia de perfil en Win + G → Luma → Audio. Revisa la selección antes de compartir conversaciones. Antes de desinstalar vuelve a Normal con tus programas abiertos. Guía en Licencias\AUDIO-113.md.

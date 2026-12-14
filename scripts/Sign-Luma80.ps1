@@ -127,17 +127,17 @@ if($isWidget){
     $name=$Core
     $exe=Assert-LumaLocalFile80 (Join-Path $build $name)
     $info=$exe.VersionInfo
-    if($info.ProductName -cne 'Luma Hub' -or $info.FileVersion -ne '11.2.0.0' -or $info.OriginalFilename -cne $name){throw 'Unexpected core identity.'}
+    if($info.ProductName -cne 'Luma Hub' -or $info.FileVersion -ne '11.3.0.0' -or $info.OriginalFilename -cne $name){throw 'Unexpected core identity.'}
     if((Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status -ne 'NotSigned'){throw 'Expected an unsigned input.'}
     $digest=(Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash
 }else{
     $exe=Assert-LumaLocalFile80 $Bundle
     $name=$exe.Name
     $info=$exe.VersionInfo
-    if($name -cne 'Luma-Bundle-112.exe' -or $info.ProductName.Trim() -cne 'Luma Hub' -or
+    if($name -cne 'Luma-Bundle-113.exe' -or $info.ProductName.Trim() -cne 'Luma Hub' -or
        $info.CompanyName.Trim() -cne 'Luma RGB' -or $info.FileDescription.Trim() -cne 'Luma Hub Setup' -or
-       $info.ProductVersion.Trim() -notmatch '^11\.2(?:\.0){0,2}$'){
-        throw 'Expected the Luma Hub 11.2 Inno Setup executable Luma-Bundle-112.exe.'
+       $info.ProductVersion.Trim() -notmatch '^11\.3(?:\.0){0,2}$'){
+        throw 'Expected the Luma Hub 11.3 Inno Setup executable Luma-Bundle-113.exe.'
     }
     if((Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status -ne 'NotSigned'){throw 'Expected an unsigned Inno Setup executable.'}
     $digest=(Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash

@@ -221,7 +221,11 @@ partial class Luz {
                 bool primary=id==main,copy=draft.targets.Contains(id),physical=AudioProfiles113.Physical(o.Name);
                 var card=Region113(rows,0,y,624,60,primary?C(0x24364a):Card);y+=65;
                 Icon113(card,physical?0xe7f5:0xe968,7,13,primary||copy?Sea:Lilac);
-                string display=o.Name.Length>34?AudioProfiles113.ShortName(o.Name):o.Name;
+                string display=o.Name;
+                if(TextRenderer.MeasureText(display,Font).Width>263){
+                    int start=display.IndexOf(" (",StringComparison.Ordinal);
+                    if(start>0)display=physical?display.Substring(0,start):display.Substring(start+2).TrimEnd(')');
+                }
                 Caption(card,display,48,4,299,27,14,true,Color.White,o.Name);
                 Caption(card,(physical?"Conectada":"Virtual")+"   ·   "+(o.Default?"En uso por Windows":primary?"Principal del perfil":copy?"Recibe la mezcla":"Disponible"),48,30,302,24,12,false,Dim);
                 var mainKey=Key(card,primary?"Principal":"Hacer principal",353,12,137,36,()=>{

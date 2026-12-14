@@ -51,7 +51,7 @@ begin
   Previous := ExpandConstant('{param:EDITION|' + Previous + '}');
   if Previous='handheld' then Role110.SelectedValueIndex := 1 else Role110.SelectedValueIndex := 0;
   Systems110 := CreateInputOptionPage(wpSelectTasks,'Tus consolas','Selecciona solo los emuladores que quieras descargar.',
-    'También podrás añadirlos después en Más → Mi equipo → Emuladores. Los juegos, firmware y claves se aportan por separado.', False, False);
+    'Idioma inicial en español. Configura idioma y rutas al terminar o en Luma → Emuladores. Aporta tus juegos, firmware y claves.', False, False);
   Platforms110[0]:='n64'; Systems110.Add('Nintendo 64');
   Platforms110[1]:='nds'; Systems110.Add('Nintendo DS');
   Platforms110[2]:='3ds'; Systems110.Add('Nintendo 3DS');

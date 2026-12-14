@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=11.2
+AppVersion=11.3
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,9 +23,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-112
+OutputBaseFilename=Luma-Bundle-113
 #else
-OutputBaseFilename=Luma-Setup-112
+OutputBaseFilename=Luma-Setup-113
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -41,7 +41,7 @@ Name: "widgets"; Description: "Widgets   ·   Xbox Game Bar (requiere registro p
 Name: "mobile"; Description: "Teléfono   ·   Luma Hub, Deck y control móvil por HTTPS"
 Name: "stream"; Description: "Transmisión   ·   Vincular otro equipo en red local"; Flags: unchecked
 Name: "saves"; Description: "Partidas portátiles   ·   Emuladores y juegos compatibles de Epic y GOG"; Flags: unchecked
-Name: "emulators"; Description: "Emuladores   ·   Elegir consolas en el paso siguiente"; Flags: unchecked
+Name: "emulators"; Description: "Emuladores   ·   Elegir consolas y configurar al terminar"; Flags: unchecked
 Name: "rgb"; Description: "Iluminación del gabinete y periféricos   ·   OpenRGB"
 Name: "mando"; Description: "Mandos   ·   Perfiles, calibración y salidas virtuales"; Flags: unchecked
 Name: "mando\vigembus"; Description: "Descargar ViGEmBus 1.22 para mandos virtuales (6 MB, sin mantenimiento)"; Check: MissingBus; Flags: unchecked dontinheritcheck checkedonce
@@ -91,6 +91,10 @@ Source: "Deps65.ps1"; DestDir: "{tmp}"
 Source: "..\docs\licencias\*.txt"; DestDir: "{app}\Licencias\licencias"; Flags: ignoreversion recursesubdirs
 Source: "..\docs\STREAM-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\MANDOS-112.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\IDIOMAS-113.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\AUDIO-113.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\AUDIO-MIRROR-113.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\AUDIO-APPS-113.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\SONYPADS-112.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\RETROPADS-112.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\LIBRETRO-111.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
@@ -150,6 +154,7 @@ Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile
 [Run]
 Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait; Check: not ExistingManba
 Filename: "{app}\Luma.exe"; Parameters: "--bienvenida"; Description: "Abrir Luma y configurar el equipo"; Flags: nowait postinstall skipifsilent
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy RemoteSigned -File ""{app}\Modules\Emulators110.ps1"" -Action Configure"; Description: "Configurar emuladores, idioma y carpetas"; Tasks: emulators; Flags: runhidden nowait postinstall skipifsilent 64bit
 [Code]
 #include "Modules110.iss"
 function MissingBus: Boolean;
@@ -320,13 +325,13 @@ begin
   Summary.Left := WizardForm.FinishedLabel.Left;
   Summary.Width := WizardForm.FinishedLabel.Width;
   Summary.Top := Y;
-  Summary.Height := WizardForm.FinishedPage.ClientHeight - Y - ScaleY(54);
+  Summary.Height := WizardForm.FinishedPage.ClientHeight - Y - ScaleY(82);
   Summary.ReadOnly := True;
   Summary.ScrollBars := ssVertical;
   Summary.WordWrap := True;
   Summary.Text := FinalStatus;
   WizardForm.RunList.Top := Y + Summary.Height + ScaleY(8);
-  WizardForm.RunList.Height := ScaleY(42);
+  WizardForm.RunList.Height := ScaleY(70);
   FinalStatus := '';
 end;
 

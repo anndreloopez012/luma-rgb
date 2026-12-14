@@ -1,4 +1,4 @@
-﻿Luma Hub 11.2 · Componentes de terceros
+﻿Luma Hub 11.3 · Componentes de terceros
 El código propio de Luma se publica bajo la licencia MIT. Consulta Licencias\Luma-MIT.txt. Esta edición de prueba no tiene firma de editor.
 
 La integración de Xbox Game Bar incluye componentes del SDK de Microsoft, bibliotecas UWP y Microsoft.NET.CoreRuntime.2.2. Las licencias y avisos se incluyen en la carpeta Licencias. El instalador comprueba las dependencias y respeta la configuración de seguridad de Windows. El widget de desarrollo requiere un equipo ya habilitado. Para distribución general se requiere una compilación con el widget firmado.
