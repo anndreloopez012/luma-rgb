@@ -1,4 +1,4 @@
-# Luma Hub 11.7 · Vinculación
+# Luma Hub 12.0 RC · Vinculación
 
 En la barra inferior encontrarás **Deck, Juegos, Control, Luces, Monitor y Más**. En **Más** puedes buscar una función o abrirla por categoría. La PC define qué puede usar cada dispositivo. Consulta también [las acciones del Deck](DECK-MOVIL-60.md) y [el control táctil](HUB-100.md).
 
@@ -16,7 +16,15 @@ En esa misma sección de **Dispositivos** encontrarás **Periféricos** para con
    - **iPhone**. Abre el .crt, instala el perfil descargado desde Ajustes y activa la confianza de esa raíz en General → Información → Ajustes de confianza de certificados. Consulta la [guía de Apple](https://support.apple.com/en-ie/102390).
 5. Pulsa **Generar otro QR** y escanéalo con la cámara. Mantén visible el código en la PC. El QR dura tres minutos y admite un único uso. Si el navegador muestra un error de certificado, detente y comprueba la dirección, la fecha y la huella.
 6. Compara los seis caracteres del móvil con los de Windows. Si coinciden, elige los permisos y pulsa **Autorizar 30 días**. Repite el proceso con otro QR para cada teléfono. Puedes tener hasta ocho dispositivos.
-7. Guarda la dirección HTTPS que muestra Luma como favorito o añade el panel a la pantalla de inicio. Usa la dirección sin el fragmento del QR. Si el acceso directo usa una sesión separada, vuelve al navegador vinculado.
+7. Guarda la dirección HTTPS que muestra Luma como favorito o añade el panel a la pantalla de inicio. Usa la dirección sin el fragmento del QR. Si el acceso directo usa una sesión separada, genera otro QR y escanéalo desde la PWA instalada. Comprueba en Windows los permisos de esa nueva sesión.
+
+## Al volver a la aplicación
+
+- El móvil muestra el aro de Luma. Un acceso antiguo puede tardar en renovar su icono. Abre **Más → Este dispositivo → Actualizar aplicación**. Si sigue apareciendo una letra, prueba a crear un acceso nuevo desde la dirección principal, sin borrar los datos de la sesión ni la PWA que funciona.
+- Al leer el QR desde una sesión activa, la PC indica **Teléfono vinculado** y conserva su Deck. Si la cámara no enfoca, usa **Leer foto del QR**. Borra la foto después. No compartas el código ni autorices solicitudes que no reconozcas.
+- Si hay varias redes, elige al activar el servidor la IPv4 cuyos tres primeros números coincidan con el teléfono. La PWA pertenece a esa dirección. Una reserva de IP en tu router ayuda a conservarla. Cambiar de dirección requiere otra verificación del certificado y puede requerir otra vinculación.
+- El permiso **Ratón y teclado** se puede marcar al vincular o después, en **Permisos**. No hay que reactivarlo en cada uso. El cursor puede moverse aunque el panel de conexión siga abierto. Haz clic en el programa de destino antes de escribir. Luma protege sus propias ventanas y Windows puede bloquear entradas a aplicaciones elevadas.
+- Con **Energía** y Ethernet preparada, abre la PWA instalada una vez con la PC encendida. **Deck → Encender** confirma la dirección guardada. Si se apaga la PC, la aplicación muestra **Encender mi PC** tras el intento de reconexión. Necesitas [Luma Wake o una aplicación de Wake-on-LAN](../companions/wake/README.md) y la misma red. **Olvidar estos datos** impide el guardado automático. Borra también el destino del complemento si lo guardaste allí.
 
 ## Durante la partida
 

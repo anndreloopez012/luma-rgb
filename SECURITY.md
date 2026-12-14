@@ -1,6 +1,12 @@
 # Contactar con Luma
 
-La versión 11.7 es de prueba. El proyecto se mantiene como [anndreloopez012](https://github.com/anndreloopez012) en GitHub. Para consultas sobre el tratamiento de datos, consulta el [aviso de privacidad](docs/PRIVACIDAD.md).
+Luma 12.0 RC es una versión candidata de prueba sin certificado de editor de Luma. El proyecto se mantiene como [anndreloopez012](https://github.com/anndreloopez012) en GitHub. Para consultas sobre el tratamiento de datos, consulta el [aviso de privacidad](docs/PRIVACIDAD.md).
+
+## Si falla la conexión móvil
+
+Conserva los datos del teléfono y de la PWA mientras compruebas la conexión. Con la PC encendida revisa la red local, el certificado de Luma y la dirección que indica **Conectar móvil**. Genera un QR nuevo si el anterior venció. Ante una alerta de certificado, detente y verifica la huella en la PC. Borrar el sitio puede eliminar el acceso sin conexión y la sesión. Consulta la [guía de vinculación](docs/HUB.md) y la [guía de encendido](companions/wake/README.md).
+
+Si autorizaste un dispositivo equivocado, revócalo en la PC. Revisa **Ratón y teclado** y **Energía** en los demás teléfonos. La revocación no borra de inmediato los datos de una PWA desconectada. Si tienes el teléfono, usa **Olvidar estos datos** en la PWA y **Olvidar equipo guardado** en Luma Wake. Evita compartir enlaces de encendido, direcciones MAC y copias del Deck.
 
 ## Soporte de uso
 

@@ -1,6 +1,6 @@
-# Componentes de terceros · Luma 11.7 para Windows x64
+# Componentes de terceros · Luma 12.0 RC para Windows x64
 
-El instalador separa los archivos que entrega Luma de las descargas que el usuario selecciona. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
+El instalador de prueba separa los archivos que entrega Luma de las descargas que el usuario selecciona. Los módulos opcionales se eligen durante la instalación. Si actualizas, revisa las opciones que se hayan conservado. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
 
 ## Qué se instala
 
@@ -10,12 +10,15 @@ El instalador separa los archivos que entrega Luma de las descargas que el usuar
 | Iluminación | Integración local y licencia de OpenRGB | OpenRGB 1.1 desde Codeberg si se selecciona y falta el motor verificado |
 | Mando | Puente de Luma, SDL, ViGEmClient y asistente de filtro | La emulación necesita un bus compatible. El asistente puede descargar ViGEmBus 1.22.0 si falta y se autoriza expresamente |
 | Evitar doble entrada | Instalador oficial de HidHide x64, sin modificar | Se solicita elevación si se elige la opción y falta el controlador. Puede requerir reiniciar Windows |
-| Xbox Game Bar | Widget de Luma, componentes de Microsoft y sus avisos | La aplicación Xbox Game Bar y las condiciones de instalación de Windows son independientes |
+| Xbox Game Bar | El widget de desarrollo queda fuera del instalador público | Se mantiene el código del widget para desarrollo. La distribución pública y la ficha de Microsoft Store siguen pendientes. |
+| Encendido desde el teléfono | Integración del Hub con Wake-on-LAN | [Luma Wake](../companions/wake/README.md) es un complemento nativo de prueba separado. También puedes emplear otra aplicación compatible bajo sus propias condiciones. |
 | Playnite, en la edición con Deck | Tema y complemento de Luma | Playnite desde su publicación oficial si hace falta. Son opcionales Legendary, Steam Friends Fullscreen y SuccessStory |
 | Transmisión | Gestores de catálogo y enlace de Luma | Sunshine en el escritorio y Moonlight Qt en la portátil, si hacen falta. El usuario vincula ambos equipos. |
 | Emulación | Gestor, ajustes de cada motor y sonda SDL de Luma | Motores seleccionados desde sus proyectos. Cada persona aporta los juegos y archivos de sistema que tenga derecho a utilizar. |
 
-**Si falta la iluminación**, vuelve a ejecutar el instalador con conexión a Internet y mantén marcada la opción de OpenRGB. Está activada de inicio. Cuando falta el motor, el asistente descarga el ZIP oficial y comprueba las huellas SHA-256 del archivo y del ejecutable. Si la descarga falla, puedes seguir usando el resto de Luma.
+**Si falta la iluminación**, selecciona OpenRGB en el instalador con conexión a Internet. La opción es voluntaria. El asistente comprueba la huella SHA-256 del ZIP oficial al descargarlo y contrasta los 22 archivos del motor con el [inventario de OpenRGB 1.1](../installer/OpenRGB120.txt). Puedes [revisar el verificador](../installer/Rgb120.ps1). Si falla la descarga, reintenta o continúa sin ese módulo. Las huellas sirven para comprobar la integridad de la versión prevista. La autorización para redistribuir los componentes exige una revisión independiente.
+
+El asistente también comprueba [los requisitos de Windows](../installer/Readiness120.iss), incluidos .NET Framework 4.8 y Windows PowerShell 5.1 x64. Si falta el entorno de ejecución, puede abrir bajo confirmación la [descarga de Microsoft](https://dotnet.microsoft.com/es-es/download/dotnet-framework/net48). La biblioteca compartida para transmisión utiliza la integración de Playnite. Revisa [la guía de transmisión](STREAM-110.md) antes de vincular otro equipo.
 
 Las selecciones de instalación y sus verificaciones se pueden consultar en [Luma.iss](https://github.com/anndreloopez012/luma-rgb/blob/main/installer/Luma.iss) y [Deps65.ps1](https://github.com/anndreloopez012/luma-rgb/blob/main/installer/Deps65.ps1). Para reproducir una entrega hay que usar la revisión que generó ese instalador.
 
@@ -39,7 +42,7 @@ HidHide es compartido por otras aplicaciones. La [guía del proyecto](https://gi
 
 ## Widget y bibliotecas de Microsoft
 
-El widget 6.7 incluido es una prueba de desarrollo. Para el público general, Microsoft indica [publicar el widget en Microsoft Store](https://learn.microsoft.com/en-us/xbox/game-bar/guide/distribution). La aplicación de escritorio puede enlazar a la ficha publicada. Hay que separar la distribución del widget de los módulos de escritorio y respetar las [políticas de la tienda](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Consulta el [estado del lanzamiento](LANZAMIENTO.md) y el [aviso de privacidad de la prueba](PRIVACIDAD.md).
+El widget 6.7 es una prueba de desarrollo excluida del instalador público 12.0 RC. Conservamos estas referencias para quienes revisen el código o mantengan una instalación anterior. Para el público general, Microsoft indica [publicar el widget en Microsoft Store](https://learn.microsoft.com/en-us/xbox/game-bar/guide/distribution). La aplicación de escritorio puede enlazar a la ficha cuando se publique. Queda revisar las [políticas de la tienda](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Consulta el [estado del lanzamiento](LANZAMIENTO.md) y el [aviso de privacidad de la prueba](PRIVACIDAD.md).
 
 | Paquete de Microsoft Corporation | Referencia y versión | Documentos que acompañan al widget |
 | --- | --- | --- |
@@ -49,7 +52,7 @@ El widget 6.7 incluido es una prueba de desarrollo. Para el público general, Mi
 
 ### Lectura de los avisos y publicación del widget
 
-El asistente permite leer la licencia MIT de Luma y los textos originales del SDK y UWP antes de aceptar. Tras instalar, abre **Licencias** y consulta los cinco archivos de la tabla anterior. Los textos originales de Microsoft rigen el uso de estos componentes. La licencia MIT de Luma cubre el código propio.
+En las compilaciones de desarrollo que incluyan el widget, revisa la licencia MIT de Luma y los textos originales del SDK y UWP antes de aceptar. Tras instalar esa compilación, abre **Licencias** y consulta los cinco archivos de la tabla anterior. Los textos originales de Microsoft rigen el uso de estos componentes. La licencia MIT de Luma cubre el código propio.
 
 - **SDK de Game Bar.** El [apartado 2.a](https://www.nuget.org/packages/Microsoft.Gaming.XboxGameBar/7.3.2511061/License) delimita el código redistribuible. En el paquete NuGet, `build/native/Microsoft.Gaming.XboxGameBar.targets` identifica archivos de despliegue. Antes de publicar, contrasta el contenido del MSIX con los archivos autorizados y con la [guía de integración](https://learn.microsoft.com/en-us/xbox/game-bar/guide/proj-reference). El apartado **2.b.ii** exige que los distribuidores y usuarios finales externos acepten términos que protejan al menos en igual medida el código redistribuible y a Microsoft.
 - **Bibliotecas y entorno UWP.** Los dos paquetes de la tabla incluyen el mismo [texto de licencia](https://github.com/microsoft/dotnet/blob/master/releases/UWP/LICENSE.TXT). Su apartado **3.a** describe el código objeto redistribuible. El segundo punto de **3.b** exige que los distribuidores y usuarios finales externos acepten términos de protección al menos equivalente para ese código.
@@ -81,7 +84,7 @@ El ZIP de OpenRGB 1.1 incluye bibliotecas adicionales. El archivo de fuentes de 
 ## Comprobaciones de publicación
 
 1. Contrastar versiones y huellas con `scripts/desktop-packages.json`, `scripts/packages.json`, `scripts/controller.ps1`, `scripts/build.ps1` y `installer/Deps65.ps1`. Conservar el registro de versiones de la entrega.
-2. Comprobar en una instalación limpia los avisos, la firma del widget público, la selección de componentes y la recuperación ante una descarga no disponible. Excluir la caché, herramientas de desarrollo, claves, sesiones, imágenes de juegos y configuraciones personales.
+2. Comprobar en una instalación limpia los avisos, la exclusión del widget de desarrollo, la selección de componentes y la recuperación ante una descarga no disponible. Excluir la caché, herramientas de desarrollo, claves, sesiones, imágenes de juegos y configuraciones personales. El proceso de firma contempla auxiliares propios. La candidata se ofrece sin certificado de editor de Luma. Revisa la [guía de firma](FIRMA-80.md) y el [script de preparación](../scripts/Sign-Luma80.ps1).
 3. Mantener los avisos del motor de [Inno Setup](https://jrsoftware.org/files/is/license.txt), de Jordan Russell y Martijn Laan. Los paquetes de compilación [Roslyn 4.8.0](https://www.nuget.org/packages/Microsoft.Net.Compilers.Toolset/4.8.0), [Windows SDK Contracts 10.0.26100.3916](https://www.nuget.org/packages/Microsoft.Windows.SDK.Contracts/10.0.26100.3916) y [UWP 6.2.15](https://www.nuget.org/packages/Microsoft.NETCore.UniversalWindowsPlatform/6.2.15) se usan para compilar.
 4. Revisar las condiciones de cada versión antes de cambiar un origen, incluir un nuevo binario o crear un espejo de descargas. Los avisos de terceros son independientes de la licencia MIT del código propio de Luma.
 

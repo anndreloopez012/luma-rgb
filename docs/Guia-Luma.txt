@@ -1,4 +1,4 @@
-LUMA HUB 11.7  ·  Guía rápida
+LUMA HUB 12.0 RC  ·  Guía rápida
 
 Menú  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando
 
@@ -17,9 +17,9 @@ Los accesos dependen de la edición y los módulos elegidos. En Menú → Dispos
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 11.7 es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae Luma-Bundle-117.exe con todos sus archivos .bin. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 12.0 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-120.exe. Abre el asistente y elige PC de escritorio o PC de mano.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.15.2. Comprueba que la cabecera del teléfono indique 11.7. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.15.2. Comprueba que la cabecera del teléfono indique 12.0. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 Al iniciar sesión, Luma queda en el área de notificaciones, junto al reloj. Si Windows oculta el icono circular, abre la flecha de iconos ocultos. Un clic abre los controles y el botón derecho permite cambiar de modo. También puedes buscar Luma RGB en Inicio.
 Minimizar o pulsar la X oculta los controles. Elige Salir de Luma en el menú del icono para cerrar la aplicación.
@@ -53,7 +53,7 @@ En Menú → Sistema → Pruebas de equipo comprueba cada jugador por separado. 
 
 WIDGET DE XBOX GAME BAR 6.7
 
-Selecciona Widgets en el instalador. La versión de prueba necesita Xbox Game Bar, Windows desde la compilación 19041 y un equipo que permita registrar el paquete de desarrollo. Si no aparece, consulta GameBar\6.7\estado.txt en la carpeta de instalación.
+El paquete público no registra el widget. Las instalaciones anteriores lo conservan. La variante de desarrollo necesita Xbox Game Bar, Windows desde la compilación 19041 y un equipo que permita registrar el paquete de desarrollo. Si no aparece, consulta GameBar\6.7\estado.txt en la carpeta de instalación.
 
 Pulsa Windows + G → Widgets → Luma RGB. Puedes marcarlo como favorito. Usa la cruceta y el botón de aceptar o haz clic en el control.
 
@@ -95,7 +95,7 @@ En Windows abre Menú → Dispositivos → Conectar móvil. Usa la misma red dom
 
 1. Pulsa Ver certificado público. Transfiere únicamente el .crt y compara su huella SHA-256 con la que muestra la PC. Instalar una autoridad modifica la confianza de tu teléfono. Ante una advertencia de certificado, detente y comprueba la dirección y la huella.
 2. Genera el QR, escanéalo y confirma en la PC que coincidan ambos códigos. El QR dura tres minutos y solo se usa una vez.
-3. Elige Iluminación, Multimedia o ambos y pulsa Autorizar 30 días. En la lista de teléfonos, selecciona el dispositivo y abre Permisos para concederle solo las funciones que necesites. Revocar elimina la sesión.
+3. Marca las opciones que necesites entre Iluminación, Multimedia y Ratón y teclado y pulsa Autorizar 30 días. En la lista de teléfonos, selecciona el dispositivo y abre Permisos para concederle solo las funciones que necesites. Revocar elimina la sesión.
 
 Guía para Android y iPhone
 https://github.com/anndreloopez012/luma-rgb/blob/main/docs/HUB.md
@@ -106,13 +106,13 @@ En Más → Este dispositivo consulta cómo instalar el panel en la pantalla de 
 
 RATÓN Y TECLADO DESDE EL TELÉFONO
 
-En Control elige Mouse, Teclado o Texto. Con el permiso Ratón y teclado activo puedes usarlos al conectar. Las entradas se envían a la ventana activa de la PC. Retira el permiso cuando dejes de usarlo desde Menú → Dispositivos → Conectar móvil → Permisos.
+En Control elige Mouse, Teclado o Texto. Con el permiso Ratón y teclado activo puedes usarlos al conectar. Puedes mover el cursor aunque tengas abierta la vinculación. Haz clic en la ventana que quieras controlar antes de escribir. Los clics y teclas dirigidos a Luma se bloquean para proteger tus permisos. Retira el permiso cuando dejes de usarlo desde Menú → Dispositivos → Conectar móvil → Permisos.
 
 En Mouse desliza el dedo sobre el borde derecho para desplazarte. En Teclado pulsa Ctrl, Alt, Win o Shift antes de la tecla para formar un atajo. Mayús mantiene las mayúsculas. Utiliza el teclado físico para las contraseñas.
 
 ENCENDIDO DESDE LA RED LOCAL
 
-En el móvil abre Más → Energía → Preparar encendido remoto y guarda la ficha antes de suspender la PC. En Deck, Encender aparece si Windows permite Wake-on-LAN y el teléfono tiene permiso de Energía. La PC apagada no puede servir la página. Usa una app Wake-on-LAN en el teléfono y configura la dirección MAC, la difusión y el puerto UDP 9.
+Con la PC conectada por Ethernet, abre la PWA instalada y concede Energía a ese teléfono en la PC. En Deck → Encender, verifica que el destino esté guardado. Si Windows detecta Wake-on-LAN, Luma recuerda automáticamente la dirección local, la MAC y la difusión. Cuando la PC no responde, toca Encender mi PC. Luma Wake u otra aplicación nativa envía la señal por la misma red. Prueba primero en suspensión. El arranque tras apagar depende del equipo y del firmware.
 
 Prueba primero con Ethernet, en la misma red y con el equipo suspendido. El encendido tras un apagado completo depende de la placa, el adaptador y el firmware.
 
