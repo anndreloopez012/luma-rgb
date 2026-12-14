@@ -1,4 +1,4 @@
-# Componentes de terceros · Luma 11.1 para Windows x64
+# Componentes de terceros · Luma 11.2 para Windows x64
 
 El instalador separa los archivos que entrega Luma de las descargas que el usuario selecciona. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
 
@@ -89,3 +89,7 @@ El instalador incluye los gestores de Luma. Los motores provienen de sus proyect
 ## Carátulas de emulación
 
 Gracias a [GameTDB](https://www.gametdb.com/Switch/Downloads), [Libretro Thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) y [libretro-database](https://github.com/libretro/libretro-database). El equipo consulta estos catálogos en línea. Ninguna carátula ni catálogo de terceros se incluye en el instalador o la licencia MIT. [Cobertura, privacidad y funcionamiento](LIBRETRO-111.md).
+
+## Entrada para emuladores
+
+La sonda de Luma incluye [SDL 2.32.10](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10) y [SDL 3.4.22](https://github.com/libsdl-org/SDL/releases/tag/release-3.4.22), bajo licencia zlib. Se distribuyen los binarios originales y avisos en Modules/EmuPads. [Perfiles y límites](MANDOS-112.md).
