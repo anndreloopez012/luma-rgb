@@ -9,12 +9,28 @@ En pantalla completa abre **Menú → Extensiones → Mi consola**. También pue
 | **Actividad** | Consulta las horas acumuladas, los juegos instalados, favoritos, logros confirmados y partidas recientes. Abre los logros del título seleccionado. |
 | **Colección** | Recorre tus juegos, abre la ficha y elige entre jugar, ver logros o comprobar la instalación. |
 | **Instalaciones** | Elige una tienda y recorre sus juegos. Abre una ficha para ver sus opciones antes de descargar. El botón de vuelta te devuelve a la lista de tiendas. |
-| **Emuladores** | Selecciona una plataforma y comprueba si cada juego tiene un emulador asociado. Para incorporar tus propias ROM usa las herramientas de emulación de Playnite en escritorio. |
+| **Emuladores** | Selecciona una plataforma y comprueba si cada juego tiene un emulador asociado. Entra en **Gestionar emuladores** para incorporar tus propias ROM con Luma. |
 | **Transmitir** | Comprueba si el servicio anfitrión está activo. Abre Moonlight en la otra pantalla y selecciona esta PC. Si Moonlight está instalado aquí, también puede abrirse como cliente. |
 
 El panel de transmisión puede ofrecer **Administrar Winpollo** o **Administrar Sunshine**. Ese acceso abre el navegador para que el propio servidor gestione la vinculación. Si el certificado no coincide con el esperado, detente. El complemento no recibe el código ni confirma que la otra pantalla esté conectada.
 
 La biblioteca visible se actualiza al arrancar Playnite y con los cambios que comunica. Luma conserva una copia privada local para la PC y los controles remotos autorizados. Al ocultar un título, espera a que termine la sincronización antes de cerrar Playnite. **Logros sin datos** indica que aún falta información del proveedor. Si Steam Friends no tiene sesión, vincúlalo desde sus opciones de escritorio. Discord permite acceder al mezclador y los atajos de voz. El chat y los canales siguen en el cliente oficial.
+
+## Consolas, Moonlight y partidas de Luma 11.0
+
+| Tipo de PC | Dónde entrar | Qué puedes hacer |
+| --- | --- | --- |
+| Escritorio con servidor | **Mi consola → Transmitir → Configurar transmisión** | Selecciona los títulos a publicar en el servidor. Vincula el cliente desde Moonlight. |
+| Portátil con cliente | **Mi consola → Transmitir → Configurar Moonlight** | Elige el anfitrión y la calidad. Entra en **Actualizar juegos** y abre **Explorar juegos**. La lista más reciente queda disponible aunque el servidor se desconecte. |
+| Ambos equipos | **Mi consola → Emuladores → Gestionar emuladores** | Añade consolas cuando las necesites. Selecciona tus juegos y los componentes propios que exija cada emulador. Pulsa **Actualizar juegos** al modificar tus carpetas. |
+
+En la portátil, la pestaña **Juegos en streaming** aparece al importar el primer título. Cada tarjeta muestra la cinta **MOONLIGHT**. Elige una ficha y pulsa **Jugar con Moonlight**. El anfitrión debe estar encendido, accesible y vinculado. Las partidas de esas sesiones pertenecen al equipo anfitrión. Playnite considera estos accesos ejecutables y puede incluirlos entre los instalados de su biblioteca general. El filtro **Instalados** de **Mi consola → Colección** los excluye.
+
+Las consolas con títulos visibles tienen su propia pestaña y cinta. Por ejemplo, una ROM de GameCube y una de Switch se agrupan por separado. Retirar una entrada del catálogo oculta su acceso administrado y conserva sus horas y favoritos. Al regresar con el mismo identificador vuelve a estar disponible. Una entrada que ocultaste manualmente seguirá oculta.
+
+En una ficha de **Mi consola → Colección** para Epic o GOG, entra en **Partidas portátiles** si instalaste el módulo. Escoge la carpeta exacta del juego y una memoria de destino. Comprueba la configuración de la nube de la tienda antes de usar otra sincronización. Conecta la memoria antes de jugar y mantenla conectada hasta que termine la copia al salir. Si la preparación falla, se cancela el lanzamiento y aparece un aviso en Playnite para revisar las partidas.
+
+Los accesos de configuración pueden abrir ventanas de Luma o de terceros. Es posible que necesites teclado y ratón para la primera configuración. El paquete independiente de tema y complemento requiere instalar los módulos de Luma correspondientes para usar estas opciones.
 
 ### De la portada a la partida
 
@@ -23,7 +39,7 @@ En **Extensiones → Colección y partidas**, pulsa **X** para cambiar entre **I
 - **Jugar** utiliza la acción de Playnite para el título. Si hay varias acciones disponibles, Playnite puede solicitar que elijas una.
 - **Logros**, **Amigos**, **Tienda**, **Música** y **Discord** abren el apartado correspondiente. Al terminar, pulsa **B** para volver a tu ficha y otra vez para recuperar la selección.
 - En juegos de Steam, si el complemento de amigos dispone de una sesión actual y comparte el nombre del título, la ficha muestra las coincidencias. La lista de contactos queda en el proveedor.
-- En un juego emulado, revisa la asociación que indica **Emulación**. Para crear una nueva asociación o corregir la ROM usa Playnite en escritorio.
+- En un juego emulado, revisa la asociación que indica **Emulación**. En los títulos administrados por Luma abre **Mi consola → Emuladores**. Para modificar una asociación manual usa Playnite en escritorio.
 - En **Juego a distancia** comprueba el servicio y busca **Playnite en el catálogo**. Esta señal solo confirma que la lista local del servidor contiene un nombre compatible. Abre Moonlight en el dispositivo desde el que vas a jugar para probar la conexión.
 
 ## Desde el sofá
@@ -63,13 +79,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.14.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.15.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.14.0
+## Aspecto y controles de la versión 1.15.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 

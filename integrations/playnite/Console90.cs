@@ -15,7 +15,7 @@ public sealed partial class LumaCollections {
     // Console uses the exact in-memory shelf exported to Luma. It never reads a
     // command line, a ROM path or an executable from the exported JSON.
     internal sealed partial class GameCenter {
-        static readonly string[] libraryViews90={"Instalados","Recientes","Favoritos","Por completar","Emulación","Todos"};
+        static readonly string[] libraryViews90={"Instalados","Recientes","Favoritos","Por completar","Emulación","Todos",Module110.Remote};
         readonly Dictionary<int,Game70> libraryCards90=new Dictionary<int,Game70>();
         int libraryFilter90,libraryPage90,libraryIndex90,posterTicket90;
         string selected90;
@@ -25,10 +25,11 @@ public sealed partial class LumaCollections {
         static bool HasProgress90(Game70 x){return x.total>0&&x.unlocked>=0&&x.unlocked<x.total;}
         internal static List<Game70> Filter90(IEnumerable<Game70> list,int index){
             switch(index){
-                case 0:return list.Where(x=>x.installed).OrderByDescending(x=>x.last,StringComparer.Ordinal).ThenBy(x=>x.name).ToList();
+                case 0:return list.Where(x=>x.installed&&!x.remote110).OrderByDescending(x=>x.last,StringComparer.Ordinal).ThenBy(x=>x.name).ToList();
                 case 1:return list.Where(x=>!String.IsNullOrEmpty(x.last)).OrderByDescending(x=>x.last,StringComparer.Ordinal).ToList();
                 case 2:list=list.Where(x=>x.favorite);break;
                 case 3:return list.Where(HasProgress90).OrderBy(x=>x.total-x.unlocked).ThenBy(x=>x.name).ToList();
+                case 6:return list.Where(x=>x.remote110).OrderBy(x=>x.name).ToList();
                 case 4:return list.Where(x=>!String.IsNullOrEmpty(x.emulation)).OrderBy(Platform70).ThenBy(x=>x.name).ToList();
             }
             return list.OrderBy(x=>x.name).ToList();
@@ -41,6 +42,7 @@ public sealed partial class LumaCollections {
         internal static bool CanStart90(Game70 row,Game target){
             if(!Same90(row,target)||!row.installed||row.downloading||!target.IsInstalled||target.IsInstalling||
                target.IsUninstalling||target.IsRunning||target.IsLaunching)return false;
+            if(row.managed110)return Module110.Match(target,row.remote110?Module110.Stream:Module110.Emu);
             return String.IsNullOrEmpty(row.emulation)||row.emulatorReady&&target.GameActions!=null&&
                 target.GameActions.Any(a=>a!=null&&a.IsPlayAction&&a.Type==GameActionType.Emulator&&a.EmulatorId!=Guid.Empty);
         }
@@ -92,7 +94,7 @@ public sealed partial class LumaCollections {
         void NextList90(){
             if(tab!=14||displayed70==null)return;
             selected90=null;libraryPage90=0;libraryIndex90=0;
-            libraryFilter90=(libraryFilter90+1)%libraryViews90.Length;
+            libraryFilter90=(libraryFilter90+1)%(Client110?libraryViews90.Length:libraryViews90.Length-1);
             LibraryPage90();
         }
         void OpenShelf90(Game70 row){
@@ -113,14 +115,14 @@ public sealed partial class LumaCollections {
             if(libraryPage90>0)Item("\uE74A","Página anterior","","Volver",()=>{libraryPage90-=18;LibraryPage90();});
             foreach(var row in filtered.Skip(libraryPage90).Take(18)){
                 libraryCards90[actions.Count]=row;
-                string shortStatus=row.downloading?"En curso":row.installed?"Instalado":"En biblioteca";
+                string shortStatus=row.remote110?"En streaming":row.downloading?"En curso":row.installed?"Instalado":"En biblioteca";
                 string summary=libraryFilter90==3?(row.total-row.unlocked)+" pendientes":libraryFilter90==4?row.emulation:PlayTime70(row.seconds);
-                Item(!String.IsNullOrEmpty(row.emulation)?"\uE7FC":row.favorite?"\uE735":"\uE8F1",row.name,row.source+"   ·   "+shortStatus,summary,()=>OpenShelf90(row),row.favorite?Gold:row.installed?Mint:Blue);
+                Item(row.remote110?"\uEC15":!String.IsNullOrEmpty(row.emulation)?"\uE7FC":row.favorite?"\uE735":"\uE8F1",row.name,row.source+"   ·   "+shortStatus,summary,()=>OpenShelf90(row),row.favorite?Gold:row.installed?Mint:Blue);
             }
             if(libraryPage90+18<filtered.Count)Item("\uE74B","Página siguiente","","Continuar",()=>{libraryPage90+=18;LibraryPage90();});
             if(actions.Count==0){
                 Info("COLECCIÓN","Sin resultados",libraryFilter90==3?"Aparecerán aquí los juegos con recuentos verificados y logros pendientes.":"Prueba otro filtro o actualiza tu biblioteca en Playnite.");
-                Item("\uE8B7","Cambiar filtro","Recorre instalados, recientes, favoritos, logros, emulación y todos.","X",NextList90,Mint);
+                Item("\uE8B7","Cambiar filtro","Explora la colección por actividad, origen o progreso.","X",NextList90,Mint);
             }
             Hint62="X    Cambiar filtro     ·     Y    Actualizar     ·     A    Abrir ficha";
             Select(location<0?fallback:location%18+(libraryPage90>0?1:0));
@@ -137,9 +139,19 @@ public sealed partial class LumaCollections {
             ArtCard90(row);
             if(row.downloading)Item("\uE896","Ver descarga","Entra en el panel de instalaciones.","Seguir",()=>OpenContext90(row,11),Blue);
             else if(row.installed&&(String.IsNullOrEmpty(row.emulation)||row.emulatorReady))
-                Item("\uE768","Jugar",row.emulation??"Abrir con la acción de juego de Playnite.","Iniciar",()=>Play90(row),Mint);
+                Item("\uE768",row.remote110?"Jugar con Moonlight":"Jugar",row.remote110?"Usar la PC de escritorio.":row.emulation??"Abrir con la acción de juego de Playnite.",row.remote110?"Transmitir":"Iniciar",()=>Play90(row),Mint);
             else if(!row.installed&&!String.IsNullOrEmpty(row.storeId))
                 Item("\uE896","Opciones de instalación","Consulta el destino antes de solicitar la descarga.","Ver",()=>OpenContext90(row,6),Mint);
+            if(row.remote110){
+                Item("\uEC15","Transmisión","Consulta la colección disponible y ajusta Moonlight.","Conexión",()=>OpenContext90(row,13),Blue);
+                Item("\uE720","Discord","Ajusta el audio en esta portátil.","Abrir panel",()=>OpenContext90(row,8),"#B5B8FF");
+                Item("\uE8D6","Música","Personaliza el sonido de esta portada.","Audio",()=>OpenContext90(row,5),"#F7AADB");
+                Item("\uE72B","Juegos en streaming","Vuelve a la colección del anfitrión.",cancelKey,()=>BackLibrary90(),Soft);
+                Hint62="B    Colección     ·     La partida se guarda en el anfitrión.";
+                Select(0);return;
+            }
+            if(Module110.IsSaveStore(row.provider)&&Has110(Module110.Saves))
+                Item("\uE8B7","Partidas portátiles","Elige la carpeta de este juego y tu memoria de destino.","Configurar",()=>Configure110(Module110.Saves,row.id),Mint);
             if(!String.IsNullOrEmpty(row.emulation))
                 Item("\uE7FC","Emulación",Platform70(row)+"   ·   "+row.emulation,"Consolas",()=>OpenContext90(row,12),"#C7ACFF");
             Item("\uE735","Logros",Progress70(row),HasProgress90(row)?(row.total-row.unlocked)+" pendientes":"Ver lista",()=>OpenContext90(row,0),Gold);
@@ -170,7 +182,7 @@ public sealed partial class LumaCollections {
             feature.Children.Clear();
             var tag=Row();tag.Children.Add(Icon(row.favorite?"\uE735":"\uE8F1",30,row.favorite?Gold:accent));
             var name=T(Text70(row.source,40),24,accent,true);name.MaxWidth=357;name.Margin=new Thickness(14,0,0,0);tag.Children.Add(name);feature.Children.Add(tag);
-            var art=Box(Icon("\uE7FC",62,accent),Blend("#22364C","#152335"),18,0,0);
+            var art=Box(Icon(row.remote110?"\uEC15":"\uE7FC",62,accent),Blend("#22364C","#152335"),18,0,0);
             art.Width=182;art.Height=224;art.HorizontalAlignment=HorizontalAlignment.Left;art.Margin=new Thickness(0,17,0,15);
             art.Child.SetValue(FrameworkElement.HorizontalAlignmentProperty,HorizontalAlignment.Center);
             feature.Children.Add(art);
@@ -186,7 +198,7 @@ public sealed partial class LumaCollections {
                 fill.HorizontalAlignment=HorizontalAlignment.Left;fill.Width=Math.Min(1,Math.Max(0,row.unlocked/(double)row.total))*423;
                 progress.Children.Add(fill);feature.Children.Add(progress);
             }
-            feature.Children.Add(T(Progress70(row),23,Gold,true));
+            feature.Children.Add(T(row.remote110?"Partida en el anfitrión":Progress70(row),23,Gold,true));
             if(!String.IsNullOrEmpty(row.cover))ReadCover90(art,row.cover,ticket);
         }
         async void ReadCover90(Border frame,string path,int ticket){

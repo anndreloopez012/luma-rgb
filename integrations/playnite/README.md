@@ -1,15 +1,15 @@
-# Luma Deck 1.14.0 para Playnite
+# Luma Deck 1.15.0 para Playnite
 
-## Mi consola · Experiencia 9.0
+## Mi consola
 
 [Guía de controles](Guia-Playnite.md#mi-consola) · [Pruebas de la consola](Console90Tests.cs) · [Contrato de biblioteca](Library70.cs)
 
-Luma Deck 1.14.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub 10.0 preliminar.
+Luma Deck 1.15.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
 
 | Vista | Acceso desde el mando |
 | --- | --- |
 | **Actividad** | Horas, logros y partidas recientes. Elige una fila para abrir la ficha de ese título. |
-| **Colección** | Usa **X** para recorrer instalados, recientes, favoritos, por completar, emulación y todos. El mando recupera la selección del mismo juego tras actualizar la lista. |
+| **Colección** | Usa **X** para recorrer instalados, recientes, favoritos, por completar, emulación y todos. La portátil con Moonlight añade juegos en streaming. El mando recupera la selección del mismo juego tras actualizar la lista. |
 | **Instalaciones** | Consulta el estado de las últimas solicitudes, el espacio libre o las opciones de cada tienda. |
 | **Emuladores** | Selecciona una consola, abre un juego y comprueba la asociación que proporciona Playnite. |
 | **Transmitir** | Comprueba el servidor local y si su catálogo incluye una entrada para Playnite. También permite abrir Moonlight desde esta PC si ya está instalado. |
@@ -28,9 +28,20 @@ En escritorio y pantalla completa el complemento escucha los avisos del SDK sobr
 - El historial nace de acontecimientos observados. Al arrancar por primera vez no se inventan eventos históricos. Los juegos conservan el tiempo total y la última actividad que ofrece Playnite. El estado de descarga depende de la operación conocida por Playnite, Legendary, los registros de transferencia de Steam o el instalador de Windows.
 - Para diagnosticar la transmisión se comprueban las ubicaciones habituales de Winpollo, Sunshine y Moonlight. El estado de servicio se lee en Windows. El acceso al panel abre únicamente HTTPS en localhost si existe una configuración de puerto explícita. El usuario inicia las acciones desde el mando. No se cambian servicios, claves ni reglas de red.
 
-### Validación de la versión 1.14.0
+## Colecciones administradas en Luma 11.0
 
-La batería de `test.ps1` incluye `Library70Tests.cs` con exportación simulada, contrato JSON, contadores, privacidad, historial, ocultación, rutas de imágenes y perfiles de emulación. `CenterTests.cs` recorre 15 pestañas y 27 estados visuales. `Console90Tests.cs` valida 43 casos de identidad de edición, controles, progreso, privacidad, emulación y navegación. Los escenarios se ejecutan en memoria, sin abrir juegos, acceder a cuentas, instalar software o verificar una sesión remota.
+La extensión usa la edición y los módulos guardados por el instalador en `HKCU\Software\LumaPC`. Solo una portátil con el cliente habilitado importa juegos en streaming. El servidor ofrece sus herramientas desde **Mi consola → Transmitir**. El gestor de emulación puede abrirse para añadir consolas después de instalar. [Guía paso a paso](Guia-Playnite.md#consolas-moonlight-y-partidas-de-luma-110).
+
+- Los índices `stream.json` y `emulators.json` se leen en segundo plano desde `%LOCALAPPDATA%\LumaPC\Modules`. La extensión comprueba cambios cada seis segundos. Las actualizaciones de títulos usan lotes de 24 y el [SDK de Playnite](https://api.playnite.link/docs/api/Playnite.SDK.IGameDatabaseAPI.html).
+- Cada entrada lleva `id`, `name`, `platform` y una `cover` local opcional. El índice admite hasta 20 000 entradas y 16 MiB. La identidad separa el origen del identificador. Un catálogo ilegible, duplicado o truncado no se interpreta como una lista vacía.
+- Los accesos usan acciones de archivo con [seguimiento del proceso original](https://api.playnite.link/docs/api/Playnite.SDK.Models.TrackingMode.html). El nombre del juego y el contenido del catálogo nunca se usan como comandos. Solo se invocan los gestores instalados con acciones previstas e identificadores validados. Las imágenes deben estar en una carpeta local de módulos o en la biblioteca de imágenes de Playnite.
+- Una retirada del catálogo desactiva la ficha propia y permite recuperar su historial después. Las fuentes y plataformas existentes se reutilizan por nombre. Las cintas y pictogramas distinguen las 14 consolas y Moonlight.
+- El módulo de partidas requiere `saves.json` y `Saves110.ps1`. Para Epic y GOG se invoca **Before** con el GUID interno de Playnite al iniciar y **After** al terminar. Un fallo de preparación cancela el arranque. La copia final se ejecuta en segundo plano e impide relanzar ese mismo juego durante la operación.
+- El paquete independiente contiene exclusivamente el complemento, tema, licencias, documentación y huellas. Para regenerarlo ejecuta en esta carpeta `./build.ps1`, `./test.ps1` y `./package-deck.ps1` con PowerShell 7. El ZIP se guarda en `test`. Usa `-Destination` para elegir otra carpeta.
+
+### Validación de la versión 1.15.0
+
+La batería de `test.ps1` incluye `Library70Tests.cs` con exportación simulada, contrato JSON, contadores, privacidad, historial, ocultación, rutas de imágenes y perfiles de emulación. `CenterTests.cs` recorre 15 pestañas y 31 estados visuales. `Modules110Tests.cs` comprueba los 14 sistemas, las acciones Moonlight, las partidas, el orden de pestañas y las importaciones repetidas contra una base simulada del SDK. `Console90Tests.cs` valida 43 casos de identidad de edición, controles, progreso, privacidad, emulación y navegación. Los escenarios se ejecutan en memoria, sin abrir juegos, acceder a cuentas, instalar software o verificar una sesión remota.
 
 ## Apertura de juegos
 
@@ -149,7 +160,7 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 .\manage.ps1 -Action Verify
 ```
 
-Comprueba que el registro contiene `Luma Deck 1.14.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Instalados cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
+Comprueba que el registro contiene `Luma Deck 1.15.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Instalados cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
 

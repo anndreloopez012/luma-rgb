@@ -21,7 +21,7 @@ public sealed partial class LumaCollections {
         public int plays,unlocked=-1,total=-1;
         [JsonIgnore] internal Guid provider;
         [JsonIgnore] internal string emulation;
-        [JsonIgnore] internal bool emulatorReady;
+        [JsonIgnore] internal bool emulatorReady,remote110,managed110;
         [JsonIgnore] internal long size;
     }
     internal sealed class Event70 {
@@ -55,7 +55,11 @@ public sealed partial class LumaCollections {
             size=(long)Math.Min((ulong)Int64.MaxValue,game.InstallSize??0)
         };
         var emu=game.GameActions==null?null:game.GameActions.FirstOrDefault(a=>a!=null&&a.IsPlayAction&&a.Type==GameActionType.Emulator);
-        if(emu!=null){
+        if(Module110.Match(game,Module110.Stream)){
+            row.remote110=true;row.managed110=true;row.source="Moonlight";
+        }else if(Module110.Match(game,Module110.Emu)){
+            row.managed110=true;row.emulatorReady=true;row.emulation="Luma · "+row.platform;row.source=row.platform;
+        }else if(emu!=null){
             string label;
             row.emulatorReady=emulators.TryGetValue(emu.EmulatorId,out label);
             row.emulation=row.emulatorReady?Text70(label,80):"Emulador sin asociar";

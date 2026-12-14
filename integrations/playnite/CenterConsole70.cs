@@ -200,7 +200,8 @@ public sealed partial class LumaCollections {
             var all=displayed70.games.Where(g=>!String.IsNullOrEmpty(g.emulation)).ToList();
             var systems=all.GroupBy(Platform70).OrderBy(g=>g.Key).ToList();
             Info("EMULACIÓN",Number70(all.Count,"juego","juegos"),Number70(systems.Count,"plataforma","plataformas")+"   ·   "+all.Count(g=>g.emulatorReady)+" con emulador asociado.");
-            Note("Usa Playnite de escritorio para asociar emuladores, perfiles y tus propias ROM. Aquí se conserva la configuración de cada juego.");
+            if(Has110(Module110.Emu))Note("Añade una consola, elige tus carpetas y actualiza los juegos desde aquí.");
+            else Note("Usa Playnite de escritorio para asociar emuladores, perfiles y tus propias ROM. Aquí se conserva la configuración de cada juego.");
             if(emulatorFilter70==null){
                 ClearList("Plataformas",Number70(systems.Count,"grupo","grupos"));
                 foreach(var group in systems){
@@ -209,7 +210,10 @@ public sealed partial class LumaCollections {
                         emulatorFilter70=title;consoleOffset70=0;ConsolePage70();
                     },"#C7ACFF");
                 }
-                if(systems.Count==0)Item("\uE713","Configurar la primera consola","En el menú de escritorio abre Biblioteca → Configurar emuladores. Importa después tus juegos.","Entendido",Close,Blue);
+                if(Has110(Module110.Emu)){
+                    Item("\uE713","Gestionar emuladores","Configura consolas, juegos y carpetas de partidas.","Configurar",()=>Configure110(Module110.Emu),Blue);
+                    if(owner.modules110.emulators)Item("\uE72C","Actualizar juegos","Vuelve a explorar las carpetas seleccionadas.","Actualizar",()=>Sync110(Module110.Emu),Mint);
+                }else if(systems.Count==0)Item("\uE713","Configurar la primera consola","En el menú de escritorio abre Biblioteca → Configurar emuladores. Importa después tus juegos.","Entendido",Close,Blue);
             }else{
                 var games=all.Where(g=>Platform70(g)==emulatorFilter70).OrderBy(g=>g.name).ToList();
                 if(consoleOffset70>=games.Count)consoleOffset70=0;
@@ -223,6 +227,7 @@ public sealed partial class LumaCollections {
             Hint62="Y    Actualizar     ·     La asociación no verifica la ROM ni la BIOS.";
         }
         async void StreamPage70(){
+            if(Client110){ClientPage110();return;}
             int ticket=version;
             Info("JUEGO A DISTANCIA","Comprobando…","Buscando el anfitrión local y Moonlight.");
             ClearList("Conexión");
@@ -237,6 +242,7 @@ public sealed partial class LumaCollections {
                 Item("\uE8F1",status.playniteEntry?"Playnite en el catálogo":"Biblioteca de Playnite",status.playniteEntry?
                     "Elige Playnite desde la otra pantalla. Prepara tu juego aquí.":"Revisa el catálogo en el servidor antes de conectarte desde Moonlight.",
                     "Colección",()=>{selected90=null;Load(14);},Blue);
+                if(Has110(Module110.Stream))Item("\uEC15","Configurar transmisión","Elige los juegos que compartirás con Moonlight.","Servidor",()=>Configure110(Module110.Stream),Mint);
                 if(status.active&&status.port!=0)
                     Item("\uE774","Administrar "+status.host,"Abre el panel HTTPS local en tu navegador. Comprueba el certificado antes de continuar.","Panel local",()=>{
                         Process.Start(new ProcessStartInfo("https://localhost:"+status.port+"/"){UseShellExecute=true});

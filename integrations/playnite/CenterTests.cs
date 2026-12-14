@@ -198,10 +198,22 @@ public sealed partial class LumaCollections {
             ui.GoBack();AssertUi(ui.emulatorFilter70==null&&ui.tab==12,"system reset");
             ui.stream70=new Stream70{host="Winpollo",active=true,port=47990};
             ui.Change(1);ui.Render(folder,"stream70");AssertUi(ui.tab==13&&ui.actions.Count==4,"streaming");
-            ui.Change(1);AssertUi(ui.tab==10,"console loop");
+            plugin.modules110=new Module110.Options("handheld","stream,emulators,playnite");
+            plugin.exists110=path=>true;
+            plugin.shelf70.games.Add(new Game70{id=Guid.NewGuid().ToString("D"),source="Moonlight",name="Horizonte de mar",platform=Module110.Remote,remote110=true,managed110=true,installed=true});
+            ui.Load(13);ui.Render(folder,"moonlight110");
+            AssertUi(ui.tab==13&&ui.actions.Count==4,"Moonlight client");
+            ui.Invoke(0);ui.Render(folder,"remote110");
+            AssertUi(ui.tab==14&&ui.libraryFilter90==6&&ui.actions.Count==1,"remote category");
+            ui.Invoke(0);ui.Render(folder,"remoteGame110");
+            AssertUi(ui.tab==14&&ui.selected90!=null&&ui.actions.Count==5,"remote details");
+            ui.GoBack();ui.NextList90();AssertUi(ui.libraryFilter90==0,"remote list wraps to installed");
+            ui.Load(12);ui.Render(folder,"emulators110");
+            AssertUi(ui.tab==12&&ui.actions.Count==3,"emulator setup links");
+            ui.Load(13);ui.Change(1);AssertUi(ui.tab==10,"console loop");
             ui.Load(0);ui.Close();WaitLayout();
             AssertUi(parent.Children.Count==0&&!ui.timer.IsEnabled,"release");
-            Console.WriteLine("PASS center · 15 tabs, 27 rendered states, links, achievements, cancellation, navigation");
+            Console.WriteLine("PASS center · 15 tabs, 31 rendered states, links, achievements, cancellation, navigation");
         }
     }
 }

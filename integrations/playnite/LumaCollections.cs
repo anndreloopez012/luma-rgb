@@ -36,6 +36,7 @@ public sealed partial class LumaCollections : GenericPlugin
             api.Database.Platforms.ItemCollectionChanged+=Changes;
             Sync();
             try{StartLibrary70();}catch(Exception ex){logger.Warn("Luma · inicio de biblioteca "+ex.GetType().Name);}
+            try{StartModules110();}catch(Exception ex){logger.Warn("Luma · módulos "+ex.GetType().Name);}
             StartLook62();
             StartArt();
             StartCenter();
@@ -55,6 +56,7 @@ public sealed partial class LumaCollections : GenericPlugin
     public override void OnLibraryUpdated(OnLibraryUpdatedEventArgs args){ Schedule(); Queue70(); }
     public override void OnApplicationStopped(OnApplicationStoppedEventArgs args) {
         running=false;
+        if(scan110!=null)scan110.Stop();
         try{StopLibrary70();}catch{}
         StopInstallPointer();
         if(lookTimer62!=null)lookTimer62.Stop();
@@ -134,10 +136,10 @@ public sealed partial class LumaCollections : GenericPlugin
         if(item.Settings!=null&&item.Settings.Library!=null&&item.Settings.Library.Ids!=null&&
             item.Settings.Library.Ids.Any(id=>item.Id==Key("lib."+id)))return 7;
         if(item.Settings!=null&&item.Settings.Platform!=null&&item.Settings.Platform.Ids!=null&&
-            item.Settings.Platform.Ids.Any(id=>item.Id==Key("sys."+id)))return Named(item,"PC")?8:9;
-        if(Named(item,"All","Todos"))return 11;
-        if(Named(item,"Most Played","Más jugados"))return 12;
-        return 10;
+            item.Settings.Platform.Ids.Any(id=>item.Id==Key("sys."+id)))return Named(item,Module110.Remote)?8:Named(item,"PC")?9:10;
+        if(Named(item,"All","Todos"))return 12;
+        if(Named(item,"Most Played","Más jugados"))return 13;
+        return 11;
     }
     // Use Playnite's collection order, shared by the quick selector and LB/RB navigation.
     // Change metadata exclusively for Luma IDs; other collections retain their own labels and flags.
@@ -200,6 +202,7 @@ public sealed partial class LumaCollections : GenericPlugin
             var db=api.Database;
             var changes=Plan(db.Games,db.Platforms,stores,db.FilterPresets);
             if(changes.Count>0)db.FilterPresets.Add(changes);
+            UpdateModuleTabs110();
             OrderTabs();
             var marker=Path.Combine(GetPluginUserDataPath(),"started");
             if(api.ApplicationInfo.Mode==ApplicationMode.Fullscreen&&!File.Exists(marker)){
@@ -210,7 +213,7 @@ public sealed partial class LumaCollections : GenericPlugin
                 File.WriteAllText(marker,"1");
             }
             var ours=db.FilterPresets.Where(x=>x.ShowInFullscreeQuickSelection).Select(x=>x.Name).ToList();
-            logger.Info("Luma Deck 1.14.0 | added="+changes.Count+" | tabs="+ours.Count+" | stores="+String.Join(",",stores.Values.Where(k=>ours.Contains(k)))+" | installed="+ours.Contains("Instalados"));
+            logger.Info("Luma Deck 1.15.0 | added="+changes.Count+" | tabs="+ours.Count+" | stores="+String.Join(",",stores.Values.Where(k=>ours.Contains(k)))+" | installed="+ours.Contains("Instalados"));
         }catch(Exception ex){logger.Error(ex,"Luma Deck collection sync failed");}
     }
 }

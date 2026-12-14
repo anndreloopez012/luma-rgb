@@ -108,3 +108,31 @@ $boxes[0].BringIntoView()
 Update-CategoryPreview 690
 if([Math]::Abs($boxes[0].TranslatePoint([Windows.Point]::new(0,0),$root).X) -gt 1){throw 'First category outside scroll viewport'}
 "PASS centered rail / live display changes / settings and $($cases.Length) source ribbons"
+
+# Managed shortcuts are manual Playnite games, so the source must also
+# resolve when Library has Playnite's generic label.
+$brands110=@(
+ @('Moonlight','MOONLIGHT','006979'),@('Nintendo 64','NINTENDO 64','176358'),
+ @('Nintendo DS','NINTENDO DS','425677'),@('Nintendo 3DS','NINTENDO 3DS','A72442'),
+ @('Nintendo GameCube','GAMECUBE','4C4196'),@('Nintendo Switch','NINTENDO SWITCH','C71C2B'),
+ @('Super Nintendo','SUPER NINTENDO','674B9C'),@('Game Boy','GAME BOY','485F32'),
+ @('Game Boy Advance','GAME BOY ADVANCE','44438F'),@('PlayStation','PLAYSTATION','004CA5'),
+ @('PlayStation 2','PLAYSTATION 2','26376C'),@('PlayStation 3','PLAYSTATION 3','363845'),
+ @('PlayStation 4','PLAYSTATION 4','014F95'),@('Arcade','ARCADE','893462'),@('Sega','SEGA','005FAC')
+)
+$shapes110=@{}
+foreach($entry in $brands110){
+    $data=[pscustomobject]@{PluginId=[guid]::Empty;Source=[pscustomobject]@{Name=$entry[0]}}
+    $recycled.DataContext=[pscustomobject]@{Library='Playnite';Game=$data;DisplayName='Demo';CoverImage=$null}
+    $boxes[0].DataContext=[pscustomobject]@{Name=if($entry[0] -eq 'Moonlight'){'Juegos en streaming'}else{$entry[0]}}
+    $root.Resources['LumaCategoryMode']='Iconos'
+    Update-CategoryPreview 1410
+    $strip=$recycled.Template.FindName('origin',$recycled)
+    $title=$recycled.Template.FindName('caseLabel',$recycled)
+    $shape=$boxes[0].Template.FindName('symbol',$boxes[0]).Data.ToString()
+    if($title.Text -cne $entry[1] -or $strip.Background.ToString() -ne ('#FF'+$entry[2]) -or $shapes110.ContainsKey($shape)){
+        throw "Incorrect managed ribbon or duplicated category icon $($entry[0])"
+    }
+    $shapes110[$shape]=$true
+}
+"PASS all 14 emulated platforms and streaming, unique symbols and source ribbons"
