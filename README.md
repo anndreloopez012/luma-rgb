@@ -20,11 +20,13 @@
 | [Perfiles inteligentes](docs/PERFILES-115.md) para sonido, mando, luces y energía. | [Luma Deck 1.15.2](integrations/playnite/Guia-Playnite.md) para Playnite 10.67 y controles rápidos en el widget de Game Bar 6.7. | [Luma Hub móvil](docs/HUB.md) con un Deck personalizable, teclado, ratón y monitor del equipo. |
 
 > [!IMPORTANT]
-> **11.7 es una edición de prueba sin firma de editor.** Descárgala desde este repositorio y comprueba sus huellas antes de abrirla. El instalador permite elegir módulos. Los motores y complementos opcionales pueden requerir Internet, permisos de Windows y cuentas propias.
+> **[Estado del lanzamiento](docs/LANZAMIENTO.md) · [Privacidad](docs/PRIVACIDAD.md) · [Contacto para asuntos sensibles](SECURITY.md)**
+>
+> **11.7 es una edición de prueba sin firma de editor.** Descárgala desde este repositorio y comprueba sus huellas antes de abrirla. El instalador permite elegir módulos. Consulta la [auditoría de instalación](docs/AUDITORIA-INSTALACION-117.md) antes de probar integraciones opcionales. Los motores y complementos opcionales pueden requerir Internet, permisos de Windows y cuentas propias.
 
 [![Guía de Luma](site/images/setup.png)](https://anndreloopez012.github.io/luma-rgb/)
 
-**Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [14 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
+**Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [24 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
 
 ## Instalar en Windows
 
@@ -33,7 +35,7 @@ Necesitas **Windows x64**, Windows 10 desde la compilación 17763 o Windows 11, 
 1. **[Descarga el paquete de instalación](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.7-playnite-1.15.2.zip)**. Extrae todo el ZIP en una carpeta local. El botón verde **Code** de GitHub descarga las fuentes.
 2. Compara los archivos con el [inventario SHA-256](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.7-playnite-1.15.2/SHA256.txt). Ante cualquier discrepancia, detén la instalación.
 3. Abre **`Luma-Bundle-117.exe`** desde tu cuenta habitual. Deja todos los archivos `.bin` junto al ejecutable.
-4. Elige **PC de escritorio** o **PC de mano** y marca los módulos que quieras. Puedes volver a abrir el asistente para añadir otros más adelante.
+4. Deja sin marcar el widget de Game Bar en una PC de uso normal. Es una versión de desarrollo. Elige **PC de escritorio** o **PC de mano** y marca los módulos que quieras. Puedes volver a abrir el asistente para añadir otros más adelante.
 5. Abre Luma desde su icono junto al reloj. Empieza con un perfil sencillo y comprueba el resultado en tu equipo.
 
 <details>

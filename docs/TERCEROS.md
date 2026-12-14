@@ -39,6 +39,8 @@ HidHide es compartido por otras aplicaciones. La [guía del proyecto](https://gi
 
 ## Widget y bibliotecas de Microsoft
 
+El widget 6.7 incluido es una prueba de desarrollo. Para el público general, Microsoft indica [publicar el widget en Microsoft Store](https://learn.microsoft.com/en-us/xbox/game-bar/guide/distribution). La aplicación de escritorio puede enlazar a la ficha publicada. Hay que separar la distribución del widget de los módulos de escritorio y respetar las [políticas de la tienda](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Consulta el [estado del lanzamiento](LANZAMIENTO.md) y el [aviso de privacidad de la prueba](PRIVACIDAD.md).
+
 | Paquete de Microsoft Corporation | Referencia y versión | Documentos que acompañan al widget |
 | --- | --- | --- |
 | Microsoft.Gaming.XboxGameBar | [7.3.2511061](https://www.nuget.org/packages/Microsoft.Gaming.XboxGameBar/7.3.2511061) · [términos del SDK](https://www.nuget.org/packages/Microsoft.Gaming.XboxGameBar/7.3.2511061/License) | `GameBar-SDK.txt`, en particular el apartado 2 |
