@@ -381,6 +381,10 @@ partial class Luz : Form
             return full;
         if (new[]
         {
+            "eden",
+            "shadps4",
+            "pcsx2",
+            "gw2-64",
             "ryujinx",
             "yuzu",
             "cemu",
@@ -627,18 +631,20 @@ partial class Luz : Form
                                 lastMode = mode;
                                 lastEnabled = enabled;
                                 area = Screen.FromHandle(h).Bounds;
-                                bool inGame=Playing(h,area);
+                                bool inGame=Playing(h,area)||currentPath!=""&&String.Equals(foregroundExe115,currentPath,StringComparison.OrdinalIgnoreCase);
                                 gameTitle=inGame?Path.GetFileNameWithoutExtension(currentPath)??"":"";
                                 playing = mode == 2 && enabled && inGame;
-                                if (playing)
+                                if (playing||smartLight115!=null&&inGame)
                                     area = ClientArea(h, area);
                                 next = watch.ElapsedMilliseconds + 900;
                             }
 
                             if(!edition110.Has("lighting")){status="Panel activo";wake.WaitOne(450);continue;}
-                            Scene scene = Scene.Match(profiles, currentPath, enabled && mode == 2 && playing);
+                            var linkedScene=enabled?smartLight115:null;
+                            if(linkedScene!=null&&linkedScene.Effect<0&&String.IsNullOrEmpty(gameTitle))linkedScene=null;
+                            Scene scene = linkedScene??Scene.Match(profiles, currentPath, enabled && mode == 2 && playing);
                             active = scene;
-                            bool sync = enabled && (mode == 1 || mode == 2 && playing && (scene == null || scene.Effect < 0));
+                            bool sync = enabled && (linkedScene!=null ? linkedScene.Effect<0 : mode == 1 || mode == 2 && playing && (scene == null || scene.Effect < 0));
                             runningEffect = !enabled || sync ? 0 : scene != null ? scene.Effect : mode == 1 ? 0 : effect;
                             if (runningEffect == 5)
                                 power = (float)audio.Read();
@@ -1107,6 +1113,7 @@ partial class Luz : Form
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
+        ctx.Items.Add("Perfiles inteligentes…",null,delegate{OpenSmart115();});
         ctx.Items.Add("Audio…",null,delegate{OpenAudio113();});
         ctx.Items.Add("Emuladores…",null,delegate{RunModule110("Emulators110");});
         ctx.Items.Add("Mi equipo…",null,delegate{OpenModules110();});
@@ -1162,6 +1169,7 @@ partial class Luz : Form
         timer.Interval = 350;
         timer.Tick += delegate
         {
+            RulesTick115();
             if(edition110.Has("controllers"))PadTick61();
             NetworkTick();
             if (Visible && Front57==null) Update42();
@@ -1898,6 +1906,7 @@ partial class Luz : Form
             return;
         }
 
+        StopRules115();
         if(audioHub113!=null)audioHub113.Dispose();
         ClearPosters80();
         ClearDeckIcons102();
@@ -1935,6 +1944,7 @@ partial class Luz : Form
         var restored80=RestorePending80();
         var f = new Luz();
         f.BeginAudio113();
+        f.BeginRules115();
         f.FormClosed += delegate
         {
             Application.ExitThread();

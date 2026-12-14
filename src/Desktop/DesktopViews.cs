@@ -515,7 +515,7 @@ partial class Luz
         {
             "Luz reactiva",
             "Vista 3D",
-            "Perfiles de juego",
+            "Perfiles inteligentes",
             "Efectos",
             "Apariencia",
             "Mantenimiento",
@@ -524,7 +524,7 @@ partial class Luz
         {
             "Audio, temperatura y eventos",
             "Personalizar zonas del equipo",
-            "Iluminación por aplicación",
+            "Audio, luces, mando y energía",
             "Color y movimiento",
             "Paletas y símbolos del mando",
             "Copias, actualizaciones y ayuda",
@@ -542,7 +542,7 @@ partial class Luz
         {
             OpenPanel,
             OpenModel,
-            ProfilesMenu,
+            OpenSmart115,
             EffectsMenu,
             () =>
             {

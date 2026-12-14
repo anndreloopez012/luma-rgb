@@ -320,7 +320,7 @@ partial class Luz
         Chip("Emuladores",198,574,139,()=>RunModule110("Emulators110"),false,0xe7fc,33);
         Chip("Audio",343,574,95,OpenAudio113,false,0xe767,33);
         Chip("Efectos",444,574,91,EffectsMenu,effect!=0,0,33);
-        Chip("Perfiles",541,574,90,ProfilesMenu,profiles.Count>0,0,33);
+        Chip("Perfiles",541,574,90,OpenSmart115,profiles.Count>0||currentRule115!="",0,33);
         Chip("Hardware",637,574,119,HardwareMenu,false,0,33);
         Chip("Panel rápido",762,574,131,OpenPanel,false,0,33);
     }

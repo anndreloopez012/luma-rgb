@@ -191,7 +191,7 @@ partial class Luz
                 if(choice!=""){padSeen61=stamp;padTemporary61=choice=="auto"?"":choice;padWidget61="";}
             }
             var profile=loadout62!=""?loadout62:active;
-            var mode=padTemporary61!=""?padTemporary61:Layout62(profile);
+            var mode=padTemporary61!=""?padTemporary61:loadout62==""&&smartPad115!=""?smartPad115:Layout62(profile);
             if(mode=="")mode=Layout62("");
             var next=PadResult61(GetPads62().xboxForced?"xbox":mode,Calibrated62());
             var dest=Policy63(profile)=="auto"&&Virtual62(active)?GameName68(active):"";
