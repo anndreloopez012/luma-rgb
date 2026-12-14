@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 partial class Luz
 {
-    static async System.Threading.Tasks.Task<bool> EditSequence(Form parent, HubServer.PadKey key, Dictionary<string,string> catalog, HubServer.Layout layout, HubServer.Pad pad)
+    static async System.Threading.Tasks.Task<bool> EditSequence(Form parent, HubServer.PadKey key, Dictionary<string,string> catalog, HubServer.Layout layout, HubServer.Pad pad,Luz editor=null,Dictionary<string,Shortcut> apps102=null)
     {
         using (var d = new Form { Text = "Deck  ·  " + key.title, ClientSize = new Size(470,558), BackColor = Color.FromArgb(24,26,39), ForeColor = Color.White,
             StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, FormBorderStyle = FormBorderStyle.FixedDialog, Font = parent.Font })
@@ -24,6 +24,7 @@ partial class Luz
             Func<string,string,Dictionary<string,string>,ComboBox> pick = (title,value,source) =>
             {
                 var box = new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList};
+                box.AccessibleName=title;
                 var all = new Dictionary<string,string>{{"","—"}};
                 foreach (var item in source) all[item.Key] = item.Value;
                 if (!string.IsNullOrEmpty(value) && !all.ContainsKey(value)) all[value] = value;
@@ -44,7 +45,13 @@ partial class Luz
             var ok = new Button {Text="Aplicar", DialogResult=DialogResult.OK, BackColor=Color.FromArgb(87,67,188), Left=312,Top=508,Width=138,Height=36,FlatStyle=FlatStyle.Flat};
             d.Controls.Add(ok);
             Window53(d);Plaque55(d,7,7,456,154,0x9f8cff);Plaque55(d,7,165,456,304,0x74dfdf);
-            foreach(var combo53 in d.Controls.OfType<ComboBox>().ToArray())Picker52(d,combo53);
+            foreach(var combo53 in d.Controls.OfType<ComboBox>().ToArray()){
+                if(editor==null||apps102==null||combo53==folder)Picker52(d,combo53);
+                else{
+                    var options=(KeyValuePair<string,string>[])combo53.DataSource;
+                    editor.DeckPicker102(d,combo53,combo53.AccessibleName,i=>options[i].Key,apps102,false,null);
+                }
+            }
             if (await Detail57(d,parent)!=DialogResult.OK) return false;
             key.badge=badge.Text.Trim();
             key.hold=(string)hold.SelectedValue;

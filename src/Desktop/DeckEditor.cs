@@ -99,7 +99,13 @@ partial class Luz
         if(!string.IsNullOrEmpty(item.metric)&&HubServer.Indicators57.ContainsKey(item.metric)){
             Readout57(canvas,rect,item,tint);return;
         }
-        if(!string.IsNullOrWhiteSpace(item.badge))
+        var icon102=String.IsNullOrWhiteSpace(item.badge)?DeckIcon102(item.id):null;
+        if(icon102!=null){
+            int size=Math.Min(78,Math.Min(rect.Width-20,Math.Max(19,rect.Height/2-13)));
+            int y=13+Math.Max(0,(rect.Height/2-12-size)/2);
+            AppImage102(canvas,icon102,new Rectangle((rect.Width-size)/2,y,size,size));
+        }
+        else if(!string.IsNullOrWhiteSpace(item.badge))
             Title54(canvas,item.badge,new Rectangle(5,6,rect.Width-10,rect.Height/2-6),18,tint,true);
         else using (var glyph = new Font("Segoe MDL2 Assets", rect.Height < 75 ? 16 : 21, FontStyle.Regular, GraphicsUnit.Pixel))
         {
@@ -155,7 +161,7 @@ partial class Luz
                 put(l, x, y, w, 32);
                 return l;
             };
-            Func<int, int, int, ComboBox> combo = (x, y, w) =>
+            Func<int, int, int, bool, ComboBox> makeCombo = (x, y, w, useIcons) =>
             {
                 var c = new ComboBox
                 {
@@ -176,9 +182,10 @@ partial class Luz
                     TextRenderer.DrawText(e.Graphics, c.GetItemText(c.Items[e.Index]), c.Font, e.Bounds, white, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
                 };
                 put(c, x, y, w, 32);
-                Picker52(f,c);
+                if(useIcons)c.Visible=false;else Picker52(f,c);
                 return c;
             };
+            Func<int,int,int,ComboBox> combo=(x,y,w)=>makeCombo(x,y,w,false);
             Func<string, int, int, int, Button> btn = (s, x, y, w) =>
             {
                 var b = new Button
@@ -230,12 +237,17 @@ partial class Luz
             display.Items.Add("Icono de la acción");
             foreach(string token in signals.Skip(1))display.Items.Add("Widget  ·  "+HubServer.Indicators57[token]);
             label("AL PULSAR", 574, 251, 306);
-            var actions = combo(574, 282, 306);
+            var actions = makeCombo(574, 282, 306,true);
+            // Keep the aliases and selection indexes stable if the phone reloads its library.
+            var snapshot102=library.ToArray();
+            var apps102=snapshot102.GroupBy(a=>a.id).ToDictionary(g=>g.Key,g=>g.First());
             var catalog = new Dictionary<string, string>(HubServer.Commands);
-            foreach (var app in library)
+            foreach (var app in snapshot102)
                 catalog["app" + app.id] = app.name;
             string[] ids = catalog.Keys.OrderBy(k => catalog[k]).ToArray();
             actions.Items.AddRange(ids.Select(x => catalog[x]).ToArray());
+            bool manual102=false;
+            DeckPicker102(f,actions,"Acción de la tecla",i=>ids[i],apps102,false,()=>manual102=true);
             label("NOMBRE VISIBLE", 574, 317, 300);
             var title = new TextBox
             {
@@ -270,8 +282,9 @@ partial class Luz
             var down = btn("↓", 632, 410, 51);
             var add = btn("Añadir", 690, 410, 88);
             var drop = btn("Quitar", 785, 410, 95);
-            var apps = combo(574, 476, 306);
-            apps.Items.AddRange(library.Select(x => x.name).ToArray());
+            var apps = makeCombo(574, 476, 306,true);
+            apps.Items.AddRange(snapshot102.Select(x => x.name).ToArray());
+            DeckPicker102(f,apps,"Añadir a favoritos",i=>"app"+snapshot102[i].id,apps102,true,null);
             if (apps.Items.Count > 0)
                 apps.SelectedIndex = 0;
             var favControls=f.Controls.Cast<Control>().Skip(startFav).Where(c=>!(c is ComboBox)).ToArray();
@@ -294,6 +307,8 @@ partial class Luz
             Func<HubServer.PadKey> draft58=()=>null;
             Action render=null;
             bool loading = false, dirty = false, preview=false;
+            HubServer.Layout layout = null;
+            HubServer.Pad pad = null;
             undo59.Click+=delegate{if(!preview&&log!=null&&log.Undo)step60(false);};
             redo60.Click+=delegate{if(!preview&&log!=null&&log.Redo)step60(true);};
             Action showDraft=()=>{
@@ -307,22 +322,22 @@ partial class Luz
             display.SelectedIndexChanged+=delegate{
                 if(loading)return;
                 if(display.SelectedIndex>0){
-                    if(actions.SelectedIndex<0)actions.SelectedIndex=Array.IndexOf(ids,"monitor");
+                    bool empty=pad==null||selected>=pad.keys.Count||pad.keys[selected]==null;
+                    if(empty&&!manual102){
+                        int chosen=Array.IndexOf(ids,DefaultAction102(metric57()));
+                        actions.SelectedIndex=chosen>=0?chosen:Array.IndexOf(ids,"monitor");
+                    }
                     title.Text=HubServer.Indicators57[metric57()];
                 }else title.Text=actions.Text;
                 showDraft();
             };
             title.TextChanged+=delegate{showDraft();};
             tones.SelectedIndexChanged+=delegate{showDraft();};
-            HubServer.Layout layout = null;
-            HubServer.Pad pad = null;
             gallery.Click+=async delegate{
                 var choice=await Catalog57(f,selected);
                 if(string.IsNullOrEmpty(choice)||f.IsDisposed||pad==null)return;
                 display.SelectedIndex=Array.IndexOf(signals,choice);
                 tones.SelectedIndex=tones57[Group57(choice)];
-                if(selected>=pad.keys.Count||pad.keys[selected]==null)
-                    actions.SelectedIndex=Array.IndexOf(ids,Group57(choice)==4?"lights":"monitor");
                 showDraft();
             };
             var colors = new[]
@@ -341,6 +356,7 @@ partial class Luz
                 catch{info.Text="No se guardó el borrador. Guarda antes de salir."; }
             };
             Action changed=()=>{log.Push(layout);record();};
+            FavoriteRows102(favorites,i=>layout!=null&&i<layout.favorites.Count?"app"+layout.favorites[i]:"");
             Action<int> showFav = i =>
             {
                 favorites.Items.Clear();
@@ -499,7 +515,7 @@ partial class Luz
                 if(moving>=0)info.Text="Selecciona el destino. Puedes pasar a otra página.";
                 else if(info.Text.StartsWith("Selecciona el destino"))info.Text="Elige una tecla.";
                 if(!sizing&&info.Text.StartsWith("Vista previa"))info.Text=dirty?"Cambios sin guardar":"Elige una tecla para editarla.";
-                preview=false;
+                preview=false;manual102=false;
 
                 tabKey.Text="Tecla "+(selected+1).ToString("00");
                 display.SelectedIndex=current==null?0:Math.Max(0,Array.IndexOf(signals,current.metric));
@@ -671,7 +687,7 @@ partial class Luz
                 if(preview){info.Text="Pulsa Asignar antes de editar la secuencia.";return;}
                 var key5 = selected >= 0 && selected < pad.keys.Count ? pad.keys[selected] : null;
                 if (key5 == null) { MessageBox.Show(f, "Asigna primero la acción principal."); return; }
-                if (await EditSequence(f, key5, catalog, layout, pad)) { changed(); render(); }
+                if (await EditSequence(f, key5, catalog, layout, pad,this,apps102)) { changed(); render(); }
             };
             clear.Click += delegate
             {
@@ -716,9 +732,10 @@ partial class Luz
             {
                 if (apps.SelectedIndex < 0)
                     return;
-                var id = library[apps.SelectedIndex].id;
+                var id = snapshot102[apps.SelectedIndex].id;
                 if (!layout.favorites.Contains(id))
                 {
+                    if(layout.favorites.Count>=250){info.Text="Ya tienes 250 favoritos. Quita uno para añadir otro.";return;}
                     layout.favorites.Add(id);
                     changed();
                 }
@@ -758,11 +775,22 @@ partial class Luz
                     e.Cancel = true;
             };
             load();
-            Window53(f);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,414,0xab93ff);List55(favorites,6,44);
-            using(var pulse57=new Timer{Interval=1000}){
+            Window53(f);Decor55(f,8,21,8,48);Plaque55(f,560,122,333,414,0xab93ff);
+            WatchArt102(f,()=>{board.Invalidate(true);favorites.Invalidate();});
+            using(var pulse57=new Timer{Interval=1000})
+            using(var motion102=new Timer{Interval=30}){
+                var clock102=new System.Diagnostics.Stopwatch();
+                motion102.Tick+=delegate{
+                    if(f.IsDisposed||!f.Visible){motion102.Stop();return;}
+                    if(clock102.ElapsedMilliseconds>=320)motion102.Stop();
+                    board.Invalidate(true);
+                };
                 pulse57.Tick+=delegate{
-                    if(!f.Visible||pad==null||(!preview&&!pad.keys.Any(k=>k!=null&&!string.IsNullOrEmpty(k.metric))))return;
+                    if(!f.Visible||pad==null)return;
+                    int capacity=pad.cols*pad.rows;
+                    if(!(preview&&display.SelectedIndex>0)&&!pad.keys.Skip(page*capacity).Take(capacity).Any(k=>k!=null&&!string.IsNullOrEmpty(k.metric)))return;
                     Update42();board.Invalidate(true);
+                    if(StartWidgetMotion102()){clock102.Restart();motion102.Start();}
                 };
                 pulse57.Start();
             if (layout != null)
