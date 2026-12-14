@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=11.0
+AppVersion=11.1
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -23,9 +23,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-110
+OutputBaseFilename=Luma-Bundle-111
 #else
-OutputBaseFilename=Luma-Setup-110
+OutputBaseFilename=Luma-Setup-111
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -84,6 +84,7 @@ Source: "..\.cache\HidHide_1.5.230_x64.exe"; DestDir: "{tmp}"; Tasks: mando\hidh
 Source: "Deps65.ps1"; DestDir: "{tmp}"
 Source: "..\docs\licencias\*.txt"; DestDir: "{app}\Licencias\licencias"; Flags: ignoreversion recursesubdirs
 Source: "..\docs\STREAM-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\LIBRETRO-111.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\EMULADORES-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\TERCEROS.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 #ifdef PlaynitePath

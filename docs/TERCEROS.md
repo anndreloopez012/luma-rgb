@@ -1,4 +1,4 @@
-# Componentes de terceros · Luma 11.0 para Windows x64
+# Componentes de terceros · Luma 11.1 para Windows x64
 
 El instalador separa los archivos que entrega Luma de las descargas que el usuario selecciona. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
 
@@ -85,3 +85,7 @@ El instalador incluye los gestores de Luma. Los motores provienen de sus proyect
 - [Moonlight Qt, Sunshine y clientes compatibles](STREAM-110.md). El equipo puede conservar un servidor existente compatible.
 - [Catálogo de emuladores y créditos por plataforma](EMULADORES-110.md). Incluye referencias a RetroArch, Libretro, Mupen64Plus-Next, melonDS DS, Azahar, Dolphin, Eden, Snes9x, Gambatte, mGBA, Beetle PSX, PCSX2, RPCS3, shadPS4, FinalBurn Neo y Genesis Plus GX.
 - Las carpetas de juegos, las claves privadas, el firmware, las partidas y las cuentas de cada jugador permanecen fuera de los paquetes y del repositorio.
+
+## Carátulas de emulación
+
+Gracias a [GameTDB](https://www.gametdb.com/Switch/Downloads), [Libretro Thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) y [libretro-database](https://github.com/libretro/libretro-database). El equipo consulta estos catálogos en línea. Ninguna carátula ni catálogo de terceros se incluye en el instalador o la licencia MIT. [Cobertura, privacidad y funcionamiento](LIBRETRO-111.md).

@@ -137,14 +137,14 @@ function Confirm-CleanRejections100 {
 }
 function Confirm-CleanInstall100 {
     $entry=Get-ItemProperty -LiteralPath $appsKey
-    Assert-Clean100 ($entry.DisplayVersion -eq '11.0' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 11.0'
+    Assert-Clean100 ($entry.DisplayVersion -eq '11.1' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 11.1'
     Assert-Clean100 (Test-Path -LiteralPath $programLink -PathType Leaf) 'Start menu shortcut'
     foreach($file in 'Luma.exe','LumaUpdate.exe','QRCoder.dll','NAudio.dll','SharpDX.dll','SharpDX.DXGI.dll','SharpDX.Direct3D11.dll'){
         $source=Join-Path "$repo\build" $file
         Assert-Clean100 ((Get-FileHash -LiteralPath "$app\$file").Hash -ceq (Get-FileHash -LiteralPath $source).Hash) "Installed $file matches build"
     }
     foreach($file in 'Luma.exe','LumaUpdate.exe'){
-        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '11.0.0.0') "$file version 11.0.0.0"
+        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '11.1.0.0') "$file version 11.1.0.0"
     }
     foreach($file in "$app\Licencias\Luma-MIT.txt","$app\Licencias\TERCEROS.md","$app\Guia-Luma.txt","$app\unins000.exe",
         "$widget\Widget\AppxManifest.xml","$widget\Widget\entrypoint\LumaPanel.exe","$widget\Microsoft.NET.CoreRuntime.2.2.appx"){
@@ -187,8 +187,8 @@ Confirm-CleanOptional100
 $compiler=Get-CleanCompiler100
 & "$repo\scripts\setup.ps1" -Compiler $compiler
 if($LASTEXITCODE){throw 'Build failed.'}
-$setup=Join-Path $repo 'build\Luma-Setup-110.exe'
-Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-110.exe")) 'Base installer without Playnite'
+$setup=Join-Path $repo 'build\Luma-Setup-111.exe'
+Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-111.exe")) 'Base installer without Playnite'
 Assert-Clean100 (!(Test-Path -LiteralPath "$app\Luma.exe") -and !(Test-Path -LiteralPath $appsKey)) 'No prior installation after compilation'
 $tasks='/TASKS=widgets,!mobile,!stream,!saves,!emulators,!rgb,!mando,!mando\vigembus,!mando\hidhide,!startup,!desktopicon'
 $uninstaller=Join-Path $app 'unins000.exe'
@@ -207,7 +207,7 @@ try{
     Invoke-CleanSetup100 $setup '/EDITION=handheld /TASKS=mobile,saves,!widgets,!mando,!stream,!rgb,!emulators,!startup,!desktopicon /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS' "$work\portable-install.log"
     $profile110=Get-ItemProperty -LiteralPath HKCU:\Software\LumaPC
     Assert-Clean100 ($profile110.Edition -eq 'handheld' -and $profile110.Modules -eq 'mobile,saves') 'Handheld with phone and saves only'
-    Assert-Clean100 ((Test-Path "$app\Modules\Saves110.ps1") -and (Test-Path "$app\Modules\Emu110Panel.xaml") -and !(Test-Path "$app\Controller\ManbaConsola.exe") -and !(Test-Path "$app\Modules\Stream110.ps1") -and !(Test-Path "$widget\Widget")) 'Selective handheld payload'
+    Assert-Clean100 ((Test-Path "$app\Modules\Saves110.ps1") -and (Test-Path "$app\Modules\Emu110Panel.xaml") -and (Test-Path "$app\Modules\Emu110Artwork.ps1") -and (Test-Path "$app\Modules\Emu110Poster.ps1") -and (Test-Path "$app\Modules\Emu110BoxArt.ps1") -and !(Test-Path "$app\Controller\ManbaConsola.exe") -and !(Test-Path "$app\Modules\Stream110.ps1") -and !(Test-Path "$widget\Widget")) 'Selective handheld payload'
     Confirm-CleanOptional100
 }finally{
     if(Test-Path -LiteralPath $uninstaller -PathType Leaf){
@@ -215,4 +215,4 @@ try{
     }
 }
 Confirm-CleanRemoval100
-Write-Host 'PASS Luma 11.0 clean installation, Game Bar rejection and silent uninstall'
+Write-Host 'PASS Luma 11.1 clean installation, Game Bar rejection and silent uninstall'

@@ -1,4 +1,4 @@
-LUMA HUB 11.0  ·  Guía rápida
+LUMA HUB 11.1  ·  Guía rápida
 
 En Más → Mi equipo encontrarás tus módulos. En el escritorio selecciona Compartir juegos para publicar títulos. En la portátil abre Recibir juegos y vincula Moonlight. La categoría Juegos en streaming se llena con la selección publicada. En Emuladores añade consolas o elige la carpeta de tus juegos. Configura Partidas portátiles y comprueba que la unidad esté conectada antes de jugar.
 
@@ -8,7 +8,7 @@ En Más → Diagnóstico consulta el estado del equipo, los mandos y la bibliote
 
 En Playnite abre la biblioteca para sincronizar juegos visibles, portadas, actividad y logros disponibles. El panel web requiere permiso de biblioteca para acceder a estos datos. Los juegos sin instalar se gestionan en la consola de Playnite.
 
-Si actualizas desde una edición anterior, termina tu partida y vuelve a abrir Playnite para cargar el tema 1.15.0. Para ver la versión en el teléfono, comprueba que la cabecera indique 11.0. Guarda primero los cambios en el Deck y abre Más → Este dispositivo → Actualizar aplicación si aún ves la versión anterior.
+Si actualizas desde una edición anterior, termina tu partida y vuelve a abrir Playnite para cargar el tema 1.15.1. Para ver la versión en el teléfono, comprueba que la cabecera indique 11.1. Guarda primero los cambios en el Deck y abre Más → Este dispositivo → Actualizar aplicación si aún ves la versión anterior.
 
 Al arrancar, Luma consulta Windows y los motores de iluminación disponibles. En Periféricos → Mi equipo verás el inventario actualizado al conectar y desconectar dispositivos. El panel móvil usa Periféricos → Inventario. Los controles de color se muestran solo cuando el motor admite controlar las luces. Los receptores USB y los indicadores de estado pueden ofrecer únicamente configuración.
 
@@ -129,3 +129,6 @@ En el Hub, abre Periféricos en la cabecera. En Gabinete o Accesorios elige una 
 Windows 6.0 · Abre Periféricos en la barra superior. En Deck arrastra el centro de una tecla para moverla o cualquiera de sus cuatro esquinas para cambiar el tamaño. En el teléfono activa Editar primero. Suelta y guarda el panel para sincronizar. Para editar su contenido, selecciona una casilla y abre Widgets. Elige una lectura, pulsa Tamaño y revisa la vista previa. Revisa Al pulsar y pulsa Asignar antes de guardar. En el teléfono usa Editar, elige la casilla y pulsa Ver widgets. Para ampliar una tecla elige Tamaño y su esquina inferior derecha. Usa Aplicar al Deck y luego Guardar. Si no has configurado una pulsación larga, mantén pulsado el widget para ampliar la lectura. Para asignar acciones abre Periféricos → Botones y teclas. Pulsa Identificar y haz clic con la rueda del G604 para usar los botones numéricos de fábrica. En la web y la PWA entra en Periféricos → Botones. Confirma los cambios en Windows.
 
 En Windows abre Periféricos → Iluminación. Si un modelo tiene varios canales, elige la interfaz que quieres editar en su ficha. En Salidas de audio y Micrófonos, el equipo principal sigue la selección multimedia de Windows. El deslizador controla el volumen. El medidor muestra la actividad cuando el controlador la facilita.
+
+Carátulas de emulación
+Abre Emuladores y pulsa Actualizar biblioteca. Los juegos reciben título y portada en segundo plano. Puedes poner un JPG o PNG junto a un nuevo juego con su mismo nombre. Luma usa GameTDB para Switch y Libretro Thumbnails para el resto. Los pósteres locales mantienen legible la biblioteca si falta arte.
