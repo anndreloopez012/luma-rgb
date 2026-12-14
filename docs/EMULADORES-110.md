@@ -7,7 +7,7 @@ Elige las consolas en el instalador o abre **Mis consolas** más adelante. La pr
 1. Instala un motor y selecciona **Carpeta de juegos**. Usa una carpeta distinta por plataforma. Elige la carpeta de los juegos base y conserva el contenido adicional aparte.
 2. Importa tu propia BIOS o tus claves si el motor las exige. Luma no proporciona juegos, claves ni firmware. Los archivos del sistema se guardan en la PC. No los publiques junto con tu biblioteca.
 3. En **Unidad de partidas**, selecciona el destino antes de empezar. Si prefieres guardar en la PC, puedes conservar la opción local.
-4. Abre el emulador para completar sus asistentes. En **Actualizar biblioteca**, genera el catálogo y recarga Playnite. Para la portada coloca una imagen PNG o JPEG de hasta 4 MiB junto al juego, con el mismo nombre base.
+4. Abre el emulador para completar sus asistentes y pulsa **Actualizar biblioteca**. Luma busca [títulos y carátulas](LIBRETRO-111.md) en segundo plano. Playnite incorpora los cambios automáticamente.
 5. Prueba una partida corta y vuelve a cargarla antes de trasladar los archivos. Cierra el emulador y expulsa la unidad de forma segura antes de desconectarla.
 
 ### Nintendo Switch

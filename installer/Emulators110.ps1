@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Install','Configure','Refresh','Launch')][string]$Action='Configure',
+    [ValidateSet('Install','Configure','Refresh','Artwork','Launch')][string]$Action='Configure',
     [string]$Selection='',
     [string]$Id=''
 )
@@ -11,6 +11,7 @@ try{
     switch($Action){
         'Install'{Install-EmuSelection $Selection}
         'Refresh'{Update-EmuIndex}
+        'Artwork'{Update-EmuPictures111}
         'Configure'{. (Join-Path $PSScriptRoot 'Emu110Panel.ps1');Show-EmuPanel}
         'Launch'{
             $game=Get-EmuGame $Id

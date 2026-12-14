@@ -58,6 +58,7 @@
       <TextBlock FontWeight="SemiBold" FontSize="17" Text="Juegos y archivos del sistema"/>
       <TextBlock Name="Folder" Style="{StaticResource note}" Margin="0,6"/>
       <WrapPanel Name="Folders"><Button Name="Roms" Content="Carpeta de juegos"/><Button Name="Import" Content="Importar BIOS"/><Button Name="Scan" Content="Actualizar biblioteca"/></WrapPanel>
+      <TextBlock Style="{StaticResource note}" Margin="0,6,0,4" Text="Carátulas automáticas de GameTDB y Libretro. Para usar la tuya, guarda un JPG o PNG junto al juego con el mismo nombre."/>
       <WrapPanel Name="Extra"><Button Name="Updates" Content="Actualizaciones y DLC"/><Button Name="Firmware" Content="Firmware"/><Button Name="OpenFirmware" Content="Ver firmware"/></WrapPanel>
       <TextBlock Name="ExtraInfo" Style="{StaticResource note}" FontSize="13" Margin="0,4,0,0"/>
      </StackPanel>

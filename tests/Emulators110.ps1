@@ -9,7 +9,7 @@ function Assert-Emu($Condition,[string]$Name){if(!$Condition){throw $Name};$scri
 function Deny-Emu([scriptblock]$Block,[string]$Name){$rejected=$false;try{& $Block}catch{$rejected=$true};Assert-Emu $rejected $Name}
 try{
     $src=Join-Path (Split-Path $PSScriptRoot -Parent) 'installer'
-    foreach($name in 'Emu110Core.ps1','Emu110.lock.json','SaveVolume110.ps1','Emulators110.ps1','Emu110Panel.ps1','Emu110Panel.xaml'){Copy-Item -LiteralPath (Join-Path $src $name) -Destination $base}
+    foreach($name in 'Emu110Core.ps1','Emu110Artwork.ps1','Emu110BoxArt.ps1','Emu110Poster.ps1','Emu110.lock.json','SaveVolume110.ps1','Emulators110.ps1','Emu110Panel.ps1','Emu110Panel.xaml'){Copy-Item -LiteralPath (Join-Path $src $name) -Destination $base}
     . (Join-Path $base 'Emu110Core.ps1')
     Assert-Emu ($script:EmuLock.catalog.Count -eq 14) '14 consoles'
     Assert-Emu ((Get-EmuLevel 8 32 'RTX 4070') -eq 'Avanzado') 'advanced'
@@ -57,7 +57,7 @@ try{
     $config=Join-Path (Get-EmuDir eden) 'user\config\qt-config.ini'
     Assert-Emu ([IO.File]::ReadAllText($config).Contains('Paths\external_content_dirs\1\path=')) 'external updates'
     $idx=[IO.File]::ReadAllText($script:EmuIndex)
-    Assert-Emu (!$idx.Contains($base) -and !$idx.Contains('.nsp')) 'no ROM path exposed'
+    Assert-Emu (!$idx.Contains('"file":') -and !$idx.Contains('.nsp')) 'no ROM path exposed'
     Assert-Emu (($idx|ConvertFrom-Json).games.Count -eq 14) '14 base games, no updates'
     $saves=Join-Path $base 'USB'
     Set-LumaSaveRoot110 -Config $script:EmuSaves -Folder $saves

@@ -64,7 +64,7 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
             if($dialog.ShowDialog() -ne 'OK'){return}
             if($Mode -eq 'games'){
                 Set-EmuEnabled $view.current $true $dialog.SelectedPath
-                Show-EmuStatus 'Biblioteca actualizada. Abre de nuevo Playnite para importar los cambios.'
+                Show-EmuStatus 'Biblioteca actualizada. Las carátulas se completan en segundo plano.'
             }else{
                 Set-EmuSource110 -Id $view.current -Kind $Mode -Folder $dialog.SelectedPath
                 if($Mode -eq 'Firmware'){
@@ -143,7 +143,7 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
         Set-EmuEnabled $view.current (!$profile.enabled) ''
         Update-EmuList;Show-EmuStatus 'Selección actualizada. Tus juegos y partidas se conservan.'
     }})
-    $ui.Scan.Add_Click({Invoke-EmuUi {Update-EmuIndex;Update-EmuList;Show-EmuStatus 'Biblioteca actualizada. Si Playnite está abierto, recarga el catálogo.'}})
+    $ui.Scan.Add_Click({Invoke-EmuUi {Update-EmuIndex;Update-EmuList;Show-EmuStatus 'Biblioteca actualizada. Las carátulas se completan en segundo plano.'}})
     $ui.Install.Add_Click({Invoke-EmuUi {
         $worker=[PowerShell]::Create()
         try{

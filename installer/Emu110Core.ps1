@@ -1,6 +1,7 @@
 ﻿#requires -Version 5.1
 # Runtime for the per-user emulator library. No machine-wide packages.
 . (Join-Path $PSScriptRoot 'SaveVolume110.ps1')
+. (Join-Path $PSScriptRoot 'Emu110Artwork.ps1')
 $script:EmuLock=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Emu110.lock.json')) | ConvertFrom-Json
 $script:EmuData=Join-Path $PSScriptRoot 'EmuData'
 $script:EmuIndex=Join-Path $PSScriptRoot 'emulators.json'
@@ -282,7 +283,14 @@ function Get-EmuHash([string]$Text){
     try{return ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Text.ToLowerInvariant())))).Replace('-','').Substring(0,24).ToLowerInvariant()}
     finally{$sha.Dispose()}
 }
-function Update-EmuIndex {
+function Update-EmuIndex([switch]$NoNetwork){
+    $needed=Lock-EmuIndex111 {Write-EmuIndex111}
+    if($needed -and !$NoNetwork){Request-EmuPictures111}
+}
+function Write-EmuIndex111 {
+    $notes=Get-EmuNotes111 (Join-Path $script:EmuData 'metadata.user.json')
+    $memo=Get-EmuNotes111 (Join-Path $script:EmuData 'art.cache.json')
+    $missing=$false
     [void](New-EmuFolder $script:EmuData)
     $folder=New-EmuFolder (Join-Path $script:EmuData 'Covers')
     $private=[Collections.Generic.List[object]]::new()
@@ -307,10 +315,14 @@ function Update-EmuIndex {
             if(!$name){continue}
             if($name.Length -gt 120){$name=$name.Substring(0,120)}
             $id=$e.id+'_'+(Get-EmuHash $file.FullName.Substring($row.folder.Length).TrimStart('\'))
+            if($notes[$id].skip){continue}
+            if($e.id -eq 'switch' -and $title -match '(?i)(?<![a-f0-9])01[a-f0-9]{11}800(?![a-f0-9])' -and
+                $title -notmatch '(?i)(?<![a-f0-9])01[a-f0-9]{11}000(?![a-f0-9])|base'){continue}
             $cover=''
             foreach($suffix in '.png','.jpg','.jpeg'){
                 $src=[IO.FileInfo]::new((Join-Path $imageRoot ($title+$suffix)))
                 if(!$src.Exists -or $src.Length -gt 4MB -or ($src.Attributes -band [IO.FileAttributes]::ReparsePoint)){continue}
+                if(!(Test-EmuPicture111 $src.FullName)){continue}
                 $dest=Join-Path $folder ($id+$suffix)
                 try{
                     if([IO.File]::Exists($dest) -and ([IO.File]::GetAttributes($dest) -band [IO.FileAttributes]::ReparsePoint)){continue}
@@ -318,13 +330,16 @@ function Update-EmuIndex {
                     $cover=$dest;break
                 }catch{}
             }
-            $public.Add([pscustomobject]@{id=$id;name=$name;platform=$e.platform;cover=$cover})
+            $item=Resolve-EmuItem111 $e $file $name $id $cover (Join-Path $folder $id) $notes[$id] $memo[$id]
+            if($item.generated -and !$missing -and (!$memo[$id].retry -or [long]$memo[$id].retry -le [DateTime]::UtcNow.Ticks)){$missing=$true}
+            $public.Add($item)
             $private.Add([pscustomobject]@{id=$id;console=$e.id;file=$file.FullName})
             if($public.Count -gt 10000){throw 'Limita la importación a 10 000 juegos.'}
         }
     }
     Save-LumaJson110 $script:EmuPrivate @{games=$private.ToArray()}
     Save-LumaJson110 $script:EmuIndex @{games=$public.ToArray()}
+    return $missing
 }
 function Add-EmuProfile([string]$Id){
     $e=Get-EmuProfile $Id
