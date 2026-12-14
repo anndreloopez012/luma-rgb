@@ -188,6 +188,13 @@ async function review(browser, width, height) {
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await $('html').getAttribute('data-motion'),[1350,390,412,1280].includes(width) ? 'on' : 'off');
     await measure('hero');
+    if (width===684 && height===530) {
+      const inView = await $('#station').evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return r.top>0 && r.bottom<=innerHeight && r.width>275;
+      });
+      assert.ok(inView,'The opening view includes the PC illustration at compact sizes');
+    }
     await screenshot('hero');
     for (const link of await $('a[href^="#"]').all()) {
       const href = await link.getAttribute('href');
@@ -328,7 +335,7 @@ async function review(browser, width, height) {
     path.join(process.env['ProgramFiles(x86)'], 'Microsoft/Edge/Application/msedge.exe');
   const browser = await chromium.launch({executablePath, headless:true, args:['--disable-gpu']});
   try {
-    for (const [width,height] of [[1350,850],[390,844],[320,568],[844,390],[768,1024],[1024,768]]) {
+    for (const [width,height] of [[1350,850],[390,844],[320,568],[844,390],[768,1024],[1024,768],[684,530]]) {
       await review(browser, width, height);
     }
   } finally {

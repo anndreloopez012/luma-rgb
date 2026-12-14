@@ -253,3 +253,43 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 html[data-motion=off] .distance{background-image:url('horizon.svg?v=118#still')}
 html[data-motion=off] :is(.valley,.cliff){display:none}
 .offstage *,.offstage *::before,.offstage *::after{animation-play-state:paused!important}
+
+/* Ventanas de portátil y paneles laterales con poco espacio vertical. */
+@media(min-width:661px) and (max-width:960px) and (max-height:735px){
+  .hero{width:92vw;grid-template-columns:47% 53%;padding:32px 0 64px;text-align:left;min-height:calc(100svh - var(--bar))}
+  .lead .eyebrow,.lead .actions{justify-content:flex-start}
+  .lead .eyebrow{font-size:10px;letter-spacing:1.55px;gap:8px}
+  .lead h1{font-size:6.85vw;line-height:1.03;margin:16px 0 10px}
+  .lead p{margin:0;max-width:98%;font-size:clamp(14px,2.05vw,17px);line-height:1.54}
+  .lead small{font-size:11px;display:block;line-height:1.5}
+  .actions{gap:2px;margin:19px 0 12px}
+  .actions a{font-size:clamp(13px,1.76vw,15px);padding:0 10px;gap:6px;min-height:44px;border-radius:12px}
+  .art{margin:0}
+  .colors{gap:6px;font-size:12px;flex-wrap:wrap}
+  .colors span,.colors b{margin:0;min-width:0}
+  .colors button{width:34px;height:34px}
+  .scroll-note{font-size:12px;bottom:14px}
+  .scroll-note span{height:28px;width:20px}
+  .film,.feature{min-height:clamp(454px,calc(100svh - var(--bar)),610px)}
+  .feature{padding:40px 0 104px}
+  .feature h2{font-size:clamp(38px,5vw,48px)}
+  .feature h2 em{display:block}
+  .feature p{font-size:15px;max-width:37ch}
+  .film-foot{bottom:22px;padding-top:13px}
+  .film-foot strong{font-size:15px}
+  .take{margin-top:12px;gap:18px}
+  .take .play,.take .learn{min-height:44px;font-size:15px}
+  .world>div{background-position:21% center}
+  .world::after{background:linear-gradient(90deg,#060b1aef,#080e2199 47%,transparent 71%),linear-gradient(180deg,var(--bg),transparent 14%,transparent 66%,var(--bg))}
+  .studio-pin{min-height:calc(100svh - var(--bar));padding:40px 0}
+  .bench{grid-template-columns:45% 51%;gap:4%}
+  .studio-copy h2{font-size:clamp(32px,4.5vw,42px)}
+  .studio-copy p{font-size:15px;line-height:1.53}
+  .lab-links .learn{font-size:14px;gap:5px;margin-left:2px}
+  .lab-links{gap:7px}
+  .lab-arrow{width:41px;height:41px}
+  .dial,.mixer{width:100%;font-size:14px}
+  .dial{gap:11px;padding:8px 12px}
+  .sim-action{min-height:44px;padding:10px 16px;font-size:14px}
+  #try-hint{font-size:13px}
+}
