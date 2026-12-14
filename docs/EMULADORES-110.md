@@ -1,5 +1,7 @@
 ﻿# Emuladores en Luma para Windows x64
 
+**Acceso desde Luma 11.3** · Abre **Emuladores** en la pantalla de iluminación o desde el icono de la bandeja. Si marcas Emuladores al instalar, deja seleccionada **Configurar emuladores, idioma y carpetas** al terminar. En **Mis consolas** encontrarás [Idioma](IDIOMAS-113.md), con español como valor inicial. Los juegos, claves, actualizaciones, DLC, firmware y partidas los aporta cada persona desde sus propias carpetas.
+
 Elige las consolas en el instalador o abre **Mis consolas** más adelante. La primera vez que elijas un núcleo Libretro se descargan RetroArch y el paquete común de núcleos. Se extrae solo el núcleo elegido. Según la selección, la descarga compartida ronda los 430 MB. **Ocultar en Playnite** conserva tus archivos y permite reactivar la consola. No desinstala el motor.
 
 ## Primera partida
