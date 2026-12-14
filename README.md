@@ -1,204 +1,265 @@
 <p align="center">
-  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 11.3 para Windows x64. Tus juegos, tu mando y tus luces.">
+  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 11.5 para Windows x64">
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.3-playnite-1.15.1.zip">Descargar Luma para Windows</a></strong>
-  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.3-playnite-1.15.1/SHA256.txt">Verificar SHA-256</a>
-  &nbsp; · &nbsp; <a href="installer/Playnite.md">Instalación</a>
-  &nbsp; · &nbsp; <a href="docs/TERCEROS.md">Créditos y licencias</a>
+  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.5-playnite-1.15.2.zip">Descargar para Windows x64</a></strong>
+  &nbsp; · &nbsp; <a href="https://anndreloopez012.github.io/luma-rgb/">Guía interactiva</a>
+  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.5-playnite-1.15.2/SHA256.txt">Verificar la descarga</a>
+  &nbsp; · &nbsp; <a href="docs/VALIDACION-115.md">Pruebas de la versión</a>
 </p>
 
 # Luma Hub
 
-**Sonido a tu medida.** En **Iluminación → Audio**, combina los altavoces y el televisor, o separa el chat y el juego. Guarda cada combinación y recupérala en **Win + G → Luma RGB → Audio**. Las salidas se detectan en cada PC. [Cómo elegir tus salidas](docs/AUDIO-113.md).
+**Elige un juego y deja que la PC se prepare para la partida.** Con Luma puedes enviar el chat a los auriculares, ajustar la luz a lo que ocurre en pantalla y elegir la distribución del mando. Guarda esa combinación una vez. Al reconocer el juego, Luma aplica el perfil y al terminar recupera tus ajustes habituales.
 
-<p align="center">
-  <img src="docs/visual/audio-widget-113.png" width="442" alt="Ejemplo de Game Bar con dos perfiles rápidos, un perfil para auriculares y una salida desconectada">
-</p>
+[Instalación](#instalar-en-windows) · [Primer perfil](#tu-primer-perfil-inteligente) · [Audio y mandos](#sonido-luces-y-mandos-en-la-pc) · [Móvil](#el-móvil-como-segundo-panel) · [Playnite](#playnite-desde-el-sofá) · [Streaming](#del-escritorio-a-la-portátil) · [Emuladores](#emulación-y-partidas-portátiles) · [Diagnóstico](#diagnóstico-y-seguridad) · [Créditos](#créditos-y-licencia)
 
-**Emulación en español.** Abre **Emuladores** desde la pantalla de iluminación, el icono de la bandeja o el último paso del instalador si elegiste el módulo. En **Mis consolas → Idioma** puedes cambiar cada plataforma por separado. [Qué admite cada motor](docs/IDIOMAS-113.md).
-
-**Mandos por consola.** Conecta los mandos antes de iniciar el juego en Playnite. Luma elige una salida compatible, prepara los puestos y recupera tu modo habitual al cerrar el emulador. [Opciones y límites](docs/MANDOS-112.md).
-
-**Carátulas automáticas en 14 plataformas.** Pulsa **Emuladores → Actualizar biblioteca** para completar nombres e imágenes en segundo plano. Se conservan los favoritos, las horas y las portadas personalizadas. [Fuentes y resolución de problemas](docs/LIBRETRO-111.md).
-
-Enciende la PC, elige un juego desde el sofá y deja que Luma aplique su perfil de iluminación y mando. Desde el teléfono puedes ajustar el audio, cambiar de perfil o consultar el rendimiento sin salir de la partida.
-
-| En la PC | En el televisor | En el teléfono |
+| En tu PC | Desde el sofá | En el teléfono |
 | --- | --- | --- |
-| [Iluminación y periféricos](docs/PERIFERICOS.md) por dispositivo. Monitor de CPU y GPU y perfiles por juego. | [Luma Deck 1.15.1](integrations/playnite/Guia-Playnite.md) para Playnite 10.67. Portadas, colecciones, logros, música y amigos. | [Panel web instalable](docs/HUB.md) para iPhone y Android. Botones, widgets, teclado y ratón por la red local. |
+| [Perfiles inteligentes](docs/PERFILES-115.md) para sonido, mando, luces y energía. | [Luma Deck 1.15.2](integrations/playnite/Guia-Playnite.md) para Playnite 10.67 y controles rápidos en el widget de Game Bar 6.7. | [Luma Hub móvil](docs/HUB.md) con un Deck personalizable, teclado, ratón y monitor del equipo. |
 
-### Luma 11.3 · Edición de prueba
+> [!IMPORTANT]
+> **11.5 es una edición de prueba sin firma de editor.** Descárgala desde este repositorio y comprueba sus huellas antes de abrirla. El instalador permite elegir módulos. Los motores y complementos opcionales pueden requerir Internet, permisos de Windows y cuentas propias.
 
-**Un instalador, dos ediciones.** Al empezar elige **PC de escritorio** o **PC de mano**. Marca los módulos que vas a usar. Los emuladores y el streaming son opcionales. Luma descarga y verifica los paquetes necesarios durante la instalación. Necesitarás conexión a Internet para las descargas y tus propias cuentas de las tiendas.
+[![Guía de Luma](site/images/setup.png)](https://anndreloopez012.github.io/luma-rgb/)
 
-<p align="center">
-  <img src="docs/visual/desktop-110.png" width="49%" alt="Mi escritorio con selección de juegos compartidos">
-  <img src="docs/visual/handheld-110.png" width="49%" alt="Consola portátil con cliente, mando integrado y energía">
-</p>
+[Explora las 14 secciones de la guía interactiva](https://anndreloopez012.github.io/luma-rgb/#recorrido) · [Prueba los perfiles](https://anndreloopez012.github.io/luma-rgb/#perfiles) · [Elige tu edición](https://anndreloopez012.github.io/luma-rgb/#instalar)
 
-| Quiero… | En Luma |
-| --- | --- |
-| Compartir juegos de mi PC | **Más → Mi equipo → Compartir juegos**. Elige los títulos instalados que estarán disponibles para los clientes vinculados. |
-| Jugar en una portátil Windows | **Mi equipo → Recibir juegos**. Empareja Moonlight con el escritorio y actualiza **Juegos en streaming** en Playnite. [Guía de red local](docs/STREAM-110.md). |
-| Añadir otra consola | **Iluminación → Emuladores** o **Más → Mi equipo → Emuladores**. [Catálogo de 14 plataformas](docs/EMULADORES-110.md), selección por equipo y archivos propios. |
-| Llevar mis partidas | **Mi equipo → Partidas portátiles**. Elige la unidad y vincula individualmente los juegos de Epic y GOG sin nube. [Cómo se guardan los cambios](docs/VALIDACION-110.md#partidas-portátiles). |
-| Ajustar una portátil | **Mi equipo → Energía**. Perfiles independientes de Windows para batería y corriente. Los botones especiales, los sensores y el control eléctrico dependen del fabricante. |
+## Instalar en Windows
 
-**Tu Deck, de un vistazo.** Elige aplicaciones por su icono, busca juegos por nombre o tienda y revisa la tecla antes de guardar. Hay **32 widgets** en seis categorías. Puedes combinar un dato en vivo con una acción, por ejemplo ver el micrófono y tocar para silenciarlo.
+Necesitas **Windows x64**, Windows 10 desde la compilación 17763 o Windows 11, .NET Framework 4.8 y Windows PowerShell 5.1. El widget requiere además la compilación 19041 o posterior, Xbox Game Bar y un equipo que permita registrar el paquete de desarrollo.
 
-- En Windows, entra en **Deck**, selecciona una tecla y abre **Al pulsar → Apps**. Para añadir una lectura, usa **Widgets**.
-- En el teléfono, abre **Deck → Editar**, toca una tecla y elige **Aplicaciones** o **Ver widgets**. [Qué mide cada indicador](docs/VALIDACION-102.md#los-once-widgets-nuevos).
-
-**Dos mandos, dos canales de vibración.** En **Mando → Probar mandos** selecciona un jugador y pulsa **Probar motores**. Verás las señales del juego, las renovaciones y las paradas de ese mando. [Cómo leer el resultado](docs/MANDO-81.md) · [Comprobar la entrada en Furi](docs/PRUEBA-FURI.md).
-
-<p align="center">
-  <img src="docs/visual/deck-102.png" width="30%" alt="Deck con once indicadores de rendimiento, audio y mandos">
-  <img src="docs/visual/mouse-100.png" width="30%" alt="Touchpad de Control con rueda y sensibilidad">
-  <img src="docs/visual/teclado-directo-100.png" width="30%" alt="Teclado en español con símbolos y accesos directos">
-</p>
-
-*Vistas del Hub con datos de prueba a 390 × 844. El [Deck y Control](docs/HUB-100.md) se adaptan al espacio sin desplazar la página. Las funciones se agrupan por pestañas y páginas.*
-
-**Ratón y teclado** da acceso inmediato a la ventana activa desde un teléfono autorizado. Revisa los dispositivos vinculados en **Conectar móvil → Permisos**. Al retirar el permiso se detiene el control. La escritura directa mantiene intacto el portapapeles.
-
-[Resultados de la versión](docs/VALIDACION-113.md) · [Prueba de instalación limpia](https://github.com/anndreloopez012/luma-rgb/actions/runs/49201081866) · [Luma Wake para Android y simulador de iOS](https://github.com/anndreloopez012/luma-rgb/actions/runs/49176952412)
-
-| Si quieres… | Abre |
-| --- | --- |
-| Revisar las luces, mandos y servicios | **Más → Diagnóstico** en PC o **Monitor → Diagnóstico** en el [teléfono](docs/HUB-71.md). |
-| Cambiar de juego sin duplicar entradas | **Mando → Salida en Windows**. Consulta la [guía de aislamiento y perfiles](docs/MANDO-81.md). |
-| Consultar horas, descargas, logros o emuladores | **Playnite → Extensiones → Mi consola**. [Controles y tiendas](integrations/playnite/Guia-Playnite.md). |
-| Identificar qué admite tu equipo | **Más → Mantenimiento → Compatibilidad**. [Guías y fichas de la comunidad](docs/CATALOGO-80.md). |
-| Hacer una copia o preparar otra versión | **Más → Mantenimiento**. [Recuperación, actualizaciones y pruebas](docs/VALIDACION-110.md). |
-| Despertar una PC de la red | **Deck → Encender**. El [proyecto nativo Luma Wake](companions/wake/README.md) requiere instalación independiente. También puedes usar un cliente Wake-on-LAN compatible. |
-
-El asistente y el widget de esta edición **no tienen firma de editor**. La instalación del widget requiere que Windows permita el registro de desarrollo. Los módulos externos se obtienen desde sus proyectos originales. Las funciones sociales y de instalación dependen del proveedor. [Alcance comprobado](docs/VALIDACION-110.md) · [Firma opcional](docs/FIRMA-80.md).
-
-## Empieza aquí
-
-**Windows 10 desde la compilación 17763 o Windows 11 · x64 · .NET Framework 4.8 · Windows PowerShell 5.1**
-
-1. **[Descarga el paquete completo](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.3-playnite-1.15.1.zip)** y extrae todo en una carpeta local. El botón verde *Code* de la rama principal descarga el código fuente.
-2. Comprueba las [huellas de los archivos](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.3-playnite-1.15.1/SHA256.txt). El instalador de Luma aún no tiene firma de editor.
-3. Abre **`Luma-Bundle-113.exe`** desde tu cuenta habitual. Deja los tres archivos `.bin` a su lado. El asistente los lee directamente.
-4. Elige la edición y después los módulos. Para ver los títulos de otra PC en Playnite, marca Playnite y Transmisión en ambos equipos. Si instalas Playnite por primera vez, vincula tus tiendas, abre los modos escritorio y pantalla completa y ciérralos. Si el tema quedó pendiente, entra en **Inicio → Configurar Luma Deck**. Para reintentar una descarga abre otra vez el instalador.
-5. Abre Luma desde la bandeja. En **Mando** elige tu distribución. En **Conectar móvil** empareja el teléfono si quieres control a distancia.
-
-> [!TIP]
-> ¿Ya tienes Playnite y solo quieres cambiar su interfaz? [Descarga únicamente Luma Deck](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-11.3-playnite-1.15.1/Luma-Deck-1.15.1-Playnite.zip). Extrae el ZIP, abre el complemento `.pext` y el tema `.pthm` con Playnite y elige Luma Deck en los ajustes de pantalla completa. El paquete completo ya incluye ambos.
+1. **[Descarga el paquete de instalación](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.5-playnite-1.15.2.zip)**. Extrae todo el ZIP en una carpeta local. El botón verde **Code** de GitHub descarga las fuentes.
+2. Compara los archivos con el [inventario SHA-256](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.5-playnite-1.15.2/SHA256.txt). Ante cualquier discrepancia, detén la instalación.
+3. Abre **`Luma-Bundle-115.exe`** desde tu cuenta habitual. Deja todos los archivos `.bin` junto al ejecutable.
+4. Elige **PC de escritorio** o **PC de mano** y marca los módulos que quieras. Puedes volver a abrir el asistente para añadir otros más adelante.
+5. Abre Luma desde su icono junto al reloj. Empieza con un perfil sencillo y comprueba el resultado en tu equipo.
 
 <details>
-<summary><strong>Comprobar la descarga con PowerShell</strong></summary>
+<summary><strong>Comprobar los archivos con PowerShell</strong></summary>
 
-En la carpeta extraída, abre PowerShell y ejecuta lo siguiente antes de iniciar el asistente.
+Abre PowerShell en la carpeta extraída y ejecuta este comando. Compara el nombre y la huella de cada archivo con el inventario publicado.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-113.exe, .\Luma-Bundle-113-*.bin, .\Luma-Deck-1.15.1-Playnite.zip |
+Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-115.exe, .\Luma-Bundle-115-*.bin, .\Luma-Deck-1.15.2-Playnite.zip |
     Format-List Path, Hash
 ```
 
-Compara cada valor con el [inventario publicado](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.3-playnite-1.15.1/SHA256.txt). Si alguno difiere, detente. Las huellas ayudan a detectar una descarga dañada. La identidad del editor requiere una firma independiente.
+Las huellas permiten comprobar que la descarga coincide con los archivos publicados. La verificación de la identidad del editor requiere una [firma digital](docs/FIRMA-80.md).
 
 </details>
 
-### Qué elegir en el instalador
+### Qué módulos elegir
 
-| Si quieres… | Activa… | Qué sucede |
+| Quiero… | Selección en el asistente | Después de instalar |
 | --- | --- | --- |
-| Sincronizar la iluminación | **OpenRGB** | El asistente descarga el motor si falta. Las zonas disponibles dependen del modelo y de su controlador. |
-| Usar tu mando en varios juegos | **Puente de mandos SDL** | La distribución se comparte y la calibración es individual. El asistente ofrece ViGEmBus si falta. Es opcional y [ya no recibe mantenimiento](https://docs.nefarius.at/projects/ViGEm/End-of-Life/). |
-| Evitar dos pulsaciones al emular | **HidHide** | Se incluye el instalador oficial de Nefarius. Requiere autorización de Windows. [Reinicia después de instalarlo](https://docs.nefarius.at/projects/HidHide/Simple-Setup-Guide/). |
-| Jugar desde el sofá | **Añadir Luma Deck** | Si falta Playnite, puedes descargarlo en el mismo asistente. Marca **Usar Playnite al pulsar Consola** para abrirlo desde el Hub. |
-| Instalar títulos de Epic | **Legendary** | Vincula tu cuenta una vez desde el panel de Epic. |
-| Ver amigos y logros | **Steam Friends Fullscreen y SuccessStory** | Se obtienen los complementos originales. Cada usuario vincula sus cuentas en Playnite. |
+| Jugar con mando en la TV | **Añadir Luma Deck** y **Mandos** | Vincula tus tiendas en Playnite. Puedes activar su inicio en pantalla completa. |
+| Usar el móvil como panel de control | **Teléfono** | Abre **Conectar móvil** y asigna permisos al vincular cada dispositivo. |
+| Cambiar luces y sonido en un juego | **Widgets** e **Iluminación** | Abre **Win + G → Luma RGB**. La iluminación requiere un dispositivo compatible con OpenRGB. |
+| Jugar en otra pantalla | **Transmisión** y **Añadir Luma Deck** en ambas PC | El escritorio ofrece los títulos. La portátil los recibe con Moonlight. |
+| Organizar mis consolas | **Emuladores** y, si quieres, **Partidas portátiles** | Selecciona las plataformas. Al terminar, abre **Configurar emuladores, idioma y carpetas**. |
 
-Las descargas requieren Internet. El asistente verifica las versiones mediante SHA-256 y comprueba la firma de los instaladores de Nefarius. Algunas memorias requieren PawnIO y permisos adicionales. El widget de Xbox Game Bar incluido es de desarrollo y requiere un equipo que ya permita registrarlo. [Requisitos de los componentes](docs/TERCEROS.md) · [Compatibilidad por dispositivo](docs/COMPATIBILIDAD.md)
+[Instalación de Playnite y complementos](installer/Playnite.md) · [Componentes incluidos y descargas opcionales](docs/TERCEROS.md) · [Compatibilidad del hardware](docs/COMPATIBILIDAD.md)
 
-## Instalar un juego desde el sofá
+## Dónde está cada cosa
 
-Pulsa **X** sobre la portada de un juego sin instalar. En Epic, cambia de disco con **← →** y elige **Instalar**. Luma busca la biblioteca de esa unidad y muestra cuánto espacio quedará. Si prefieres otra ubicación, entra en **Cambiar**, abre una carpeta con **A** y selecciona **Usar esta carpeta**. Pulsa **B** para conservar la selección anterior.
+![Menú de Luma en el escritorio](site/images/menu.png)
+
+En la ventana de Luma, pulsa **Ctrl + K** o abre **Menú**. Escribe una palabra para buscar en todos los grupos. Los controles frecuentes quedan arriba y en el icono de la bandeja.
+
+| Grupo | Para qué sirve |
+| --- | --- |
+| Jugar | Juegos, consola, Deck, perfiles inteligentes, emuladores, streaming, partidas y monitor. |
+| Personalizar | Apariencia, iluminación y modos. |
+| Dispositivos | Equipo, mando, audio, periféricos y vinculación del móvil. |
+| Sistema | Diagnóstico, pruebas y mantenimiento. |
+
+En el teléfono, la barra inferior da acceso a **Deck, Juegos, Control, Luces, Monitor y Más**. En **Más** puedes buscar por función y abrir el resto de herramientas autorizadas. Si todavía ves el menú antiguo, abre la ruta `/actualizar` en tu navegador vinculado. Conserva los datos del sitio y verifica el certificado.
+
+## Tu primer perfil inteligente
+
+Prueba con un juego que conozcas bien. Deja el resto de los ajustes como están para que puedas apreciar cada cambio.
+
+1. Abre **Iluminación → Perfiles → Nuevo perfil → Al jugar**. Elige un título de Playnite, busca su `.exe` o selecciona **Todos mis juegos** como punto de partida.
+2. Elige una plantilla y decide si quieres añadir una salida de sonido o cambiar la distribución de botones.
+3. Pulsa **Crear perfil**, abre el juego y comprueba cómo se aplica. Puedes volver a **Perfiles** y pulsar **Pausar perfiles** en cualquier momento.
+
+| Plantilla | Luces | Con corriente | Con batería |
+| --- | --- | --- | --- |
+| **Inmersión** | Colores de la pantalla | Equilibrado | Eficiencia |
+| **Competitivo** | Color fijo | Máximo rendimiento | Equilibrado |
+| **Ahorro** | Respiración | Eficiencia | Eficiencia |
+
+La energía depende de los modos disponibles en Windows. Los voltajes y las protecciones de la consola portátil quedan bajo control del fabricante.
+
+**¿Dos juegos usan el mismo emulador?** Elige cada título desde Playnite para diferenciarlos. Luma busca primero el título, después el ejecutable y finalmente la regla general. En audio, una regla **Al conectar audio** tiene prioridad sobre el juego. Por ejemplo, puedes pasar a los auriculares USB al conectarlos y recuperar el sonido del juego al desconectarlos. [Prioridades y recuperación](docs/PERFILES-115.md).
+
+## Sonido, luces y mandos en la PC
+
+### Un perfil para cada forma de escuchar
+
+Abre **Iluminación → Audio → + Nuevo**. En **Salidas** elige la principal y pulsa **Duplicar** en las demás. En **Por programa**, reproduce sonido en la aplicación y selecciona su destino. Para separar el chat del juego, envía el chat a una salida distinta de las que reciben la mezcla. Termina con **Guardar y usar**.
+
+- **Normal** recupera las preferencias que Luma gestionó. **Todas** reúne las salidas físicas detectadas. Comprueba la selección, especialmente si usas dispositivos virtuales.
+- **Ecualizador** ofrece diez bandas y seis curvas, desde **Juegos** hasta **Noche**. **Oír antes y después** reproduce una muestra. La ecualización continua se aplica a las copias que genera Luma. La salida principal conserva su sonido original.
+- **Sincronía** usa la latencia que informa Windows y permite afinar cada copia. Si la TV o los auriculares añaden retardo, ajusta a oído o intercambia la salida principal.
+
+[Configurar salidas](docs/AUDIO-113.md) · [Ecualizador y sincronía](docs/SONIDO-115.md) · [Reglas por programa](docs/AUDIO-APPS-113.md)
+
+### Durante la partida
 
 <p align="center">
-  <a href="docs/visual/disco.png"><img width="49%" src="docs/visual/disco.png" alt="Selector de disco en Epic con espacio libre, tamaño y ruta"></a>
-  <a href="docs/visual/carpeta.png"><img width="49%" src="docs/visual/carpeta.png" alt="Explorador de carpetas con control desde el mando"></a>
+  <img src="site/images/widget.png" width="442" alt="Widget de Game Bar con paleta de luces, modos, mando y acceso a audio">
 </p>
 
-*Pulsa una imagen para ampliarla. Las capturas usan un título y discos de prueba.*
+Pulsa **Win + G → Widgets → Luma RGB**. Puedes cambiar el color, pasar de **Fijo** a **Pantalla** o **Solo en juegos**, elegir una distribución de mando y abrir **Audio**. Usa **LB/RB** para recorrer las páginas de sonido y **B** para volver. Si cambias el audio a mano, Luma mantiene tu elección hasta el siguiente cambio de regla.
 
-| Tienda | Dónde eliges la ubicación | Qué esperar |
-| --- | --- | --- |
-| **Epic Games** | En Playnite, con Legendary vinculado | Disco y carpeta para el juego base. Si falta una ubicación utilizable, la propuesta se identifica como sugerida. |
-| **Steam** | En el diálogo de Steam | Luma muestra las bibliotecas detectadas y el espacio. **Continuar en Steam** pide la instalación al cliente. |
-| **GOG** | En el cliente, cuando lo permita | Puedes consultar las carpetas detectadas y continuar desde la integración de Playnite. |
-| **Microsoft Store y Xbox** | En la configuración de Windows | Luma comprueba el identificador comercial o la familia del paquete. Solo ofrece la vía directa cuando encuentra una coincidencia y Windows autoriza la instalación. Algunos títulos requieren Xbox. |
+**Iluminación y periféricos.** En **Solo en juegos**, las luces siguen el juego reconocido en primer plano y vuelven a tu escena habitual al salir. En **Periféricos** revisa qué zonas admiten color y configura las funciones disponibles del teclado y del ratón. La cobertura depende del modelo y del controlador. [Periféricos](docs/PERIFERICOS.md) · [Mapas de botones](docs/MAPAS-53.md)
 
-En un diálogo de instalación compatible, mantén **L3 + R3** un segundo, suelta y mueve el puntero con la palanca izquierda. **RT** hace clic y **LT** desactiva el puntero. Las compras, los permisos y algunos inicios de sesión requieren los controles originales. [Guía completa de instalación](integrations/playnite/Guia-Playnite.md#instalar-desde-el-mando)
+**Mandos.** En **Mando → Salida en Windows**, revisa la salida que recibirá el juego. La distribución de botones se comparte entre los mandos compatibles. La calibración se conserva por dispositivo. En **Probar mandos** comprueba cada jugador y su vibración.
 
-### Atajos de la biblioteca
+<details>
+<summary><strong>Salida física, emulación y entrada duplicada</strong></summary>
 
-| Control | Acción | Palanca derecha | Sección |
+Con **Seguir modo**, un mando compatible conectado en modo Switch puede usar su entrada física para Nintendo o una salida virtual Xbox o DualShock 4. La aplicación Xbox tiene prioridad para la salida Xbox. Los iconos de cada juego dependen del propio título.
+
+La emulación Xbox y PlayStation requiere un bus compatible. ViGEmBus es opcional y [ha finalizado su mantenimiento](https://docs.nefarius.at/projects/ViGEm/End-of-Life/). La salida experimental Switch 2 Pro necesita proveedores externos compatibles. HidHide puede aislar la entrada física al emular. Su instalación requiere permisos de administrador y puede pedir un reinicio.
+
+Revisa **Entrada única**, **Entrada física** o **Entrada compartida** antes de abrir el juego. Comprueba una pulsación en el menú. Otras capas de entrada pueden afectar el resultado. [Guía de mandos](docs/MANDO-81.md) · [Prueba por jugador](docs/PRUEBA-FURI.md)
+
+</details>
+
+## El móvil como segundo panel
+
+<p align="center">
+  <img src="docs/visual/deck-102.png" width="30%" alt="Deck móvil con lecturas de rendimiento, mandos y audio">
+  <img src="docs/visual/mouse-100.png" width="30%" alt="Panel táctil con clics y desplazamiento">
+  <img src="docs/visual/teclado-directo-100.png" width="30%" alt="Teclado en español con accesos directos">
+</p>
+
+*Ejemplos de Deck y Control con datos de prueba.*
+
+1. Conecta ambos equipos a **tu red doméstica de confianza**. En Windows abre **Conectar móvil**. Si hace falta, selecciona **Activar en mi red**.
+2. Sigue la [guía de vinculación para Android y iPhone](docs/HUB.md). Transfiere únicamente el certificado público `.crt` y comprueba la huella SHA-256 antes de confiar en él. Instalar una autoridad modifica la confianza del teléfono. Detente si aparece una advertencia inesperada.
+3. Escanea el QR de un solo uso. Compara los seis caracteres de ambos dispositivos, elige los permisos en Windows y autoriza la conexión.
+4. Añade la web a la pantalla de inicio. Si el acceso directo abre otra sesión, vuelve al navegador donde hiciste la vinculación.
+
+En **Deck → Editar**, arrastra botones y cambia el tamaño de los widgets desde las esquinas. Puedes combinar un indicador de micrófono con una acción para silenciarlo. También puedes editar el panel desde la PC. [Cómo organizar el Deck](docs/DECK-MOVIL-60.md) · [Catálogo de indicadores](docs/VALIDACION-102.md#los-once-widgets-nuevos)
+
+**Control** usa el teclado y el ratón sobre la ventana activa en cuanto el teléfono tiene permiso. Para retirarlo, abre **Conectar móvil → Permisos**. Si la web conserva una versión anterior, visita `/actualizar` en el navegador vinculado. [Pantallas y controles](docs/HUB-100.md)
+
+El encendido remoto requiere hardware configurado para Wake-on-LAN y otro dispositivo capaz de enviar la señal. [Luma Wake](companions/wake/README.md) es un proyecto móvil independiente.
+
+## Playnite desde el sofá
+
+Al instalar Playnite por primera vez, vincula las tiendas que quieras importar. Abre los modos escritorio y pantalla completa y ciérralos para finalizar la configuración. Si el tema queda pendiente, abre **Inicio → Configurar Luma Deck**. En la biblioteca, busca **Menú → Extensiones → Mi consola**.
+
+| Botón | Biblioteca | Palanca derecha | Acceso |
 | --- | --- | --- | --- |
-| **LB / RB** | Colección anterior o siguiente | ↑ | Logros |
+| **LB / RB** | Colección anterior o siguiente | ↑ | Logros del juego |
 | **A / B** | Abrir o volver | → | Tienda y ofertas |
-| **X** | Jugar o instalar | ↓ | Amigos |
+| **X** | Jugar o instalar | ↓ | Amigos y partida |
 | **Y** | Buscar | ← | Música |
 
-Las primeras colecciones son **Instalados**, **Recientes** y **Favoritos**. Después aparecen las tiendas de PC y las consolas. En **Configuración → Categorías** puedes alternar entre nombres e iconos.
+**Steam Friends Fullscreen** y **SuccessStory** son complementos opcionales. Vincula las cuentas desde sus opciones de escritorio si el proveedor lo solicita. Discord permite controlar atajos de voz y acceder al mezclador. Las conversaciones permanecen en el cliente de Discord. [Guía de Luma Deck](integrations/playnite/Guia-Playnite.md)
 
-## Un perfil por juego
+<details>
+<summary><strong>Instalar juegos con el mando</strong></summary>
 
-En **Mando → Salida en Windows** elige **Seguir modo**. Para un Manba conectado en Switch, Xbox crea una salida XInput, PlayStation solicita un DualShock 4 y Nintendo utiliza el dispositivo físico. Con otras familias puedes probar la salida experimental Switch 2 Pro si tienes VIIPER y el controlador USB/IP compatible. [Requisitos y límites](docs/MANDO-81.md). Al salir de la aplicación Xbox se recupera el perfil correspondiente.
+Pulsa **X** sobre una portada sin instalar. En Epic con Legendary vinculado, usa **← →** para elegir una unidad. En **Cambiar**, abre una carpeta con **A** y elige **Usar esta carpeta**.
 
 <p align="center">
-  <a href="docs/MANDO-81.md"><img width="78%" src="docs/visual/mando.png" alt="Ejemplo de dos jugadores con calibraciones independientes en Luma"></a>
+  <img width="49%" src="docs/visual/disco.png" alt="Ejemplo del selector de disco con espacio libre y tamaño">
+  <img width="49%" src="docs/visual/carpeta.png" alt="Ejemplo del explorador de carpetas con mando">
 </p>
 
-**Entrada única** indica que el verificador de Luma confirmó el bloqueo de la entrada física al emular. **Entrada física** indica uso directo. Si aparece **Entrada compartida**, revisa el aviso antes de abrir el juego. La compatibilidad depende del mando, de las otras capas de entrada y del título. [Prueba por jugador y recuperación](docs/MANDO-81.md)
-
-## Luces y control móvil
-
-- **Fijo** conserva tu combinación habitual. **Pantalla** sigue la imagen. **Solo en juegos** recupera la escena normal al salir del juego reconocido.
-- En **Periféricos** elige el gabinete, las luces compatibles, los mapas de teclado y ratón o el audio. [Lista de funciones y límites](docs/PERIFERICOS.md).
-- En **Conectar móvil** verifica la huella del certificado, escanea el QR y confirma los permisos en la PC. Usa tu red doméstica de confianza. [Vinculación en Android y iPhone](docs/HUB.md).
-- En **Control** usa el ratón, teclado y entrada directa de texto. [Guía del teléfono](docs/HUB-100.md).
-- En **Deck → Editar** arrastra los widgets y ajusta el tamaño desde una esquina. Puedes guardar un panel distinto en cada dispositivo. [Guía del Deck](docs/DECK-MOVIL-60.md).
-- Si el móvil conserva la interfaz anterior, abre `/actualizar` en el navegador vinculado. Conserva los datos del sitio y detente ante una advertencia de certificado.
-
-## Dentro del proyecto
-
-| Carpeta | Contenido |
+| Tienda | Cómo termina la instalación |
 | --- | --- |
-| [src](src) | Aplicación de Windows, panel web, widget, puente SDL y verificador del filtro. |
-| [integrations/playnite](integrations/playnite) | Tema, complemento, generador de recursos, pruebas y controles de la biblioteca. |
-| [installer](installer) · [scripts](scripts) | Asistente, paquetes, dependencias, huellas y compilación. |
-| [tests](tests) · [docs](docs) | Pruebas aisladas, guías de uso, notas de versión y límites del hardware. |
+| Epic Games | Disco y carpeta del juego base desde Playnite con Legendary. |
+| Steam | Luma muestra las bibliotecas. El cliente de Steam confirma el destino. |
+| GOG | Revisa las carpetas detectadas y continúa en el cliente compatible. |
+| Microsoft Store y Xbox | Windows gestiona la ubicación. La vía directa depende del identificador y de los permisos. Algunos títulos requieren Xbox. |
+
+En un diálogo compatible mantén **L3 + R3** un segundo y suelta. Mueve el puntero con la palanca izquierda, pulsa **RT** para hacer clic y **LT** para volver. Algunos permisos, compras e inicios de sesión requieren teclado o ratón. [Detalles por tienda](integrations/playnite/Guia-Playnite.md#instalar-desde-el-mando)
+
+</details>
+
+<details>
+<summary><strong>Ya tengo Playnite y solo necesito el tema y el complemento</strong></summary>
+
+[Descarga Luma Deck 1.15.2](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-11.5-playnite-1.15.2/Luma-Deck-1.15.2-Playnite.zip). Verifica el ZIP, extráelo y abre el complemento `.pext` y el tema `.pthm` con Playnite. Selecciona Luma Deck en los ajustes de pantalla completa. Los accesos a funciones de Luma requieren sus módulos de Windows.
+
+</details>
+
+## Del escritorio a la portátil
+
+<p align="center">
+  <img src="docs/visual/desktop-110.png" width="49%" alt="PC de escritorio con selección de juegos compartidos">
+  <img src="docs/visual/handheld-110.png" width="49%" alt="PC de mano con Moonlight, mando integrado y energía">
+</p>
+
+**En el escritorio**, abre **Menú → Dispositivos → Mi equipo → Compartir juegos**. Configura Sunshine o conserva el servidor compatible que ya tengas, por ejemplo Winpollo. Marca los juegos y pulsa **Publicar selección**. Fuera de una partida, recarga el servidor. Los clientes vinculados podrán ver los títulos que compartas.
+
+**En la PC de mano**, abre **Mi equipo → Recibir juegos**. Elige el cliente Moonlight, introduce la dirección local del escritorio y vincula los equipos con el PIN si hace falta. Pulsa **Guardar y sincronizar** y actualiza Playnite. Abre **Juegos en streaming**. El escritorio debe permanecer encendido y allí se guardan las partidas de la transmisión. [Configurar la red y resolver problemas](docs/STREAM-110.md)
+
+### Emulación y partidas portátiles
+
+En **Iluminación → Emuladores** puedes añadir consolas cuando quieras. También tienes **Emuladores** en la bandeja y en el último paso del instalador.
+
+1. Elige una de las [14 plataformas](docs/EMULADORES-110.md). Instala su motor, selecciona tus carpetas y aporta los archivos de sistema que requiera. PS4 tiene soporte experimental.
+2. En **Mis consolas → Idioma**, revisa el español predeterminado. El juego debe incluir la traducción. En **Mandos** puedes usar la asignación automática o conservar ajustes manuales. Conecta todos los mandos antes de abrir el juego.
+3. Pulsa **Actualizar biblioteca**. Playnite agrupa los títulos por plataforma y Luma busca las portadas disponibles. Puedes mantener tus propias imágenes.
+
+[Idiomas por consola](docs/IDIOMAS-113.md) · [Mandos en emuladores](docs/MANDOS-112.md) · [Fuentes de carátulas](docs/LIBRETRO-111.md)
+
+En **Mi equipo → Partidas portátiles** selecciona una unidad. Para Epic y GOG sin sincronización en nube, vincula cada juego compatible por separado. Conecta la memoria antes de jugar y mantenla conectada hasta que termine la copia al salir. [Cómo se protegen los cambios](docs/VALIDACION-110.md#partidas-portátiles)
+
+## Diagnóstico y seguridad
+
+| Si ocurre esto | Empieza aquí |
+| --- | --- |
+| El juego recibe dos pulsaciones o el widget no responde | **Menú → Sistema → Pruebas de equipo**. Comprueba una pulsación o un cambio de perfil. |
+| Un emulador aparece instalado y el juego no arranca | **Pruebas → Consolas**. Comprueba el motor y sus rutas. Valida idioma, mando y sonido en un juego propio. |
+| Falta una luz o un periférico | **Menú → Sistema → Mantenimiento → Compatibilidad**. Comprueba el modelo y la detección de OpenRGB. Algunas memorias requieren PawnIO y permisos adicionales. |
+| Quieres cambiar de versión o desinstalar | En **Audio** vuelve a **Normal** con los programas abiertos. Crea una copia desde **Mantenimiento** y consulta la [guía de distribución](docs/DISTRIBUCION-115.md). |
+
+El panel de pruebas distingue la señal detectada de tu valoración. Una prueba en un equipo concreto no certifica todos los modelos. [Pruebas guiadas](docs/COMPATIBILIDAD-115.md) · [Resultados de 11.5](docs/VALIDACION-115.md) · [Instalación limpia](https://github.com/anndreloopez012/luma-rgb/actions/runs/49207735722)
+
+- Limita el acceso del teléfono a tu red local. No abras puertos en el router. Revisa los permisos y revoca los dispositivos que ya no uses.
+- La mezcla de audio puede incluir avisos o conversaciones. Revisa las salidas antes de duplicarla.
+- Conserva fuera del repositorio tus sesiones, certificados, bibliotecas, rutas personales y perfiles. **Cada persona aporta sus juegos, partidas, actualizaciones de juegos, DLC, firmware, BIOS y claves** de fuentes autorizadas. [Arquitectura y privacidad](docs/ARQUITECTURA.md)
+
+## Desarrollo
+
+| Directorio | Contenido |
+| --- | --- |
+| [src](src) | Aplicación de Windows, Hub móvil, widget, puente SDL y comprobación del filtro. |
+| [integrations/playnite](integrations/playnite) | Tema, complemento y pruebas de la biblioteca. |
+| [installer](installer) · [scripts](scripts) | Asistente de instalación, dependencias, compilación y verificación. |
+| [companions/wake](companions/wake) | Proyectos móviles para Wake-on-LAN. [Compilaciones de prueba](https://github.com/anndreloopez012/luma-rgb/actions/runs/49176952412). |
+| [site](site) | Página de ayuda interactiva, animaciones y ejemplos sin datos personales. |
+| [tests](tests) · [docs](docs) | Pruebas aisladas, guías y límites de compatibilidad. |
 
 <details>
 <summary><strong>Compilar, probar y contribuir</strong></summary>
 
-Consulta [desarrollo en Windows](docs/DESARROLLO.md), [compilación de Playnite](integrations/playnite/README.md) y [generación del instalador](installer/Playnite.md#compilación-para-distribución). Desde la raíz del proyecto, con las herramientas preparadas, ejecuta las pruebas básicas.
+Prepara el entorno según [Desarrollo en Windows](docs/DESARROLLO.md), [Playnite](integrations/playnite/README.md) y [Compilar el instalador](installer/Playnite.md#compilación-para-distribución). Desde la raíz ejecuta las pruebas de Windows y la revisión visual del widget.
 
 ```powershell
-.\scripts\build.ps1 -Test -Widget
-.\scripts\controller.ps1
-.\tests\Engine62.ps1
-.\tests\Filter65.ps1
-.\tests\Inventory66.ps1
+.\scripts\validate80.ps1
+.\scripts\widget.ps1
 .\scripts\review-widget.ps1
 ```
 
-Para probar la actualización de la aplicación web y las transiciones de Playnite, sigue [la guía de verificación](docs/VALIDACION-110.md#cómo-repetir-las-pruebas).
-
-[GitHub Actions](.github/workflows/windows.yml) ejecuta las pruebas automatizadas de Windows al actualizar dev y main. Para ejecutarlas localmente usa `.\scripts\validate80.ps1` con los requisitos de [la guía de verificación](docs/VALIDACION-110.md).
-
-Cada mejora parte de una rama `feature/`. Los cambios comprobados pasan por `dev` y llegan a `main`. Las ediciones descargables van en `dist/`. [Contribuciones](CONTRIBUTING.md) · [Pruebas manuales](docs/PRUEBAS.md) · [Arquitectura y privacidad](docs/ARQUITECTURA.md)
+Cada mejora parte de una rama `feature/`. Tras verificarla, se integra en `dev` y `main`. Las ediciones descargables se publican por separado en `dist/`. [GitHub Actions](.github/workflows/windows.yml) · [Contribuciones](CONTRIBUTING.md) · [Pruebas manuales](docs/PRUEBAS.md)
 
 </details>
 
-## Créditos
+## Créditos y licencia
 
-Luma integra el trabajo de las comunidades de **Playnite**, **OpenRGB**, **SDL**, **Nefarius**, **Legendary**, **Steam Friends Fullscreen** y **SuccessStory**, junto con las bibliotecas de Microsoft, NAudio, SharpDX, QRCoder, jsQR y Fuse.js.
+El código propio de Luma se publica bajo [MIT](LICENSE). Cada proyecto conserva sus licencias y avisos. Las marcas y los contenidos de las tiendas pertenecen a sus titulares.
 
-El [inventario de terceros](docs/TERCEROS.md) reúne autores, versiones, enlaces al código, avisos y [copias de las licencias](docs/licencias). Las marcas pertenecen a sus titulares. El código propio de Luma se publica bajo [MIT](LICENSE). Cada dependencia conserva su licencia. El paquete excluye cuentas, sesiones, certificados personales, juegos y bibliotecas privadas.
+Gracias a las comunidades de Playnite, OpenRGB, SDL, Nefarius, Legendary, Steam Friends Fullscreen, SuccessStory, Moonlight, Sunshine y los proyectos de emulación. El panel, el audio y los controles también se apoyan en Microsoft, NAudio, SharpDX, QRCoder, jsQR y Fuse.js.
+
+[Autores, versiones y licencias](docs/TERCEROS.md) · [Avisos incluidos](docs/licencias) · [Motores por consola](docs/EMULADORES-110.md) · [Fuentes de streaming](docs/STREAM-110.md)
