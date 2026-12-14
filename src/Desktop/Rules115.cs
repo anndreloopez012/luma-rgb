@@ -156,7 +156,7 @@ partial class Luz {
     }
     async void OpenSmart115(){
         Reveal();
-        if(Current57==116)return;
+        if(ResumeEditor115<SmartPage115>())return;
         BeginAudio113();BeginRules115();
         try{
             using(var page=new SmartPage115(this)){

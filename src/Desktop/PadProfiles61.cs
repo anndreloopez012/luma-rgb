@@ -225,12 +225,12 @@ partial class Luz
         return Fit42(p.name,34)+(padTemporary61!=""?"  ·  Temporal":p.outputStatus=="fallback"?"  ·  Físico":p.virtualOn?(p.activeOutput=="ps"?"  ·  DualShock 4":"  ·  Xbox virtual"):"  ·  Conectado");
     }
 
-    void PadCalibrate61(){
+    async void PadCalibrate61(){
         string target=Id62;
         if(CurrentPad62==null){MessageBox.Show(this,"Enciende o elige un mando en Ajustes.","Luma");return;}
         using(var dialog=new Form{Text="Luma   ·   Calibrar mando",FormBorderStyle=FormBorderStyle.FixedDialog,
             StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(526,344),MaximizeBox=false,MinimizeBox=false,
-            ShowInTaskbar=false,KeyPreview=true,BackColor=Color.FromArgb(12,23,37),ForeColor=Color.White})
+            AutoScaleMode=AutoScaleMode.None,ShowInTaskbar=false,KeyPreview=true,BackColor=Color.FromArgb(12,23,37),ForeColor=Color.White})
         using(var timer=new System.Windows.Forms.Timer{Interval=25}){
             int step=0;bool released=false,done=false;
             string sequence="",letters="ABXY";
@@ -241,12 +241,21 @@ partial class Luz
             var cancel=new Button{Text="Cancelar",Bounds=new Rectangle(34,274,130,42),FlatStyle=FlatStyle.Flat,DialogResult=DialogResult.Cancel};
             var reset=new Button{Text="Restablecer",Bounds=new Rectangle(174,274,150,42),FlatStyle=FlatStyle.Flat};
             dialog.Controls.AddRange(new Control[]{apply,cancel,reset});dialog.CancelButton=cancel;
-            reset.Click+=delegate{if(Id62==target&&CurrentPad62!=null){Prefs62.calibration[target]="ABXY";Store62(false);dialog.Close();}};
-            apply.Click+=delegate{if(done&&PadOrder61(sequence)&&Id62==target&&CurrentPad62!=null){Prefs62.calibration[target]=sequence;Store62(false);dialog.Close();}};
+            Action<string> save=map=>{
+                if(CurrentPad62==null||Id62!=target){
+                    notice="Vuelve a conectar el mando seleccionado.";
+                    dialog.Invalidate();return;
+                }
+                try{Prefs62.calibration[target]=map;Store62(false);}
+                catch{notice="No se pudo guardar la calibración. Vuelve a intentarlo.";dialog.Invalidate();return;}
+                dialog.Close();
+            };
+            reset.Click+=delegate{save("ABXY");};
+            apply.Click+=delegate{if(done&&PadOrder61(sequence))save(sequence);};
             dialog.Paint+=delegate(object sender,PaintEventArgs e){
                 var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using(var small=new Font("Segoe UI Semibold",11))
-                using(var title=new Font("Segoe UI Semibold",22))
+                using(var small=new Font("Segoe UI Semibold",15,GraphicsUnit.Pixel))
+                using(var title=new Font("Segoe UI Semibold",28,GraphicsUnit.Pixel))
                 using(var accent=new SolidBrush(Color.FromArgb(105,241,215)))
                 using(var dim=new SolidBrush(Color.FromArgb(164,190,211)))
                 using(var normal=new SolidBrush(Color.FromArgb(34,54,74))){
@@ -261,6 +270,7 @@ partial class Luz
                 }
             };
             timer.Tick+=delegate{
+                if(done||dialog.IsDisposed||!dialog.Visible){timer.Stop();released=false;return;}
                 var physical=GetPads62().pads.FirstOrDefault(p=>p.id==target);
                 int bits=physical==null?-1:physical.bits;
                 var last=notice;var before=step;
@@ -280,7 +290,18 @@ partial class Luz
                 }
                 if(last!=notice||before!=step)dialog.Invalidate();
             };
-            timer.Start();dialog.ShowDialog(this);
+            // Embedded forms may only receive VisibleChanged when the host reappears.
+            // Check visibility in Tick as well and require a fresh button release.
+            dialog.VisibleChanged+=delegate{
+                released=false;
+                if(dialog.Visible&&!dialog.IsDisposed&&!dialog.Disposing&&!done)timer.Start();else timer.Stop();
+            };
+            try{
+                if(standalone57)dialog.ShowDialog(this);
+                else await Page57(dialog,Current57);
+            }catch{
+                if(!stop&&!IsDisposed)MessageBox.Show(this,"No se pudo abrir la calibración del mando.","Luma");
+            }
         }
     }
 }

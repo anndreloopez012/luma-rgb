@@ -176,22 +176,24 @@ partial class Luz
 
     void Header42()
     {
-        string[] labels={"Menú","Luces","Audio","Mando","Periféricos","Deck","Juegos"};
-        int[] pages={MenuTab115,0,113,9,5,2,3};
-        int[] glyphs={0xe700,0xe793,0xe767,0xe7fc,0xe765,0xe80a,0xe8f1};
-        int[] widths={75,69,72,79,107,68,82};
-        int x=151;
+        // Mismo orden que la biblioteca y los controles de uso diario. El resto se busca en Menú.
+        string[] labels={"Menú","Juegos","Deck","Luces","Audio","Mando"};
+        int[] pages={MenuTab115,3,2,0,113,9};
+        int[] glyphs={0xe700,0xe8f1,0xe80a,0xe793,0xe767,0xe7fc};
+        int[] widths={81,88,77,82,82,91};
+        int x=150;
+        if(Front57!=null)Chip("Volver",704,11,101,()=>Back57(),false,0xe72b,40);
         for(int i=0;i<pages.Length;i++)
         {
             int id=pages[i],w=widths[i];
             if(id==9&&!edition110.Has("controllers")||id==0&&!edition110.Has("lighting"))continue;
-            bool hot=Hit(x,13,w,36,()=>{if(id==MenuTab115)Explore115();else if(id==113){if(Current57!=113&&Home57())OpenAudio113();}else if(id==9)OpenPad61();else if(id==5)Devices51();else Navigate57(id);});
+            bool hot=Hit(x,11,w,40,()=>{if(id==MenuTab115)Explore115();else if(id==113)OpenAudio113();else if(id==9)OpenPad61();else Navigate57(id);});
             bool active=Current57==id;
-            Box(x,13,w,36,10,active?accent:hot?C(0x323548):id==MenuTab115?C(0x353259):card,active?C(0x9379fc):hot?lav:stroke);
+            Box(x,11,w,40,11,active?accent:hot?C(0x323548):id==MenuTab115?C(0x353259):card,active?C(0x9379fc):hot?lav:stroke);
             Ico(glyphs[i],x+(w<72?13:16),31,14,active?white:lav);
             int inset=w<72?17:20;
             Txt(labels[i],x+inset,31,13,active||hot?white:C(0xd1d2e2),true,w-inset);
-            x+=w+5;
+            x+=w+7;
         }
 
         if (Front57==null && desktopTab == 0)

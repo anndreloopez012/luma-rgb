@@ -12,17 +12,48 @@ partial class Luz {
         int view115;
         bool listening115;
         void Tab115(int index){
-            view115=index;showApps=index==1;
+            previewError115="";view115=index;showApps=index==1;
             rows.AutoScrollPosition=Point.Empty;Rebuild();
         }
-        void Action115(){
+        string previewError115="";
+        async void Action115(){
             if(draft==null)return;
             if(view115==3){Edit();draft.dsp.automatic=!draft.dsp.automatic;Rebuild();return;}
-            MessageBox.Show(this,"En Salidas, elige una principal y marca Duplicar en cada salida que quieras ecualizar. Guarda el perfil para escuchar los cambios.\n\n"+
-                "Windows reproduce el original en la principal. Luma recibe su mezcla y procesa las copias. Las aplicaciones enviadas directamente a otra salida conservan su propio sonido.\n\n"+
-                "¿Una sola salida física? Si ya dispones de un cable virtual local sin reenvío, puedes elegir su entrada de reproducción como principal y duplicar hacia tus altavoces. Evita enviar la copia de vuelta al cable o a un dispositivo de transmisión.\n\n"+
-                "La muestra reproduce primero el sonido original y luego el ecualizado. La reducción automática de ganancia previene distorsiones.",
-                "Ecualizador · Luma",MessageBoxButtons.OK,MessageBoxIcon.Information);
+            using(var guide=new Form{
+                Text="Luma · Guía del ecualizador",ClientSize=new Size(884,540),
+                AutoScaleMode=AutoScaleMode.None,BackColor=Back,ForeColor=Color.White
+            }){
+                var banner=Region113(guide,4,6,876,110,Side);
+                banner.Paint+=(s,e)=>{
+                    var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+                    using(var b=new LinearGradientBrush(banner.ClientRectangle,C(0x342c5b),C(0x17313e),10))
+                        g.FillRectangle(b,banner.ClientRectangle);
+                    Ribbon56(g,561,22,278,69,Lilac,Sea,1.25);
+                };
+                Caption(banner,"AUDIO    /    ECUALIZADOR",24,16,493,23,12,true,Sea);
+                Caption(banner,"Cómo viaja el sonido",22,39,489,54,30,true,Color.White);
+                string[] titles={"Elige la principal","Duplica la mezcla","Compara el sonido"};
+                string[] copy={
+                    "En Salidas elige dónde se escucha el sonido original de Windows. El audio de esa salida permanece intacto.",
+                    "Pulsa Duplicar en las demás salidas. Solo esas copias reciben el ecualizador y el ajuste de sincronía de Luma.",
+                    "Oír antes y después reproduce una muestra de dos segundos. Luma ajusta la ganancia para reducir la distorsión."
+                };
+                int[] glyphs={0xe767,0xe8ab,0xe9d9};
+                for(int i=0;i<3;i++){
+                    var step=Region113(guide,4+296*i,130,284,208,Card);
+                    Icon113(step,glyphs[i],14,13,i==1?Lilac:Sea);
+                    Caption(step,"0"+(i+1),231,13,41,31,16,true,Dim);
+                    Caption(step,titles[i],16,49,254,34,18,true,Color.White);
+                    Caption(step,copy[i],16,82,250,111,15,false,Dim).TextAlign=ContentAlignment.TopLeft;
+                }
+                var tip=Region113(guide,4,351,876,114,C(0x1b303e));
+                Caption(tip,"¿Solo tienes una salida física?",18,7,838,34,18,true,Sea);
+                Caption(tip,"Si ya tienes un cable virtual local sin reenvío, elige su entrada de reproducción como principal y duplica a tus altavoces. Evita devolver la copia al cable o a un dispositivo de transmisión.",18,42,835,63,15,false,Color.White);
+                Caption(guide,"Las apps con una salida directa conservan su propio sonido.",6,480,565,47,14,false,Dim);
+                Key(guide,"Entendido",669,482,211,43,guide.Close).BackColor=C(0x6553c0);
+                await Detail57(guide,this);
+            }
+            if(!IsDisposed&&action115.CanFocus)action115.Focus();
         }
 
         sealed class Spectrum115:Control {
@@ -146,7 +177,7 @@ partial class Luz {
 
         async void Preview115(string id){
             if(listening115||draft==null)return;
-            listening115=true;var settings=draft.dsp.Copy();Rebuild();
+            previewError115="";listening115=true;var settings=draft.dsp.Copy();Rebuild();
             try{
                 await System.Threading.Tasks.Task.Run(()=>{
                     byte[] tone=Dsp115.Preview(settings);
@@ -163,7 +194,7 @@ partial class Luz {
                     }
                 });
             }catch{
-                if(!IsDisposed&&Visible)MessageBox.Show(this,"No se pudo reproducir la muestra. Comprueba la salida de audio.","Luma");
+                previewError115="No se pudo reproducir la muestra. Comprueba la salida de audio.";
             }finally{
                 listening115=false;
                 if(!IsDisposed&&view115==2)Rebuild();

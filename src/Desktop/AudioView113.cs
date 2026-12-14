@@ -6,15 +6,77 @@ using System.Windows.Forms;
 using System.Collections.Generic;
 
 partial class Luz {
+    // Opening an existing editor from the menu should resume it, not create another draft.
+    bool ResumeEditor115<T>() where T:Form {
+        if(standalone57)return false;
+        var page=layers57.LastOrDefault(p=>p.View is T);
+        if(page==null)return false;
+        while(Front57!=null&&Front57!=page)if(!Back57())return true;
+        if(Front57==page&&page.View.CanFocus)page.View.Focus();
+        return true;
+    }
+
+    // Keep the decision inside the editor. Back cancels the pending operation.
+    const string alert115="discard-draft-115";
+    static bool DismissDraft115(Form owner){
+        var p=owner.Controls[alert115];
+        if(p==null)return false;
+        var cancel=p.Tag as Action;
+        if(cancel!=null)cancel();
+        return true;
+    }
+    static void ConfirmDraft115(Form owner,string subject,Action discard){
+        if(owner.IsDisposed||owner.Controls.ContainsKey(alert115))return;
+        // Picker52 changes the selection before closing its nested page.
+        if(!owner.Visible&&owner.IsHandleCreated){
+            owner.BeginInvoke(new Action(()=>{if(!owner.IsDisposed&&owner.Visible)ConfirmDraft115(owner,subject,discard);}));return;
+        }
+        var previous=owner.ActiveControl;
+        var visible=owner.Controls.Cast<Control>().Where(c=>c.Visible).ToArray();
+        // Freeze just this form, not the desktop. A dimmed copy preserves context and
+        // avoids the illegible Windows disabled-label style on a dark background.
+        var panel=new Panel{Name=alert115,Bounds=owner.ClientRectangle,BackColor=C(0x101420)};
+        try{
+            var image=new Bitmap(owner.ClientSize.Width,owner.ClientSize.Height);
+            panel.Disposed+=delegate{image.Dispose();};
+            owner.DrawToBitmap(image,owner.ClientRectangle);
+            using(var g=Graphics.FromImage(image))
+            using(var dark=new SolidBrush(A(170,C(0x0d0f1e))))g.FillRectangle(dark,owner.ClientRectangle);
+            panel.BackgroundImage=image;
+        }catch(ArgumentException){}catch(InvalidOperationException){}
+        var card=new Panel{Bounds=new Rectangle(154,166,576,208),BackColor=C(0x272a46)};
+        panel.Controls.Add(card);
+        Label51(card,"LUMA    /    CAMBIOS SIN GUARDAR",27,17,510,28,12,true).ForeColor=C(0xffdaaf);
+        Label51(card,"¿Descartar los cambios de "+subject+"?",25,50,529,42,21,true);
+        Label51(card,"La última versión guardada se conservará.",27,91,521,34,15,false);
+        Action end=()=>{
+            if(panel.IsDisposed)return;
+            owner.SuspendLayout();panel.Dispose();
+            foreach(var c in visible)if(!c.IsDisposed)c.Show();
+            owner.ResumeLayout();
+            if(previous!=null&&previous.CanFocus)previous.Focus();
+        };
+        panel.Tag=end;
+        var stay=Btn51(card,"Seguir editando",26,145,227,42,end);stay.BackColor=C(0x6655be);
+        Btn51(card,"Descartar cambios",322,145,227,42,()=>{end();discard();});
+        owner.SuspendLayout();
+        foreach(var c in visible)c.Hide();
+        owner.Controls.Add(panel);panel.BringToFront();owner.ResumeLayout();stay.Focus();
+    }
     async void OpenAudio113(){
         Reveal();
-        if(Current57==113)return;
+        if(ResumeEditor115<AudioPage113>())return;
         BeginAudio113();
-        using(var form=new AudioPage113(audioHub113)){
+        var editor=Front57==null?null:Front57.View as SmartPage115;
+        if(editor!=null&&DismissDraft115(editor))return;
+        using(var form=new AudioPage113(audioHub113,editor==null?null:editor.AudioId115)){
             form.Icon=Icon;
             audioHub113.Visible=true;
             try{if(standalone57)form.ShowDialog(this);else await Page57(form,113);}
-            finally{audioHub113.Visible=false;}
+            finally{
+                audioHub113.Visible=false;
+                if(!stop&&editor!=null&&!editor.IsDisposed)editor.ResumeAudio115(form.Linked115);
+            }
         }
     }
 
@@ -23,7 +85,10 @@ partial class Luz {
         readonly AudioProfiles113 hub;
         readonly Panel shelf=new Panel(),rows=new Panel(),hero=new Panel();
         readonly Label hint,status,headline,summary;
-        readonly Button outputs,programs,save,remove,create,all;
+        readonly Button outputs,programs,save,remove,create,all,link;
+        readonly Label linkHint;
+        string startId115;
+        internal string Linked115 {get;private set;}
         readonly TextBox name;
         readonly System.Windows.Forms.Timer tick=new System.Windows.Forms.Timer{Interval=450};
         AudioProfiles113.View snapshot=new AudioProfiles113.View();
@@ -48,7 +113,9 @@ partial class Luz {
             return b;
         }
         static void Clear(Control panel){while(panel.Controls.Count!=0)panel.Controls[0].Dispose();}
-        internal AudioPage113(AudioProfiles113 controller){
+        internal AudioPage113(AudioProfiles113 controller):this(controller,null){}
+        internal AudioPage113(AudioProfiles113 controller,string linked){
+            startId115=linked;
             hub=controller;
             Text="Luma · Audio";ClientSize=new Size(884,540);AutoScaleMode=AutoScaleMode.None;
             BackColor=Back;ForeColor=Color.White;DoubleBuffered=true;Font=new Font("Segoe UI",14,GraphicsUnit.Pixel);
@@ -58,8 +125,17 @@ partial class Luz {
             Caption(left,"PERFILES",20,66,116,22,12,true,Dim);
             create=Key(left,"+  Nuevo",114,60,89,32,NewProfile);
             shelf.Bounds=new Rectangle(10,102,206,372);shelf.AutoScroll=true;left.Controls.Add(shelf);
-            Caption(left,"También en Game Bar",20,487,184,25,13,true,Lilac);
-            Caption(left,"Abre Luma y elige Audio.",20,510,187,20,12,false,Dim);
+            if(linked!=null){
+                shelf.Height=345;
+                link=Key(left,"Vincular y volver",12,477,194,39,LinkProfile115);
+                link.BackColor=C(0x24534f);link.Enabled=false;
+                link.AccessibleDescription="Vincular la mezcla guardada al borrador sin cambiar el sonido de Windows";
+                linkHint=Caption(left,"",13,449,198,25,12,true,Lilac);
+                Info57(link,()=>link.AccessibleDescription);
+            }else{
+                Caption(left,"También en Game Bar",20,487,184,25,13,true,Lilac);
+                Caption(left,"Abre Luma y elige Audio.",20,510,187,20,12,false,Dim);
+            }
             hero.Bounds=new Rectangle(234,4,646,104);hero.BackColor=C(0x202942);
             Controls.Add(hero);
             hero.Paint+=(sender,args)=>{
@@ -72,11 +148,11 @@ partial class Luz {
                 using(var font=new Font("Segoe MDL2 Assets",30,GraphicsUnit.Pixel))
                 using(var ink=new SolidBrush(Sea))g.DrawString(((char)(draft!=null&&draft.targets.Length>0?0xe9d9:0xe7f5)).ToString(),font,ink,563,36);
             };
-            Caption(hero,"SONIDO   /   PERFIL",18,9,310,21,11,true,Sea);
+            Caption(hero,linked==null?"SONIDO   /   PERFIL":"PERFILES INTELIGENTES    /    AUDIO",18,9,365,21,11,true,Sea);
             headline=Caption(hero,"Buscando salidas…",17,28,395,38,23,true,Color.White);
             name=new TextBox{Bounds=new Rectangle(18,31,366,30),BorderStyle=BorderStyle.FixedSingle,BackColor=C(0x25223e),ForeColor=Color.White,
                 Font=new Font("Segoe UI",18,FontStyle.Bold,GraphicsUnit.Pixel),Visible=false,MaxLength=24,AccessibleName="Nombre del perfil"};
-            name.TextChanged+=delegate{if(!loading&&draft!=null){draft.name=name.Text;dirty=true;}};
+            name.TextChanged+=delegate{if(!loading&&draft!=null){draft.name=name.Text;dirty=true;RefreshLink115();}};
             hero.Controls.Add(name);
             summary=Caption(hero,"",18,67,400,25,14,false,C(0xdddff5));
             outputs=Key(this,"Salidas",234,120,101,35,()=>Tab115(0));
@@ -93,17 +169,44 @@ partial class Luz {
             save=Key(this,"Usar perfil",656,498,224,38,Submit);save.BackColor=C(0x6553c0);
             var refresh=Key(this,"Actualizar",514,498,132,38,()=>hub.Refresh());
             refresh.AccessibleDescription="Volver a detectar programas y dispositivos";
-            tick.Tick+=delegate{if(Visible&&Enabled)Sync();};
+            tick.Tick+=delegate{if(Visible&&Enabled&&!Controls.ContainsKey(alert115))Sync();};
             Shown+=delegate{Sync();tick.Start();};
             FormClosed+=delegate{tick.Stop();tick.Dispose();};
             if(hub!=null)Sync();
+        }
+        void LinkProfile115(){
+            if(!CanLink115())return;
+            Linked115=draft.id;
+            Close();
+        }
+        void RefreshLink115(){
+            if(link==null)return;
+            link.Enabled=CanLink115();
+            linkHint.Text=dirty?"Guarda antes de vincular":"Para tu perfil inteligente";
+        }
+        bool CanLink115(){
+            return draft!=null&&!dirty&&!submitted&&!hub.Busy&&snapshot.profiles.Any(p=>p.id==draft.id);
+        }
+        protected override void OnFormClosing(FormClosingEventArgs e){
+            if(e.CloseReason==CloseReason.UserClosing&&!TopLevel){
+                if(DismissDraft115(this))e.Cancel=true;
+                else if(submitted&&hub.Busy){status.Text="Aplicando cambios…";e.Cancel=true;}
+                else{
+                    if(submitted)Sync();
+                    if(dirty){
+                        e.Cancel=true;
+                        ConfirmDraft115(this,"audio",()=>{dirty=false;Close();});
+                    }
+                }
+            }
+            base.OnFormClosing(e);
         }
         void Sync(){
             if(hub==null||IsDisposed)return;
             var state=hub.Snapshot;
             bool changed=state.active!=snapshot.active;
             snapshot=state;
-            if(hub.Busy){status.Text="Aplicando cambios…";save.Enabled=false;return;}
+            if(hub.Busy){if(link!=null)link.Enabled=false;status.Text="Aplicando cambios…";save.Enabled=false;return;}
             if(submitted){
                 submitted=false;
                 if(state.active==switching&&(!state.warning||state.profiles.Any(p=>p.id==switching&&p.name==draft.name&&p.main==draft.main&&p.targets.SequenceEqual(draft.targets)&&p.dsp.Signature(p.targets)==draft.dsp.Signature(draft.targets)&&p.rules.Select(r=>r.key+r.target).SequenceEqual(draft.rules.Select(r=>r.key+r.target))))){dirty=false;draft=null;}
@@ -111,7 +214,8 @@ partial class Luz {
             }
             if(snapshot.profiles.Length==0){status.Text=state.message;return;}
             if(draft==null||changed&&!dirty||!dirty&&!snapshot.profiles.Any(p=>p.id==draft.id)){
-                Choose(state.active,true);return;
+                var initial=state.profiles.FirstOrDefault(p=>p.id==startId115);
+                startId115=null;Choose(initial==null?state.active:initial.id,true);return;
             }
             string next=state.active+String.Join("|",state.outputs.Select(d=>d.Id+d.Name+d.Default))+
                 String.Join("|",state.profiles.Select(p=>p.id+p.name))+
@@ -126,9 +230,14 @@ partial class Luz {
             if(String.IsNullOrEmpty(live))live="Activo · "+(state.profiles.FirstOrDefault(p=>p.id==state.active)??state.profiles[0]).name;
             status.Text=removeId!=""?"Pulsa Confirmar para eliminar el perfil.":dirty&&!state.warning?"Cambios sin aplicar. Guarda para escucharlos.":live;
             status.ForeColor=state.warning?C(0xffc28e):Sea;
+            RefreshLink115();
+            if(view115==2&&previewError115!=""){
+                status.Text=previewError115;status.ForeColor=C(0xffc28e);
+            }
         }
         void Choose(string id,bool discard=false){
-            if(dirty&&!discard&&MessageBox.Show(this,"¿Descartar los cambios pendientes?","Luma · Audio",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+            if(submitted)return;
+            if(dirty&&!discard){ConfirmDraft115(this,"audio",()=>Choose(id,true));return;}
             var selected=snapshot.profiles.FirstOrDefault(p=>p.id==id)??snapshot.profiles.FirstOrDefault();
             if(selected==null)return;
             draft=selected.Copy();editing=AudioProfiles113.Custom(draft.id);
@@ -144,10 +253,11 @@ partial class Luz {
                 do{suggested="Mi perfil "+i++;}while(snapshot.profiles.Any(p=>p.name==suggested));
                 draft.name=suggested;editing=true;loading=true;name.Text=suggested;loading=false;
             }
-            removeId="";dirty=true;
+            removeId="";dirty=true;RefreshLink115();
         }
         void NewProfile(){
-            if(draft==null)return;
+            if(draft==null||submitted)return;
+            if(dirty){ConfirmDraft115(this,"audio",()=>{Choose(snapshot.active,true);if(!dirty)NewProfile();});return;}
             Edit(true);Rebuild();name.SelectAll();name.Focus();
         }
         void Submit(){
@@ -159,7 +269,7 @@ partial class Luz {
                 foreach(var key in draft.dsp.trim.Keys.Where(t=>!draft.targets.Contains(t)).ToArray())draft.dsp.trim.Remove(key);
                 hub.Commit(draft);
             }else hub.Select(draft.id);
-            save.Enabled=false;
+            save.Enabled=false;if(link!=null)link.Enabled=false;
         }
         void Remove(){
             if(draft==null||hub.Busy)return;
@@ -177,6 +287,7 @@ partial class Luz {
         void Rebuild(){
             if(draft==null)return;
             titleRefresh();
+            RefreshLink115();
             var offset=shelf.AutoScrollPosition;
             shelf.SuspendLayout();shelf.AutoScrollPosition=Point.Empty;Clear(shelf);
             int y=0;

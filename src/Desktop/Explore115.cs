@@ -58,11 +58,7 @@ partial class Luz {
         add(3,0xe9d5,"Pruebas de equipo","Mando, widget y emulación","verificar compatibilidad game bar generar informe",OpenVerify115);
         add(3,0xe895,"Mantenimiento","Actualizaciones y copias","actualizar update version ayuda restaurar respaldo seguridad",Maintenance80);
         add(3,0xe713,"Configuración inicial","Asistente del equipo","configurar instalar bienvenida inicio",Tour80);
-        add(3,0xe8a5,"Guía de Luma","Manual local sin conexión","documentacion instrucciones",()=>{
-            string file=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Guia-Luma.txt");
-            if(System.IO.File.Exists(file))System.Diagnostics.Process.Start(file);
-            else Maintenance80();
-        });
+        add(3,0xe8a5,"Guía de Luma","Manual local sin conexión","documentacion instrucciones",Guide116);
         return all.ToArray();
     }
     int lastShelf115;
@@ -78,7 +74,7 @@ partial class Luz {
             if(page.action!=null&&!IsDisposed&&!Disposing){
                 BeginInvoke(new Action(()=>{
                     try{
-                        if(!Home57())return;
+                        if(page.action!=OpenAudio113&&page.action!=OpenSmart115&&!Home57())return;
                         Reveal();page.action();
                     }catch(Exception){MessageBox.Show(this,"Revisa si el módulo está instalado y disponible.","Luma");}
                 }));

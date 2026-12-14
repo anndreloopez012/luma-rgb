@@ -18,7 +18,7 @@ partial class Luz {
         readonly Label headline,sub,status,summary,heading;
         string posterId="";
         Bitmap poster;
-        readonly Button byGame,byPlug,toggle,apply,remove,enable;
+        readonly Button byGame,byPlug,toggle,apply,remove,enable,audioSettings;
         readonly Timer timer=new Timer{Interval=850};
         static readonly Color Ink=C(0xf7f7ff),Mint=C(0x85efd6),Pink=C(0xc2b1ff),Dim=C(0xb9c1df),
             Card=C(0x20263b),Slate=C(0x171c2e),Violet=C(0x514486);
@@ -57,7 +57,8 @@ partial class Luz {
             Btn(bar,"+   Nuevo perfil",12,127,196,37,()=>New(false));
             list=Block(bar,10,177,206,252,Slate);list.AutoScroll=true;
             Btn(bar,"Perfiles de luz",12,446,196,35,app.ProfilesMenu);
-            Btn(bar,"Configurar audio",12,489,196,35,app.OpenAudio113);
+            audioSettings=Btn(bar,"Configurar audio",12,489,196,35,app.OpenAudio113);
+            Info57(audioSettings,()=>"Crea o elige una mezcla sin perder este borrador.");
             hero=Block(this,236,4,644,98,Slate);hero.Paint+=Banner;
             heading=Text115(hero,"LUMA    /    PERFILES INTELIGENTES",16,8,358,20,11,true,Mint);
             headline=Text115(hero,"",15,28,429,38,23,true,Ink);
@@ -73,7 +74,7 @@ partial class Luz {
             Btn(this,"Descartar",358,499,122,37,()=>LoadRule(app.book115.rules.FirstOrDefault(r=>r.key==draft.key),device));
             apply=Btn(this,"Guardar perfil",657,499,223,37,Commit);
             apply.BackColor=C(0x6553bc);
-            timer.Tick+=delegate{if(Visible&&Enabled)RefreshState();};
+            timer.Tick+=delegate{if(Visible&&Enabled&&!Controls.ContainsKey(alert115))RefreshState();};
             Shown+=delegate{timer.Start();};
             FormClosed+=delegate{timer.Dispose();if(poster!=null)poster.Dispose();};
             LoadRule(app.book115.rules.FirstOrDefault(r=>r.key==app.currentRule115)??app.book115.rules.FirstOrDefault(),false);
@@ -104,10 +105,36 @@ partial class Luz {
                 g.DrawString(((char)(device?0xe7f6:0xe7fc)).ToString(),f,Brushes.White,new Point(547,49),centered);
             }
         }
-        bool LeaveDraft(){
-            return !dirty||MessageBox.Show(this,"¿Descartar los cambios de este perfil?","Luma",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes;
+        internal string AudioId115 {get{return draft.audio;}}
+        internal void ResumeAudio115(string id){
+            if(Disposing||IsDisposed)return;
+            if(!String.IsNullOrEmpty(id)){
+                var picked=app.audioHub113.Snapshot.profiles.FirstOrDefault(p=>p.id==id);
+                if(picked==null)flash="Esa mezcla ya no está disponible. Elige otra salida.";
+                else if(draft.audio!=id){
+                    draft.audio=id;Dirty();
+                    flash=draft.key==""?"Audio vinculado. Elige el origen y guarda el perfil.":"Audio vinculado al borrador. Guarda el perfil para aplicarlo.";
+                }
+            }
+            // Rebuild only the fields. Reloading the rule here would erase the rest of the draft.
+            stamp=null;RefreshState();
+            if(audioSettings.CanFocus)audioSettings.Focus();
         }
-        void New(bool asDevice){if(LeaveDraft())LoadRule(null,asDevice);}
+        protected override void OnFormClosing(FormClosingEventArgs e){
+            if(e.CloseReason==CloseReason.UserClosing&&!TopLevel&&!app.stop){
+                if(DismissDraft115(this))e.Cancel=true;
+                else if(dirty){
+                    e.Cancel=true;
+                    ConfirmDraft115(this,"este perfil",()=>{dirty=false;Close();});
+                }
+            }
+            base.OnFormClosing(e);
+        }
+        void ChangeRule(Smart115.Rule next,bool asDevice){
+            if(dirty)ConfirmDraft115(this,"este perfil",()=>LoadRule(next,asDevice));
+            else LoadRule(next,asDevice);
+        }
+        void New(bool asDevice){ChangeRule(null,asDevice);}
         void Dirty(){dirty=true;confirm=false;flash="";PaintState();}
         void LoadRule(Smart115.Rule rule,bool asDevice){
             draft=rule==null?new Smart115.Rule():rule.Copy();
@@ -152,7 +179,7 @@ partial class Luz {
             foreach(var rule in app.book115.rules){
                 var chosen=rule;
                 bool on=rule.key==app.currentRule115||rule.key==app.deviceRule115;
-                var btn=Btn(list,rule.title,1,y,185,44,()=>{if(LeaveDraft())LoadRule(chosen,chosen.Device);});
+                var btn=Btn(list,rule.title,1,y,185,44,()=>ChangeRule(chosen,chosen.Device));
                 btn.Padding=new Padding(28,0,9,0);btn.TextAlign=ContentAlignment.MiddleLeft;
                 btn.BackColor=rule.key==draft.key?Violet:C(0x22293d);
                 Info57(btn,()=>chosen.title+(on?" · En uso":!chosen.enabled?" · En pausa":""));
@@ -207,8 +234,9 @@ partial class Luz {
                 var chosen=(Choice)source.SelectedItem;
                 if(chosen.id==draft.key)return;
                 var prior=app.book115.rules.FirstOrDefault(r=>r.key==chosen.id);
-                if(prior!=null&&dirty&&!LeaveDraft()){
-                    ignore=true;source.SelectedIndex=Math.Max(0,choices.FindIndex(c=>c.id==draft.key));ignore=false;return;
+                if(prior!=null&&dirty){
+                    ignore=true;source.SelectedIndex=Math.Max(0,choices.FindIndex(c=>c.id==draft.key));ignore=false;
+                    ChangeRule(prior,prior.Device);return;
                 }
                 if(prior!=null){draft=prior.Copy();dirty=false;flash="";confirm=false;Rebuild();}
                 else{draft.key=chosen.id;draft.title=chosen.title;Dirty();}
@@ -219,7 +247,7 @@ partial class Luz {
                     if(dialog.ShowDialog(this)!=DialogResult.OK)return;
                     var key=ExeKey115(dialog.FileName);if(key=="")return;
                     var existing=app.book115.rules.FirstOrDefault(r=>r.key==key);
-                    if(existing!=null){if(LeaveDraft())LoadRule(existing,false);return;}
+                    if(existing!=null){ChangeRule(existing,false);return;}
                     draft.title=Name115(Path.GetFileNameWithoutExtension(dialog.FileName));draft.key=key;
                     Populate();Dirty();
                 }

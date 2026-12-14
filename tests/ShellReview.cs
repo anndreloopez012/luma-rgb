@@ -37,7 +37,7 @@ partial class Luz{
                 app.Refresh();app.OnMouseDown(new MouseEventArgs(MouseButtons.Left,1,x,29,0));Application.DoEvents();
             };
             Action<int> expect=i=>{if(app.Current57!=i)throw new Exception("Navigation "+i);};
-            click(684);expect(5);snap("inside0");
+            app.Devices51();expect(5);snap("inside0");
             app.Hide();app.Devices51();expect(5);snap("reopen");
             var menu=app.peripherals51.Controls[0];
             var buttons=menu.Controls.OfType<Button>().ToArray();
@@ -54,7 +54,7 @@ partial class Luz{
                     }
                 }
             }
-            click(574);expect(4);snap("tools58");
+            app.Navigate57(4);expect(4);snap("tools58");
             app.ShowHealth80();expect(4);snap("diagnostico80");
             app.Maintenance80();expect(4);snap("taller80");
             app.Tour80();expect(4);snap("inicio80");
@@ -62,7 +62,7 @@ partial class Luz{
             app.desktopTab=3;app.nextLibrary80=DateTime.MaxValue;
             app.library[0].seconds=7350;app.library[0].favorite=true;app.library[0].total=64;app.library[0].unlocked=8;
             app.library[1].installed=false;snap("biblioteca80");app.Navigate57(4);
-            click(394);expect(2);snap("edit57");
+            click(367);expect(2);snap("edit57");
             var deck=app.Front57.View;
             var entry=LocalDeck60(Path.Combine(dir,"pc.json"));
             var hist=new History60(Path.Combine(dir,"draft-test.json"),entry);
@@ -87,7 +87,7 @@ partial class Luz{
             deck.Controls.OfType<Button>().First(b=>b.Text=="Icono de la acción").PerformClick();
             snap("select57");
             if(app.layers57.Count!=2)throw new Exception("picker");
-            click(779);expect(2);
+            app.Back57();expect(2);
             var grid57=deck.Controls.OfType<Panel>().First(c=>c.Controls.Count>=12);
             deck.Controls.OfType<Button>().First(b=>b.Text=="Widgets").PerformClick();
             var gallery=app.Front57.View;
@@ -171,12 +171,12 @@ partial class Luz{
             stored=server.ReadLayout("demo").panels[0];
             if(stored.keys[0].wide!=3||stored.keys[0].tall!=3||stored.keys[0].id!="mic"||stored.keys.Count(k=>k!=null)!=12)throw new Exception("Resize persistence");
             Console.WriteLine("Corner drag, body, cancel, undo and saved reflow OK");
-            click(684);expect(5);click(293);expect(1);
+            app.Devices51();expect(5);app.Navigate57(1);expect(1);
             app.ShowHub();expect(7);snap("pair57");
             app.ConfigurePhone(server.Devices[0]);snap("permissions57");
-            click(779);expect(7);click(779);expect(1);
+            app.Back57();expect(7);app.Back57();expect(1);
             app.OpenPanel();snap("panel57");expect(6);
-            click(187);expect(0);app.OpenModel();snap("model57");expect(8);
+            app.Navigate57(0);expect(0);app.OpenModel();snap("model57");expect(8);
             var host=(System.Windows.Forms.Integration.ElementHost)app.Front57.View.Controls[0];
             var box=(System.Windows.Controls.Viewbox)host.Child;
             box.UpdateLayout();
@@ -186,7 +186,7 @@ partial class Luz{
             var enc=new System.Windows.Media.Imaging.PngBitmapEncoder();
             enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(pic));
             using(var stream=File.Create(Path.Combine(folder,"host57.png")))enc.Save(stream);
-            click(779);expect(0);
+            app.Back57();expect(0);
             if(app.layers57.Count>0)throw new Exception("page leak");
             app.hub=null;app.Hide();
             Console.WriteLine("OK shell");
