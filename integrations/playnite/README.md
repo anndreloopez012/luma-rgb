@@ -1,10 +1,10 @@
-# Luma Deck 1.15.1 para Playnite
+# Luma Deck 1.15.2 para Playnite
 
 ## Mi consola
 
 [Guía de controles](Guia-Playnite.md#mi-consola) · [Pruebas de la consola](Console90Tests.cs) · [Contrato de biblioteca](Library70.cs)
 
-Luma Deck 1.15.1 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
+Luma Deck 1.15.2 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
 
 | Vista | Acceso desde el mando |
 | --- | --- |
@@ -40,7 +40,7 @@ La extensión usa la edición y los módulos guardados por el instalador en `HKC
 - El módulo de partidas requiere `saves.json` y `Saves110.ps1`. Para Epic y GOG se invoca **Before** con el GUID interno de Playnite al iniciar y **After** al terminar. Un fallo de preparación cancela el arranque. La copia final se ejecuta en segundo plano e impide relanzar ese mismo juego durante la operación.
 - El paquete independiente contiene exclusivamente el complemento, tema, licencias, documentación y huellas. Para regenerarlo ejecuta en esta carpeta `./build.ps1`, `./test.ps1` y `./package-deck.ps1` con PowerShell 7. El ZIP se guarda en `test`. Usa `-Destination` para elegir otra carpeta.
 
-### Validación de la versión 1.15.1
+### Validación de la versión 1.15.2
 
 Las pruebas de migración simulan una biblioteca de la versión anterior e incluyen correcciones sucesivas de títulos, edición manual de imágenes en el mismo archivo, sustitución de pósteres por carátulas y actualizaciones repetidas sin copias duplicadas.
 
@@ -163,7 +163,7 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 .\manage.ps1 -Action Verify
 ```
 
-Comprueba que el registro contiene `Luma Deck 1.15.1`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Instalados cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
+Comprueba que el registro contiene `Luma Deck 1.15.2`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Instalados cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
 

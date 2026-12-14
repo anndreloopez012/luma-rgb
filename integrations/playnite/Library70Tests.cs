@@ -9,6 +9,20 @@ public sealed partial class LumaCollections {
     static int checks70;
     static void Test70(bool result,string reason){checks70++;if(!result)throw new Exception("Library 70: "+reason);}
     [STAThread]public static void Main(){
+        var key=@"Local\Luma.Test115."+Guid.NewGuid();
+        using(var events=new Games115(key)){
+            Guid a=Guid.NewGuid(),b=Guid.NewGuid();
+            events.Change(a,true);events.Change(b,true);
+            using(var mem=System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting(key))
+            using(var v=mem.CreateViewAccessor()){
+                var bytes=new byte[16];
+                v.ReadArray(16,bytes,0,16);
+                Test70(v.ReadInt32(4)==2&&new Guid(bytes)==b,"two games");
+                events.Change(b,false);v.ReadArray(16,bytes,0,16);
+                Test70(v.ReadInt32(4)==1&&new Guid(bytes)==a,"fallback");
+                events.Change(a,false);Test70(v.ReadInt32(0)==0,"empty on exit");
+            }
+        }
         var root=Path.Combine(Path.GetTempPath(),"luma-catalog-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try{
