@@ -32,6 +32,9 @@ function Read-FuriConnections([string]$Text,[datetime]$Started,[datetime]$Modifi
         if($line -match '^Joystick (?:disconnected|reconnected) '){$summary.Cambios++;$block=$null;continue}
         if($line -match '^(?:Attached|Detached) native device'){Stop-FuriSample 'Formato de conexión de Furi desconocido.'}
         if($null -eq $block){continue}
+        # InControl puts private identifiers between driver type and VID/PID.
+        # Skip their values entirely and continue with the same device.
+        if($line -match '^(Location ID|Serial Number):'){continue}
         if($line -match '^(Name|Driver Type|Vendor ID|Product ID|Buttons|Analogs):\s+(.+)$'){
             $field=$Matches[1]
             if($block.ContainsKey($field)){Stop-FuriSample 'Datos de conexión ambiguos en Player.log.'}

@@ -28,8 +28,8 @@ function New-FuriFixture([string]$Mode,[int]$Players=1){
         $lines+="Attached native device with handle $i"+':'
         switch($Mode){
             Xbox{$lines+='Name: XInput Controller','Driver Type: XInput'}
-            DS4{$lines+='Name: HID VHF Driver','Driver Type: DirectInput','Vendor ID: 0x54c','Product ID: 0x9cc'}
-            Nintendo{$lines+='Name: Pro Controller','Driver Type: DirectInput','Vendor ID: 0x57e','Product ID: 0x2009'}
+            DS4{$lines+='Name: HID VHF Driver','Driver Type: DirectInput','Location ID: PRIVATE_FIXTURE','Serial Number: PRIVATE_FIXTURE','Vendor ID: 0x54c','Product ID: 0x9cc'}
+            Nintendo{$lines+='Name: Pro Controller','Driver Type: DirectInput','Location ID: PRIVATE_FIXTURE','Serial Number: PRIVATE_FIXTURE','Vendor ID: 0x57e','Product ID: 0x2009'}
         }
     }
     $frame=[pscustomobject]@{pads=$pads;hideStatus='ready';xboxForced=$false}
