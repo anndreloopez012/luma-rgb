@@ -1,7 +1,7 @@
 'use strict';
 const cacheName='luma-shell-1200';
-const files=['/pad62.js','/pad62.css','/devices.js','/fuse.js','/ux.js','/ux.css','/app.webmanifest','/hub.css','/deck.css','/hub.js','/wake120.js','/suite.js','/connect.js'];
-const assets=['/',...files.map(path=>path+'?v=1200'),'/jsQR.js','/icon5-180.png','/icon5-192.png','/icon5-512.png','/icon192.png','/icon512.png'];
+const files=['/icon5-180.png','/icon5-192.png','/icon5-512.png','/pad62.js','/pad62.css','/devices.js','/fuse.js','/ux.js','/ux.css','/app.webmanifest','/hub.css','/deck.css','/hub.js','/wake120.js','/suite.js','/connect.js'];
+const assets=['/',...files.map(path=>path+'?v=1200'),'/jsQR.js'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const shell=await caches.open(cacheName);
   const queue=assets.slice();

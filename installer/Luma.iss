@@ -86,6 +86,7 @@ Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "Modules"; 
 Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "ConsoleFrontEnd"; ValueData: "Playnite"; Tasks: playnite\frontend; Check: PlayniteAvailable
 #endif
 [Files]
+Source: "..\src\Desktop\Luma.ico"; DestDir: "{app}"; DestName: "Luma-120.ico"; Flags: ignoreversion
 Source: "Panel110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 ; Shared visual controls for portable saves and console lighting.
 Source: "Route116.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
@@ -178,13 +179,13 @@ Source: "..\build\package\LICENSE"; DestDir: "{app}\Licencias"; DestName: "jsQR-
 Name: "{userstartup}\Luma Mando"; Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Check: not ExistingManba
 #ifdef PlaynitePath
 Name: "{userstartup}\Luma Playnite"; Filename: "{localappdata}\Playnite\Playnite.FullscreenApp.exe"; Parameters: "--startfullscreen --hidesplashscreen"; WorkingDir: "{localappdata}\Playnite"; Tasks: playnite\startup; Check: CanStartConsole80
-Name: "{userprograms}\Luma Deck\Jugar con Luma Deck"; Filename: "{localappdata}\Playnite\Playnite.FullscreenApp.exe"; Parameters: "--startfullscreen --hidesplashscreen"; WorkingDir: "{localappdata}\Playnite"; IconFilename: "{app}\Luma.exe"; Tasks: playnite; Check: PlayniteAvailable
-Name: "{userprograms}\Luma Deck\Configurar Luma Deck"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File ""{app}\Integraciones\Playnite\deploy.ps1"" -Apply -Interactive"; WorkingDir: "{app}\Integraciones\Playnite"; IconFilename: "{app}\Luma.exe"; Tasks: playnite
-Name: "{userprograms}\Luma Deck\Guía de Luma Deck"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\Integraciones\Playnite\Guia-Playnite.md"""; IconFilename: "{app}\Luma.exe"; Tasks: playnite
+Name: "{userprograms}\Luma Deck\Jugar con Luma Deck"; Filename: "{localappdata}\Playnite\Playnite.FullscreenApp.exe"; Parameters: "--startfullscreen --hidesplashscreen"; WorkingDir: "{localappdata}\Playnite"; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite; Check: PlayniteAvailable
+Name: "{userprograms}\Luma Deck\Configurar Luma Deck"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File ""{app}\Integraciones\Playnite\deploy.ps1"" -Apply -Interactive"; WorkingDir: "{app}\Integraciones\Playnite"; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite
+Name: "{userprograms}\Luma Deck\Guía de Luma Deck"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\Integraciones\Playnite\Guia-Playnite.md"""; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite
 #endif
-Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"
-Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; Tasks: desktopicon
-Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
+Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Luma-120.ico"
+Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Tasks: desktopicon
+Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
 [UninstallRun]
 Filename: "{app}\Controller\LumaFilter.exe"; Parameters: "--disable"; WorkingDir: "{app}\Controller"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "LumaFilter65"
 #ifdef IncludeWidget

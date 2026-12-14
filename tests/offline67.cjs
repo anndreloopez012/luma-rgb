@@ -56,6 +56,12 @@ const server=http.createServer((req,res)=>{
       const paths=['/actualizar',...Array.from({length:9},(_,i)=>'/?tab='+i)];
       const keys=(await (await caches.open('luma-shell-'+v)).keys()).map(r=>new URL(r.url).pathname+new URL(r.url).search);
       for(const key of keys)if(!(await fetch(key)).ok)throw Error('Missing offline asset '+key);
+      const manifest=await (await fetch('/app.webmanifest?v='+v)).json();
+      for(const icon of manifest.icons){
+        if(!keys.includes(icon.src))throw Error('Unavailable icon '+icon.src);
+        const bitmap=await createImageBitmap(await (await fetch(icon.src)).blob());
+        if(icon.sizes!==bitmap.width+'x'+bitmap.height)throw Error('Icon size');bitmap.close();
+      }
       for(const p of paths){const txt=await (await fetch(p)).text();if(!txt.includes('?v='+v))throw Error('Stale page '+p+' v='+v+' '+txt.slice(0,450));}
       for(const p of ['/state','/inventory','/session','/pad','/?tab=9','/?ticket=example']){
         const available=await fetch(p).then(()=>true,()=>false);

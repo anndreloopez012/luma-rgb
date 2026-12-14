@@ -63,6 +63,8 @@ static class HubChecks
             "/suite.js",
             "/sw.js",
             "/app.webmanifest",
+            "/icon5-192.png?v=1200", "/icon5-180.png?v=1200", "/icon5-512.png?v=1200",
+            "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
             "/icon192.png",
             "/icon512.png"
         }

@@ -73,7 +73,7 @@ partial class Luz {
         }else{
             var icon=app.icon102?DeckIcon102("app"+app.id):null;
             if(icon!=null)g.DrawImage(icon,x+11,y+19,46,46);
-            else Emblem55(g,app.source=="Steam"?6:app.source=="Epic"?1:8,x+10,y+18,49);
+            else if(Icon!=null)g.DrawIcon(Icon,new Rectangle(x+11,y+19,46,46));
         }
         if(fav)Ico(0xe735,x+255,y+18,14,C(0xffcb77));
         Title54(g,app.source,new Rectangle(x+66,y+6,170,20),12,ink,true);
