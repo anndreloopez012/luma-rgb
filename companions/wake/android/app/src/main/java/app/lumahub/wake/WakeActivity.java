@@ -111,7 +111,7 @@ public final class WakeActivity extends Activity {
         line(stack, target == null ? "Prepara tu PC" : "Enciende tu PC", 34, INK, true);
         if (target == null) {
             if (!launcher || saved != null) line(stack, "Destino no válido. No se envió nada.", 17, MINT, true);
-            line(stack, "En Luma Hub abre Deck → Encender → Encender con Luma. Guarda la conexión en el teléfono antes de apagar el equipo.", 17, MUTED, false);
+            line(stack, "Abre Luma Hub con la PC encendida y el permiso de Energía. En Deck pulsa Encender y luego Encender con Luma. Cuando la PC esté apagada, usa Encender mi PC en la pantalla de reconexión.", 17, MUTED, false);
             line(stack, "Necesitas Wake-on-LAN activo y estar en la misma Wi-Fi que tu PC.", 16, MUTED, false);
         } else {
             line(stack, "Comprueba estos datos con los de Luma Hub antes de enviar la señal.", 16, MUTED, false);
@@ -175,7 +175,10 @@ public final class WakeActivity extends Activity {
                             else if (selected.link().equals(local.getString("target", null))) local.edit().remove("target").apply();
                             show(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(selected.link())));
                             if (target == null) return;
-                            feedback.setText("Señal enviada. Espera unos segundos y vuelve a Luma Hub para comprobar si arrancó.");
+                            feedback.setText("Señal enviada. Vuelve a Luma Hub para comprobar si la PC responde.");
+                            if (Intent.ACTION_VIEW.equals(getIntent().getAction())) {
+                                action("Volver a la app anterior", VIOLET, 0xff151831, this::finish);
+                            }
                         } else feedback.setText("Sin envío. Comprueba los permisos y la conexión a la misma Wi-Fi privada /24, sin VPN.");
                     });
                 }, "LumaWake").start();

@@ -45,6 +45,8 @@ internal sealed partial class HubServer : IDisposable
     volatile bool closed;
     Phone pending;
     string ticket;
+    bool confirmed120;
+    internal bool Linked120 { get { lock(gate) return confirmed120; } }
     DateTime valid;
     int attempts;
     DateTime window;
@@ -144,6 +146,7 @@ internal sealed partial class HubServer : IDisposable
         lock (gate)
         {
             pending = null;
+            confirmed120 = false;
             ticket = HubIdentity.Token();
             valid = DateTime.UtcNow.AddMinutes(3);
             return Origin + "/#" + ticket;
@@ -203,20 +206,22 @@ internal sealed partial class HubServer : IDisposable
             File.Move(tmp, db);
     }
 
-    public bool Approve(string id, bool rgb, bool media)
+    public bool Approve(string id, bool rgb, bool media,bool input120=false)
     {
         lock (gate)
         {
-            if (Pending == null || pending.Id != id || !rgb && !media)
+            if (Pending == null || pending.Id != id || !rgb && !media && !input120)
                 return false;
             devices.RemoveAll(p => p.End <= DateTime.UtcNow.Ticks);
             if (devices.Count >= 8)
                 return false;
             pending.End = DateTime.UtcNow.AddDays(30).Ticks;
             pending.Rgb = rgb;
+            pending.Access=input120?64:0;
             pending.Media = media;
             devices.Add(pending);
             Cancel();
+            confirmed120 = true;
             Save();
             return true;
         }
@@ -394,7 +399,7 @@ internal sealed partial class HubServer : IDisposable
                 // Match only known navigation links and versioned public assets.
                 if (path == "/actualizar" || System.Text.RegularExpressions.Regex.IsMatch(path, @"^/\?tab=[0-8]$"))
                     path = "/";
-                if (path.EndsWith("?v=1170", StringComparison.Ordinal) || path.EndsWith("?v=1160", StringComparison.Ordinal) || path.EndsWith("?v=1150", StringComparison.Ordinal) || path.EndsWith("?v=1130", StringComparison.Ordinal) || path.EndsWith("?v=1120", StringComparison.Ordinal) || path.EndsWith("?v=1110", StringComparison.Ordinal) || path.EndsWith("?v=1100", StringComparison.Ordinal) || path.EndsWith("?v=1020", StringComparison.Ordinal) || path.EndsWith("?v=1010", StringComparison.Ordinal) || path.EndsWith("?v=1000", StringComparison.Ordinal) || path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal) || path.EndsWith("?v=540", StringComparison.Ordinal) || path.EndsWith("?v=550", StringComparison.Ordinal) || path.EndsWith("?v=560", StringComparison.Ordinal) || path.EndsWith("?v=570", StringComparison.Ordinal) || path.EndsWith("?v=580", StringComparison.Ordinal) || path.EndsWith("?v=590", StringComparison.Ordinal) || path.EndsWith("?v=591", StringComparison.Ordinal) || path.EndsWith("?v=800", StringComparison.Ordinal) || path.EndsWith("?v=670", StringComparison.Ordinal) || path.EndsWith("?v=660", StringComparison.Ordinal) || path.EndsWith("?v=650", StringComparison.Ordinal) || path.EndsWith("?v=640", StringComparison.Ordinal) || path.EndsWith("?v=630", StringComparison.Ordinal) || path.EndsWith("?v=620", StringComparison.Ordinal) || path.EndsWith("?v=600", StringComparison.Ordinal))
+                if (path.EndsWith("?v=1200", StringComparison.Ordinal) || path.EndsWith("?v=1170", StringComparison.Ordinal) || path.EndsWith("?v=1160", StringComparison.Ordinal) || path.EndsWith("?v=1150", StringComparison.Ordinal) || path.EndsWith("?v=1130", StringComparison.Ordinal) || path.EndsWith("?v=1120", StringComparison.Ordinal) || path.EndsWith("?v=1110", StringComparison.Ordinal) || path.EndsWith("?v=1100", StringComparison.Ordinal) || path.EndsWith("?v=1020", StringComparison.Ordinal) || path.EndsWith("?v=1010", StringComparison.Ordinal) || path.EndsWith("?v=1000", StringComparison.Ordinal) || path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal) || path.EndsWith("?v=540", StringComparison.Ordinal) || path.EndsWith("?v=550", StringComparison.Ordinal) || path.EndsWith("?v=560", StringComparison.Ordinal) || path.EndsWith("?v=570", StringComparison.Ordinal) || path.EndsWith("?v=580", StringComparison.Ordinal) || path.EndsWith("?v=590", StringComparison.Ordinal) || path.EndsWith("?v=591", StringComparison.Ordinal) || path.EndsWith("?v=800", StringComparison.Ordinal) || path.EndsWith("?v=670", StringComparison.Ordinal) || path.EndsWith("?v=660", StringComparison.Ordinal) || path.EndsWith("?v=650", StringComparison.Ordinal) || path.EndsWith("?v=640", StringComparison.Ordinal) || path.EndsWith("?v=630", StringComparison.Ordinal) || path.EndsWith("?v=620", StringComparison.Ordinal) || path.EndsWith("?v=600", StringComparison.Ordinal))
                     path = path.Substring(0, path.LastIndexOf('?'));
                 string type = null;
                 switch (path)
@@ -415,6 +420,7 @@ internal sealed partial class HubServer : IDisposable
                     case "/ux.js":
                     case "/jsQR.js":
                     case "/connect.js":
+                    case "/wake120.js":
                     case "/suite.js":
                     case "/hub.js":
                     case "/sw.js":
@@ -538,6 +544,7 @@ internal sealed partial class HubServer : IDisposable
                     result = null;
                 }
 
+                if((route=="mouse"||route=="type")&&result!=null&&result.StartsWith("{\"input120\":",StringComparison.Ordinal))status=423;
                 Json(ssl, result == null ? 400 : status, result ?? "{}");
                 return;
             }
@@ -583,6 +590,17 @@ internal sealed partial class HubServer : IDisposable
                             result = "{\"pending\":\"" + hash.Substring(0, 6) + "\"}";
                         else
                             status = 401;
+                    }
+                    else if (path == "/linked")
+                    {
+                        // Only an authorised browser that actually read the active QR can confirm it.
+                        if (ticket == null || ticket != value || valid <= DateTime.UtcNow)
+                            status = 403;
+                        else
+                        {
+                            Cancel();
+                            confirmed120 = true;
+                        }
                     }
                     else if (path == "/logout")
                     {

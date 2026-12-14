@@ -44,6 +44,11 @@ const Suite=(()=>{
         if(!paused)unpaired();
         throw Error('Vuelve a vincular este teléfono.');
       }
+      if(r.status===403&&route==='wake')forgetWake();
+      if(r.status===423&&(route==='mouse'||route==='type')){
+        const reason=await r.json();
+        throw Error(reason.input120==='focus'?'Selecciona otra ventana. Los permisos de Luma solo se cambian en la PC.':'Windows bloqueó la entrada. Selecciona una ventana sin privilegios de administrador.');
+      }
       if(r.status===404||r.status===405||r.status===403&&((route==='health'&&can(1))||(route==='events'&&can(2))))throw Object.assign(Error('Función no disponible en esta versión de Luma.'),{unsupported:true});
       if(!r.ok)throw Error(r.status===409?'conflict':r.status===413?'El Deck excede el tamaño permitido. Exporta un panel y libera espacio.':r.status===403?'Revisa los permisos en la PC.':r.status===429?'Espera un momento.':'Acción cancelada o función no disponible en esta PC.');
       const result=await r.json();
@@ -2486,52 +2491,94 @@ const Suite=(()=>{
     if(ticket)d.addEventListener('close',()=>{LinkHub.stop();refresh();},{once:true});
   }
   const hostsGate71=button(el('gate'),'Mis equipos',hostSheet71,'gateHosts71');
-  const wakeId='luma.wake.5';
-  const wakeBtn=button(el('gate'),'Encender mi PC',()=>wakeSheet(stored(wakeId,null)));
-  wakeBtn.hidden=!stored(wakeId,null);
-  function wakeSheet(w){
-    if(!w)return;
-    const d=sheet('Encendido remoto');d.classList.add('wake55');
-    node(d,'p',w.state);
-    if(!w.mac)return;
-    if(w.ready&&/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(w.mac)&&LinkHub.privateIp(w.broadcast)){
-      const link=node(d,'a','Encender con Luma','nativeWake71');
-      link.href='luma://wake?mac='+encodeURIComponent(w.mac)+'&broadcast='+encodeURIComponent(w.broadcast);
-      node(d,'small','Necesitas Luma Wake instalado en el teléfono. Si no se abre, usa las opciones siguientes.');
-    }
-    node(d,'p','En la misma Wi-Fi, crea un equipo llamado Luma en RemoteBoot WOL (iPhone) o Wolow (Android). Toca un dato para copiarlo.');
-    for(const [label,v] of Object.entries({IP:w.address,MAC:w.mac,Difusión:w.broadcast,UDP:'9'})){
-      const row=node(d,'div','','row');
-      node(row,'small',label);
-      button(row,v,async()=>{try{await navigator.clipboard.writeText(v);feedback.textContent='Copiado';}catch{feedback.textContent='Copia manualmente '+v;}});
-    }
-    const feedback=node(d,'p','El teléfono envía la señal con la app WOL. Desde apagado depende de la BIOS.');
-    const persist=button(d,'Guardar para usar sin conexión',()=>{
-      save(wakeId,w);wakeBtn.hidden=false;feedback.textContent='Disponible en la pantalla de reconexión.';persist.hidden=true;forget.hidden=false;
-    },'primary');
-    const forget=button(d,'Olvidar estos datos',()=>{localStorage.removeItem(wakeId);wakeBtn.hidden=true;d.close();});
-    persist.hidden=JSON.stringify(stored(wakeId,null))===JSON.stringify(w);
-    forget.hidden=wakeBtn.hidden;
-    if(/iPhone|iPad|Macintosh/.test(navigator.userAgent)){
-      button(d,'Abrir Luma en RemoteBoot',()=>{location.href='rboot://Luma/';});
-    }else node(d,'p','En Wolow abre Luma y toca el botón de encendido.');
+  const wakeBtn=button(el('gate'),'Encender mi PC',()=>wakeSheet(Wake120.read(),true),'wakeGate120');
+  el('gate').insertBefore(wakeBtn,el('scan'));
+  function wakeShortcut(){
+    const saved=Wake120.read();
+    wakeBtn.hidden=!saved;
+    wakeBtn.textContent=saved?'Encender mi PC · '+saved.address:'Encender mi PC';
   }
-  let wakeCache,wakeTime=0;
-  async function deckWake(top){
-    if(!can(32))return;
-    try{
-      if(Date.now()>wakeTime){
-        wakeCache=await api('wake');wakeTime=Date.now()+60000;
-        if(!wakeCache.ready){localStorage.removeItem(wakeId);wakeBtn.hidden=true;}
+  wakeShortcut();
+  window.addEventListener('storage',e=>{
+    if(e.key!==null&&e.key!==Wake120.key)return;
+    wakeShortcut();
+    document.querySelector('dialog.wake55[open]')?.close();
+  });
+  function wakeSheet(w,offline=false){
+    if(!w||!offline&&!can(32))return;
+    const d=sheet('Encendido remoto');d.classList.add('wake55');
+    if(offline)d.classList.add('wakeOffline120');
+    const valid=Wake120.clean(w);
+    if(!valid){node(d,'p',w.state||'Revisa Wake-on-LAN y la conexión Ethernet de la PC.');return;}
+    const status=node(d,'div','','status71');
+    mark55(status,12);
+    const host=node(status,'div');
+    node(host,'small',offline?'ÚLTIMA DIRECCIÓN':'ETHERNET · WAKE-ON-LAN');
+    node(host,'strong',valid.address+':'+valid.port);
+    const href=Wake120.link(valid);
+    if(href){
+      const link=node(d,'a','Encender con Luma','nativeWake71');
+      link.href=href;
+      node(d,'p','Confirma la señal en Luma Wake con el teléfono en la misma Wi-Fi. Vuelve aquí para reconectar.');
+    }
+    const details=node(d,'details','','wakeData120');
+    details.open=!href;
+    node(details,'summary',href?'¿No se abre? Usar otra app de encendido':'Datos para una app Wake-on-LAN');
+    node(details,'p','En una app Wake-on-LAN crea un equipo en tu red local. Toca cada dato para copiarlo.');
+    for(const [label,v] of Object.entries({IP:valid.address,MAC:valid.mac,Difusión:valid.broadcast,UDP:'9'})){
+      const row=node(details,'div','','row');
+      node(row,'small',label);
+      const copy=button(row,v,async()=>{
+        try{await navigator.clipboard.writeText(v);feedback.textContent=label+' copiado';}
+        catch{feedback.textContent='Copia manualmente '+v;}
+      });
+      copy.setAttribute('aria-label','Copiar '+label+' '+v);
+    }
+    const feedback=node(d,'p','');feedback.setAttribute('role','status');
+    const persist=button(d,'Guardar para usar sin conexión',()=>{
+      if(!can(32)||!Wake120.remember(valid,true)){
+        feedback.textContent='No se pudo guardar. Revisa los permisos de la PC y el almacenamiento del navegador.';return;
       }
-      if(!top.isConnected||!wakeCache?.ready||!can(32))return;
-      const b=button(top,'Encender',()=>wakeSheet(wakeCache),'wake51');
-      b.setAttribute('aria-label','Encender equipo · Wake-on-LAN');
-      symbol(b,'wake','power');
-    }catch{}
+      wakeShortcut();savedState();
+    },'primary');
+    const forget=button(d,'Olvidar estos datos',()=>{
+      Wake120.forget(true);wakeShortcut();
+      if(offline)d.close();else savedState();
+    });
+    function savedState(){
+      const saved=Wake120.read();
+      persist.hidden=offline||!!saved;
+      forget.hidden=!saved;
+      feedback.textContent=saved?'Destino guardado en este navegador, disponible sin conexión.':'El destino no está guardado en este navegador.';
+    }
+    savedState();
+    node(d,'small','Prueba primero en suspensión. El encendido desde apagado depende de la placa, el adaptador y su alimentación. Cada app guarda sus propios datos.');
+  }
+  let wakeCache,wakeTime=0,wakePending=null,wakeEpoch=0;
+  function checkWake(){
+    if(!can(32)||paused)return Promise.resolve(null);
+    if(wakePending)return wakePending;
+    if(Date.now()<wakeTime)return Promise.resolve(wakeCache);
+    const epoch=wakeEpoch;
+    wakePending=api('wake','',undefined,12000).then(w=>{
+      if(epoch!==wakeEpoch||!can(32)||paused)return null;
+      wakeTime=Date.now()+60000;wakeCache=Wake120.clean(w);
+      if(wakeCache)Wake120.remember(wakeCache);
+      else Wake120.forget();
+      wakeShortcut();
+      return wakeCache;
+    }).catch(()=>null).finally(()=>{if(epoch===wakeEpoch)wakePending=null;});
+    return wakePending;
+  }
+  async function deckWake(top){
+    const target=await checkWake();
+    if(!top.isConnected||!target||!can(32))return;
+    const b=button(top,'Encender',()=>wakeSheet(wakeCache),'wake51');
+    b.setAttribute('aria-label','Encender equipo · Wake-on-LAN');
+    symbol(b,'wake','power');
   }
   function remote51(){
-    if(!can(64))return locked('Activa Control remoto');
+    if(!can(64))return locked('Control remoto · Activa Ratón y teclado en la PC');
     const root=node(view,'section','','remote51 wide');
     const tabs=node(root,'div','','switch51'),stage=node(root,'div','','stage51');
     const selectTab=i=>{
@@ -2573,12 +2620,14 @@ const Suite=(()=>{
       const send=async value=>{
         if(paused||!can(64)||!pad.isConnected||document.hidden)return;
         try{await api('mouse',value,undefined,4500);}
-        catch{if(pad.isConnected&&!paused)toast('No se pudo enviar la acción. Revisa la ventana activa de la PC.');}
+        catch(e){if(pad.isConnected&&!paused)toast(e.message);}
       };
       for(const [id,name] of [['left','Izquierdo'],['middle','Central'],['right','Derecho']])button(buttons,name,()=>send(id));
-      let pointer=null,x,y,dx=0,dy=0,scroll=0,rail=false,moved=false,busy=false;
+      let pointer=null,x,y,dx=0,dy=0,scroll=0,rail=false,moved=false,busy=false,epoch=pauseId;
+      const cancelTouch=()=>{pointer=null;dx=dy=scroll=0;pad.classList.remove("touching");};
+      pad.onlostpointercapture=e=>{if(e.pointerId===pointer)cancelTouch();};
       async function flush(){
-        if(paused||document.hidden||!pad.isConnected){dx=dy=scroll=0;return;}
+        if(paused||epoch!==pauseId||document.hidden||!pad.isConnected){cancelTouch();return;}
         if(busy)return;
         const clip=n=>Math.min(400,Math.max(-400,Math.round(n)));
         const a=clip(dx),b=clip(dy);
@@ -2589,9 +2638,9 @@ const Suite=(()=>{
         setTimeout(()=>{busy=false;flush();},48);
       }
       pad.onpointerdown=e=>{
-        if(pointer!==null)return;
-        if(paused||document.hidden||!can(64))return;
-        pad.setPointerCapture(pointer=e.pointerId);x=e.clientX;y=e.clientY;
+        if(epoch!==pauseId){cancelTouch();epoch=pauseId;}
+        if(pointer!==null||paused||document.hidden||!can(64))return;
+        pointer=e.pointerId;try{pad.setPointerCapture(pointer);}catch{}x=e.clientX;y=e.clientY;
         rail=e.target===wheel;moved=false;pad.classList.add('touching');
       };
       pad.onpointermove=e=>{
@@ -2605,6 +2654,7 @@ const Suite=(()=>{
       };
       pad.onpointercancel=pad.onpointerup=e=>{
         if(pointer!==e.pointerId)return;
+        if(e.type==='pointercancel'||epoch!==pauseId){cancelTouch();return;}
         if(e.type==='pointerup'&&!moved&&!rail)send('left');
         pointer=null;scroll=0;pad.classList.remove('touching');
       };
@@ -2621,7 +2671,7 @@ const Suite=(()=>{
     const send=async v=>{
       if(!can(64)||paused||document.hidden||!d.isConnected)return;
       try{await api('mouse',v,undefined,4500);status.textContent='Escribe en la ventana seleccionada de la PC.';}
-      catch{status.textContent='Revisa la ventana seleccionada en la PC.';throw Error(status.textContent);}
+      catch(e){status.textContent=e.message;throw e;}
     };
     button(row,'↑ Rueda',()=>send('wheelUp'));button(row,'↓ Rueda',()=>send('wheelDown'));
     const tabs=node(d,'div','','kbrow'),board=node(d,'div','','kbboard'),mods=node(d,'div','','kbrow');
@@ -2715,7 +2765,7 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 11.7 · '+online.backend);
+    node(info,'small','Luma Hub 12.0 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,3,4].includes(page))poll();},2500);
@@ -2726,7 +2776,7 @@ const Suite=(()=>{
   },1000);
   let tick58=0;
   function forgetWake(){
-    try{localStorage.removeItem(wakeId);}catch{}
+    ++wakeEpoch;wakePending=null;Wake120.forget();
     wakeBtn.hidden=true;wakeTime=0;wakeCache=null;
     document.querySelector('dialog.wake55[open]')?.close();
   }
@@ -2758,6 +2808,8 @@ const Suite=(()=>{
       scene:['game','mode','on','color'].some(k=>previous66[k]!==s[k]),resumed
     };
     online=s;access=next;
+    if(resumed)document.querySelector('dialog.wakeOffline120[open]')?.close();
+    if(can(32)&&(first||resumed||(changed&32)))checkWake();
     if(resumed)drainArt102();
     actions.console[0]=s.consoleName==='Playnite'?'Playnite':'Winhanced';
     if(permissions66){

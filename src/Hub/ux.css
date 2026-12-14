@@ -1023,3 +1023,22 @@ body button.pick52.withIcon102{justify-content:flex-start;padding-block:7px}
  .deckPick102 .justApps102 .appChoice102{gap:9px;padding:6px 10px;min-height:54px}
  .deckPick102 .justApps102 .appChoice102[aria-pressed=true]:after{padding-left:0}
 }
+
+/* Wake stays available before a network request can finish. */
+body #gate .wakeGate120:not([hidden]){background:linear-gradient(115deg,#95f1df,#7ee6bd);color:#123535;letter-spacing:normal;overflow-wrap:anywhere;line-height:1.35;padding:12px 10px}
+body #gate:has(#alternatives:not([hidden]),#scanner:not([hidden]),#pin:not(:empty)) .wakeGate120{display:none}
+.wake55 .wakeData120{background:#080f232e;border-radius:16px;padding:4px 10px;margin:12px 0}
+.wake55 .wakeData120 summary{display:flex;align-items:center;cursor:pointer;color:var(--pop62)}
+.wake55 .wakeData120 summary:after{content:'+';margin-inline-start:auto;padding-left:6px;font-size:20px}
+.wake55 .wakeData120[open] summary:after{content:'−'}
+.wake55 .wakeData120 .row{gap:4px;flex-wrap:wrap;justify-content:space-between}
+.wake55 .wakeData120 .row button{font-variant-numeric:tabular-nums;max-width:100%;padding:6px 8px;user-select:text;-webkit-user-select:text}
+.wake55>button:not([hidden]),.wake55>small{display:block;margin-top:10px;width:100%;line-height:1.5}
+.wake55>button:not(.primary){color:var(--pop62);background:transparent}
+
+/* Preserve the camera and its two alternatives even on a short viewport. */
+body #gate.scanning120{padding:16px;overflow:visible}
+body #gate.scanning120 :is(.halo,.wakeGate120,.gateHosts71),body #gate #pin:empty{display:none}
+body #gate.scanning120 #scanner{width:min(100%,44vh,336px);width:min(100%,44dvh,336px);margin:12px auto}
+body #gate #hint{overflow-wrap:anywhere}
+body #gate:has(#pin:not(:empty)) .gateHosts71{display:none}

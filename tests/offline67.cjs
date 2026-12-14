@@ -53,7 +53,7 @@ const server=http.createServer((req,res)=>{
     },version,{timeout:12000});
     offline=true;
     const test=await page.evaluate(async v=>{
-      const paths=Array.from({length:9},(_,i)=>'/?tab='+i);
+      const paths=['/actualizar',...Array.from({length:9},(_,i)=>'/?tab='+i)];
       const keys=(await (await caches.open('luma-shell-'+v)).keys()).map(r=>new URL(r.url).pathname+new URL(r.url).search);
       for(const key of keys)if(!(await fetch(key)).ok)throw Error('Missing offline asset '+key);
       for(const p of paths){const txt=await (await fetch(p)).text();if(!txt.includes('?v='+v))throw Error('Stale page '+p+' v='+v+' '+txt.slice(0,450));}

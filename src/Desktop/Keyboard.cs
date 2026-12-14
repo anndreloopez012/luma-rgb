@@ -23,12 +23,65 @@ partial class Luz
     [DllImport("user32.dll")]
     static extern IntPtr WindowFromPoint(System.Drawing.Point point);
     static readonly int self100=System.Diagnostics.Process.GetCurrentProcess().Id;
-    bool InputTarget100(string id,bool pointer)
+    internal enum Action120 { Move, Click, Wheel, Keyboard }
+    internal static bool SafeTarget120(Action120 action,int foreground,int target,int app)
     {
-        if(hubDialog!=null||hub==null||!hub.Granted(id,64))return false;
-        int pid;
-        if(GetWindowThreadProcessId(GetForegroundWindow(),out pid)==0||pid==self100)return false;
-        return !pointer||(GetWindowThreadProcessId(WindowFromPoint(System.Windows.Forms.Cursor.Position),out pid)!=0&&pid!=self100);
+        // Moving cannot approve a dialog. No click, wheel or key may target our own permissions UI.
+        if(action==Action120.Move)return true;
+        if(action==Action120.Click)return target>0&&target!=app;
+        if(foreground<=0||foreground==app)return false;
+        return action==Action120.Keyboard || (target>0&&target!=app);
+    }
+    bool InputTarget120(string id,Action120 action)
+    {
+        if(hub==null||!hub.Granted(id,64))return false;
+        if(action==Action120.Move)return true;
+        int foreground,target=0;
+        GetWindowThreadProcessId(GetForegroundWindow(),out foreground);
+        if(action!=Action120.Keyboard)
+            GetWindowThreadProcessId(WindowFromPoint(System.Windows.Forms.Cursor.Position),out target);
+        return SafeTarget120(action,foreground,target,self100);
+    }
+    static string Block120(string code){return "{\"input120\":\""+code+"\"}";}
+    internal static byte[] MousePacket120(string value,out Action120 action)
+    {
+        action=Action120.Move;
+        int x=0,y=0,wheel=0,flags=1,count=1;
+        if(value=="wheelUp"||value=="wheelDown"){
+            wheel=value=="wheelUp"?120:-120;flags=2048;action=Action120.Wheel;
+        }else if(value=="left"||value=="middle"||value=="right"){
+            flags=value=="left"?2:value=="middle"?32:8;count=2;action=Action120.Click;
+        }else{
+            var parts=(value??"").Split(',');
+            if(parts.Length!=2||!int.TryParse(parts[0],out x)||!int.TryParse(parts[1],out y)||
+               x < -400||x > 400||y < -400||y > 400)return null;
+        }
+        int size=IntPtr.Size==8?40:28;
+        byte[] bytes=new byte[size*count];
+        for(int i=0;i<count;i++){
+            int start=i*size+IntPtr.Size;
+            Buffer.BlockCopy(BitConverter.GetBytes(x),0,bytes,start,4);
+            Buffer.BlockCopy(BitConverter.GetBytes(y),0,bytes,start+4,4);
+            Buffer.BlockCopy(BitConverter.GetBytes(wheel),0,bytes,start+8,4);
+            Buffer.BlockCopy(BitConverter.GetBytes(flags<<i),0,bytes,start+12,4);
+        }
+        return bytes;
+    }
+    static bool Shortcut120(byte[] keys)
+    {
+        int size=IntPtr.Size==8?40:28;
+        int count=keys.Length*2;
+        byte[] events=new byte[size*count];
+        for(int i=0;i<count;i++){
+            bool down=i<keys.Length;
+            int at=i*size;
+            events[at]=1;
+            byte k=keys[down?i:count-1-i];
+            events[at+IntPtr.Size]=k;
+            bool extended=(k>=33&&k<=40)||k==45||k==46||k==91||k==93||k==111||k==144||k==44;
+            events[at+IntPtr.Size+4]=(byte)((down?0:2)|(extended?1:0));
+        }
+        return SendInput((uint)count,events,size)==count;
     }
     internal static byte[] Unicode100(string text)
     {
@@ -85,7 +138,6 @@ partial class Luz
         for (int i = 0; i < 4; i++)
             if ((mods & (1 << i)) != 0) keys.Add(new byte[] {16,17,18,91}[i]);
         if (!keys.Contains((byte)code)) keys.Add((byte)code);
-        Keys4(keys.ToArray());
-        return true;
+        return Shortcut120(keys.ToArray());
     }
 }

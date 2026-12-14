@@ -2,16 +2,18 @@
 
 Aplicaciones nativas opcionales para Android y iOS. La PC puede estar suspendida o apagada si la placa, la tarjeta de red, el firmware y el estado de alimentación admiten Wake-on-LAN. Para la primera prueba usa suspensión y Ethernet. El teléfono debe estar en la misma red Wi-Fi privada /24 que la PC conectada por cable. El router debe permitir la comunicación entre clientes.
 
-**Vista previa 10.0** · [Descargas de prueba y resultados](https://github.com/anndreloopez012/luma-rgb/actions/workflows/wake.yml). Abre una ejecución correcta y busca los artefactos al final. El APK usa la firma temporal del entorno de pruebas. Puede cambiar entre compilaciones. El AAB espera una firma de distribución. El ZIP de iOS sirve únicamente para el simulador en macOS. La instalación de Windows es independiente.
+**Luma 12.0 RC · Luma Wake 1.1 de prueba** · [Descargas de prueba y resultados](https://github.com/anndreloopez012/luma-rgb/actions/workflows/wake.yml). Abre una ejecución correcta y busca los artefactos al final. El APK usa la firma temporal del entorno de pruebas. Puede cambiar entre compilaciones. El AAB espera una firma de distribución. El ZIP de iOS sirve únicamente para el simulador en macOS. La instalación de Windows es independiente.
 
 ## Primer encendido
 
-1. Con la PC encendida abre **Luma Hub → Deck → Encender**. Si la opción no aparece, comprueba la compatibilidad y el permiso de energía. Guarda los datos de encendido en la PWA antes de suspender el equipo.
-2. Con la aplicación nativa instalada, pulsa **Encender con Luma**. Al abrir el enlace solo aparece la vista previa. Compara la MAC y la dirección de difusión con las de la PC. Un enlace externo también puede abrir esta pantalla.
+1. Con la PC encendida abre la **PWA instalada**, vincúlala y concede Energía desde Luma en la PC. Al confirmar Wake-on-LAN se guardan en ese navegador la dirección IP privada, el puerto 8787, la MAC y la dirección de difusión. En **Deck → Encender** comprueba que el destino esté guardado. El navegador y la PWA pueden usar almacenamientos distintos.
+2. Con el equipo en suspensión, abre la PWA desde el icono del teléfono. Toca **Encender mi PC** en la pantalla de reconexión y luego **Encender con Luma** si instalaste la aplicación nativa. Al abrir el enlace solo aparece la vista previa. Compara la MAC y la dirección de difusión con las de la PC. Un enlace externo también puede abrir esta pantalla.
 3. Elige **Recordar en este teléfono** si quieres volver a usar ese destino desde la aplicación nativa. Pulsa **Encender mi PC** y revisa los datos antes de confirmar con **Enviar ahora**. Autoriza la red local si el teléfono lo solicita.
 4. La indicación de envío confirma que el sistema aceptó el paquete. Vuelve a la PWA unos segundos después para verificar que la PC responde. Si la primera autorización interrumpió el envío, inténtalo otra vez.
 
-La opción **Olvidar equipo guardado** elimina la preferencia nativa. Si también guardaste los datos en la PWA, usa **Olvidar estos datos** allí. Los dos almacenamientos son independientes. El destino recordado puede participar en las copias del sistema según la plataforma. Usa esta función únicamente en redes de confianza.
+El navegador no envía UDP. Si no tienes el complemento, abre **Usar otra app de encendido** y copia los datos en una app Wake-on-LAN compatible. Sin una app nativa el teléfono no enviará la señal. Si el sistema borra los datos locales o la PC cambia de IP, vuelve a conectar la PWA con la PC encendida.
+
+La opción **Olvidar equipo guardado** elimina la preferencia nativa. En la PWA, **Olvidar estos datos** desactiva el guardado automático hasta que selecciones **Guardar para usar sin conexión**. Retirar Energía o desvincular borra el destino de la PWA al recibir el cambio. Una PWA sin conexión no sabe si el permiso se revocó. Los dos almacenamientos son independientes. El destino recordado puede participar en las copias del sistema según la plataforma. Usa esta función únicamente en redes de confianza.
 
 ## Contrato con la PWA
 

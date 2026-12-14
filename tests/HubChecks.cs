@@ -46,7 +46,7 @@ static class HubChecks
             "/?tab=4",
             "/?tab=5",
             "/?tab=6",
-            "/?tab=7", "/?tab=8", "/pad62.js?v=620", "/pad62.css?v=620", "/pad62.css?v=630", "/pad62.js?v=630", "/pad62.css?v=640","/pad62.js?v=640", "/pad62.js?v=650", "/pad62.css?v=650", "/devices.js?v=1170", "/suite.js?v=1170", "/ux.css?v=1170", "/devices.js?v=1160", "/suite.js?v=1160", "/ux.css?v=1160", "/devices.js?v=1150", "/suite.js?v=1150", "/ux.css?v=1150", "/devices.js?v=1130", "/suite.js?v=1130", "/ux.css?v=1130", "/devices.js?v=1120", "/suite.js?v=1120", "/ux.css?v=1120", "/devices.js?v=1110", "/suite.js?v=1110", "/ux.css?v=1110", "/devices.js?v=1100", "/suite.js?v=1100", "/ux.css?v=1100", "/devices.js?v=1020", "/suite.js?v=1020", "/ux.css?v=1020", "/devices.js?v=1010", "/suite.js?v=1010", "/ux.css?v=1010", "/devices.js?v=1000", "/suite.js?v=1000", "/devices.js?v=800", "/suite.js?v=800", "/devices.js?v=670", "/suite.js?v=670", "/devices.js?v=660", "/suite.js?v=660",
+            "/wake120.js?v=1200", "/suite.js?v=1200", "/hub.js?v=1200", "/?tab=7", "/?tab=8", "/pad62.js?v=620", "/pad62.css?v=620", "/pad62.css?v=630", "/pad62.js?v=630", "/pad62.css?v=640","/pad62.js?v=640", "/pad62.js?v=650", "/pad62.css?v=650", "/devices.js?v=1170", "/suite.js?v=1170", "/ux.css?v=1170", "/devices.js?v=1160", "/suite.js?v=1160", "/ux.css?v=1160", "/devices.js?v=1150", "/suite.js?v=1150", "/ux.css?v=1150", "/devices.js?v=1130", "/suite.js?v=1130", "/ux.css?v=1130", "/devices.js?v=1120", "/suite.js?v=1120", "/ux.css?v=1120", "/devices.js?v=1110", "/suite.js?v=1110", "/ux.css?v=1110", "/devices.js?v=1100", "/suite.js?v=1100", "/ux.css?v=1100", "/devices.js?v=1020", "/suite.js?v=1020", "/ux.css?v=1020", "/devices.js?v=1010", "/suite.js?v=1010", "/ux.css?v=1010", "/devices.js?v=1000", "/suite.js?v=1000", "/devices.js?v=800", "/suite.js?v=800", "/devices.js?v=670", "/suite.js?v=670", "/devices.js?v=660", "/suite.js?v=660",
             "/devices.js?v=600",
             "/hub.css?v=511",
             "/deck.css?v=511",
@@ -117,6 +117,10 @@ static class HubChecks
                 check(Query(ip,pin,"/mouse",cookie,"1,1").StartsWith("HTTP/1.1 200"),"Direct mouse");
                 check(Query(ip,pin,"/type",cookie,"hola").StartsWith("HTTP/1.1 200"),"Direct keyboard");
                 check(Query(ip,pin,"/input52",cookie).StartsWith("HTTP/1.1 200"),"Entrada con permiso");
+                var original120=server.Extra;
+                server.Extra=(phone,route,value,data)=>"{\"input120\":\"focus\"}";
+                check(Query(ip,pin,"/mouse",cookie,"left").StartsWith("HTTP/1.1 423"),"Protected target reports blocked input");
+                server.Extra=original120;
                 server.SetAccess(id,4);
                 check(Query(ip,pin,"/type",cookie,"hola").StartsWith("HTTP/1.1 403"),"Keyboard revoked");
                 check(Query(ip,pin,"/sound52",cookie).StartsWith("HTTP/1.1 200"),"Audio con permiso");
@@ -137,6 +141,12 @@ static class HubChecks
                 check(Luz.Low(new uint[] { 10000 }) == 0, "Muestras insuficientes");
                 check(Query(ip, pin, "/layout").StartsWith("HTTP/1.1 403"), "Deck privado");
                 check(Query(ip, pin, "/layout", cookie).Contains("\"cols\":3"), "Deck inicial");
+                check(server.Linked120, "Teléfono aprobado");
+                string qr120 = server.Pair().Split('#')[1];
+                check(!server.Linked120 && Query(ip, pin, "/linked", "", qr120).StartsWith("HTTP/1.1 401"), "Sin sesión no confirma QR");
+                check(Query(ip, pin, "/linked", cookie, "expired").StartsWith("HTTP/1.1 403") && !server.Linked120, "Rechaza QR incorrecto");
+                check(Query(ip, pin, "/linked", cookie, qr120).StartsWith("HTTP/1.1 200") && server.Linked120 && server.Devices.Length == 1, "Reconoce equipo vinculado sin duplicarlo");
+                check(Query(ip, pin, "/pair", "", qr120).StartsWith("HTTP/1.1 403"), "QR confirmado consumido");
                 var grid = server.ReadLayout(id);
                 grid.panels[0].cols = 4;
                 grid.favorites.AddRange(new[] { "steam", "xbox" });
@@ -159,6 +169,13 @@ static class HubChecks
                 server.Revoke(id);
                 check(Query(ip, pin, "/layout", cookie).StartsWith("HTTP/1.1 403"), "Revocar Deck");
                 check(!server.Granted(id, 8), "Revocación avanzada");
+                var token120=server.Pair().Split('#')[1];
+                var issued120=Query(ip,pin,"/pair","",token120);
+                var onlyInput=server.Pending.Id;
+                check(issued120.StartsWith("HTTP/1.1 200")&&server.Approve(onlyInput,false,false,true),"Approve direct input when pairing");
+                check(server.Granted(onlyInput,64)&&!server.Granted(onlyInput,32)&&!server.Granted(onlyInput,256),"Pairing grants only the selected permission");
+                server.Revoke(onlyInput);
+                check(!server.Granted(onlyInput,64),"Input permission revoked");
                 check(Query(ip, pin, "/state", cookie).StartsWith("HTTP/1.1 401"), "Revocación");
             }
 

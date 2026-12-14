@@ -16,8 +16,6 @@ partial class Luz
     DateTime shutdownAt, micCheck;
     string shutdownOwner = "";
     bool inDialog;
-    [DllImport("user32.dll")]
-    static extern void mouse_event(uint flag, int dx, int dy, int data, UIntPtr extra);
     async void ConfigurePhone(HubServer.Phone phone)
     {
         using (var f = new Form
@@ -380,8 +378,8 @@ partial class Luz
                     return DisplayOptions(value);
                 if (action == "type")
                 {
-                    if(!InputTarget100(id,false))return null;
-                    return Text100(value)?"{}":null;
+                    if(!InputTarget120(id,Action120.Keyboard))return Block120("focus");
+                    return Text100(value)?"{}":Block120("windows");
                 }
 
                 if (action == "energy")
@@ -442,29 +440,16 @@ partial class Luz
 
     string Mouse4(string id, string value)
     {
-        if(!InputTarget100(id,value=="left"||value=="middle"||value=="right"||value=="wheelUp"||value=="wheelDown"))return null;
-        if (value.StartsWith("key-", StringComparison.Ordinal))
-            return Key5(value) ? "{}" : null;
-        if (value == "wheelUp" || value == "wheelDown")
-        {
-            mouse_event(2048, 0, 0, value == "wheelUp" ? 120 : -120, UIntPtr.Zero);
-            return "{}";
+        if(value.StartsWith("key-",StringComparison.Ordinal)){
+            if(!InputTarget120(id,Action120.Keyboard))return Block120("focus");
+            return Key5(value)?"{}":Block120("windows");
         }
-        if (value == "left" || value == "right" || value == "middle")
-        {
-            uint flag = value == "left" ? 2u : value == "middle" ? 32u : 8u;
-            mouse_event(flag, 0, 0, 0, UIntPtr.Zero);
-            mouse_event(flag * 2, 0, 0, 0, UIntPtr.Zero);
-        }
-        else
-        {
-            int x, y;
-            var parts = value.Split(',');
-            if (parts.Length != 2 || !int.TryParse(parts[0], out x) || !int.TryParse(parts[1], out y) || x < -400 || x > 400 || y < -400 || y > 400)
-                return null;
-            mouse_event(1, x, y, 0, UIntPtr.Zero);
-        }
-
-        return "{}";
+        Action120 action;
+        var bytes=MousePacket120(value,out action);
+        if(bytes==null)return null;
+        if(!InputTarget120(id,action))return Block120("focus");
+        int size=IntPtr.Size==8?40:28;
+        uint count=(uint)(bytes.Length/size);
+        return SendInput(count,bytes,size)==count?"{}":Block120("windows");
     }
 }

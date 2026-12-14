@@ -6,12 +6,15 @@ const LinkHub=(()=>{
   function decoder(){
     if(window.jsQR)return Promise.resolve();
     if(!loading)loading=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');script.src='/jsQR.js';script.onload=resolve;
+      const script=document.createElement('script');script.src='/jsQR.js';script.onload=()=>{
+        if(window.jsQR)resolve();else{loading=null;reject(Error('QR'));}
+      };
       script.onerror=()=>{loading=null;reject(Error('QR'));};document.head.append(script);
     });
     return loading;
   }
   function stop(){
+    get('gate').classList.remove('scanning120');
     ++run;open=false;reading=false;requesting=false;
     if(stream)stream.getTracks().forEach(t=>t.stop());
     stream=null;get('camera').srcObject=null;get('scanner').hidden=get('alternatives').hidden=true;
@@ -38,6 +41,7 @@ const LinkHub=(()=>{
   }
   async function accept(raw){
     if(reading||!open)return;
+    raw=typeof raw==='string'?raw.trim():'';
     const code=parse(raw);
     if(!code){
       const target=newTarget(raw);
@@ -47,20 +51,23 @@ const LinkHub=(()=>{
     reading=true;stop();await connectTicket(code);
   }
   async function decode(source,w,h,current){
-    if(!w||!h)return;
-    await decoder();if(current!==run)return;
-    const scale=Math.min(1,960/Math.max(w,h));
+    if(!w||!h||current!==run)return false;
+    if(!ctx)throw Error('canvas');
+    await decoder();if(current!==run)return false;
+    const scale=Math.min(1,1280/Math.max(w,h));
     canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
     ctx.drawImage(source,0,0,canvas.width,canvas.height);
     const data=ctx.getImageData(0,0,canvas.width,canvas.height);
     const qr=window.jsQR(data.data,data.width,data.height,{inversionAttempts:'dontInvert'});
-    if(qr&&current===run)await accept(qr.data);
+    if(qr&&current===run){await accept(qr.data);return true;}
+    return false;
   }
   async function scan(){
     stop();open=true;const current=run;
     clearTimeout(poll);serial++;
     get('title').textContent='Escanea el QR';
     get('hint').textContent='En la PC abre Luma → Conectar móvil. Centra el código en el recuadro.';
+    get('gate').classList.add('scanning120');
     get('alternatives').hidden=false;get('retry').hidden=get('scan').hidden=true;
     try{
       requesting=true;
@@ -69,9 +76,15 @@ const LinkHub=(()=>{
       requesting=false;
       stream=capture;const video=get('camera');video.srcObject=stream;get('scanner').hidden=false;
       await video.play();
+      const began=Date.now();let hint=false;
       async function frame(){
         if(run!==current)return;
-        try{if(video.readyState>=2)await decode(video,video.videoWidth,video.videoHeight,current);}
+        try{if(video.readyState>=2){
+            const found=await decode(video,video.videoWidth,video.videoHeight,current);
+            if(!found&&!hint&&Date.now()-began>4500&&current===run){
+              hint=true;get('hint').textContent='Aún no leo el QR. Acércate, evita reflejos o elige una foto donde se vea el código completo.';
+            }
+          }}
         catch{get('hint').textContent='No se pudo leer la imagen. Puedes usar una foto del QR.';}
         if(run===current)setTimeout(frame,180);
       }
@@ -91,14 +104,14 @@ const LinkHub=(()=>{
   // Release the camera but retain the pending photo scan during that transition.
   get('picture').onclick=()=>{
     if(!open||(!stream&&!requesting))return;
-    stop();open=true;get('alternatives').hidden=false;
+    stop();open=true;get('gate').classList.add('scanning120');get('alternatives').hidden=false;
   };
   get('picture').onchange=async e=>{
     const file=e.target.files[0];e.target.value='';if(!file||!open)return;
     const image=new Image(),url=URL.createObjectURL(file),current=run;
     try{
-      image.src=url;await image.decode();await decode(image,image.naturalWidth,image.naturalHeight,current);
-      if(current===run)get('hint').textContent='No encontramos un QR válido para esta dirección. Prueba otra foto.';
+      image.src=url;await image.decode();const found=await decode(image,image.naturalWidth,image.naturalHeight,current);
+      if(!found&&current===run)get('hint').textContent='No encontramos un QR válido para esta dirección. Prueba otra foto.';
     }catch{get('hint').textContent='Prueba con otra foto o con la cámara.';}
     finally{URL.revokeObjectURL(url);}
   };

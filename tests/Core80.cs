@@ -15,6 +15,18 @@ partial class Luz {
             Console.WriteLine("Local catalog games="+games.Count+" installed="+games.Values.Count(a=>a.installed)+" decoded="+art.Length);
         }
         check(HubServer.Permission("arm")==0&&HubServer.Permission("mouse")==64&&HubServer.Permission("type")==64,"Direct input requires permission");
+        check(SafeTarget120(Action120.Move,1,1,1)&&SafeTarget120(Action120.Move,0,0,1),"Move cursor while Luma is open");
+        check(SafeTarget120(Action120.Click,1,2,1)&&!SafeTarget120(Action120.Click,2,1,1)&&!SafeTarget120(Action120.Click,1,0,1),"Focus another app, protect Luma");
+        check(!SafeTarget120(Action120.Wheel,1,2,1)&&!SafeTarget120(Action120.Wheel,2,1,1)&&SafeTarget120(Action120.Wheel,2,2,1),"Wheel targets");
+        check(!SafeTarget120(Action120.Keyboard,1,2,1)&&!SafeTarget120(Action120.Keyboard,0,2,1)&&SafeTarget120(Action120.Keyboard,2,1,1),"Typing restricted to foreground outside Luma");
+        Action120 action;
+        var click=MousePacket120("right",out action);
+        int inputSize=IntPtr.Size==8?40:28,flagsAt=IntPtr.Size+12;
+        check(click.Length==inputSize*2&&action==Action120.Click&&click[flagsAt]==8&&click[flagsAt+inputSize]==16,"Paired right click");
+        var movement=MousePacket120("-400,205",out action);
+        check(movement.Length==inputSize&&action==Action120.Move&&BitConverter.ToInt32(movement,IntPtr.Size)==-400&&BitConverter.ToInt32(movement,IntPtr.Size+4)==205,"Signed deltas");
+        check(MousePacket120("401,0",out action)==null&&MousePacket120("bogus",out action)==null&&MousePacket120("left,1",out action)==null,"Reject invalid mouse input");
+        check(BitConverter.ToInt32(MousePacket120("wheelDown",out action),IntPtr.Size+8)==-120&&action==Action120.Wheel,"Signed wheel");
         check(Unicode100("Hola ¡Sí! 🎮").Length==12*2*(IntPtr.Size==8?40:28),"UTF16 typing");
         check(Unicode100("")==null&&Unicode100("abc\n")==null&&Unicode100(new string('x',301))==null&&Unicode100("\ud800")==null,"Reject malformed text");
         foreach(var pair in new[]{"Intel Arc|Intel","GeForce|NVIDIA","Ryzen|AMD","Radeon|AMD","Logitech G|Logitech","USB|Otro"}){

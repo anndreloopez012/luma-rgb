@@ -66,7 +66,7 @@ private struct WakeView: View {
                             .font(.callout).foregroundStyle(.secondary)
                     } else {
                         if invalid { Text("Destino no válido. No se envió nada.").foregroundStyle(mint) }
-                        Text("En Luma Hub abre Deck → Encender → Encender con Luma. Guarda la conexión en el teléfono antes de apagar el equipo.")
+                        Text("Abre Luma Hub con la PC encendida y el permiso de Energía. En Deck pulsa Encender y luego Encender con Luma. Cuando la PC esté apagada, usa Encender mi PC en la pantalla de reconexión.")
                         Text("Necesitas Wake-on-LAN activo y estar en la misma Wi-Fi que tu PC.").foregroundStyle(.secondary)
                     }
                     if !stored.isEmpty {
@@ -105,7 +105,7 @@ private struct WakeView: View {
                     if success {
                         if keep { stored = item.link }
                         else if stored == item.link { stored = "" }
-                        feedback = "Señal enviada. Vuelve a Luma Hub para comprobar si el equipo arrancó."
+                        feedback = "Señal enviada. Vuelve a Luma Hub para comprobar si la PC responde."
                     } else {
                         feedback = "Sin envío. Verifica el permiso de red local y la misma Wi-Fi privada /24. Si acabas de autorizarla, reintenta."
                     }

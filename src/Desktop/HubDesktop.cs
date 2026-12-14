@@ -193,7 +193,7 @@ partial class Luz
 
         using (var f = new Form
         {
-            Text = "Luma Hub 11.7   ·   Acceso móvil",
+            Text = "Luma Hub 12.0   ·   Acceso móvil",
             BackColor = bg,
             ForeColor = white,
             Font = new Font("Segoe UI", 14,FontStyle.Regular,GraphicsUnit.Pixel),
@@ -253,10 +253,10 @@ partial class Luz
                 SizeMode = PictureBoxSizeMode.Zoom
             };
             put(qr, 24, 92, 260, 260);
-            var lifetime = label("", 24, 363, 290, 45);
+            var lifetime = label("", 24, 355, 260, 53);
             var renew = btn("Generar otro QR", 24, 410, 260);
             var cert = btn("Ver certificado público", 24, 454, 260);
-            label("1. Usa la misma red en el móvil y la PC.\n2. Verifica el certificado la primera vez.\n3. Escanea el QR y compara ambos códigos.", 311, 92, 432, 72);
+            label("1. Usa la misma red Wi-Fi que la PC o su Ethernet.\n2. Verifica el certificado antes de conectarte.\n3. Escanea el QR y compara los códigos si se piden.", 311, 92, 432, 72);
             var code = label("", 310, 168, 430, 34);
             code.Font = new Font("Segoe UI", 17, FontStyle.Bold,GraphicsUnit.Pixel);
             code.ForeColor = lav;
@@ -265,13 +265,15 @@ partial class Luz
                 Text = "Iluminación",
                 Checked = true
             };
-            put(lights, 312, 201, 137, 30);
+            put(lights, 312, 201, 110, 30);
             var media = new CheckBox
             {
                 Text = "Multimedia",
                 Checked = true
             };
-            put(media, 463, 201, 155, 30);
+            put(media, 431, 201, 112, 30);
+            var input120 = new CheckBox { Text="Ratón y teclado", Checked=false };
+            put(input120, 554, 201, 183, 30);
             var yes = btn("Autorizar 30 días", 311, 240, 203);
             yes.BackColor = accent;
             var no = btn("Rechazar", 528, 240, 210);
@@ -326,16 +328,18 @@ partial class Luz
                 }
 
                 bool online = hub != null;
-                location.Text = online ? hub.Origin : hubAddress != "" ? hubMessage : "Acceso móvil desactivado";
+                location.Text = online ? hub.Origin+"   ·   Red "+hub.WakeAddress.Substring(0,hub.WakeAddress.LastIndexOf('.'))+".x" : hubAddress != "" ? hubMessage : "Acceso móvil desactivado";
                 toggle.Text = hubAddress == "" ? "Activar en mi red" : "Desactivar acceso";
                 renew.Enabled = cert.Enabled = online;
                 var p = online ? hub.Pending : null;
                 pendingId = p == null ? null : p.Id;
+                bool linked120=online && hub.Linked120;
                 if (!online || p != null || hub.Seconds == 0)
                     clear();
-                lifetime.Text = !online ? "Servidor detenido" : p != null ? "Compara el código con tu teléfono." : hub.Seconds > 0 ? "QR de un solo uso   ·   " + hub.Seconds + " s" : "Genera otro QR para vincular un teléfono.";
-                code.Text = p != null ? p.Name : online ? "Esperando un teléfono" : "Sin conexión";
-                yes.Enabled = p != null && (lights.Checked || media.Checked);
+                lifetime.Text = !online ? "Servidor detenido" : linked120 ? "Para añadir otro móvil, genera un nuevo QR." : p != null ? "Compara el código con tu teléfono." : hub.Seconds > 0 ? "QR de un solo uso   ·   " + hub.Seconds + " s" : "Genera otro QR para vincular un teléfono.";
+                code.Text = p != null ? p.Name : linked120 ? "Teléfono vinculado  ·  Listo" : online ? (hub.Seconds>0 ? "Esperando el escaneo" : "QR inactivo") : "Sin conexión";
+                code.ForeColor = linked120 ? C(0x75eedb) : lav;
+                yes.Enabled = p != null && (lights.Checked || media.Checked || input120.Checked);
                 no.Enabled = p != null;
                 var all = online ? hub.Devices : new HubServer.Phone[0];
                 if (!all.SequenceEqual(list.Items.Cast<HubServer.Phone>()))
@@ -364,6 +368,21 @@ partial class Luz
                     }
 
                     string ip = ips[0].ToString();
+                    if (ips.Length > 1)
+                    {
+                        using (var pick = new Form { Text="Red del teléfono", ClientSize=new Size(408,156), BackColor=bg, ForeColor=white, Font=f.Font, StartPosition=FormStartPosition.CenterParent, FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, MinimizeBox=false })
+                        {
+                            var title = new Label { Text="Elige la IP de la PC que comparte los tres primeros números con tu teléfono.", Bounds=new Rectangle(16,10,375,42) };
+                            var options = new ComboBox { Bounds=new Rectangle(16,60,375,34), DropDownStyle=ComboBoxStyle.DropDownList };
+                            foreach (var address in ips) options.Items.Add(address.ToString());
+                            options.SelectedIndex=0;
+                            var confirm = new Button { Text="Usar esta red", BackColor=accent, FlatStyle=FlatStyle.Flat, Bounds=new Rectangle(205,99,186,40), DialogResult=DialogResult.OK };
+                            pick.Controls.AddRange(new Control[]{title,options,confirm});
+                            pick.AcceptButton=confirm;
+                            if(pick.ShowDialog(f)!=DialogResult.OK)return;
+                            ip=options.SelectedItem.ToString();
+                        }
+                    }
                     if (MessageBox.Show(f, "¿Escuchar en " + ip + ":8787 para teléfonos de confianza de tu subred?", "Luma Hub", MessageBoxButtons.YesNo) != DialogResult.Yes)
                         return;
                     hubAddress = ip;
@@ -391,12 +410,13 @@ partial class Luz
             };
             renew.Click += delegate
             {
+                input120.Checked=false;
                 pair();
                 refresh();
             };
             yes.Click += delegate
             {
-                if (hub != null && pendingId != null && !hub.Approve(pendingId, lights.Checked, media.Checked))
+                if (hub != null && pendingId != null && !hub.Approve(pendingId, lights.Checked, media.Checked,input120.Checked))
                     MessageBox.Show(f, "Solicitud caducada o límite de ocho teléfonos alcanzado.");
                 refresh();
             };

@@ -1,7 +1,11 @@
 'use strict';
 const $ = id => document.getElementById(id);
-let ticket = location.hash.slice(1);
-if (ticket) history.replaceState(null, '', '/');
+function readQr120(){
+  const code=location.hash.slice(1);
+  if(code)history.replaceState(null,'',location.pathname+location.search);
+  return code;
+}
+let ticket=readQr120();
 const modes = ['Fijo','Pantalla','Solo en juegos'];
 const effects = ['Sin efecto','Arcoíris','Respiración','Onda','Fuego','Audio'];
 const colors = ['6755ff','237bff','00dcff','22efaa','aff34e','ffb243','ff593e','ff489e','cc79ff','ffffff'];
@@ -34,7 +38,7 @@ function show(s) {
   if(s.pending) {
     notice('Confirma en la PC','Comprueba que el código coincide en Luma y pulsa Autorizar.',s.pending);return;
   }
-  state=s;
+  state=s;waiting120=false;
   $('pin').textContent='';$('controls').inert=false;
   $('status').className='online'; $('status').textContent='En línea';
   $('gate').hidden=true; $('controls').hidden=false;Suite.update(s);
@@ -51,7 +55,7 @@ function show(s) {
   document.documentElement.style.setProperty('--scene',hex);
   [...$('palette').children].forEach((el,i)=>el.setAttribute('aria-pressed',parseInt(colors[i],16)===s.color));
   if(!editing){$('brightness').value=s.brightness;$('level').textContent=s.brightness+' %';}
-  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 11.7  ·  '+s.backend;
+  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 12.0  ·  '+s.backend;
 }
 async function refresh() {
   if(LinkHub.active()||pairing||document.hidden)return;
@@ -62,8 +66,11 @@ async function refresh() {
     show(next);poll=setTimeout(refresh,next.pending?1100:2800);
   } catch(e) {
     if(version!==serial)return;
-    if(e.message==='401')unpaired();
-    else {notice('PC sin conexión','Buscando tu PC en la red local. Si cambiaste de sesión, conecta con un nuevo QR.');poll=setTimeout(refresh,5000);}
+    if(e.message==='401'){
+      const wasPending=waiting120;waiting120=false;unpaired();
+      if(wasPending)notice('Vinculación interrumpida','El código caducó, se rechazó o el navegador bloqueó la sesión. Genera otro QR y ábrelo en Safari o Chrome.');
+    }
+    else {notice('PC sin conexión','Buscando '+location.host+'. Comprueba tu Wi-Fi y que Luma esté abierto. Si ves una alerta de certificado, detente.');poll=setTimeout(refresh,5000);}
   }
 }
 function send(path,value) {
@@ -115,10 +122,22 @@ media.forEach(([id,label,d],i)=>{
 });
 $('logout').onclick=()=>{if(confirm('¿Desvincular este teléfono?'))send('logout','');};
 $('retry').onclick=refresh;
-let pairing=false;
+let pairing=false,waiting120=false;
+function sync120(){
+  if(document.hidden||pairing)return;
+  if(ticket){
+    const code=ticket;ticket='';
+    if(!/^[A-Za-z0-9_-]{43}$/.test(code)){
+      if(!state)notice('QR incompleto','Genera un QR en la PC y léelo desde Conectar con QR.');
+      return;
+    }
+    LinkHub.stop();connectTicket(code);
+  }else refresh();
+}
+window.addEventListener('hashchange',()=>{ticket=readQr120();if(ticket)sync120();});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){clearTimeout(poll);serial++;commandSession++;$('controls').inert=true;Suite.pause();LinkHub.background();}
-  else refresh();
+  else sync120();
 });
 async function connectTicket(code){
   if(pairing)return;pairing=true;clearTimeout(poll);serial++;
@@ -126,14 +145,20 @@ async function connectTicket(code){
   try{
     let current;
     try{current=await post('state');}catch(e){if(e.message!=='401')throw e;}
-    if(!current||current.pending){Suite.reset();current=await post('pair',code);}
+    if(!current||current.pending){
+      Suite.reset();current=await post('pair',code);waiting120=true;
+    }else{
+      // The phone already has a valid session. Acknowledge this QR without replacing that session.
+      post('linked',code).catch(()=>{});
+    }
     if(document.hidden)return;
     show(current);
     poll=setTimeout(refresh,current.pending?1100:2800);
   }catch(e){
-    if(e.message==='403')notice('QR vencido o ya usado','Pulsa Generar otro QR en Luma y vuelve a escanear.');
-    else{notice('PC sin conexión','Conéctate a la misma red y comprueba que Luma esté abierto.');poll=setTimeout(refresh,5000);}
-  }finally{pairing=false;}
+    if(e.message==='429')notice('Demasiados intentos','Espera cinco segundos y vuelve a escanear el QR de tu PC.');
+    else if(e.message==='403')notice('QR vencido o ya usado','Pulsa Generar otro QR en Luma y vuelve a escanear.');
+    else{notice('PC sin conexión','No se pudo verificar el QR en '+location.host+'. Revisa la red local y vuelve a escanear.');poll=setTimeout(refresh,5000);}
+  }finally{pairing=false;if(ticket)sync120();}
 }
 if('serviceWorker' in navigator){
   const hadController=!!navigator.serviceWorker.controller;
@@ -154,5 +179,4 @@ if('serviceWorker' in navigator){
     if(location.pathname==='/actualizar')check();
   }).catch(()=>{});
 }
-if(ticket&&/^[A-Za-z0-9_-]{43}$/.test(ticket))connectTicket(ticket);else refresh();
-ticket='';
+sync120();
