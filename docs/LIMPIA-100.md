@@ -1,4 +1,6 @@
-# Luma 10.0 · Prueba de instalación limpia
+# Luma 12.0 RC · Prueba de instalación limpia
+
+Además de compilar la base, el último paso descarga el instalador público 12.0 RC desde una revisión fija. Solo lo ejecuta si coincide el SHA-256 revisado. Elige Teléfono, compara los binarios y el icono, verifica la exclusión de los módulos opcionales, ensaya una reparación con un perfil simulado y comprueba la desinstalación. El flujo conserva su identificador histórico. Sigue siendo necesaria una prueba interactiva con cuentas estándar, equipos físicos y hardware compatible.
 
 El flujo [Luma Clean 10.0](../.github/workflows/clean.yml) construye el instalador básico y prueba su ciclo completo en una máquina temporal de GitHub con Windows Server 2022 x64. Se ejecuta automáticamente al publicar en `main` cambios en el flujo, en [la prueba](../tests/Clean100.ps1) o en esta guía. Para probar cualquier otra revisión usa **Actions → Luma Clean 10.0 → Run workflow** y elige la rama.
 

@@ -29,7 +29,7 @@ public static class ChannelTest80 {
 '@
 try{
     [IO.File]::WriteAllText("$stage\Channel.cs",$code+$test)
-    & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /r:System.Web.Extensions.dll "/out:$stage\Channel.exe" "$stage\Channel.cs"
+    & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /r:System.Web.Extensions.dll "/out:$stage\Channel.exe" "$stage\Channel.cs" "$here\src\Desktop\UpdateWorker100.cs"
     if($LASTEXITCODE){throw 'Channel test compilation'}
     $options=@()
     if($PackageDirectory){$options=@((Resolve-Path -LiteralPath $PackageDirectory).Path)}
