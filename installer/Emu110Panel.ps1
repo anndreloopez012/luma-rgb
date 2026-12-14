@@ -9,7 +9,26 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
     $timer=[Windows.Threading.DispatcherTimer]::new()
     $timer.Interval=[TimeSpan]::FromMilliseconds(400)
     function Show-EmuStatus($Text){$ui.Status.Text=$Text}
+    function Update-EmuPadBadge112{
+        $state=Read-EmuBridge112
+        $count=@($state.pads|Where-Object {$_}).Count
+        $ui.PadCount.Text=if(!$count){'Al iniciar'}elseif($count -eq 1){'1 conectado'}else{"$count conectados"}
+    }
+    function Update-EmuPadCard112{
+        $mode=Get-EmuPadMode112 $view.current
+        $profile=@{switch='Nintendo';ps='PlayStation';xbox='Xbox'}[$mode.route]
+        $ui.PadAuto.Content=if($mode.auto){'Automático  ·  '+$profile}else{'Manual  ·  Usar mis ajustes'}
+        $ui.PadAuto.Background=if($mode.auto){'#38675F'}else{'#3C3E56'}
+        $ui.PadLetters.Visibility=if($view.current -eq 'switch' -and $mode.auto){'Visible'}else{'Collapsed'}
+        $ui.PadLetters.Content=if($mode.letters){'A abajo  ·  Por letra'}else{'A derecha  ·  Nintendo'}
+        $ui.PadHint.Text=if(!$mode.auto){'Luma conserva la asignación que hayas guardado en este emulador.'}
+            elseif($view.current -in 'gb','gba','nds','3ds'){'Un jugador local. Tu modo habitual vuelve al cerrar el juego.'}
+            elseif($view.current -eq 'gamecube'){'Perfil GameCube con gatillos analógicos en mandos compatibles. Luma asigna los puertos al abrir el juego.'}
+            else{'Conecta los mandos antes de jugar. Luma asigna cada puesto y restaura tu modo al salir.'}
+        Update-EmuPadBadge112
+    }
     function Update-EmuPanel{
+        Update-EmuPadCard112
         $prefs=Get-EmuPreferences
         $e=Get-EmuProfile $view.current
         $profile=$prefs.profiles|Where-Object id -eq $e.id
@@ -143,6 +162,18 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
         Set-EmuEnabled $view.current (!$profile.enabled) ''
         Update-EmuList;Show-EmuStatus 'Selección actualizada. Tus juegos y partidas se conservan.'
     }})
+    $ui.PadAuto.Add_Click({Invoke-EmuUi {
+        $mode=Get-EmuPadMode112 $view.current
+        Set-EmuPadMode112 $view.current (!$mode.auto) $mode.letters
+        Update-EmuPadCard112
+        Show-EmuStatus 'Preferencia guardada para el siguiente juego.'
+    }})
+    $ui.PadLetters.Add_Click({Invoke-EmuUi {
+        $mode=Get-EmuPadMode112 $view.current
+        Set-EmuPadMode112 $view.current $mode.auto (!$mode.letters)
+        Update-EmuPadCard112
+        Show-EmuStatus 'Distribución de Switch guardada.'
+    }})
     $ui.Scan.Add_Click({Invoke-EmuUi {Update-EmuIndex;Update-EmuList;Show-EmuStatus 'Biblioteca actualizada. Las carátulas se completan en segundo plano.'}})
     $ui.Install.Add_Click({Invoke-EmuUi {
         $worker=[PowerShell]::Create()
@@ -169,7 +200,7 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
     }})
     $ui.Open.Add_Click({Invoke-EmuUi {
         $e=Get-EmuProfile $view.current
-        if(Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension((Get-EmuExe $e))) -ErrorAction SilentlyContinue){throw 'El emulador ya está abierto.'}
+        if(Test-EmuRunning112 $e){throw 'El emulador ya está abierto.'}
         $start=Get-EmuStart $e ''
         Start-EmuWork 'Configura el emulador y ciérralo para volver a Luma.' ([Diagnostics.Process]::Start($start))
     }})
@@ -188,5 +219,9 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
         }
         $window.Close();return
     }
-    [void]$window.ShowDialog()
+    $meter=[Windows.Threading.DispatcherTimer]::new()
+    $meter.Interval=[TimeSpan]::FromSeconds(2)
+    $meter.Add_Tick({Update-EmuPadBadge112})
+    $meter.Start()
+    try{[void]$window.ShowDialog()}finally{$meter.Stop()}
 }

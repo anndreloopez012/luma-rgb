@@ -65,6 +65,12 @@ Root: HKCU; Subkey: "Software\LumaPC"; ValueType: string; ValueName: "ConsoleFro
 [Files]
 Source: "Saves110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "SaveVolume110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
+Source: "..\build\EmuPads\LumaEmuPads.exe"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
+Source: "..\build\EmuPads\SDL2.dll"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
+Source: "..\build\EmuPads\SDL3.dll"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
+Source: "..\build\EmuPads\README-SDL.txt"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
+Source: "..\build\EmuPads\SDL2-LICENSE.txt"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
+Source: "..\build\EmuPads\LICENSE.txt"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
 Source: "Emu110*.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "Emu110Panel.xaml"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "Emu110.lock.json"; DestDir: "{app}\Modules"; Flags: ignoreversion
@@ -84,6 +90,9 @@ Source: "..\.cache\HidHide_1.5.230_x64.exe"; DestDir: "{tmp}"; Tasks: mando\hidh
 Source: "Deps65.ps1"; DestDir: "{tmp}"
 Source: "..\docs\licencias\*.txt"; DestDir: "{app}\Licencias\licencias"; Flags: ignoreversion recursesubdirs
 Source: "..\docs\STREAM-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\MANDOS-112.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\SONYPADS-112.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\RETROPADS-112.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\LIBRETRO-111.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\EMULADORES-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\TERCEROS.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion

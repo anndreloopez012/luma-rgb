@@ -53,6 +53,25 @@
       <WrapPanel><Button Name="Install" Background="#6751D7"/><Button Name="Open" Content="Abrir emulador"/><Button Name="Toggle"/></WrapPanel>
      </StackPanel>
     </Border>
+    <Border CornerRadius="15" Padding="18,14" Margin="0,12,0,0" BorderThickness="1" BorderBrush="#324B56">
+     <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#192F38"/><GradientStop Offset="1" Color="#1A1C30"/></LinearGradientBrush></Border.Background>
+     <StackPanel>
+      <DockPanel>
+       <Border DockPanel.Dock="Right" Background="#223E48" VerticalAlignment="Center" Padding="10,4" CornerRadius="12">
+        <TextBlock Name="PadCount" Foreground="#93E7D8" FontSize="13" FontWeight="SemiBold"/>
+       </Border>
+       <StackPanel Orientation="Horizontal">
+        <Viewbox Width="28" Height="22" Margin="0,0,10,0"><Canvas Width="40" Height="30">
+         <Path Stroke="#96F6E1" StrokeThickness="2.4" Data="M 2,23 Q 3,9 8,4 Q 12,1 17,4 L 23,4 Q 28,1 32,4 Q 37,9 38,23 Q 36,30 30,24 L 26,19 L 14,19 L 10,24 Q 4,30 2,23 Z M 8,12 L 16,12 M 12,8 L 12,16"/>
+         <Ellipse Canvas.Top="8" Canvas.Left="28" Width="3.5" Height="3.5" Fill="#97F8DE"/><Ellipse Canvas.Top="12" Canvas.Left="24" Width="3.5" Height="3.5" Fill="#97F8DE"/>
+        </Canvas></Viewbox>
+        <TextBlock FontSize="17" FontWeight="SemiBold" Text="Mandos"/>
+       </StackPanel>
+      </DockPanel>
+      <TextBlock Name="PadHint" Margin="0,5,0,5" Style="{StaticResource note}"/>
+      <WrapPanel><Button Name="PadAuto"/><Button Name="PadLetters" ToolTip="Cambia la ubicación de A, B, X e Y al jugar en Switch"/></WrapPanel>
+     </StackPanel>
+    </Border>
     <Border CornerRadius="15" Padding="19,14" Margin="0,12,0,0" Background="#1B1C2C">
      <StackPanel>
       <TextBlock FontWeight="SemiBold" FontSize="17" Text="Juegos y archivos del sistema"/>

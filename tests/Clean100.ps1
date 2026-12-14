@@ -207,7 +207,7 @@ try{
     Invoke-CleanSetup100 $setup '/EDITION=handheld /TASKS=mobile,saves,!widgets,!mando,!stream,!rgb,!emulators,!startup,!desktopicon /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS' "$work\portable-install.log"
     $profile110=Get-ItemProperty -LiteralPath HKCU:\Software\LumaPC
     Assert-Clean100 ($profile110.Edition -eq 'handheld' -and $profile110.Modules -eq 'mobile,saves') 'Handheld with phone and saves only'
-    Assert-Clean100 ((Test-Path "$app\Modules\Saves110.ps1") -and (Test-Path "$app\Modules\Emu110Panel.xaml") -and (Test-Path "$app\Modules\Emu110Artwork.ps1") -and (Test-Path "$app\Modules\Emu110Poster.ps1") -and (Test-Path "$app\Modules\Emu110BoxArt.ps1") -and !(Test-Path "$app\Controller\ManbaConsola.exe") -and !(Test-Path "$app\Modules\Stream110.ps1") -and !(Test-Path "$widget\Widget")) 'Selective handheld payload'
+    Assert-Clean100 ((Test-Path "$app\Modules\Saves110.ps1") -and (Test-Path "$app\Modules\Emu110Panel.xaml") -and (Test-Path "$app\Modules\Emu110Artwork.ps1") -and (Test-Path "$app\Modules\Emu110Poster.ps1") -and (Test-Path "$app\Modules\Emu110BoxArt.ps1") -and (Test-Path "$app\Modules\Emu110Pads.ps1") -and (Test-Path "$app\Modules\EmuPads\LumaEmuPads.exe") -and (Test-Path "$app\Modules\EmuPads\SDL2.dll") -and (Test-Path "$app\Modules\EmuPads\SDL3.dll") -and !(Test-Path "$app\Controller\ManbaConsola.exe") -and !(Test-Path "$app\Modules\Stream110.ps1") -and !(Test-Path "$widget\Widget")) 'Selective handheld payload'
     Confirm-CleanOptional100
 }finally{
     if(Test-Path -LiteralPath $uninstaller -PathType Leaf){

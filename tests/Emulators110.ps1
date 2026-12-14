@@ -9,8 +9,10 @@ function Assert-Emu($Condition,[string]$Name){if(!$Condition){throw $Name};$scri
 function Deny-Emu([scriptblock]$Block,[string]$Name){$rejected=$false;try{& $Block}catch{$rejected=$true};Assert-Emu $rejected $Name}
 try{
     $src=Join-Path (Split-Path $PSScriptRoot -Parent) 'installer'
-    foreach($name in 'Emu110Core.ps1','Emu110Artwork.ps1','Emu110BoxArt.ps1','Emu110Poster.ps1','Emu110.lock.json','SaveVolume110.ps1','Emulators110.ps1','Emu110Panel.ps1','Emu110Panel.xaml'){Copy-Item -LiteralPath (Join-Path $src $name) -Destination $base}
+    foreach($name in 'Emu110Core.ps1','Emu110Artwork.ps1','Emu110BoxArt.ps1','Emu110Poster.ps1','Emu110Pads.ps1','Emu110EdenPads.ps1','Emu110RetroPads.ps1','Emu110SonyPads.ps1','Emu110.lock.json','SaveVolume110.ps1','Emulators110.ps1','Emu110Panel.ps1','Emu110Panel.xaml'){Copy-Item -LiteralPath (Join-Path $src $name) -Destination $base}
     . (Join-Path $base 'Emu110Core.ps1')
+    # The isolated tree only contains dummy executables. Ignore unrelated live sessions.
+    function Get-Process { [CmdletBinding()]param([string[]]$Name) }
     Assert-Emu ($script:EmuLock.catalog.Count -eq 14) '14 consoles'
     Assert-Emu ((Get-EmuLevel 8 32 'RTX 4070') -eq 'Avanzado') 'advanced'
     Assert-Emu ((Get-EmuLevel 4 8 'AMD') -eq 'Medio') 'medium'

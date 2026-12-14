@@ -51,3 +51,5 @@ if($LASTEXITCODE){throw 'Controller build'}
 # The verifier must be a distinct process outside the HidHide allowlist.
 & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /target:exe /codepage:65001 /optimize+ "/out:$dir\LumaFilter.exe" "$root\src\Filter\*.cs"
 if($LASTEXITCODE){throw 'Filter helper build'}
+
+& "$PSScriptRoot\EmuPads112.ps1"

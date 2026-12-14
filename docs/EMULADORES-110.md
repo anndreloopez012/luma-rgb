@@ -51,3 +51,7 @@ La ruta por defecto es `%LOCALAPPDATA%\LumaPC\Modules\EmuData\Partidas\<id>`. Al
 ## Validación reproducible
 
 En Windows PowerShell 5.1 ejecuta `./tests/Emulators110.ps1 -Review`. Las pruebas usan material sintético en un directorio temporal y no ejecutan juegos. Para probar la extracción añade `-VerifiedArchiveFolder` con los paquetes locales del catálogo guardados por identificador y extensión original. La ejecución en PC y portátil reales, los archivos de sistema aportados por cada usuario y la compatibilidad de cada juego se comprueban por separado.
+
+## Asignación de jugadores
+
+Conecta los mandos antes de abrir un juego. En **Mandos** puedes activar la configuración automática por consola o mantener la configuración del emulador. [Perfiles, límites y recuperación](MANDOS-112.md).

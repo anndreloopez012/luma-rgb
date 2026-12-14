@@ -2,6 +2,7 @@
 # Runtime for the per-user emulator library. No machine-wide packages.
 . (Join-Path $PSScriptRoot 'SaveVolume110.ps1')
 . (Join-Path $PSScriptRoot 'Emu110Artwork.ps1')
+. (Join-Path $PSScriptRoot 'Emu110Pads.ps1')
 $script:EmuLock=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Emu110.lock.json')) | ConvertFrom-Json
 $script:EmuData=Join-Path $PSScriptRoot 'EmuData'
 $script:EmuIndex=Join-Path $PSScriptRoot 'emulators.json'
@@ -234,7 +235,8 @@ function Set-EmuOptions($E,[string]$Tier,[string]$Save){
         'ps2' {
             $cfg=Join-Path $dir 'inis\PCSX2.ini'
             $scale=if($advanced){3}elseif($basic){1}else{2}
-            if(![IO.File]::Exists($cfg)){Set-EmuIni $cfg 'EmuCore/GS' @{upscale_multiplier=$scale}}
+            # PCSX2 must build its own complete INI during the official first run.
+            if(![IO.File]::Exists($cfg) -or [IO.File]::ReadAllText($cfg) -notmatch '(?im)^\s*SettingsVersion\s*=\s*1\s*$'){return}
             Set-EmuIni $cfg 'Folders' @{MemoryCards=$Save;Savestates=$Save+'\Estados'}
         }
         'ps3' {
@@ -423,12 +425,26 @@ function Get-EmuStart($E,[string]$Game){
     }) -join ' ')
     return $info
 }
+function Test-EmuRunning112($E){
+    # Windows Error Reporting can retain a zero-thread snapshot with the
+    # emulator's image name while writing a dump. It is not a running game.
+    $name=[IO.Path]::GetFileNameWithoutExtension((Get-EmuExe $E))
+    foreach($process in (Get-Process -Name $name -ErrorAction SilentlyContinue)){
+        if($process.Threads.Count -gt 0 -or $process.HandleCount -gt 0){return $true}
+    }
+    return $false
+}
 function Start-EmuSession($E,[string]$Game){
-    if(Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension((Get-EmuExe $E))) -ErrorAction SilentlyContinue){throw 'Cierra la sesión anterior del emulador para cambiar de juego.'}
+    if(Test-EmuRunning112 $E){throw 'Cierra la sesión anterior del emulador para cambiar de juego.'}
     $start=Get-EmuStart $E $Game
-    $proc=[Diagnostics.Process]::Start($start)
-    try{$proc.WaitForExit();if($proc.ExitCode -ne 0){throw 'El emulador terminó con un error. Comprueba las dependencias y los datos del juego.'}}
-    finally{$proc.Dispose()}
+    $session=Enter-EmuPads112 $E $Game $start
+    try{
+        $proc=[Diagnostics.Process]::Start($start)
+        try{
+            $proc.WaitForExit()
+            if($proc.ExitCode -ne 0){throw 'El emulador terminó con un error. Comprueba las dependencias y los datos del juego.'}
+        }finally{$proc.Dispose()}
+    }finally{Exit-EmuPads112 $session}
 }
 function Register-EmuModule {
     if([IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\') -ne (Join-Path $env:LOCALAPPDATA 'LumaPC\Modules')){return}
