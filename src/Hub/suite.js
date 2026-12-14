@@ -2141,7 +2141,7 @@ const Suite=(()=>{
       bar.style.setProperty('--progress',Math.min(100,item.unlocked*100/item.total)+'%');
     }
     const date=Date.parse(item.last);
-    if(item.installed===false||item.downloading)node(host,'small',item.downloading?'En descarga · Ver en Playnite':'Sin instalar · Abrir Playnite','install71');
+    if(item.installed===false||item.downloading)node(host,'small',item.downloading?'Ver en Playnite':'Abrir Playnite','install71');
     else if(Number.isFinite(date))node(host,'small','Última partida · '+new Date(date).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}),'last71');
   }
   // The event stream reports activity, never a roster or an active video session.
@@ -2289,6 +2289,42 @@ const Suite=(()=>{
     bar.refresh100=update;bar.addEventListener('session100',update);
     update();
   }
+  // Match metadata, never a title or a remote logo. Keep the original source for filtering.
+  function case120(x){
+    const source=String(x.source||'').trim(),platform=String(x.platform||'').trim();
+    if(/^(Aplicaciones|Mis accesos)$/i.test(source))return null;
+    const brands=[
+      [/^Steam(?:\s|$)/i,'Steam','steam'],
+      [/^(Xbox|PC Game Pass|Game Pass|Microsoft Store|Windows Store)(?:\s|$)/i,'Xbox','xbox'],
+      [/^Epic(?:\s|$)/i,'Epic Games','epic'],
+      [/^GOG(?:\.com|\s|$)/i,'GOG','gog'],
+      [/^Ubisoft(?:\s|$)|^Uplay$/i,'Ubisoft','ubi'],
+      [/^(EA|Origin)(?:\s|$)/i,'EA','ea'],
+      [/^(Battle\.net|Blizzard)(?:\s|$)/i,'Battle.net','battle'],
+      [/^(Streaming|Juegos en streaming|Moonlight)(?:\s|$)/i,'Streaming','stream']
+    ];
+    for(const [re,name,brand] of brands)if(re.test(source))return {name,brand};
+    const system=/^(Nintendo|Game Boy|GameBoy|GameCube|Wii|Super Nintendo|SNES|N64|NES|Sony |PlayStation|PS[1-5]|SEGA|Arcade|Dreamcast|Mega Drive|Genesis|Saturn|Master System|Game Gear)/i;
+    const name=system.test(platform)?platform:source||platform||'Playnite';
+    let brand='local';
+    if(/^(Sony |PlayStation|PS[1-5])/i.test(name))brand='sony';
+    else if(/^(Sega|Dreamcast|Mega Drive|Genesis|Saturn|Master System|Game Gear)/i.test(name))brand='sega';
+    else if(/^Arcade/i.test(name))brand='arcade';
+    else if(system.test(name))brand='nintendo';
+    return {brand,name:name.replace(/^Sony PlayStation/i,'PlayStation')};
+  }
+  function ribbon120(pair,launch,x){
+    const brand=case120(x);
+    if(!brand)return false;
+    pair.dataset.brand=brand.brand;
+    const ribbon=node(launch,'b','','ribbon120');
+    const label=node(ribbon,'span',brand.name);
+    label.lang='es';
+    const status=x.downloading?'Descargando':x.installed===true?'Instalado':x.installed===false?'Sin instalar':'';
+    if(status)node(ribbon,'em',status,x.installed===true?'ready120':'');
+    if(launch.hasAttribute('aria-label'))launch.setAttribute('aria-description',brand.name+' · '+status);
+    return true;
+  }
   function games(){
     const title=node(view,'div','','row wide');title.classList.add('library55');mark55(title,6);
     node(title,'h2','Juegos','heading42');
@@ -2358,11 +2394,14 @@ const Suite=(()=>{
           const blocked=x.installed===false||x.downloading===true;
           const launch=button(pair,'',async()=>{await run('open',blocked?'console':x.id);toast('Abriendo '+(blocked?'Playnite':x.name));},'launch42');
           if(blocked)launch.setAttribute('aria-label','Abrir Playnite · '+x.name);
+          const ribbon=ribbon120(pair,launch,x);
           const icon=node(launch,'i');mark55(icon,x.source==='Aplicaciones'?8:x.source==='Epic'?1:6);
           launch.dataset.store=x.source;launch.dataset.game=x.id;
           if(x.icon102||['Aplicaciones','Mis accesos'].includes(x.source))includeArt102(icon,x.id);
           else if(x.cover===true){icon.classList.add('art71');covers.track(icon,x.id);}
-          const info=node(launch,'span');node(info,'strong',x.name);node(info,'small',[x.source,x.platform&&x.platform!==x.source?x.platform:''].filter(Boolean).join(' · '));
+          const info=node(launch,'span');node(info,'strong',x.name);
+          if(!ribbon)node(info,'small',x.source);
+          else if(x.platform&&x.platform!==x.source&&!/^PC(?:[ (]|$)/i.test(x.platform)&&x.platform!==case120(x).name)node(info,'small',x.platform);
           gameInfo71(info,x);
           const star=button(pair,fav.includes(x.id)?'★':'☆',async()=>{
             await persistFavorites(fav.includes(x.id)?fav.filter(id=>id!==x.id):[...fav,x.id]);drawGames();

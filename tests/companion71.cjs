@@ -28,6 +28,7 @@ async function test(browser,width,height){
       {id:'f',name:'Sin gravedad',source:'GOG',installed:true,downloading:true,cover:true},
       {id:'x',name:'Horizonte',source:'Xbox',installed:true,cover:false}];
     apps[3].platform='Nintendo Switch';
+    apps.push({id:'sw',source:'Nintendo Switch',platform:'Nintendo Switch',installed:true,name:'Viaje a un planeta lejano',cover:false});
     apps.push({id:'discord',name:'Discord',source:'Aplicaciones'},{id:'mock-emu',name:'Dolphin',source:'Aplicaciones'});
     let sample=0,legacy=false,network=true,covers=[];
     await page.route('**/*',async route=>{
@@ -74,6 +75,13 @@ async function test(browser,width,height){
     await press('Juegos');await see('.art71 img');await see('.libStats71');
     assert.equal(await page.locator('.filters42 button').evaluateAll(items=>items.every(b=>b.scrollWidth<=b.clientWidth+1)),true);
     await page.waitForTimeout(350);await shot('biblioteca');
+    for(const [id,brand,title] of [['arc','steam','Steam'],['c','epic','Epic Games'],['f','gog','GOG'],['x','xbox','Xbox'],['sw','nintendo','Nintendo Switch']]){
+      const strip=page.locator('[data-brand='+brand+'] [data-game='+id+'] .ribbon120');
+      assert.equal(await strip.locator('span').textContent(),title);
+      assert.ok(await strip.evaluate(b=>b.clientWidth>=b.scrollWidth-1&&b.clientHeight>=b.scrollHeight-1&&b.getBoundingClientRect().bottom<=b.parentElement.querySelector('strong').getBoundingClientRect().top));
+    }
+    assert.equal(await page.locator('.launch42[data-store=Aplicaciones] .ribbon120').count(),0);
+    if(report)await page.locator('.library .keys').first().screenshot({path:path.join(report,'cintas-'+width+'.png')});
     await press('Abrir Playnite · La ciudad tras la lluvia');
     await press('Abrir Playnite · Sin gravedad');
     assert.deepEqual(calls.filter(([r])=>r==='open').map(([,v])=>v),['console','console']);
@@ -96,7 +104,7 @@ async function test(browser,width,height){
     assert.equal(await page.locator('.stepsStream100').isVisible(),false);
     await press('Cerrar');
     await page.locator('.platform100 .pick52').click();await press('Nintendo Switch');
-    assert.equal(await page.locator('.launch42').count(),1);
+    assert.equal(await page.locator('.launch42').count(),2);
     await see('.launch42:has-text("Horizonte")');
     await page.locator('.platform100 .pick52').click();await press('Emuladores detectados');
     assert.equal(await page.locator('.launch42').count(),1);

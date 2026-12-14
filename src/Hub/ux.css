@@ -1042,3 +1042,56 @@ body #gate.scanning120 :is(.halo,.wakeGate120,.gateHosts71),body #gate #pin:empt
 body #gate.scanning120 #scanner{width:min(100%,44vh,336px);width:min(100%,44dvh,336px);margin:12px auto}
 body #gate #hint{overflow-wrap:anywhere}
 body #gate:has(#pin:not(:empty)) .gateHosts71{display:none}
+
+/* Game cases. The printed strip has its own row, separate from asynchronous artwork. */
+#suite .games42 .library .pair[data-brand]{
+  --ink120:#575090;--line120:#b9aaff;
+  border-radius:16px;border-color:color-mix(in srgb,var(--line120) 29%,transparent);
+  gap:0;background:linear-gradient(115deg,#222639,#191d2c);position:relative;isolation:isolate;
+}
+#suite .games42 .library .pair[data-brand=steam]{--ink120:#173d62;--line120:#77ceff}
+#suite .games42 .library .pair[data-brand=xbox]{--ink120:#10632e;--line120:#8ee76c}
+#suite .games42 .library .pair[data-brand=epic]{--ink120:#343746;--line120:#f0f3ff}
+#suite .games42 .library .pair[data-brand=gog]{--ink120:#672995;--line120:#e1aaff}
+#suite .games42 .library .pair[data-brand=nintendo]{--ink120:#ba1736;--line120:#ff9b99}
+#suite .games42 .library .pair:is([data-brand=sony],[data-brand=sega],[data-brand=battle]){--ink120:#174ba0;--line120:#79bcff}
+#suite .games42 .library .pair:is([data-brand=ubi],[data-brand=ea]){--ink120:#4630a4;--line120:#81cbff}
+#suite .games42 .library .pair[data-brand=stream]{--ink120:#036b62;--line120:#6af9c2}
+#suite .games42 .library .pair[data-brand=arcade]{--ink120:#8c431e;--line120:#ffcc67}
+#suite .games42 .library .pair[data-brand] .launch42{
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;align-items:center;
+  flex:1;min-width:0;gap:10px 11px;border:0;background:transparent;border-radius:0;padding:0 0 11px;
+}
+#suite .games42 .library .pair[data-brand] .launch42>i{margin-left:10px}
+#suite .games42 .library .pair[data-brand] .launch42>span{align-self:center;min-width:0}
+#suite .games42 .library .pair[data-brand] .ribbon120{
+  display:flex;align-items:center;grid-column:1/-1;gap:6px 10px;flex-wrap:wrap;
+  text-align:left;min-height:29px;padding:6px 10px 6px 13px;
+  color:white;background:linear-gradient(108deg,var(--ink120) 0%,var(--ink120) 52%,#0005 100%),var(--ink120);
+  box-shadow:inset 3px 0 var(--line120);border-radius:0 0 12px 0;overflow:hidden;
+}
+#suite .games42 .library .ribbon120>span{
+  display:flex;flex:1 1 auto;width:auto;min-width:0;color:white;font:750 11px/1.3 system-ui,sans-serif;
+  letter-spacing:1.15px;text-transform:uppercase;align-items:center;gap:8px;overflow-wrap:anywhere;
+}
+.ribbon120>span:before{
+  content:"";width:4px;height:11px;margin:0 4px 0 1px;display:inline-block;flex:none;background:var(--line120);
+  border-radius:1px;box-shadow:5px 0 #fff7;transform:skewX(-17deg)
+}
+.ribbon120 em{color:white;font:540 11px/1.3 system-ui,sans-serif;letter-spacing:.1px;overflow-wrap:anywhere}
+.ribbon120 .ready120:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 5px 1px 0;background:var(--line120)}
+#suite .games42 .library .pair[data-brand] button[aria-pressed]{
+  width:44px;flex:0 0 44px;align-self:stretch;color:var(--line120)
+}
+#suite .games42 .library .pair[data-brand] button[aria-pressed=false]{color:#bec2d7}
+#suite .games42 .library .pair[data-brand]:focus-within{outline:2px solid var(--line120);outline-offset:1px}
+@media (prefers-reduced-motion:no-preference){
+ .pair[data-brand] .ribbon120{transition:filter .18s}
+ .pair[data-brand] .launch42:active .ribbon120{filter:brightness(1.28)}
+}
+@media(max-width:365px){
+ #suite .games42 .library .pair[data-brand] .ribbon120{padding:5px 9px;gap:4px 7px}
+ #suite .games42 .library .pair[data-brand] .ribbon120>span{letter-spacing:.68px}
+}
+
+#suite .games42 .library .pair[data-brand] .launch42 .art71>img{display:block;position:absolute;inset:0;margin:0;width:100%;height:100%;max-height:none;object-fit:cover;transform:none}
