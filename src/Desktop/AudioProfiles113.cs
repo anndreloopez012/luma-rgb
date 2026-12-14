@@ -18,14 +18,15 @@ internal sealed class AudioProfiles113 : IDisposable {
         public string id="",name="",main="";
         public string[] targets=new string[0];
         public Rule[] rules=new Rule[0];
+        public Dsp115.Settings dsp=new Dsp115.Settings();
         public Scene Copy(){
-            return new Scene{id=id,name=name,main=main,targets=targets.ToArray(),
+            return new Scene{id=id,name=name,main=main,targets=targets.ToArray(),dsp=dsp.Copy(),
                 rules=rules.Select(a=>new Rule{key=a.key,name=a.name,target=a.target,roles=a.roles}).ToArray()};
         }
     }
     internal sealed class Store {
         public Scene[] saved=new Scene[0];
-        public string active="system",restore="",restoreConsole="";
+        public string active="system",restore="",restoreConsole="",lastManual=null;
         public Rule[] defaults=new Rule[0];
     }
     internal sealed class View {
@@ -34,6 +35,7 @@ internal sealed class AudioProfiles113 : IDisposable {
         internal Scene[] profiles=new Scene[0];
         internal string active="system",message="Buscando dispositivos…";
         internal int playing;
+        internal Dsp115.Link[] links=new Dsp115.Link[0];
         internal bool warning;
     }
     readonly string file,folder;
@@ -42,6 +44,10 @@ internal sealed class AudioProfiles113 : IDisposable {
     readonly AutoResetEvent wake=new AutoResetEvent(false);
     readonly object gate=new object();
     volatile bool stop,busy,visible;
+    volatile string manual="system";
+    long revision;
+    internal long ManualRevision {get{return Interlocked.Read(ref revision);}}
+    internal string LastSelection {get{return manual;}}
     volatile View view=new View();
     Action next;
     Store store=new Store();
@@ -104,7 +110,7 @@ internal sealed class AudioProfiles113 : IDisposable {
             (r.roles==null||r.roles.Length==3&&r.roles.All(t=>t!=null&&t.Length<512));
     }
     internal static bool Valid(Scene s){
-        return s!=null&&Custom(s.id)&&!String.IsNullOrWhiteSpace(s.name)&&s.name==Clean(s.name,24)&&
+        return s!=null&&s.dsp!=null&&s.dsp.Valid()&&Custom(s.id)&&!String.IsNullOrWhiteSpace(s.name)&&s.name==Clean(s.name,24)&&
             s.main!=null&&s.main.Length<512&&s.targets!=null&&s.targets.Length<=64&&
             s.targets.All(t=>!String.IsNullOrEmpty(t)&&t!=s.main&&t.Length<512)&&s.targets.Distinct().Count()==s.targets.Length&&
             s.rules!=null&&s.rules.Length<=128&&s.rules.All(ValidRule)&&s.rules.Select(r=>r.key).Distinct().Count()==s.rules.Length;
@@ -123,7 +129,7 @@ internal sealed class AudioProfiles113 : IDisposable {
         if(info.Length>1048576||(info.Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
         var data=new JavaScriptSerializer().Deserialize<Store>(File.ReadAllText(file));
         if(data==null||data.active==null||data.restore==null||data.restoreConsole==null||data.saved==null||data.saved.Length>24||!data.saved.All(Valid)||data.defaults==null||!data.defaults.All(ValidRule))throw new InvalidDataException();
-        store=data;
+        store=data;manual=String.IsNullOrEmpty(data.lastManual)?data.active:data.lastManual;
     }
     void Save(){Atomic(file,new JavaScriptSerializer().Serialize(store));}
     internal AudioProfiles113(string file,string folder){
@@ -131,12 +137,17 @@ internal sealed class AudioProfiles113 : IDisposable {
         thread=new Thread(Run){IsBackground=true,Name="Luma · Audio"};
         thread.SetApartmentState(ApartmentState.MTA);thread.Start();
     }
-    void Queue(Action action){
-        lock(gate){if(stop||busy)return;busy=true;next=action;}
-        wake.Set();
+    bool Queue(Action action){
+        lock(gate){if(stop||busy)return false;busy=true;next=action;}
+        wake.Set();return true;
     }
     internal void Refresh(){wake.Set();}
     internal void Select(string id){Queue(()=>Activate(id,null));}
+    internal bool SelectAutomatic(string id){
+        var state=view;
+        if(!state.profiles.Any(s=>s.id==id&&(id=="system"||s.main==""||state.outputs.Any(o=>o.Id==s.main))))return false;
+        return Queue(()=>Activate(id,null,true));
+    }
     internal void Commit(Scene edited){
         Scene copy=edited.Copy();
         Queue(()=>Activate(copy.id,copy));
@@ -147,7 +158,10 @@ internal sealed class AudioProfiles113 : IDisposable {
             if(store.active==id){Notice("Activa otro perfil antes de quitar este.",true);return;}
             var old=store.saved;
             store.saved=old.Where(s=>s.id!=id).ToArray();
-            try{Save();}catch{store.saved=old;throw;}
+            var previous=store.lastManual;
+            if(manual==id)store.lastManual="system";
+            try{Save();}catch{store.saved=old;store.lastManual=previous;throw;}
+            if(manual==id)manual="system";
             Notice("Perfil eliminado.",false);
         });
     }
@@ -177,9 +191,9 @@ internal sealed class AudioProfiles113 : IDisposable {
     }
     void ConfigureMirror(Scene profile){
         var list=profile==null?new string[0]:profile.targets.Where(Known).Where(s=>s!=profile.main).Distinct().ToArray();
-        string signature=list.Length==0?"":profile.main+"|"+String.Join("|",list);
+        string signature=list.Length==0?"":profile.main+"|"+String.Join("|",list)+"|"+profile.dsp.Signature(list);
         if(signature==lastConfig)return;
-        if(list.Length==0)mirror.Stop();else mirror.Apply(profile.main,list);
+        if(list.Length==0)mirror.Stop();else mirror.Apply(profile.main,list,profile.dsp);
         lastConfig=signature;
     }
     void ApplyRoutes(Scene selected,bool switching){
@@ -206,7 +220,7 @@ internal sealed class AudioProfiles113 : IDisposable {
         string[] managed=selected==null?new string[0]:selected.rules.Select(r=>r.key).ToArray();
         if(confirmed)store.defaults=store.defaults.Where(r=>managed.Contains(r.key)||!todo.ContainsKey(r.key)).ToArray();
     }
-    void Activate(string id,Scene edited){
+    void Activate(string id,Scene edited,bool automatic=false){
         var target=edited??Find(id);
         if(target==null){Notice("Ese perfil ya no está disponible.",true);return;}
         if(edited!=null&&(!Valid(edited)||store.saved.Length>=24&&!store.saved.Any(p=>p.id==id))){
@@ -222,7 +236,7 @@ internal sealed class AudioProfiles113 : IDisposable {
         var baseline=Capture(old.defaults,target);
         var console=outputs.FirstOrDefault(d=>d.Console);
         string priorConsole=console==null?original:console.Id;
-        var nextStore=new Store{saved=old.saved,active=id,restore=id=="system"?"":old.active=="system"?original:old.restore,restoreConsole=id=="system"?"":old.active=="system"?priorConsole:old.restoreConsole,defaults=baseline};
+        var nextStore=new Store{saved=old.saved,active=id,lastManual=automatic?manual:id,restore=id=="system"?"":old.active=="system"?original:old.restore,restoreConsole=id=="system"?"":old.active=="system"?priorConsole:old.restoreConsole,defaults=baseline};
         if(edited!=null)nextStore.saved=old.saved.Where(p=>p.id!=id).Concat(new[]{edited}).ToArray();
         bool changed=false;
         try{
@@ -236,6 +250,7 @@ internal sealed class AudioProfiles113 : IDisposable {
             ApplyRoutes(target,true);
             ConfigureMirror(target);
             Save();
+            if(!automatic){manual=id;Interlocked.Increment(ref revision);}
             Notice(target.name+" activo",false);
         }catch(Exception ex){
             store=old;
@@ -308,7 +323,7 @@ internal sealed class AudioProfiles113 : IDisposable {
     void SnapshotNow(){
         string text=warning?message:routeWarning!=""?routeWarning:lastConfig!=""?mirror.Status:message;
         view=new View{outputs=outputs,apps=apps,profiles=Choices(store,outputs),active=store.active,
-            message=text,warning=warning||routeWarning!=""||lastConfig!=""&&!mirror.Running,playing=mirror.ActiveCount};
+            message=text,warning=warning||routeWarning!=""||lastConfig!=""&&!mirror.Running,playing=mirror.ActiveCount,links=mirror.Links};
     }
     void Run(){
         try{
@@ -332,7 +347,7 @@ internal sealed class AudioProfiles113 : IDisposable {
             }
         }finally{try{mirror.Dispose();}catch{}}
     }
-    public void Dispose(){stop=true;wake.Set();if(thread.Join(2400))wake.Dispose();}
+    public void Dispose(){lock(gate){if(stop)return;stop=true;wake.Set();}if(thread.Join(2400))wake.Dispose();}
 }
 
 partial class Luz {

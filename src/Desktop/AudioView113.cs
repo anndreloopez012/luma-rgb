@@ -18,7 +18,7 @@ partial class Luz {
         }
     }
 
-    internal sealed class AudioPage113:Form {
+    internal sealed partial class AudioPage113:Form {
         static readonly Color Back=C(0x111422),Side=C(0x1a1e31),Card=C(0x20253b),Dim=C(0xb6bfd9),Sea=C(0x85f3da),Lilac=C(0xc6b8ff),SelectTone=C(0x49407a);
         readonly AudioProfiles113 hub;
         readonly Panel shelf=new Panel(),rows=new Panel(),hero=new Panel();
@@ -79,9 +79,12 @@ partial class Luz {
             name.TextChanged+=delegate{if(!loading&&draft!=null){draft.name=name.Text;dirty=true;}};
             hero.Controls.Add(name);
             summary=Caption(hero,"",18,67,400,25,14,false,C(0xdddff5));
-            outputs=Key(this,"Salidas",234,120,140,35,()=>{showApps=false;Rebuild();});
-            programs=Key(this,"Por programa",382,120,162,35,()=>{showApps=true;Rebuild();});
-            all=Key(this,"Todas las físicas",701,120,179,35,AllOutputs);
+            outputs=Key(this,"Salidas",234,120,101,35,()=>Tab115(0));
+            programs=Key(this,"Por programa",342,120,130,35,()=>Tab115(1));
+            equalizer=Key(this,"Ecualizador",479,120,127,35,()=>Tab115(2));
+            timing=Key(this,"Sincronía",613,120,108,35,()=>Tab115(3));
+            all=Key(this,"Todas las físicas",729,120,151,35,AllOutputs);
+            action115=Key(this,"Ayuda",729,120,151,35,Action115);action115.Visible=false;
             hint=Caption(this,"",235,160,641,30,13,false,Dim);
             rows.Bounds=new Rectangle(234,197,648,268);rows.AutoScroll=true;Controls.Add(rows);
             status=Caption(this,"",235,469,645,26,13,true,Sea);
@@ -103,16 +106,16 @@ partial class Luz {
             if(hub.Busy){status.Text="Aplicando cambios…";save.Enabled=false;return;}
             if(submitted){
                 submitted=false;
-                if(state.active==switching&&(!state.warning||state.profiles.Any(p=>p.id==switching&&p.name==draft.name&&p.main==draft.main&&p.targets.SequenceEqual(draft.targets)&&p.rules.Select(r=>r.key+r.target).SequenceEqual(draft.rules.Select(r=>r.key+r.target))))){dirty=false;draft=null;}
+                if(state.active==switching&&(!state.warning||state.profiles.Any(p=>p.id==switching&&p.name==draft.name&&p.main==draft.main&&p.targets.SequenceEqual(draft.targets)&&p.dsp.Signature(p.targets)==draft.dsp.Signature(draft.targets)&&p.rules.Select(r=>r.key+r.target).SequenceEqual(draft.rules.Select(r=>r.key+r.target))))){dirty=false;draft=null;}
                 switching="";
             }
             if(snapshot.profiles.Length==0){status.Text=state.message;return;}
-            if(draft==null||changed&&!dirty&&!editing||!dirty&&!editing&&!snapshot.profiles.Any(p=>p.id==draft.id)){
+            if(draft==null||changed&&!dirty||!dirty&&!snapshot.profiles.Any(p=>p.id==draft.id)){
                 Choose(state.active,true);return;
             }
             string next=state.active+String.Join("|",state.outputs.Select(d=>d.Id+d.Name+d.Default))+
                 String.Join("|",state.profiles.Select(p=>p.id+p.name))+
-                (showApps?String.Join("|",state.apps.Select(a=>a.key+a.endpoint+a.supported+a.active)):"");
+                (showApps?String.Join("|",state.apps.Select(a=>a.key+a.endpoint+a.supported+a.active)):view115==3?String.Join("|",state.links.Select(l=>l.id+"/"+l.driver+"/"+l.delay+"/"+l.limited)):"");
             if(next!=signature){
                 signature=next;
                 if(!dirty&&!editing){var saved=state.profiles.FirstOrDefault(p=>p.id==draft.id);if(saved!=null)draft=saved.Copy();}
@@ -152,7 +155,10 @@ partial class Luz {
             removeId="";draft.name=draft.name.Trim();
             if(editing&&draft.name==""){name.Focus();return;}
             submitted=true;switching=draft.id;
-            if(editing)hub.Commit(draft);else hub.Select(draft.id);
+            if(editing){
+                foreach(var key in draft.dsp.trim.Keys.Where(t=>!draft.targets.Contains(t)).ToArray())draft.dsp.trim.Remove(key);
+                hub.Commit(draft);
+            }else hub.Select(draft.id);
             save.Enabled=false;
         }
         void Remove(){
@@ -194,16 +200,27 @@ partial class Luz {
                 y+=52;
             }
             shelf.ResumeLayout();shelf.AutoScrollPosition=new Point(0,-offset.Y);
-            outputs.BackColor=showApps?Card:SelectTone;programs.BackColor=showApps?SelectTone:Card;
-            all.Visible=!showApps&&snapshot.outputs.Count(o=>AudioProfiles113.Physical(o.Name))>1;
+            outputs.BackColor=view115==0?SelectTone:Card;programs.BackColor=showApps?SelectTone:Card;
+            equalizer.BackColor=view115==2?SelectTone:Card;timing.BackColor=view115==3?SelectTone:Card;
+            all.Visible=view115==0&&snapshot.outputs.Count(o=>AudioProfiles113.Physical(o.Name))>1;
             hint.Text=showApps?"Inicia el audio de una aplicación para verla aquí. Elige su salida o sigue la principal.":
                 "Elige una principal y marca Duplicar en las demás. Los dispositivos pueden tener distinto retardo.";
+            action115.Visible=view115>=2;
+            if(view115==2){
+                action115.Text="Cómo funciona";action115.BackColor=Card;
+                hint.Text=draft.targets.Length==0?"Marca Duplicar en Salidas para aplicar el EQ. Puedes oír una muestra aquí.":
+                    "El EQ se aplica a las copias. La principal conserva el sonido de Windows.";
+            }else if(view115==3){
+                action115.Text=draft.dsp.automatic?"✓  Automática":"Manual";action115.BackColor=draft.dsp.automatic?SelectTone:Card;
+                hint.Text=draft.dsp.automatic?"Luma compensa las copias más rápidas según Windows. Afina el retardo en ms.":
+                    "Si una copia se oye primero, añade retardo. La principal conserva su tiempo.";
+            }
             remove.Visible=editing&&snapshot.profiles.Any(p=>p.id==draft.id)&&draft.id!=snapshot.active;
             remove.Text=removeId==draft.id?"Confirmar":"Eliminar";
             save.Text=editing?"Guardar y usar":draft.id=="system"?"Volver a Normal":"Usar este perfil";
             offset=rows.AutoScrollPosition;
             rows.SuspendLayout();rows.AutoScrollPosition=Point.Empty;Clear(rows);
-            if(showApps)ApplicationRows();else OutputRows();
+            if(showApps)ApplicationRows();else if(view115==2)Bands115();else if(view115==3)AlignRows115();else OutputRows();
             rows.ResumeLayout();rows.AutoScrollPosition=new Point(0,-offset.Y);
         }
         void titleRefresh(){
@@ -211,6 +228,7 @@ partial class Luz {
             int count=(draft.main!=""||snapshot.outputs.Length>0?1:0)+draft.targets.Length;
             summary.Text=(count==1?"1 salida":count+" salidas")+"   ·   "+
                 (draft.rules.Length==0?"Sin reglas por programa":draft.rules.Length==1?"1 regla por programa":draft.rules.Length+" reglas por programa");
+            if(draft.dsp.Selected!=0)summary.Text+=draft.targets.Length>0?"   ·   EQ "+draft.dsp.Title:"   ·   EQ en espera";
             hero.Invalidate();
         }
         void OutputRows(){

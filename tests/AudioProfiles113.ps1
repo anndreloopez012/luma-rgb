@@ -37,7 +37,8 @@ internal sealed class MirrorAudio113 : IDisposable {
         if(FailDefault)return false;
         Media=media;Home=console;return true;
     }
-    internal void Apply(string main,string[] list) {
+    internal Dsp115.Link[] Links {get{return new Dsp115.Link[0];}}
+    internal void Apply(string main,string[] list,Dsp115.Settings dsp) {
         if(FailMirror){FailMirror=false;throw new InvalidOperationException("Mirror failed");}
         if(list.Contains(main)||list.Any(t=>!Enumerate().Any(e=>e.Id==t)))
             throw new InvalidOperationException("Invalid output");
@@ -177,6 +178,11 @@ internal static class TestProfiles {
         string path=Path.Combine(dir,"testing.json");
         var p=NewProfile("Salón");
         Commands(p.id);
+        p.dsp.bands=Dsp115.Preset(1);p.dsp.trim["speakers"]=17;
+        var bad=p.Copy();bad.dsp.bands[0]=13;
+        Check(!Hub.Valid(bad)&&p.dsp.Selected==1,"illegal EQ or shallow copy");
+        bad=p.Copy();bad.dsp.trim["speakers"]=450;
+        Check(!Hub.Valid(bad)&&p.dsp.Delay("speakers")==17,"illegal delay or shallow copy");
         var invalid=p.Copy();invalid.targets=new[]{"phones"};
         Check(!Hub.Valid(invalid),"feedback loop");
         invalid.targets=new[]{"speakers","speakers"};
@@ -219,6 +225,7 @@ internal static class TestProfiles {
             Thread.Sleep(40);File.WriteAllText(cmd,DateTime.UtcNow.Ticks+" all");h.Refresh();
             Wait(()=>!h.Busy&&h.Snapshot.active=="all"&&h.Snapshot.playing==1,"Game Bar command from file");
             Check(Mirror.Copies=="phones","only physical targets");
+            Check(h.LastSelection=="all","widget is a manual selection");
             Mirror.Online=false;h.Refresh();
             Wait(()=>h.Snapshot.warning&&h.Snapshot.playing==0&&Mirror.Copies=="","unplug");
             Job(h,()=>h.Select(p.id),"missing main");
@@ -238,6 +245,18 @@ internal static class TestProfiles {
         }
         using(var h=new Hub(path,"")){
             Wait(()=>h.Snapshot.active==p.id&&h.Snapshot.playing==1,"reload profile and resume mirror");
+            Check(h.LastSelection==p.id&&h.Snapshot.profiles.Single(v=>v.id==p.id).dsp.Delay("speakers")==17,"restore manual EQ profile");
+            long revision=h.ManualRevision;
+            Check(!h.SelectAutomatic("unavailable"),"unknown automatic profile");
+            Job(h,()=>Check(h.SelectAutomatic("all"),"automatic profile accepted"),"switch automatically");
+            Check(h.LastSelection==p.id&&h.ManualRevision==revision&&h.Snapshot.active=="all","preserve manual selection during automation");
+        }
+        using(var h=new Hub(path,"")){
+            Wait(()=>h.Snapshot.active=="all"&&h.LastSelection==p.id,"recover after game interruption");
+            Job(h,()=>Check(h.SelectAutomatic(h.LastSelection),"restore accepted"),"restore previous profile");
+            Check(h.Snapshot.active==p.id&&h.ManualRevision==0,"automatic restore not counted as manual");
+            Job(h,()=>h.Select(p.id),"manual repeat");
+            Check(h.ManualRevision==1&&h.LastSelection==p.id,"manual repeat carries intent");
             Job(h,()=>h.Select("system"),"restore on restart");
             Check(Mixer.MusicRoles.SequenceEqual(Mixer.Initial)&&Mirror.Home=="phones"&&Mirror.Media=="speakers","restore after restart");
             Job(h,()=>h.Delete(p.id),"delete");
@@ -245,6 +264,11 @@ internal static class TestProfiles {
         }
         LateApps(dir,p,later);
         MultiApp(dir,p,later);
+        File.WriteAllText(path,@"{""active"":""all"",""saved"":[{""id"":""aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"",""name"":""Studio"",""main"":""speakers""}]}");
+        using(var h=new Hub(path,"")){
+            Wait(()=>h.Snapshot.active=="all"&&h.LastSelection=="all","legacy 11.3 manual id");
+            Check(h.Snapshot.profiles.Single(v=>v.name=="Studio").dsp.Selected==0,"legacy profile flat");
+        }
         File.WriteAllText(path,"{broken");
         using(var h=new Hub(path,"")){
             Wait(()=>h.Snapshot.warning&&h.Snapshot.active=="system","malformed JSON");
@@ -266,7 +290,8 @@ try {
     $exe = Join-Path $stage.FullName 'Profiles.exe'
     [IO.File]::WriteAllText($core, $engine, [Text.Encoding]::UTF8)
     [IO.File]::WriteAllText($runner, $fixture, [Text.Encoding]::UTF8)
-    & $csc /nologo /target:exe /langversion:5 /codepage:65001 /r:System.Web.Extensions.dll "/out:$exe" $core $runner
+    $dsp=Join-Path $PSScriptRoot '..\src\Desktop\Dsp115.cs'
+    & $csc /nologo /target:exe /langversion:5 /codepage:65001 /r:System.Web.Extensions.dll "/out:$exe" $core $runner $dsp
     if ($LASTEXITCODE) { throw 'Error al compilar el motor de perfiles o sus pruebas.' }
     & $exe $stage.FullName
     if ($LASTEXITCODE) { throw 'Prueba de perfiles fallida.' }

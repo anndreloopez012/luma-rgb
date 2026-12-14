@@ -8,6 +8,7 @@ $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $folder=Join-Path ([IO.Path]::GetTempPath()) ('luma-sound-'+[Guid]::NewGuid().ToString('N'))
 $src=Join-Path $repo 'src\Desktop\MirrorAudio113.cs'
+$dsp=Join-Path $repo 'src\Desktop\Dsp115.cs'
 $lib=Join-Path $repo 'build\NAudio.dll'
 if(!(Test-Path -LiteralPath $lib -PathType Leaf)){throw 'Ejecuta scripts/desktop.ps1 para preparar NAudio.'}
 $csc="$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
@@ -110,6 +111,8 @@ class MirrorCheck
             m.Apply(null,new[]{"A","B","B","C","missing"});
             Await(()=>m.ActiveCount==2 && Fake.Seen("B")>0 && Fake.Seen("C")>0,"fan-out");
             Check(Fake.Seen("A")==0 && Fake.Failures==0,"unexpected source or format");
+            Check(Fake.PrimeB==480+672 && Fake.PrimeC==480,"14 ms relative alignment at 48 kHz");
+            Check(Array.Exists(m.Links,x=>x.id=="B" && x.delay==14 && x.driver==8),"active delay report");
             Fake.DeviceB=false;
             Await(()=>m.ActiveCount==1,"unplug");
             Fake.DeviceB=true;
@@ -138,8 +141,12 @@ using System.Threading;
 using NAudio.Wave;
 namespace NAudio.Wave
 {
+    public enum WaveFormatEncoding { IeeeFloat, Pcm }
+    public class WaveFormatExtensible : WaveFormat { public Guid SubFormat {get;set;} }
     public class WaveFormat
     {
+        public int BitsPerSample {get{return 32;}}
+        public WaveFormatEncoding Encoding {get{return WaveFormatEncoding.IeeeFloat;}}
         public int SampleRate,Channels;
         public int BlockAlign { get { return Channels*4; } }
     }
@@ -156,7 +163,7 @@ namespace NAudio.CoreAudioApi
     {
         public static volatile string Primary="A";
         public static volatile bool DeviceB=true;
-        public static int InUse,Failures;
+        public static int InUse,Failures,PrimeB,PrimeC;
         public static string Capture="";
         static int[] frames = new int[3];
         public static int Seen(string id){return Thread.VolatileRead(ref frames[id[0]-'A']);}
@@ -196,6 +203,7 @@ namespace NAudio.CoreAudioApi
         public WaveFormat MixFormat {get{return new WaveFormat{SampleRate=id=="A"?48000:44100,Channels=id=="A"?6:2};}}
         public int BufferSize {get{return 3000;}}
         public int CurrentPadding {get{return 0;}}
+        public long StreamLatency {get{return id=="C"?220000:80000;}}
         public AudioRenderClient AudioRenderClient;
         public AudioCaptureClient AudioCaptureClient;
         IntPtr ready;
@@ -254,7 +262,11 @@ namespace NAudio.CoreAudioApi
         public void ReleaseBuffer(int frames,AudioClientBufferFlags flags)
         {
             Fake.Expect(pending==frames);pending=0;
-            if(flags==AudioClientBufferFlags.Silent)return;
+            if(flags==AudioClientBufferFlags.Silent){
+                if(id=="B")Interlocked.CompareExchange(ref Fake.PrimeB,frames,0);
+                if(id=="C")Interlocked.CompareExchange(ref Fake.PrimeC,frames,0);
+                return;
+            }
             for(int i=0;i<frames*block;i++)Fake.Expect(Marshal.ReadByte(data,i)==(byte)(i%239));
             Fake.Write(id,frames);
         }
@@ -267,13 +279,13 @@ try{
     [IO.File]::WriteAllText("$folder\Check.cs",$tests)
     [IO.File]::WriteAllText("$folder\Stub.cs",$driver)
     Copy-Item -LiteralPath $lib -Destination $folder
-    & $csc /nologo /warnaserror /target:exe "/out:$folder\Checks.exe" "/r:$lib" $src "$folder\Check.cs"
+    & $csc /nologo /warnaserror /target:exe "/out:$folder\Checks.exe" "/r:$lib" $src $dsp "$folder\Check.cs"
     if($LASTEXITCODE){throw 'NAudio ABI'}
     $options=@()
     if($Inventory){$options+=@('read-only')}
     & "$folder\Checks.exe" @options
     if($LASTEXITCODE){throw 'Audio role or buffer test'}
-    & $csc /nologo /warnaserror /define:SYNTHETIC /target:exe "/out:$folder\Topology.exe" $src "$folder\Check.cs" "$folder\Stub.cs"
+    & $csc /nologo /warnaserror /define:SYNTHETIC /target:exe "/out:$folder\Topology.exe" $src $dsp "$folder\Check.cs" "$folder\Stub.cs"
     if($LASTEXITCODE){throw 'Graph compilation'}
     & "$folder\Topology.exe"
     if($LASTEXITCODE){throw 'Graph test'}

@@ -157,14 +157,17 @@ internal sealed class MirrorAudio113 : IDisposable
     {
         public readonly string Source;
         public readonly string[] Targets;
-        public Plan(string source, string[] ids)
+        public readonly Dsp115.Settings Dsp;
+        public Plan(string source, string[] ids, Dsp115.Settings dsp)
         {
             Source = String.IsNullOrWhiteSpace(source) ? "" : source;
             Targets = Destinations(Source, ids);
+            Dsp = dsp.Copy();
         }
         public bool Same(Plan other)
         {
-            if (other == null || !ById.Equals(Source, other.Source) || Targets.Length != other.Targets.Length) return false;
+            if (other == null || !ById.Equals(Source, other.Source) || Targets.Length != other.Targets.Length ||
+                Dsp.Signature(Targets)!=other.Dsp.Signature(other.Targets)) return false;
             for (int i = 0; i < Targets.Length; i++) if (!ById.Equals(Targets[i], other.Targets[i])) return false;
             return true;
         }
@@ -175,6 +178,8 @@ internal sealed class MirrorAudio113 : IDisposable
     volatile bool disposed;
     volatile string status = "Sin duplicar";
     volatile int count;
+    volatile Dsp115.Link[] links = new Dsp115.Link[0];
+    internal Dsp115.Link[] Links { get { return links; } }
     Thread thread;
     public bool Running { get { return count > 0; } }
     public int ActiveCount { get { return count; } }
@@ -182,7 +187,12 @@ internal sealed class MirrorAudio113 : IDisposable
 
     public void Apply(string sourceId, string[] targetIds)
     {
-        var next = new Plan(sourceId, targetIds);
+        Apply(sourceId, targetIds, new Dsp115.Settings());
+    }
+
+    public void Apply(string sourceId, string[] targetIds, Dsp115.Settings dsp)
+    {
+        var next = new Plan(sourceId, targetIds, dsp);
         if (next.Targets.Length == 0) { Stop(); return; }
         lock (gate)
         {
@@ -190,6 +200,7 @@ internal sealed class MirrorAudio113 : IDisposable
             if (next.Same(desired)) return;
             desired = next;
             count = 0;
+            links = new Dsp115.Link[0];
             status = "Conectando salidas…";
             if (thread == null)
             {
@@ -210,6 +221,7 @@ internal sealed class MirrorAudio113 : IDisposable
             if (disposed) return;
             desired = null;
             count = 0;
+            links = new Dsp115.Link[0];
             status = "Sin duplicar";
             changed.Set();
         }
@@ -224,6 +236,7 @@ internal sealed class MirrorAudio113 : IDisposable
             disposed = true;
             desired = null;
             count = 0;
+            links = new Dsp115.Link[0];
             status = "Sin duplicar";
             worker = thread;
             if (worker == null) changed.Dispose();
@@ -238,6 +251,7 @@ internal sealed class MirrorAudio113 : IDisposable
         {
             if (desired != plan || disposed) return;
             count = active;
+            if(active==0)links=new Dsp115.Link[0];
             status = state;
         }
     }
@@ -275,7 +289,8 @@ internal sealed class MirrorAudio113 : IDisposable
         finally { lock (gate) changed.Dispose(); }
     }
 
-    const long BufferDuration = 550000L; // 55 ms maximum requested, in 100 ns units.
+    // Reserve headroom for a manual delay without filling it on a flat profile.
+    const long BufferDuration = 3200000L; // capacity, in 100 ns units
     const int TopologyInterval = 1800;
 
     // No unbounded buffers between unrelated device clocks. Preserve the
@@ -291,6 +306,30 @@ internal sealed class MirrorAudio113 : IDisposable
         return keep;
     }
 
+    static int Latency(AudioClient client)
+    {
+        try { return Dsp115.Reported(client.StreamLatency); }
+        catch { return -1; }
+    }
+
+    internal static Dsp115.Encoding AudioEncoding(WaveFormat format)
+    {
+        if (format.BlockAlign*8 != format.Channels*format.BitsPerSample) return Dsp115.Encoding.Unsupported;
+        var type = format as WaveFormatExtensible;
+        if (type!=null)
+        {
+            if (type.SubFormat==new Guid("00000003-0000-0010-8000-00aa00389b71"))
+                return format.BitsPerSample==32?Dsp115.Encoding.Float32:Dsp115.Encoding.Unsupported;
+            if (type.SubFormat!=new Guid("00000001-0000-0010-8000-00aa00389b71")) return Dsp115.Encoding.Unsupported;
+        }
+        else if (format.Encoding==WaveFormatEncoding.IeeeFloat && format.BitsPerSample==32) return Dsp115.Encoding.Float32;
+        else if (format.Encoding!=WaveFormatEncoding.Pcm) return Dsp115.Encoding.Unsupported;
+        if(format.BitsPerSample==16)return Dsp115.Encoding.Pcm16;
+        if(format.BitsPerSample==24)return Dsp115.Encoding.Pcm24;
+        if(format.BitsPerSample==32)return Dsp115.Encoding.Pcm32;
+        return Dsp115.Encoding.Unsupported;
+    }
+
     sealed class Sink : IDisposable
     {
         readonly int capacity;
@@ -300,6 +339,8 @@ internal sealed class MirrorAudio113 : IDisposable
         readonly AudioRenderClient writer;
         readonly MMDevice device;
         public readonly string Id;
+        public readonly int Reported;
+        int target,applied;
         bool started;
         public Sink(MMDeviceEnumerator devices, string id, string source, WaveFormat format)
         {
@@ -317,11 +358,20 @@ internal sealed class MirrorAudio113 : IDisposable
                 client.Initialize(AudioClientShareMode.Shared, convert | AudioClientStreamFlags.NoPersist,
                     BufferDuration, 0, format, Guid.Empty);
                 capacity = client.BufferSize;
+                Reported = Latency(client);
                 rate = format.SampleRate;
                 block = format.BlockAlign;
                 writer = client.AudioRenderClient;
             }
             catch { Dispose(); throw; }
+        }
+
+        public Dsp115.Link Align(Dsp115.Settings settings,int slowest)
+        {
+            // Reserve room for priming and two capture packets.
+            var info=Dsp115.Align(settings,Id,Reported,slowest,Math.Max(0,(int)(1000L*capacity/rate)-30));
+            target=(int)Math.Round(info.delay*rate/1000.0);
+            return info;
         }
 
         public bool Available()
@@ -334,7 +384,9 @@ internal sealed class MirrorAudio113 : IDisposable
         {
             if (!started && silent) return;
             int prime;
-            int size = FramesToWrite(rate, capacity, client.CurrentPadding, frames, out prime);
+            int used = client.CurrentPadding;
+            int size = FramesToWrite(rate, capacity, used, frames, out prime);
+            size = Dsp115.Adjust(target,size,capacity,used,ref applied,ref prime);
             if (size == 0) return;
             if (prime != 0)
             {
@@ -373,12 +425,22 @@ internal sealed class MirrorAudio113 : IDisposable
         sinks.RemoveAt(index);
     }
 
-    void PublishOutputs(Plan plan, int active, int requested)
+    void PublishOutputs(Plan plan, List<Sink> sinks, int requested, int primary, Dsp115.Equalizer eq)
     {
+        // The source is already playing. Compensate by holding back faster
+        // copies, bounded by the device's actual buffer and the user's trim.
+        int slowest=primary<0?-1:Math.Max(0,primary-10);
+        foreach(var sink in sinks)slowest=Math.Max(slowest,sink.Reported);
+        int active=sinks.Count;
+        var reports=new Dsp115.Link[active];
+        for(int i=0;i<active;i++)reports[i]=sinks[i].Align(plan.Dsp,slowest);
+        lock(gate){if(!disposed&&desired==plan)links=reports;}
         int missing = requested - active;
         string state = active == 0 ? "Esperando salidas compatibles" :
             (active + 1).ToString() + " salidas activas";
         if (active > 0 && missing > 0) state += " · " + missing + (missing == 1 ? " pendiente" : " pendientes");
+        if(active>0 && plan.Dsp.Selected!=0)state+=eq.Enabled?" · EQ "+plan.Dsp.Title:" · Formato sin ecualización";
+        if(active>0 && plan.Dsp.automatic)state+=Array.Exists(reports,r=>r.driver<0)?" · Estimación parcial":" · Sincronía automática";
         Publish(plan, active, state);
     }
 
@@ -419,15 +481,18 @@ internal sealed class MirrorAudio113 : IDisposable
                 var waits = new WaitHandle[] { changed, ready };
                 var sinks = new List<Sink>();
                 var packet = new byte[checked(client.BufferSize * format.BlockAlign)];
+                int primary=Latency(client);
+                var eq=new Dsp115.Equalizer(plan.Dsp,format.SampleRate,format.Channels,AudioEncoding(format),client.BufferSize);
+                bool reset=true;
                 bool started = false;
                 try
                 {
                     Connect(plan, source, targets, devices, format, sinks);
                     if (desired != plan) return true;
-                    if (sinks.Count == 0) { PublishOutputs(plan, 0, targets.Length); return false; }
+                    if (sinks.Count == 0) { PublishOutputs(plan, sinks, targets.Length,primary,eq); return false; }
                     client.Start();
                     started = true;
-                    PublishOutputs(plan, sinks.Count, targets.Length);
+                    PublishOutputs(plan, sinks, targets.Length,primary,eq);
                     var clock = Stopwatch.StartNew();
                     while (desired == plan)
                     {
@@ -442,9 +507,8 @@ internal sealed class MirrorAudio113 : IDisposable
                                 return true;
                             }
                             if (device.State != DeviceState.Active) throw new InvalidOperationException();
-                            int prior = sinks.Count;
                             Connect(plan, source, targets, devices, format, sinks);
-                            if (prior != sinks.Count) PublishOutputs(plan, sinks.Count, targets.Length);
+                            PublishOutputs(plan, sinks, targets.Length,primary,eq);
                             if (sinks.Count == 0) return false;
                             clock.Restart();
                         }
@@ -465,13 +529,17 @@ internal sealed class MirrorAudio113 : IDisposable
                                 if (!silent) Marshal.Copy(data, packet, 0, length);
                             }
                             finally { reader.ReleaseBuffer(frames); }
+                            if(eq.Enabled){
+                                if(silent){if(!reset)eq.Reset();reset=true;}
+                                else{eq.Process(packet,frames);reset=false;}
+                            }
                             for (int i = sinks.Count - 1; i >= 0 && desired == plan; --i)
                             {
                                 try { sinks[i].Write(packet, frames, silent); }
                                 catch (Exception)
                                 {
                                     RemoveAt(sinks, i);
-                                    PublishOutputs(plan, sinks.Count, targets.Length);
+                                    PublishOutputs(plan, sinks, targets.Length,primary,eq);
                                 }
                             }
                             if (!silent) Array.Clear(packet, 0, length);
