@@ -12,6 +12,8 @@ El instalador separa los archivos que entrega Luma de las descargas que el usuar
 | Evitar doble entrada | Instalador oficial de HidHide x64, sin modificar | Se solicita elevación si se elige la opción y falta el controlador. Puede requerir reiniciar Windows |
 | Xbox Game Bar | Widget de Luma, componentes de Microsoft y sus avisos | La aplicación Xbox Game Bar y las condiciones de instalación de Windows son independientes |
 | Playnite, en la edición con Deck | Tema y complemento de Luma | Playnite desde su publicación oficial si hace falta. Son opcionales Legendary, Steam Friends Fullscreen y SuccessStory |
+| Transmisión | Gestores de catálogo y enlace de Luma | Sunshine en el escritorio y Moonlight Qt en la portátil, si hacen falta. El usuario vincula ambos equipos. |
+| Emulación | Gestor, ajustes de cada motor y sonda SDL de Luma | Motores seleccionados desde sus proyectos. Cada persona aporta los juegos y archivos de sistema que tenga derecho a utilizar. |
 
 **Si falta la iluminación**, vuelve a ejecutar el instalador con conexión a Internet y mantén marcada la opción de OpenRGB. Está activada de inicio. Cuando falta el motor, el asistente descarga el ZIP oficial y comprueba las huellas SHA-256 del archivo y del ejecutable. Si la descarga falla, puedes seguir usando el resto de Luma.
 
@@ -93,3 +95,10 @@ Gracias a [GameTDB](https://www.gametdb.com/Switch/Downloads), [Libretro Thumbna
 ## Entrada para emuladores
 
 La sonda de Luma incluye [SDL 2.32.10](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10) y [SDL 3.4.22](https://github.com/libsdl-org/SDL/releases/tag/release-3.4.22), bajo licencia zlib. Se distribuyen los binarios originales y avisos en Modules/EmuPads. [Perfiles y límites](MANDOS-112.md).
+
+## Referencias de audio y servicios de la biblioteca
+
+- **Ecualización.** El cálculo de los filtros de pico usa las fórmulas de Robert Bristow-Johnson recogidas en [Audio EQ Cookbook](https://www.w3.org/TR/2021/NOTE-audio-eq-cookbook-20210608/), nota del W3C editada por Raymond Toy. Luma implementa el procesamiento de las copias en su propio código.
+- **Reproducción en Windows.** Luma usa NAudio y las interfaces de Microsoft para [captura de la mezcla de reproducción](https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording) y [consulta de latencia](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nf-audioclient-iaudioclient-getstreamlatency). La versión y el aviso de NAudio se detallan en el inventario de archivos distribuidos.
+- **Biblioteca y tiendas.** Las fichas y ofertas de Luma Deck pueden consultar servicios de Steam, GOG, Epic Games y Microsoft Store o enlazar a sus páginas originales. Las imágenes, reseñas, promociones y marcas siguen sujetas a las condiciones de sus titulares. [Consultas de las fichas](https://github.com/anndreloopez012/luma-rgb/blob/main/integrations/playnite/StoreData.cs) · [Ofertas](https://github.com/anndreloopez012/luma-rgb/blob/main/integrations/playnite/Deals.cs).
+- **Regalos, paquetes y comunicación.** La sección [Páginas](https://github.com/anndreloopez012/luma-rgb/blob/main/integrations/playnite/Pages62.cs) enlaza, entre otros, a GamerPower, Humble Bundle, Fanatical e itch.io. Los atajos de voz se apoyan en el cliente de Discord y la presencia opcional usa Playnite. [Arte, sonido y privacidad](https://github.com/anndreloopez012/luma-rgb/blob/main/integrations/playnite/README.md#arte-sonido-y-privacidad).

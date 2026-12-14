@@ -1,6 +1,6 @@
 # Luma Hub · Vinculación
 
-Tras vincular el teléfono consulta [las funciones y los permisos de la versión 4.0](HUB-4.md).
+En la barra inferior encontrarás **Deck, Juegos, Control, Luces, Monitor y Más**. En **Más** puedes buscar una función o abrirla por categoría. La PC define qué puede usar cada dispositivo. Consulta también [las acciones del Deck](DECK-MOVIL-60.md) y [el control táctil](HUB-100.md).
 
 Usa el teléfono para ajustar el equipo sin salir de la partida. Abre **Conectar móvil** en la ventana de Luma o en el menú del icono de la bandeja.
 
@@ -28,8 +28,8 @@ Usa el teléfono para ajustar el equipo sin salir de la partida. Abre **Conectar
 
 El servidor usa la dirección guardada al arrancar con Luma. Si cambia la IP, desactiva y vuelve a activar el acceso, revisa la regla y vincula de nuevo. La identidad HTTPS se renueva al iniciar el servicio cerca del vencimiento anual. Verifica la nueva huella y retira el certificado anterior. Si el teléfono no llega a la PC, revisa la red de invitados, el aislamiento entre clientes y la regla de Windows. No desactives el firewall.
 
-## Reconexión y actualización en 6.7
+## Reconexión y actualización en 11.5
 
-Para actualizar el panel guarda el borrador del Deck y pulsa **Más → Este dispositivo → Actualizar aplicación**. Si todavía se muestra una edición anterior, abre la dirección HTTPS de Luma con **/actualizar** al final en el navegador vinculado. Verifica que la cabecera muestre **6.7**. Una alerta de certificado requiere volver a comprobar la huella en la PC. Conserva los datos del sitio para mantener la vinculación.
+Para actualizar el panel guarda el borrador del Deck y pulsa **Más → Este dispositivo → Actualizar aplicación**. Si todavía se muestra una edición anterior, abre la dirección HTTPS de Luma con **/actualizar** al final en el navegador vinculado. Verifica que la cabecera muestre **11.5**. Una alerta de certificado requiere volver a comprobar la huella en la PC. Conserva los datos del sitio para mantener la vinculación.
 
 La interfaz instalada se puede abrir sin red. Los controles remotos requieren conexión. Tras una interrupción, el panel vuelve a consultar los permisos y el estado de cada dispositivo. Los controles de teclado y ratón pueden requerir otra autorización si caducó el permiso temporal. Si la PC revoca la sesión, vuelve a vincular el teléfono mediante el QR. Los datos de las sesiones y las respuestas privadas de la PC quedan fuera de la caché de la aplicación.
