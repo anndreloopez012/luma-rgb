@@ -7,22 +7,25 @@
   <meta name="description" content="Descubre cómo convertir tu PC Windows en una consola con Luma. Guía interactiva de luces, audio, mandos, Playnite, Deck móvil y streaming.">
   <title>Luma · Tu PC, a tu manera</title>
   <link rel="icon" href="images/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="luma.css">
+  <link rel="stylesheet" href="luma.css?v=117">
+  <link rel="stylesheet" href="tour.css?v=117">
   <script src="station.js" defer></script>
-  <script src="luma.js" defer></script>
+  <script src="luma.js?v=117" defer></script>
+  <script src="tour.js?v=117" defer></script>
 </head>
 <body>
   <a class="skip" href="#inicio">Ir al contenido</a>
   <header><nav class="wrap" aria-label="Principal">
     <a class="brand" href="#inicio"><img src="images/mark.svg" width="34" height="34" alt="">Luma</a>
-    <div class="links" id="links"><a href="#recorrido">Explorar</a><a href="#perfiles">Perfiles</a><a href="#instalar">Instalación</a><a href="#ayuda">Ayuda</a><a href="https://github.com/anndreloopez012/luma-rgb">GitHub ↗</a></div>
+    <div class="links" id="links"><a href="#recorrido">Explorar</a><a href="#movil">Móvil</a><a href="#streaming">Streaming</a><a href="#instalar">Instalación</a><a href="#ayuda">Ayuda</a><a href="#creditos">Créditos</a></div>
     <a class="cta small" href="#instalar">Descargar <span>↓</span></a>
     <button id="burger" class="burger" aria-label="Secciones" aria-expanded="false" aria-controls="links">☰</button>
   </nav></header>
   <main id="inicio">
+    <noscript><p class="wrap">Las demostraciones necesitan JavaScript. Puedes consultar el <a href="https://github.com/anndreloopez012/luma-rgb#readme">manual ilustrado</a>.</p></noscript>
     <section class="hero wrap">
       <div class="lead">
-        <div class="eyebrow"><i></i> LUMA HUB &nbsp; 11.6 &nbsp; / &nbsp; WINDOWS</div>
+        <div class="eyebrow"><i></i> LUMA HUB &nbsp; 11.7 &nbsp; / &nbsp; WINDOWS</div>
         <h1>Todo listo<br>para <em>jugar.</em></h1>
         <p>Elige un juego y deja que tu PC adapte las luces, el sonido, el mando y la energía. Controla la partida desde el sofá o llévatela a tu consola portátil.</p>
         <div class="actions"><a class="cta" href="#recorrido">Conocer Luma <span>↘</span></a><a class="subtle" href="#instalar">Preparar mi PC <span>→</span></a></div>
@@ -38,47 +41,104 @@
         </div>
       </div>
     </section>
-    <section id="recorrido" class="wrap major">
-      <div class="eyebrow">01 &nbsp;/&nbsp; GUÍA INTERACTIVA</div>
-      <h2>Un sistema. <em>Tu forma de jugar.</em></h2>
-      <p class="intro">Elige dónde quieres empezar. Abre la imagen para ver los controles de cerca.</p>
-      <div class="tabs" id="tabs" role="group" aria-label="Secciones de la guía"></div>
-      <div class="stage">
-        <button class="preview" id="view" aria-label="Ampliar captura"><img id="shot" alt=""><span>⤢ &nbsp; Ampliar</span></button>
-        <article id="copy" aria-live="polite"></article>
+    <section id="recorrido" class="wrap chapter games">
+      <div class="script">
+        <div class="eyebrow"><i></i> 01 &nbsp;/&nbsp; LUMA DECK + PLAYNITE</div>
+        <h2>Del sofá <em>al juego.</em></h2>
+        <p>Reúne tus juegos de PC y de consola en una biblioteca que puedes recorrer con el mando. Filtra por tienda o por los que ya tienes instalados y elige qué jugar.</p>
+        <button class="learn" data-guide="4">Recorrer la biblioteca <span>↗</span></button>
       </div>
-      <div class="steps"><button id="prev" aria-label="Paso anterior">←</button><span id="progress"></span><button id="next" aria-label="Paso siguiente">→</button></div>
-      <noscript><p>Consulta la <a href="https://github.com/anndreloopez012/luma-rgb#readme">guía de instalación y uso en GitHub</a>.</p></noscript>
+      <div class="visual gaming">
+        <div class="monitor">
+          <div class="gameSky">
+            <div class="skyimg"></div>
+            <div class="glassNav"><img src="images/mark.svg" alt="" width="28" height="28"> Luma <span id="game-state" aria-live="polite">Biblioteca</span></div>
+            <div class="gameTitle"><small>AVENTURA &nbsp; / &nbsp; 1 JUGADOR</small><b>Horizonte<br>boreal</b></div>
+            <button class="play" id="play" aria-pressed="false"><span>▶</span> Probar inicio</button>
+            <div class="launchtoast"><i></i> Perfil Inmersión</div>
+          </div>
+        </div>
+        <div class="podium"></div>
+        <small>Demostración interactiva · Pulsa el botón de la pantalla</small>
+      </div>
     </section>
-    <section id="perfiles" class="band"><div class="wrap example">
-      <div><div class="eyebrow">02 &nbsp;/&nbsp; PERFILES INTELIGENTES</div>
-        <h2>El juego marca<br><em>el ambiente.</em></h2>
-        <p>En <strong>Menú → Jugar → Perfiles inteligentes</strong>, busca un título de Playnite, elige un ejecutable o selecciona Todos mis juegos. Pulsa una plantilla para ver qué cambiaría.</p>
-        <div class="choices" id="presets"><button aria-pressed="true">Inmersión</button><button aria-pressed="false">Competitivo</button><button aria-pressed="false">Ahorro</button></div>
-        <small>Esta demostración solo cambia la página. Guarda tu elección desde Luma.</small>
+    <section id="perfiles" class="band"><div class="wrap example chapter">
+      <div class="script"><div class="eyebrow"><i></i> 02 &nbsp;/&nbsp; PERFILES INTELIGENTES</div>
+        <h2>Tu juego cambia <em>el ambiente.</em></h2>
+        <p>Guarda cómo quieres que suene, se ilumine y responda tu PC al abrir cada título. Al salir, Luma recupera tus ajustes.</p>
+        <div class="choices" id="presets" role="group" aria-label="Prueba un perfil"><button aria-pressed="true">Inmersión</button><button aria-pressed="false">Competitivo</button><button aria-pressed="false">Ahorro</button></div>
+        <button class="learn" data-guide="2">Configurar mi primer perfil <span>↗</span></button>
       </div>
-      <div class="profile">
+      <div class="visual profile">
         <div class="profile-head"><span><i></i> VISTA PREVIA</span><b id="mode">Inmersión</b></div>
         <div id="wave" aria-hidden="true"></div>
         <dl aria-live="polite"><div><dt>Iluminación</dt><dd id="lights">Sincronizar pantalla</dd></div><div><dt>Enchufado</dt><dd id="ac">Equilibrio</dd></div><div><dt>Con batería</dt><dd id="dc">Ahorro</dd></div><div><dt>Audio y mando</dt><dd>Tus ajustes</dd></div></dl>
-        <p>Al salir se recuperan las preferencias previas. Si conectas unos auriculares con una regla propia, esa regla tiene prioridad para el sonido.</p>
+        <p>Esta vista previa solo cambia la página. Puedes asignar tu propia mezcla de audio y la distribución del mando desde Luma.</p>
       </div>
     </div></section>
+    <section id="movil" class="wrap chapter phone-chapter">
+      <div class="script">
+        <div class="eyebrow"><i></i> 03 &nbsp;/&nbsp; LUMA HUB MÓVIL</div>
+        <h2>Todo a mano.<br><em>Sin pausar.</em></h2>
+        <p>Vincula el teléfono por QR en tu red local. En tu Deck puedes reunir las acciones que repites, el volumen, las luces y los datos de rendimiento.</p>
+        <p class="hint">Prueba los controles de este teléfono. Mira cómo cambia la escena.</p>
+        <button class="learn" data-guide="6">Conectar mi teléfono <span>↗</span></button>
+      </div>
+      <div class="visual lab" id="lab">
+        <div class="rings" aria-hidden="true"></div>
+        <div class="device">
+          <div class="speaker"></div>
+          <div class="mobilogo"><img src="images/mark.svg" alt="" width="22" height="22"> Mi Deck <i></i></div>
+          <div class="pad-grid">
+            <button id="mic" aria-pressed="false" aria-label="Silenciar micrófono de prueba">
+              <svg viewBox="0 0 32 32"><rect x="12" y="3" width="8" height="16" rx="4"/><path d="M7 14a9 9 0 0 0 18 0M16 23v6m-5 0h10"/><path class="strike" d="M4 4l24 24"/></svg><span>Micrófono</span>
+            </button>
+            <button id="bulb" aria-label="Cambiar luces de prueba">
+              <svg viewBox="0 0 32 32"><path d="M12 23c0-5-5-5-5-11a9 9 0 1 1 18 0c0 6-5 6-5 11ZM13 27h6m-5 3h4"/></svg><span>Luces</span>
+            </button>
+            <div class="mix"><label for="volume">Volumen <output id="db">68 %</output></label><input id="volume" type="range" min="0" max="100" value="68"></div>
+            <button id="tune" aria-pressed="true" aria-label="Animar música de prueba"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Música</span></button>
+            <button id="pad" aria-label="Alternar mando de prueba"><svg viewBox="0 0 32 32"><path d="M10 7h12q6 0 7 8l1 7q0 6-5 3l-5-5h-8l-5 5q-5 3-5-3l1-7q1-8 7-8ZM7 14h6m-3-3v6m10-3h1m2-3h1"/></svg><span>Xbox</span></button>
+          </div>
+          <div class="bar"></div>
+        </div>
+        <div class="lab-notice" role="status"><i></i><span id="lab-status">Escena de prueba</span></div>
+      </div>
+    </section>
+    <section id="streaming" class="band">
+      <div class="wrap chapter travel">
+        <div class="script"><div class="eyebrow"><i></i> 04 &nbsp;/&nbsp; STREAMING LOCAL</div>
+          <h2>Tu PC juega.<br><em>Tú eliges dónde.</em></h2>
+          <p>La PC de escritorio ejecuta el juego. Selecciona qué títulos compartir y usa Moonlight en la portátil para ver la partida y jugar con sus controles.</p>
+          <button class="learn" data-guide="11">Preparar ambos equipos <span>↗</span></button>
+        </div>
+        <div class="visual transit" id="transit">
+          <div class="beam" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="stagePC"><div></div></div>
+          <div class="portable"><div class="joy left-stick"></div><div class="hand-image"><span>Moonlight</span></div><div class="joy right-stick"></div></div>
+          <button class="transfer" id="handoff" aria-pressed="false">Probar en la portátil <span>→</span></button>
+        </div>
+      </div>
+    </section>
+    <section id="guia" class="wrap hub-tour">
+      <div><div class="eyebrow">GUÍA ILUSTRADA</div><h2>¿Por dónde empiezo?</h2><p>Encuentra las 14 guías de Luma, desde conectar un mando hasta organizar las partidas por consola.</p></div>
+      <button class="cta" data-guide="0">Abrir la guía <span>↗</span></button>
+    </section>
     <section id="instalar" class="wrap major">
-      <div class="eyebrow">03 &nbsp;/&nbsp; INSTALACIÓN</div>
+      <div class="eyebrow">05 &nbsp;/&nbsp; INSTALACIÓN</div>
       <h2>Prepara <em>tu equipo.</em></h2>
       <p class="intro">Un instalador para dos tipos de PC. Elige el tuyo para ver las instrucciones.</p>
       <div class="choices" id="edition"><button aria-pressed="true">PC de escritorio</button><button aria-pressed="false">PC de mano</button></div>
       <div class="install"><ol id="directions" aria-live="polite"></ol>
-        <aside><img src="images/mark.svg" alt="" height="42" width="42"><h3>Luma Hub 11.6</h3>
+        <aside><img src="images/mark.svg" alt="" height="42" width="42"><h3>Luma Hub 11.7</h3>
           <p>Incluye Luma Deck 1.15.2 y el widget 6.7. Las integraciones opcionales pueden requerir Internet, cuentas propias o permisos de administrador.</p>
-          <a class="cta" href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.6-playnite-1.15.2.zip">Descargar ZIP <span>↓</span></a>
-          <small>Prueba sin firma de editor. Comprueba las <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.6-playnite-1.15.2/SHA256.txt">huellas SHA-256</a> antes de instalar.</small>
+          <a class="cta" href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.7-playnite-1.15.2.zip">Descargar ZIP <span>↓</span></a>
+          <small>Prueba sin firma de editor. Comprueba las <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.7-playnite-1.15.2/SHA256.txt">huellas SHA-256</a> antes de instalar.</small>
         </aside>
       </div>
     </section>
     <section id="ayuda" class="wrap faq">
-      <div><div class="eyebrow">04 &nbsp;/&nbsp; AYUDA</div><h2>Antes de<br><em>empezar.</em></h2><a class="subtle" href="https://github.com/anndreloopez012/luma-rgb/issues">Reportar un problema ↗</a></div>
+      <div><div class="eyebrow">06 &nbsp;/&nbsp; AYUDA</div><h2>Antes de<br><em>empezar.</em></h2><a class="subtle" href="https://github.com/anndreloopez012/luma-rgb/issues">Reportar un problema ↗</a></div>
       <div>
         <details open><summary>¿Dónde están las opciones?</summary><p>En la PC tienes Menú · Juegos · Deck · Luces · Audio · Mando. Pulsa Ctrl + K y busca «auriculares» o «perfiles». En el móvil abre Más. Para comprobar el equipo, en Windows abre Menú → Sistema → Pruebas de equipo.</p></details>
         <details><summary>¿Cómo vuelvo al panel anterior?</summary><p>Usa la flecha de la cabecera en las páginas secundarias. Desde la misma ventana puedes configurar el audio, los perfiles, la calibración del mando, la luz de la consola, la transmisión, los emuladores y las partidas. Los selectores de archivos, las confirmaciones, los instaladores y los programas externos pueden abrir sus propias ventanas.</p></details>
@@ -89,10 +149,40 @@
         <details><summary>¿Puedo quitar una integración?</summary><p>Pausa los perfiles y vuelve al perfil Normal con las aplicaciones de audio abiertas. Antes de retirar módulos, consulta las guías de mantenimiento y recuperación del repositorio. Los programas y controladores externos se gestionan por separado.</p></details>
       </div>
     </section>
+    <section id="creditos" class="wrap faq credits">
+      <div><div class="eyebrow">07 &nbsp;/&nbsp; CRÉDITOS</div>
+        <h2>Quién lo hace <em>posible.</em></h2>
+        <p>El código propio de Luma se publica bajo <a href="https://github.com/anndreloopez012/luma-rgb/blob/main/LICENSE">MIT</a>. Cada proyecto conserva su autoría y sus propias condiciones.</p>
+        <a class="subtle" href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/TERCEROS.md">Ver autores, versiones, fuentes y licencias ↗</a>
+      </div>
+      <div>
+        <details open><summary>Biblioteca, audio y mandos</summary>
+          <p>Luma Deck adapta el tema predeterminado de <a href="https://github.com/JosefNemec/Playnite">Playnite</a> de Josef Nemec (MIT). Para el audio usamos NAudio de Mark Heath y colaboradores (Ms-PL). La captura utiliza SharpDX de Alexandre Mutel (MIT).</p>
+          <p>El puente de mandos utiliza SDL de Sam Lantinga y colaboradores (zlib), ViGEmClient de Benjamin Höglinger-Stelzer y el filtro opcional HidHide de Eric Korff de Gidts y Benjamin Höglinger-Stelzer (MIT). Sus avisos se conservan con la instalación.</p>
+        </details>
+        <details><summary>Móvil, widget y página</summary>
+          <p>QRCoder de Raffael Herrmann (MIT) genera los códigos. jsQR de Cosmo Wolfe y colaboradores los lee y Fuse.js de Kiro Risk hace las búsquedas (Apache-2.0).</p>
+          <p>El widget usa el <a href="https://www.nuget.org/packages/Microsoft.Gaming.XboxGameBar/7.3.2511061/License">SDK de Xbox Game Bar</a> y <a href="https://github.com/microsoft/dotnet/blob/master/releases/UWP/LICENSE.TXT">componentes UWP de Microsoft</a>. Consulta sus condiciones en el instalador y en la carpeta Licencias.</p>
+          <p>El instalador se crea con <a href="https://jrsoftware.org/isinfo.php">Inno Setup</a> de Jordan Russell y Martijn Laan. Esta página está hecha con HTML, CSS, JavaScript y gráficos SVG originales. Las escenas son demostraciones locales. Horizonte boreal es un título ficticio.</p>
+        </details>
+        <details><summary>Programas que puedes añadir</summary>
+          <p>Según los módulos elegidos, el asistente puede obtener Playnite, OpenRGB para las luces, Sunshine y Moonlight para transmitir, o los motores de emulación desde sus proyectos. Los clientes de las tiendas, las cuentas y sus requisitos se gestionan por separado.</p>
+          <p>Consulta <a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/STREAM-110.md">cómo se enlazan los equipos</a> y <a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/EMULADORES-110.md">los créditos de cada emulador</a>. Cada usuario aporta sus juegos y archivos de sistema autorizados.</p>
+        </details>
+      </div>
+    </section>
   </main>
   <footer><div class="wrap"><a href="#inicio" class="brand"><img src="images/mark.svg" width="32" height="32" alt="">Luma</a>
     <a href="https://github.com/anndreloopez012/luma-rgb">Código y guías ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/Guia-Luma.txt">Guía rápida ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/TERCEROS.md">Créditos y licencias ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/LICENSE">MIT ↗</a><a href="#inicio">Volver arriba ↑</a></div>
     <p class="wrap">Proyecto independiente. Playnite, Moonlight, Sunshine, OpenRGB y las demás integraciones pertenecen a sus respectivos autores. Los nombres comerciales corresponden a sus propietarios.</p></footer>
+  <dialog id="atlas" aria-label="Guía visual de Luma">
+    <div class="atlas-head"><label for="topics">Explorar</label><select id="topics" aria-label="Elegir un tema"></select><button id="dismiss" aria-label="Cerrar guía">×</button></div>
+    <div class="atlas-body"><div class="stage">
+      <button class="preview" id="view" aria-label="Ampliar captura"><img id="shot" alt=""><span>⤢ &nbsp; Ampliar</span></button>
+      <article id="copy" aria-live="polite"></article>
+    </div></div>
+    <div class="atlas-nav"><button id="prev" aria-label="Tema anterior">←</button><div class="progress-track"><span id="progress"></span><div><b></b></div></div><button id="next" aria-label="Tema siguiente">→</button></div>
+  </dialog>
   <dialog id="zoom"><button aria-label="Cerrar imagen" id="close">Cerrar ×</button><img id="large" alt=""></dialog>
 </body>
 </html>

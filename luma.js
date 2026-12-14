@@ -43,11 +43,11 @@ const pages=[
     'Elige un color y alterna entre Fijo, Pantalla y Solo en juegos.',
     'La fila inferior cambia la distribución temporal del mando. Con Auto recuperas los ajustes habituales.',
     'En Audio navega con LB y RB y confirma el perfil. Con B vuelves al panel de luces.'],'docs/AUDIO-113.md'],
-  ['Sonido','Una mezcla por situación','audio','Selección de salidas desde Perfiles inteligentes, con la opción Vincular y volver','En la PC abre Audio → Nuevo. Define la salida principal y las que deben reproducir una copia de la mezcla. Ajusta el volumen en Windows antes de duplicar.',[
+  ['Sonido','Una mezcla por situación','audio','Ecualizador del perfil Mi cine y opción Vincular y volver','En la PC abre Audio → Nuevo. Define la salida principal y las que deben reproducir una copia de la mezcla. Ajusta el volumen en Windows antes de duplicar.',[
     'En Por programa, envía el chat a unos auriculares independientes y deja el juego en el televisor.',
     'En Ecualizador, ajusta diez bandas para las copias. En Sincronía afina el retardo estimado de cada una.',
     'Desde Perfiles inteligentes, abre Configurar audio y elige una mezcla guardada. Vincular y volver conserva el borrador sin cambiar la salida actual. Con Game Bar puedes cambiar de perfil durante la partida.'],'docs/SONIDO-115.md'],
-  ['Streaming','Del escritorio a la portátil','stream','Juego a distancia con Moonlight y Luma Deck','El juego se ejecuta en la PC de escritorio. Moonlight muestra el vídeo en el dispositivo cliente y devuelve la entrada del mando.',[
+  ['Streaming','Del escritorio a la portátil','stream','Selección de juegos para compartir con Moonlight desde el servidor','El juego se ejecuta en la PC de escritorio. Moonlight muestra el vídeo en el dispositivo cliente y devuelve la entrada del mando.',[
     'En el escritorio, marca Transmisión. Abre Menú → Jugar → Streaming y configura Sunshine o un servidor compatible. Comparte solo los títulos elegidos.',
     'En la PC de mano, instala el módulo cliente. Abre Moonlight y empareja los equipos en la misma red. Confirma el PIN solo en el anfitrión.',
     'En Playnite → Mi consola → Transmitir, actualiza la biblioteca. Empieza en Juegos en streaming y ajusta la calidad desde Moonlight.'],'docs/STREAM-110.md'],
@@ -55,7 +55,7 @@ const pages=[
     'En Menú → Jugar → Streaming configura Moonlight. Primero prueba una partida en la misma red que tu escritorio.',
     'En Energía elige las preferencias de Windows para batería y corriente. El fabricante determina qué ajustes están disponibles.',
     'Configura el mando integrado y abre Menú → Dispositivos → Luz de la consola. Solo se pueden cambiar las zonas de iluminación compatibles.'],'docs/STREAM-110.md'],
-  ['Emulación','Una biblioteca por consola','emulation','Mis consolas con selección de idioma, mandos y archivos para Nintendo Switch','En el instalador elige Emuladores y las consolas que quieres utilizar. Más tarde puedes añadir otras en Menú → Jugar → Emuladores.',[
+  ['Emulación','Una biblioteca por consola','emulation','Emuladores con biblioteca y archivos de Nintendo Switch','En el instalador elige Emuladores y las consolas que quieres utilizar. Más tarde puedes añadir otras en Menú → Jugar → Emuladores.',[
     'Selecciona el motor y las carpetas de tus juegos y archivos de sistema autorizados. Revisa el idioma y los mandos antes de iniciar.',
     'Abre Menú → Jugar → Partidas, elige una unidad y conserva una carpeta por emulador. Comprueba la copia de seguridad antes de trasladarla.',
     'Actualiza la biblioteca para importar nombres, plataformas y carátulas. La descarga depende de las fuentes disponibles.'],'docs/EMULADORES-110.md']
@@ -67,17 +67,18 @@ let current=0;
 function show(i){
   current=(i+pages.length)%pages.length;
   const [label,title,image,alt,body,list,doc]=pages[current];
-  press($$('#tabs button'),current);
+  $('#topics').value=String(current);
+  $('.progress-track b').style.width=100*(current+1)/pages.length+'%';
+  $('.atlas-body').scrollTop=0;
   const link=text('a','Leer la guía ↗');link.href=base+doc;
   const details=document.createElement('ul');for(const step of list)details.append(text('li',step));
   const chip=text('div',String(current+1).padStart(2,'0')+'  /  '+label.toUpperCase());chip.className='eyebrow';
   $('#copy').replaceChildren(chip,text('h3',title),text('p',body),details,link);
-  $('#shot').src='images/'+image+'.png';$('#shot').alt=alt;
+  $('#shot').src='images/'+image+'.png?v=117';$('#shot').alt=alt;
   $('#progress').textContent=(current+1)+' de '+pages.length;
   appear($('#copy'));appear($('#shot'));
 }
-pages.forEach(([label],i)=>{const b=text('button',label);b.onclick=()=>show(i);$('#tabs').append(b)});
-function advance(n){show(current+n);if(innerWidth<960)$('#view').scrollIntoView({block:'start'})}
+function advance(n){show(current+n)}
 $('#prev').onclick=()=>advance(-1);$('#next').onclick=()=>advance(1);
 $('#view').onclick=()=>{$('#large').src=$('#shot').src;$('#large').alt=$('#shot').alt;$('#zoom').showModal()};
 $('#close').onclick=()=>$('#zoom').close();
@@ -99,7 +100,7 @@ const editions=$$('#edition button');
 function setup(i){
   press(editions,i);
   const steps=[
-    ['Extrae todos los archivos','Conserva Luma-Bundle-116.exe y todos los archivos .bin en la misma carpeta. Verifica las huellas y ejecuta el asistente.'],
+    ['Extrae todos los archivos','Conserva Luma-Bundle-117.exe y todos los archivos .bin en la misma carpeta. Verifica las huellas y ejecuta el asistente.'],
     [i?'Elige PC de mano':'Elige PC de escritorio',i?'Activa los módulos de tu consola, la biblioteca y Moonlight si vas a recibir juegos. Revisa los modos de energía y los mandos integrados compatibles.':'Elige iluminación del gabinete, mandos, móvil, widgets, Playnite y los demás módulos que uses. Para compartir juegos, instala el servidor de transmisión.'],
     ['Termina la configuración',i?'Empareja Moonlight con el anfitrión si usas streaming y actualiza el catálogo. Conecta tus cuentas para los juegos locales.':'Inicia sesión en las tiendas desde Playnite. Elige tus consolas y carpetas, vincula el móvil y revisa qué títulos se pueden transmitir.'],
     ['Prueba antes de jugar','Abre Menú → Sistema → Pruebas de equipo. Verifica los dispositivos conectados y guarda tu primer perfil.']
