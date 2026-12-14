@@ -15,9 +15,18 @@ begin
 end;
 
 function ModulesList110(Param: String): String;
+#ifndef IncludeWidget
+var Previous: String;
+#endif
 begin
   Result := '';
+#ifdef IncludeWidget
   if WizardIsTaskSelected('widgets') then AddToken110(Result, 'widgets');
+#else
+  { Do not turn off a separately installed widget during a core upgrade. }
+  if RegQueryStringValue(HKCU, 'Software\LumaPC', 'Modules', Previous) and
+    (Pos(',widgets,', ','+Previous+',')>0) then AddToken110(Result,'widgets');
+#endif
   if WizardIsTaskSelected('mobile') then AddToken110(Result, 'mobile');
   if WizardIsTaskSelected('rgb') then AddToken110(Result, 'lighting');
   if WizardIsTaskSelected('mando') then AddToken110(Result, 'controllers');
@@ -110,16 +119,27 @@ begin
 end;
 
 procedure InstallModules110(var Note: String);
+var Installed: Boolean;
 begin
   if WizardIsTaskSelected('stream') then begin
-    WizardForm.StatusLabel.Caption := 'Comprobando el servicio de transmisión…';
-    if RunModule110('Stream110.ps1','-Edition '+EditionName110('')) then
-      Note := Note + #13#10 + 'Transmisión preparada. Abre Mi equipo para compartir o vincular.'
-    else Note := Note + #13#10 + 'Transmisión pendiente. Reintenta desde Mi equipo con conexión a Internet.';
+    WizardForm.StatusLabel.Caption := 'Comprobando la transmisión…';
+    repeat
+      Installed := RunModule110('Stream110.ps1','-Edition '+EditionName110(''));
+      if Installed then Break;
+    until not Retry120('Transmisión', 'Revisa la conexión y los permisos. El servidor de escritorio puede pedir autorización de Windows.');
+    if Installed then begin
+      Note := Note + #13#10 + 'Transmisión instalada. Configura la conexión en Mi equipo.';
+      if not IntegratedLibrary120() then
+        Note := Note + #13#10 + 'Para la biblioteca integrada, abre Playnite 10.67 con Luma Deck en el escritorio. El uso independiente sigue disponible.';
+    end else Note := Note + #13#10 + 'Transmisión pendiente. Reintenta desde Mi equipo con conexión a Internet.';
   end;
   if WizardIsTaskSelected('emulators') and (SystemSelection110()<>'') then begin
     WizardForm.StatusLabel.Caption := 'Descargando y verificando los emuladores elegidos…';
-    if RunModule110('Emulators110.ps1','-Selection "'+SystemSelection110()+'"') then
+    repeat
+      Installed := RunModule110('Emulators110.ps1','-Selection "'+SystemSelection110()+'"');
+      if Installed then Break;
+    until not Retry120('Emuladores', 'No se completaron todas las descargas. Revisa la conexión y el espacio disponible.');
+    if Installed then
       Note := Note + #13#10 + 'Emuladores preparados. Elige tus juegos y firmware desde Mi equipo.'
     else Note := Note + #13#10 + 'Revisa los emuladores pendientes en Mi equipo. Se conservan los que ya funcionan.';
   end;

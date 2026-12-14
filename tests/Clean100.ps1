@@ -16,6 +16,7 @@ if($env:GITHUB_ACTIONS -cne 'true' -or $env:LUMA_RUNNER_CLASS -cne 'github-hoste
 $work=Join-Path $env:RUNNER_TEMP 'LumaClean100'
 $app=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'LumaPC'
 $widget=Join-Path $app 'GameBar\6.7'
+$widgetFixture=Join-Path $work 'widget-fixture'
 $devKey='HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
 $devProperty='AllowDevelopmentWithoutDevLicense'
 
@@ -41,7 +42,7 @@ if($Mode -in 'Loose','Unsigned'){
     function Add-AppxPackage {throw 'Unexpected registration'}
     function Remove-AppxPackage {throw 'Unexpected removal'}
     function Start-Process {throw 'Unexpected activation'}
-    $target=if($Mode -eq 'Loose'){$widget}else{$work}
+    $target=if($Mode -eq 'Loose'){$widgetFixture}else{$work}
     & (Join-Path $target 'GameBar.ps1') -Check
     exit $LASTEXITCODE
 }
@@ -120,8 +121,12 @@ function Confirm-CleanRejections100 {
     if(Test-CleanDev100){throw 'Developer mode must remain off.'}
     $packager=Get-CleanPackager100
     $archive=Join-Path $work 'LumaWidget.msix'
-    Copy-Item -LiteralPath "$widget\GameBar.ps1" -Destination $work
-    & $packager pack /d "$widget\Widget" /p $archive /h SHA256 /no | Out-Host
+    # Keep negative tests out of the distributed package.
+    [void][IO.Directory]::CreateDirectory($widgetFixture)
+    Copy-Item -LiteralPath "$repo\installer\GameBar.ps1" -Destination $widgetFixture
+    Copy-Item -LiteralPath "$repo\installer\GameBar.ps1" -Destination $work
+    Copy-Item -LiteralPath "$repo\build\Widget" -Destination $widgetFixture -Recurse
+    & $packager pack /d "$widgetFixture\Widget" /p $archive /h SHA256 /no | Out-Host
     if($LASTEXITCODE){throw 'Unable to create the unsigned MSIX fixture.'}
     $zip=[IO.Compression.ZipFile]::OpenRead($archive)
     try{
@@ -137,27 +142,23 @@ function Confirm-CleanRejections100 {
 }
 function Confirm-CleanInstall100 {
     $entry=Get-ItemProperty -LiteralPath $appsKey
-    Assert-Clean100 ($entry.DisplayVersion -eq '11.7' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 11.7'
+    Assert-Clean100 ($entry.DisplayVersion -eq '12.0' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 12.0'
     Assert-Clean100 (Test-Path -LiteralPath $programLink -PathType Leaf) 'Start menu shortcut'
-    foreach($file in 'Luma.exe','LumaUpdate.exe','Modules\Emu110Language.ps1','Modules\Emu110Panel.xaml','Modules\Emulators110.ps1','Licencias\IDIOMAS-113.md','Licencias\AUDIO-113.md','Licencias\SONIDO-115.md','Licencias\PERFILES-115.md','Licencias\COMPATIBILIDAD-115.md','QRCoder.dll','NAudio.dll','SharpDX.dll','SharpDX.DXGI.dll','SharpDX.Direct3D11.dll'){
+    foreach($file in 'Luma.exe','LumaUpdate.exe','Modules\Emu110Language.ps1','Modules\Emu110Panel.xaml','Modules\Emulators110.ps1','Licencias\IDIOMAS-113.md','Licencias\AUDIO-113.md','Licencias\SONIDO-115.md','Licencias\PERFILES-115.md','Licencias\COMPATIBILIDAD-115.md','Licencias\PRIVACIDAD.md','QRCoder.dll','NAudio.dll','SharpDX.dll','SharpDX.DXGI.dll','SharpDX.Direct3D11.dll'){
         $source=Join-Path "$repo\build" $file
         if($file.StartsWith("Modules\")){$source=Join-Path "$repo\installer" (Split-Path $file -Leaf)}
         if($file.StartsWith("Licencias\")){$source=Join-Path "$repo\docs" (Split-Path $file -Leaf)}
         Assert-Clean100 ((Get-FileHash -LiteralPath "$app\$file").Hash -ceq (Get-FileHash -LiteralPath $source).Hash) "Installed $file matches build"
     }
     foreach($file in 'Luma.exe','LumaUpdate.exe'){
-        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '11.7.0.0') "$file version 11.7.0.0"
+        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '12.0.0.0') "$file version 12.0.0.0"
     }
-    foreach($file in "$app\Licencias\Luma-MIT.txt","$app\Licencias\TERCEROS.md","$app\Guia-Luma.txt","$app\unins000.exe",
-        "$widget\Widget\AppxManifest.xml","$widget\Widget\entrypoint\LumaPanel.exe","$widget\Microsoft.NET.CoreRuntime.2.2.appx"){
+    foreach($file in "$app\Licencias\Luma-MIT.txt","$app\Licencias\TERCEROS.md","$app\Guia-Luma.txt","$app\unins000.exe"){
         if(!(Test-Path -LiteralPath $file -PathType Leaf)){throw "Missing payload $file"}
     }
-    Assert-Clean100 (!(Test-Path -LiteralPath "$widget\LumaWidget.msix")) 'No signed distribution assumed'
-    Assert-Clean100 ((Get-FileHash -LiteralPath "$widget\GameBar.ps1").Hash -eq (Get-FileHash -LiteralPath "$repo\installer\GameBar.ps1").Hash) 'Installed Game Bar helper matches source'
+    Assert-Clean100 (!(Test-Path -LiteralPath "$app\GameBar")) "Public install excludes Game Bar"
     $log=[IO.File]::ReadAllText("$work\install.log")
-    $status=[IO.File]::ReadAllText("$widget\estado.txt")
-    $expected=if($baseline.Overlay){13}else{11}
-    Assert-Clean100 ($log -match "Resultado de Game Bar $expected\b" -and ![string]::IsNullOrWhiteSpace($status)) "Real Game Bar result $expected"
+    Assert-Clean100 ($log -notmatch "Resultado de Game Bar") "No widget registration attempted"
     Assert-Clean100 ($log -notmatch '(?i)(OpenRGB|ViGEmBus|HidHide|Legendary) · -?\d+|--bienvenida') 'No optional installers or welcome launch'
     Confirm-CleanOptional100
     Confirm-CleanRejections100
@@ -189,16 +190,27 @@ Confirm-CleanOptional100
 $compiler=Get-CleanCompiler100
 & "$repo\scripts\setup.ps1" -Compiler $compiler
 if($LASTEXITCODE){throw 'Build failed.'}
-$setup=Join-Path $repo 'build\Luma-Setup-117.exe'
-Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-117.exe")) 'Base installer without Playnite'
+Assert-Clean100 (!(Test-Path -LiteralPath "$repo\build\Widget")) 'No development widget compiled by the public package'
+# Development-only rejection fixtures. Do not copy them inside the installer.
+Push-Location $repo
+try{ & "$repo\scripts\widget.ps1" }finally{ Pop-Location }
+if($LASTEXITCODE){throw 'Widget fixture failed.'}
+$setup=Join-Path $repo 'build\Luma-Setup-120.exe'
+Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-120.exe")) 'Base installer without Playnite'
 Assert-Clean100 (!(Test-Path -LiteralPath "$app\Luma.exe") -and !(Test-Path -LiteralPath $appsKey)) 'No prior installation after compilation'
-$tasks='/TASKS=widgets,!mobile,!stream,!saves,!emulators,!rgb,!mando,!mando\vigembus,!mando\hidhide,!startup,!desktopicon'
+$tasks='/TASKS=!mobile,!stream,!saves,!emulators,!rgb,!mando,!mando\vigembus,!mando\hidhide,!startup,!desktopicon'
 $uninstaller=Join-Path $app 'unins000.exe'
 try{
     Invoke-CleanSetup100 $setup "$tasks /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS" "$work\install.log"
     Confirm-CleanInstall100
     $profile110=Get-ItemProperty -LiteralPath HKCU:\Software\LumaPC
-    Assert-Clean100 ($profile110.Edition -eq "desktop" -and $profile110.Modules -eq "widgets") "Desktop only widgets"
+    Assert-Clean100 ($profile110.Edition -eq "desktop" -and $profile110.Modules -eq "") "Desktop without optional modules"
+    $marker=Join-Path $app 'profile-fixture.txt'
+    [IO.File]::WriteAllText($marker,'retain')
+    Invoke-CleanSetup100 $setup "$tasks /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS" "$work\repair.log"
+    Assert-Clean100 ([IO.File]::ReadAllText($marker) -ceq 'retain') 'Repair preserves local data'
+    [IO.File]::Delete($marker)
+    Confirm-CleanOptional100
 }finally{
     if(Test-Path -LiteralPath $uninstaller -PathType Leaf){
         Invoke-CleanSetup100 $uninstaller '' "$work\uninstall.log"
@@ -206,7 +218,7 @@ try{
 }
 Confirm-CleanRemoval100
 try{
-    Invoke-CleanSetup100 $setup '/EDITION=handheld /TASKS=mobile,saves,!widgets,!mando,!stream,!rgb,!emulators,!startup,!desktopicon /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS' "$work\portable-install.log"
+    Invoke-CleanSetup100 $setup '/EDITION=handheld /TASKS=mobile,saves,!mando,!stream,!rgb,!emulators,!startup,!desktopicon /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS' "$work\portable-install.log"
     $profile110=Get-ItemProperty -LiteralPath HKCU:\Software\LumaPC
     Assert-Clean100 ($profile110.Edition -eq 'handheld' -and $profile110.Modules -eq 'mobile,saves') 'Handheld with phone and saves only'
     Assert-Clean100 ((Test-Path "$app\Modules\Saves110.ps1") -and (Test-Path "$app\Modules\Emu110Panel.xaml") -and (Test-Path "$app\Modules\Emu110Artwork.ps1") -and (Test-Path "$app\Modules\Emu110Poster.ps1") -and (Test-Path "$app\Modules\Emu110BoxArt.ps1") -and (Test-Path "$app\Modules\Emu110Pads.ps1") -and (Test-Path "$app\Modules\EmuPads\LumaEmuPads.exe") -and (Test-Path "$app\Modules\EmuPads\SDL2.dll") -and (Test-Path "$app\Modules\EmuPads\SDL3.dll") -and !(Test-Path "$app\Controller\ManbaConsola.exe") -and !(Test-Path "$app\Modules\Stream110.ps1") -and !(Test-Path "$widget\Widget")) 'Selective handheld payload'
@@ -217,4 +229,4 @@ try{
     }
 }
 Confirm-CleanRemoval100
-Write-Host 'PASS Luma 11.7 clean installation, Game Bar rejection and silent uninstall'
+Write-Host 'PASS Luma 12.0 clean installation, Game Bar rejection and silent uninstall'

@@ -1,19 +1,22 @@
 ﻿[CmdletBinding()]
-param([string]$Compiler = 'ISCC.exe', [string]$WidgetMsix, [switch]$WithPlaynite, [switch]$SplitMedia, [switch]$SignedCore)
+param([string]$Compiler = 'ISCC.exe', [string]$WidgetMsix, [switch]$WithPlaynite, [switch]$SplitMedia, [switch]$SignedCore, [switch]$DevelopmentWidget)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $extra=@()
+    if($DevelopmentWidget -and ($WidgetMsix -or $SignedCore)){throw 'Usa una compilación de desarrollo separada.'}
+    if($DevelopmentWidget){$extra+='/DDevelopmentWidget=1'}
+    $includeWidget=[bool]($DevelopmentWidget -or $WidgetMsix)
     if(!(Test-Path -LiteralPath 'docs\licencias\HidHide-1.5.230.0-MIT.txt' -PathType Leaf)){throw 'Falta la licencia de HidHide'}
     & "$PWD\installer\Deps65.ps1" -Component Prepare
-    $output='build\Luma-Setup-117.exe'
+    $output='build\Luma-Setup-120.exe'
     if($WithPlaynite){
         # Compile and test the Playnite module separately against the supported SDK.
         # Only files from the verified stage can enter the optional installer.
         [void](New-Item -ItemType Directory -Path build -Force)
         $deck = & "$PSScriptRoot\playnite-package.ps1" -Source "$PWD\integrations\playnite" -BuildDirectory "$PWD\build"
         $extra+=("/DPlaynitePath="+$deck)
-        $output='build\Luma-Bundle-117.exe'
+        $output='build\Luma-Bundle-120.exe'
     }
     if($SplitMedia){
         $media=Join-Path "$PWD\build" ('media-'+[guid]::NewGuid().ToString('N'))
@@ -21,7 +24,7 @@ try {
         $extra+=("/DSplitMedia="+$media)
         $output=Join-Path $media (Split-Path $output -Leaf)
     }
-    & "$PSScriptRoot\build.ps1" -Test -Widget
+    & "$PSScriptRoot\build.ps1" -Test -Widget:$includeWidget
     & "$PSScriptRoot\controller.ps1"
     if($SignedCore){
         $pin=$null
@@ -29,7 +32,7 @@ try {
             $path=Join-Path "$PWD\build\signed" $name
             $signature=Get-AuthenticodeSignature -LiteralPath $path
             $info=(Get-Item -LiteralPath $path).VersionInfo
-            if($info.FileVersion -ne '11.7.0.0' -or $info.OriginalFilename -cne $name -or $info.ProductName -cne 'Luma Hub' -or
+            if($info.FileVersion -ne '12.0.0.0' -or $info.OriginalFilename -cne $name -or $info.ProductName -cne 'Luma Hub' -or
                $signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate){throw 'Firma de Luma no válida.'}
             if($pin -and $signature.SignerCertificate.Thumbprint -ne $pin){throw 'Los editores no coinciden.'}
             $pin=$signature.SignerCertificate.Thumbprint
@@ -51,7 +54,7 @@ try {
     }
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:build\WakeScan.exe installer\WakeScan.cs src\Desktop\Wake.cs
     if ($LASTEXITCODE) { throw 'Falló el detector de red' }
-    & "$PSScriptRoot\Notices117.ps1"
+    & "$PSScriptRoot\Notices117.ps1" -IncludeWidget:$includeWidget
     & $Compiler /Q @extra installer\Luma.iss
     if ($LASTEXITCODE) { throw 'Error al empaquetar Luma' }
     Get-FileHash -LiteralPath $output -Algorithm SHA256

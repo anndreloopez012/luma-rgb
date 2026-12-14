@@ -1,0 +1,10 @@
+﻿Widget opcional de Xbox Game Bar
+La integración incluye componentes de Microsoft Corporation, titular de sus derechos. El widget de desarrollo necesita un equipo ya habilitado. Para distribución general se requiere una compilación firmada. El instalador comprueba las dependencias y respeta la configuración de seguridad de Windows.
+
+En el asistente, antes de aceptar, desplázate hasta el final de los avisos para leer la licencia MIT de Luma y los textos originales de Microsoft. El SDK de Game Bar 7.3.2511061, las bibliotecas UWP 6.2.15 y el entorno de ejecución 2.2.14 tienen condiciones propias de uso y distribución. Para distribuir estos componentes, Microsoft exige la aceptación de términos de protección al menos equivalente por parte de los distribuidores y usuarios finales externos. El apartado 2.b.ii del SDK se refiere al código redistribuible y a Microsoft. El apartado 3.b de UWP se refiere al código redistribuible.
+
+SDK de Game Bar · https://www.nuget.org/packages/Microsoft.Gaming.XboxGameBar/7.3.2511061/License
+UWP · https://github.com/microsoft/dotnet/blob/master/releases/UWP/LICENSE.TXT
+Privacidad · https://privacy.microsoft.com/es-es/privacystatement
+
+En la carpeta Licencias encontrarás GameBar-SDK.txt, Widget-Libs.txt, Widget-Runtime.txt, Widget-Libs-ThirdParty.txt y Widget-Runtime-ThirdParty.txt. La licencia MIT de Luma alcanza únicamente al código propio.

@@ -6,7 +6,7 @@ const
 
 function PlayniteAvailable(): Boolean;
 begin
-  Result := FileExists(ExpandConstant('{localappdata}\Playnite\Playnite.FullscreenApp.exe'));
+  Result := PlayniteCompatible120();
 end;
 
 function PlayniteMissing(): Boolean;
@@ -16,28 +16,45 @@ begin
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
+var Choice: Integer; Failed: Boolean;
 begin
   Result := True;
+  if WizardSilent then Exit;
+  if (CurPageID = wpSelectTasks) and WizardIsTaskSelected('stream') and
+    (not IntegratedLibrary120()) and (not WizardIsTaskSelected('playnite')) then begin
+    Choice := MsgBox('¿Quieres añadir la biblioteca de Playnite a la transmisión?' + #13#10#13#10 +
+      'Sí   ·   Revisar las opciones de Luma Deck y Playnite 10.67.' + #13#10 +
+      'No   ·   Usar el servidor o el cliente de forma independiente.',
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2);
+    if Choice = IDYES then begin
+      WizardSelectTasks('playnite');
+      if PlayniteMissing() then WizardSelectTasks('playnite\download');
+      Result := False;
+    end;
+    Exit;
+  end;
   if CurPageID <> wpReady then Exit;
   PlayniteVerified := False;
   if (not WizardIsTaskSelected('playnite')) or (not PlayniteMissing()) or (not WizardIsTaskSelected('playnite\download')) then Exit;
-  PlayniteDownload.Clear;
-  PlayniteDownload.Add(PlayniteSource, 'Playnite1067.exe', PlayniteHash);
-  PlayniteDownload.Show;
-  try
+  repeat
+    Failed := False;
+    PlayniteDownload.Clear;
+    PlayniteDownload.Add(PlayniteSource, 'Playnite1067.exe', PlayniteHash);
+    PlayniteDownload.Show;
     try
-      PlayniteDownload.Download;
-      PlayniteVerified := True;
-    except
-      Log('Playnite · ' + GetExceptionMessage);
-      if PlayniteDownload.AbortedByUser then
-        Result := False
-      else
-        Result := MsgBox('No se pudo descargar o verificar Playnite. ¿Continuar solo con Luma y guardar el complemento para más tarde?', mbConfirmation, MB_YESNO) = IDYES;
+      try
+        PlayniteDownload.Download;
+        PlayniteVerified := True;
+      except
+        Log('Playnite · ' + GetExceptionMessage);
+        Failed := True;
+        if PlayniteDownload.AbortedByUser then begin Result := False; Exit; end;
+      end;
+    finally
+      PlayniteDownload.Hide;
     end;
-  finally
-    PlayniteDownload.Hide;
-  end;
+    if not Failed then Exit;
+  until not Retry120('Playnite 10.67', 'No se pudo descargar o verificar Playnite. Si continúas, se guardará el complemento para instalarlo después.');
 end;
 
 procedure PrepareToInstallPlaynite();
@@ -71,7 +88,9 @@ var
 begin
   Result := 'Luma Deck pendiente. Vuelve a intentarlo desde Inicio → Configurar Luma Deck.';
   if not PlayniteAvailable() then begin
-    Result := 'Instala Playnite 10.67 por usuario. Luego elige Inicio → Configurar Luma Deck.';
+    if DirExists(ExpandConstant('{localappdata}\Playnite')) then
+      Result := 'Se conservó tu instalación anterior. Repara Playnite 10.67 por usuario y elige Inicio → Configurar Luma Deck.'
+    else Result := 'Instala Playnite 10.67 por usuario. Luego elige Inicio → Configurar Luma Deck.';
     Exit;
   end;
   Folder := ExpandConstant('{app}\Integraciones\Playnite');

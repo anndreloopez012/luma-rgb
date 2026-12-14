@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using System.Net.Sockets;
@@ -460,7 +460,8 @@ partial class Luz : Form
     }
 
     internal static readonly bool SeparateRam51 = File.Exists(root + @"Memoria\OpenRGB.json") && File.Exists(root + @"Motor\OpenRGB.exe");
-    static readonly bool Bundled51 = File.Exists(root + @"Rgb51\OpenRGB.exe");
+    static readonly bool Bundled51 = Directory.Exists(root + "Rgb51");
+    static volatile bool repairRgb120;
     static readonly string Engine51 = root + (Bundled51 ? "Rgb51" : "Motor");
     static bool Portable { get { return File.Exists(Engine51 + @"\OpenRGB.exe"); } }
     static Motor Connect()
@@ -486,6 +487,12 @@ partial class Luz : Form
 
     static Process StartMotor()
     {
+        if (Bundled51 && !EngineManifest120.Check(Engine51))
+        {
+            repairRgb120 = true;
+            return null;
+        }
+        repairRgb120 = false;
         string config=Path.Combine(root,Bundled51?"Config51":"Config");
         Directory.CreateDirectory(config);
         return Process.Start(new ProcessStartInfo(Path.Combine(Engine51,"OpenRGB.exe"), "--server --server-host 127.0.0.1 --server-port 16842 --noautoconnect --config \"" + config + "\"") { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Engine51 });
@@ -659,6 +666,8 @@ partial class Luz : Form
                             status = !enabled ? "Luces apagadas" : runningEffect == 5 && !audio.Connected ? "Sin salida de audio" : scene != null ? "Perfil · " + Path.GetFileNameWithoutExtension(currentPath) : sync ? "Pantalla · " + backend : runningEffect > 0 ? effectNames[runningEffect] : mode == 2 ? "Esperando un juego" : "Color fijo";
                             if (m.offline && !found.Any(d => d.Direct && linked.Contains(d.Key)))
                                 status = external && extra != null ? "Vincula luces en Hardware" : "RGB opcional · Hardware";
+                            if (m.offline && Bundled51 && (!Portable || repairRgb120))
+                                status = "Repara RGB en el instalador";
                             if (status.Length > 30)
                                 status = status.Substring(0, 27) + "…";
                             if (sync && identify < 0)
@@ -1101,7 +1110,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 11.7";
+        Text = "Luma Hub 12.0";
         BackColor = C(KeyColor62(0x111522));
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -1659,7 +1668,7 @@ partial class Luz : Form
         using (var p = new Pen(b, 6))
             g.DrawEllipse(p, 29, 19, 23, 23);
         Txt("Luma", 66, 30, 23, white, true);
-        Txt("11.7", 126, 32, 11, lav, true);
+        Txt("12.0", 126, 32, 11, lav, true);
         Header42();
         using(var edge56=new LinearGradientBrush(new Point(22,55),new Point(900,55),A(160,C(normal)),A(64,mint)))
             g.FillRectangle(edge56,25,58,868,1);

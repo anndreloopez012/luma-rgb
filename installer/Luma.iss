@@ -1,14 +1,22 @@
-﻿[Setup]
+﻿#ifdef SignedWidget
+#define IncludeWidget 1
+#endif
+#ifdef DevelopmentWidget
+#ifndef IncludeWidget
+#define IncludeWidget 1
+#endif
+#endif
+[Setup]
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=11.7
+AppVersion=12.0
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-ArchitecturesAllowed=x64compatible
+ArchitecturesAllowed=x64os
 MinVersion=10.0.17763
 WizardStyle=modern
 WizardSizePercent=115
@@ -23,9 +31,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-117
+OutputBaseFilename=Luma-Bundle-120
 #else
-OutputBaseFilename=Luma-Setup-117
+OutputBaseFilename=Luma-Setup-120
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -37,12 +45,14 @@ LicenseFile=..\build\Luma-Notices.txt
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Tasks]
-Name: "widgets"; Description: "Widgets   ·   Xbox Game Bar (requiere registro permitido)"
+#ifdef IncludeWidget
+Name: "widgets"; Description: "Widget opcional   ·   Xbox Game Bar"; Check: WidgetReady120; Flags: unchecked checkedonce
+#endif
 Name: "mobile"; Description: "Teléfono   ·   Luma Hub, Deck y control móvil por HTTPS"
 Name: "stream"; Description: "Transmisión   ·   Vincular otro equipo en red local"; Flags: unchecked
 Name: "saves"; Description: "Partidas portátiles   ·   Emuladores y juegos compatibles de Epic y GOG"; Flags: unchecked
 Name: "emulators"; Description: "Emuladores   ·   Elegir consolas y configurar al terminar"; Flags: unchecked
-Name: "rgb"; Description: "Iluminación del gabinete y periféricos   ·   OpenRGB"
+Name: "rgb"; Description: "Iluminación del gabinete y periféricos   ·   OpenRGB"; Flags: unchecked
 Name: "mando"; Description: "Mandos   ·   Perfiles, calibración y salidas virtuales"; Flags: unchecked
 Name: "mando\vigembus"; Description: "Descargar ViGEmBus 1.22 para mandos virtuales (6 MB, sin mantenimiento)"; Check: MissingBus; Flags: unchecked dontinheritcheck checkedonce
 Name: "mando\hidhide"; Description: "Evitar entradas duplicadas con HidHide (instalar el controlador si falta, requiere administrador)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
@@ -91,6 +101,9 @@ Source: "..\build\Controller\*LICENSE.txt"; DestDir: "{app}\Controller"; Flags: 
 ; {tmp} is removed at exit. Keep these files available through ssPostInstall.
 Source: "..\.cache\HidHide_1.5.230_x64.exe"; DestDir: "{tmp}"; Tasks: mando\hidhide
 Source: "Deps65.ps1"; DestDir: "{tmp}"
+Source: "Rgb120.ps1"; DestDir: "{tmp}"
+Source: "OpenRGB120.txt"; DestDir: "{tmp}"
+Source: "..\docs\PRIVACIDAD.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\licencias\*.txt"; DestDir: "{app}\Licencias\licencias"; Flags: ignoreversion recursesubdirs
 Source: "..\docs\STREAM-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\MANDO-81.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
@@ -117,6 +130,7 @@ Source: "PlayniteAddons.ps1"; DestDir: "{tmp}"; Tasks: playnite\addons; Flags: d
 Source: "{#PlaynitePath}\Guia-Playnite.md"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "{#PlaynitePath}\Playnite-license.txt"; DestDir: "{app}\Licencias"; Tasks: playnite; Flags: ignoreversion
 #endif
+#ifdef IncludeWidget
 Source: "GameBar.ps1"; DestDir: "{app}\GameBar\6.7"; Flags: ignoreversion; Tasks: widgets
 Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\6.7"; Flags: ignoreversion; Tasks: widgets
 Source: "..\.cache\sdk\license.txt"; DestDir: "{app}\Licencias"; DestName: "GameBar-SDK.txt"; Flags: ignoreversion
@@ -128,6 +142,7 @@ Source: "..\.cache\runtime\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias";
 Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\6.7"; DestName: "LumaWidget.msix"; Flags: ignoreversion; Tasks: widgets
 #else
 Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.7\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs; Tasks: widgets
+#endif
 #endif
 #ifdef SignedCore
 Source: "..\build\signed\Luma.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -159,12 +174,15 @@ Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; Tasks: desktopicon
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
 [UninstallRun]
 Filename: "{app}\Controller\LumaFilter.exe"; Parameters: "--disable"; WorkingDir: "{app}\Controller"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "LumaFilter65"
+#ifdef IncludeWidget
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.7\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"; Tasks: widgets
+#endif
 [Run]
 Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait; Check: not ExistingManba
 Filename: "{app}\Luma.exe"; Parameters: "--bienvenida"; Description: "Abrir Luma y configurar el equipo"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Luma.exe"; Parameters: "--emuladores"; Description: "Configurar emuladores, idioma y carpetas"; Tasks: emulators; Flags: nowait postinstall skipifsilent
 [Code]
+#include "Readiness120.iss"
 #include "Modules110.iss"
 function MissingBus: Boolean;
 begin
@@ -205,7 +223,7 @@ var
   Code: Integer;
 begin
   Result := -1;
-  if (Name = 'OpenRGB') and (not DirExists(ExpandConstant('{app}\Rgb51'))) then begin
+  if (Name = 'OpenRGB') or (Name = 'RepairRGB') then begin
     try
       DownloadTemporaryFile('https://codeberg.org/OpenRGB/OpenRGB/releases/download/release_1.1/OpenRGB_1.1_Windows_64_8e16de2.zip',
         'OpenRGB-1.1.zip', '63291726c6fc84eb479ef2ee752e97e1187f6ce9c49fd27eee40ded588a8172a', nil);
@@ -219,6 +237,32 @@ begin
   if ExecAsOriginalUser(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'),
     Params, ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) then Result := Code;
   Log(Name + ' · ' + IntToStr(Result));
+end;
+
+
+function ConfigureRgb120(): String;
+var State: Integer; Action: String;
+begin
+  Result := 'OpenRGB pendiente. Repite el instalador con Iluminación para reintentarlo.';
+  repeat
+    WizardForm.StatusLabel.Caption := 'Verificando el motor OpenRGB y sus dependencias…';
+    State := Dependency('CheckRGB');
+    if State = 10 then begin Result := 'OpenRGB verificado.'; Exit; end;
+    if State = 14 then begin Result := 'Abre el instalador sin permisos de administrador para instalar OpenRGB.'; Exit; end;
+    if (State <> 20) and (State <> 21) then Break;
+    Action := 'OpenRGB';
+    if State = 21 then begin
+      Result := 'Se conservó la carpeta Rgb51 anterior. Comprueba su contenido antes de usar OpenRGB.';
+      if WizardSilent then Exit;
+      if MsgBox('Tu motor OpenRGB está incompleto o es distinto del oficial. ¿Quieres repararlo con OpenRGB 1.1? Se guardará la carpeta actual como Rgb51-backup en LumaPC, con un identificador único. No se cargarán personalizaciones de esa copia automáticamente.',
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then Exit;
+      Action := 'RepairRGB';
+    end;
+    WizardForm.StatusLabel.Caption := 'Descargando y verificando OpenRGB 1.1 desde Codeberg…';
+    State := Dependency(Action);
+    if State = 10 then begin Result := 'OpenRGB instalado y verificado.'; Exit; end;
+    if State = 22 then begin Result := 'OpenRGB reparado. Encontrarás la copia anterior en LumaPC\Rgb51-backup-…'; Exit; end;
+  until not Retry120('Iluminación', 'No se pudo instalar el motor. Revisa la conexión, cierra OpenRGB y comprueba el espacio libre.');
 end;
 
 function ConfigureBus(): String;
@@ -282,7 +326,8 @@ begin
   if CurStep = ssInstall then PrepareToInstallPlaynite();
 #endif
   if CurStep <> ssPostInstall then Exit;
-  Note := 'Luma instalado. Abre Más → Mi equipo para configurar los módulos.';
+  Note := 'Luma instalado. Abre Menú → Mi equipo para configurar los módulos.';
+#ifdef IncludeWidget
   if WizardIsTaskSelected('widgets') then begin
   Note := 'No se pudo iniciar la integración de Xbox Game Bar.';
   Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\6.7\GameBar.ps1') + '"';
@@ -293,12 +338,10 @@ begin
       if GetArrayLength(Lines)>0 then Note := Lines[0];
   end;
   end;
+#endif
   Log(Note);
-  if WizardIsTaskSelected('rgb') then begin
-    WizardForm.StatusLabel.Caption := 'Comprobando OpenRGB y descargando el motor si falta…';
-    if Dependency('OpenRGB') <> 10 then
-      Note := Note + #13#10 + 'Motor RGB pendiente. Repite la instalación con conexión.';
-  end;
+  if WizardIsTaskSelected('rgb') then
+    Note := Note + #13#10 + ConfigureRgb120();
   if MissingBus() and WizardIsTaskSelected('mando') and WizardIsTaskSelected('mando\vigembus') then
     Note := Note + #13#10 + ConfigureBus();
   if (not WizardSilent) and WizardIsTaskSelected('mando') and WizardIsTaskSelected('mando\hidhide') then
@@ -307,8 +350,11 @@ begin
   if WizardIsTaskSelected('playnite') then begin
     if (not WizardSilent) and WizardIsTaskSelected('playnite\legendary') then begin
       WizardForm.StatusLabel.Caption := 'Descargando y verificando Legendary para Epic…';
-      if Dependency('Legendary') <> 10 then
-        Note := Note + #13#10 + 'Legendary pendiente. Reintenta con conexión.';
+      repeat
+        Code := Dependency('Legendary');
+        if Code = 10 then Break;
+      until not Retry120('Legendary', 'No se completó la descarga o verificación. Comprueba la conexión y los permisos.');
+      if Code <> 10 then Note := Note + #13#10 + 'Legendary pendiente. Reintenta con conexión.';
     end;
     Note := Note + #13#10 + ConfigureDeck();
     if (not WizardSilent) and WizardIsTaskSelected('playnite\addons') then
@@ -344,14 +390,6 @@ begin
   FinalStatus := '';
 end;
 
-function InitializeSetup(): Boolean;
-var
-  Release: Cardinal;
-begin
-  Result := RegQueryDWordValue(HKLM32, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', Release) and (Release >= 528040);
-  if not Result then MsgBox('Instala .NET Framework 4.8 o posterior y vuelve a abrir el instalador.', mbError, MB_OK);
-end;
-
 procedure InitializeWizard();
 var
   ExitCode: Integer;
@@ -375,9 +413,32 @@ end;
 
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
-  Result := 'Luma   /   '+ Role110.CheckListBox.ItemCaption[Role110.SelectedValueIndex] + NewLine + NewLine + 'Wake-on-LAN' + NewLine + Space + WakeNote + NewLine + NewLine +
-    'El panel y el Deck funcionan sin iluminación. Si falta el motor RGB, se necesita Internet para obtenerlo.' + NewLine + NewLine +
-    'Se conservan los perfiles y teléfonos vinculados. Cierra Luma desde la bandeja antes de actualizar.' + NewLine + NewLine + MemoDirInfo + NewLine + MemoTasksInfo;
+  Result := 'Luma   /   '+ Role110.CheckListBox.ItemCaption[Role110.SelectedValueIndex] + NewLine + NewLine +
+    'Windows x64   ·   .NET Framework 4.8+   ·   PowerShell 5.1 comprobado' + NewLine +
+    'Wake-on-LAN   ·   ' + WakeNote + NewLine + NewLine +
+    'Se conservan perfiles y teléfonos vinculados. Cierra Luma desde la bandeja antes de actualizar.' + NewLine + NewLine + MemoDirInfo + NewLine + MemoTasksInfo;
+  if WizardIsTaskSelected('mobile') then
+    Result := Result + NewLine + NewLine + 'Móvil   ·   Usa una red de confianza. El vínculo requiere un certificado local y autorización desde la PC. Revisa Licencias\PRIVACIDAD.md.';
+  if WizardIsTaskSelected('rgb') then
+    Result := Result + NewLine + NewLine + 'Iluminación   ·   Se comprobará OpenRGB. Si falta, se descargará de Codeberg. Para reemplazar una versión distinta se pedirá confirmación.';
+  if WizardIsTaskSelected('stream') then begin
+    if EditionName110('') = 'desktop' then
+      Result := Result + NewLine + NewLine + 'Servidor   ·   Se usará el existente o se abrirá el instalador de Sunshine. Windows puede pedir permisos de administrador. Elige en Luma qué juegos compartir.'
+    else
+      Result := Result + NewLine + NewLine + 'Cliente   ·   Se buscará Moonlight. Si falta, se descargará la versión portátil desde GitHub. Vincula el escritorio en Luma.';
+    if not IntegratedLibrary120() then
+      Result := Result + NewLine + 'La biblioteca integrada requiere Playnite 10.67 con Luma Deck. Sin él podrás usar el servidor o cliente de forma independiente.';
+  end;
+#ifdef PlaynitePath
+  if WizardIsTaskSelected('playnite') then begin
+    if PlayniteCompatible120() then
+      Result := Result + NewLine + NewLine + 'Playnite 10.67 detectado.'
+    else if DirExists(ExpandConstant('{localappdata}\Playnite')) then
+      Result := Result + NewLine + NewLine + 'Playnite incompatible o incompleto. Se conservará tu instalación. Repara Playnite 10.67 desde su asistente oficial y abre Inicio → Configurar Luma Deck.'
+    else if not WizardIsTaskSelected('playnite\download') then
+      Result := Result + NewLine + NewLine + 'El tema quedará pendiente hasta instalar Playnite 10.67 por usuario y abrir Inicio → Configurar Luma Deck.';
+  end;
+#endif
   if WizardIsTaskSelected('emulators') and (SystemSelection110()<>'') then Result := Result + NewLine + 'Consolas seleccionadas   ·   ' + SystemSelection110() + NewLine;
   if MissingBus() and WizardIsTaskSelected('mando\vigembus') then
     Result := Result + NewLine + NewLine + 'ViGEmBus 1.22.0 es opcional y ya no recibe mantenimiento. Tras verificar la descarga se abrirá el asistente oficial de Nefarius. Windows puede pedir permiso de administrador. Elige tú cuándo reiniciar.';
