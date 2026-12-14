@@ -1891,6 +1891,7 @@ partial class Luz : Form
         }
 
         ClearPosters80();
+        ClearDeckIcons102();
         StopInventory66();
         StopMacros51();
         stop = true;

@@ -255,10 +255,10 @@ partial class Luz
 
     string HubAction(string id, string action, string encoded, byte[] data)
     {
-        if(action=="events"||action=="cover"){
+        if(action=="events"||action=="cover"||action=="library"||action=="icon"){
             var source=hub;
             if(source==null||!source.Granted(id,2))return null;
-            var payload=action=="events"?Json4(new{events=ConsoleLibrary80.Read().events,stream=Streaming100.Read()}):Art80(encoded);
+            var payload=action=="icon"?IconResponse102(encoded):action=="library"?LibraryResponse102():action=="events"?Json4(new{events=ConsoleLibrary80.Read().events,stream=Streaming100.Read()}):Art80(encoded);
             return source==hub&&source.Granted(id,2)?payload:null;
         }
         if (action == "inventory"){
@@ -280,8 +280,10 @@ partial class Luz
         if (action == "sound52")return Sound52(value);
         if (action == "volume")
             return Mixer(value);
-        if (action == "find")
-            return Vibrate() ? "{}" : null;
+        if(action=="find"){
+            var source=hub;
+            return source!=null&&Vibrate(()=>!stop&&source==hub&&source.Granted(id,HubServer.Permission(action)))?"{}":null;
+        }
         if (!IsHandleCreated || stop)
             return null;
         var requested = DateTime.UtcNow;
@@ -300,12 +302,6 @@ partial class Luz
                 if (action == "lights52")return Lights52(value,id);
                 if (action == "mouse")
                     return Mouse4(id, value);
-                if (action == "library")
-                {
-                    LoadLibrary();
-                    return "{\"apps\":" + Json4(library) + ",\"windows\":" + Windows4("") + "}";
-                }
-
                 if (action == "open")
                     return OpenApp(value) ? "{}" : null;
                 if (action == "switch")

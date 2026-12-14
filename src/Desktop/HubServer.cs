@@ -261,6 +261,7 @@ internal sealed partial class HubServer : IDisposable
             case "stats":
                 return 1;
             case "events":
+            case "icon":
             case "cover":
             case "library":
             case "open":

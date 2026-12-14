@@ -47,7 +47,7 @@ partial class Luz
         {
             string apps = Path.Combine(dir, "steamapps");
             if (Directory.Exists(apps))
-                foreach (string file in Directory.GetFiles(apps, "appmanifest_*.acf"))
+                foreach (string file in Files102(apps,"appmanifest_*.acf",false))
                     yield return file;
         }
     }
@@ -90,6 +90,9 @@ partial class Luz
 
         internal string target;
         internal ConsoleLibrary80.Entry game;
+        internal string manifest102;
+        public bool icon102 {get{return target!=null&&(source=="Aplicaciones"||source=="Mis accesos");}}
+        public bool web102 {get{return id=="spotify"&&target=="https://open.spotify.com/";}}
         public string platform="",last="";
         public bool installed=true,favorite,downloading,cover;
         public long seconds;
@@ -107,6 +110,10 @@ partial class Luz
 
     void AddApp(string title, string source, string path, string id = null)
     {
+        AddTo102(library,title,source,path,id);
+    }
+    static void AddTo102(List<Shortcut> library,string title,string source,string path,string id=null)
+    {
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrEmpty(path) || library.Any(x => x.target == path || id != null && x.id == id))
             return;
         library.Add(new Shortcut { id = id ?? HubIdentity.Hash(path).Substring(0, 16), name = title, source = source, target = path });
@@ -119,16 +126,16 @@ partial class Luz
     internal static readonly string ConsoleName=ConsoleNameFor(
         Registry.GetValue(@"HKEY_CURRENT_USER\Software\LumaPC","ConsoleFrontEnd","") as string,File.Exists(PlaynitePath));
 
-    void LoadLibrary()
+    static Shelf102 Collect102()
     {
-        library.Clear();
-        AddApp("Xbox", "Aplicaciones", @"shell:AppsFolder\Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App", "xbox");
+        var library=new List<Shortcut>();
+        AddTo102(library, "Xbox", "Aplicaciones", @"shell:AppsFolder\Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App", "xbox");
         string win = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Winhanced\Winhanced.exe");
         string consoleTarget=ConsoleName=="Playnite"?PlaynitePath:File.Exists(win)?win:@"shell:AppsFolder\Winhanced_2wdva71107yvr!App";
-        AddApp(ConsoleName,"Aplicaciones",consoleTarget,"console");
-        AddApp("Steam", "Aplicaciones", "steam://open/games", "steam");
+        AddTo102(library, ConsoleName,"Aplicaciones",consoleTarget,"console");
+        AddTo102(library, "Steam", "Aplicaciones", "steam://open/games", "steam");
         using (var spotify = Registry.ClassesRoot.OpenSubKey("spotify"))
-            AddApp("Spotify", "Aplicaciones", spotify == null ? "https://open.spotify.com/" : "spotify:", "spotify");
+            AddTo102(library, "Spotify", "Aplicaciones", spotify == null ? "https://open.spotify.com/" : "spotify:", "spotify");
         foreach (string folder in new[]
         {
             Environment.GetFolderPath(Environment.SpecialFolder.Programs),
@@ -139,24 +146,32 @@ partial class Luz
         {
             if (!Directory.Exists(folder))
                 continue;
-            foreach (string file in Directory.EnumerateFiles(folder, "*.lnk", SearchOption.AllDirectories))
+            foreach (string file in Files102(folder,"*.lnk",true))
             {
                 string title = Path.GetFileNameWithoutExtension(file);
                 if (Regex.IsMatch(title, @"^(Discord|Epic Games Launcher|OBS Studio.*|Visual Studio Code|RetroArch|Dolphin|PCSX2|RPCS3|Cemu|Ryujinx|PPSSPP.*)$", RegexOptions.IgnoreCase))
-                    AddApp(title, "Aplicaciones", file, title == "Discord" ? "discord" : title.StartsWith("OBS") ? "obs" : title == "Visual Studio Code" ? "code" : null);
+                    AddTo102(library, title, "Aplicaciones", file, title.Equals("Discord",StringComparison.OrdinalIgnoreCase) ? "discord" : title.StartsWith("OBS") ? "obs" : title == "Visual Studio Code" ? "code" : null);
             }
         }
 
-        foreach (string file in SteamFiles())
+        foreach (string file in Manifests102())
+        try
         {
             string data = File.ReadAllText(file), id = Vdf(data, "appid");
             if (id != "228980" && Regex.IsMatch(id, @"^\d{1,10}$"))
-                AddApp(Vdf(data, "name"), "Steam", "steam://rungameid/" + id);
-        }
+            {
+                int before=library.Count;
+                AddTo102(library, Vdf(data, "name"), "Steam", "steam://rungameid/" + id);
+                if(library.Count!=before){
+                    var item=library[before];item.manifest102=file;
+                    item.installed=SteamReady102(file,data,id,out item.downloading);
+                }
+            }
+        }catch(IOException){}catch(UnauthorizedAccessException){}
 
         string epic = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Epic\EpicGamesLauncher\Data\Manifests");
         if (Directory.Exists(epic))
-            foreach (string file in Directory.GetFiles(epic, "*.item"))
+            foreach (string file in Files102(epic,"*.item",false))
                 try
                 {
                     var m = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(file));
@@ -168,25 +183,29 @@ partial class Luz
                         "CatalogItemId",
                         "AppName"
                     }.Select(k => Uri.EscapeDataString((string)m[k]));
-                    AddApp((string)m["DisplayName"], "Epic", "com.epicgames.launcher://apps/" + string.Join("%3A", ids) + "?action=launch&silent=true");
+                    AddTo102(library, (string)m["DisplayName"], "Epic", "com.epicgames.launcher://apps/" + string.Join("%3A", ids) + "?action=launch&silent=true");
                 }
                 catch
                 {
                 }
 
-        Directory.CreateDirectory(Shortcuts);
-        foreach (var file in Directory.GetFiles(Shortcuts, "*.lnk"))
-            AddApp(Path.GetFileNameWithoutExtension(file), "Mis accesos", file);
-        Import80();
+        try{Directory.CreateDirectory(Shortcuts);}catch(IOException){}catch(UnauthorizedAccessException){}
+        foreach (var file in Files102(Shortcuts,"*.lnk",false))
+            AddTo102(library, Path.GetFileNameWithoutExtension(file), "Mis accesos", file);
+        return Import80(library);
     }
 
     bool OpenApp(string id)
     {
-        if (library.Count == 0 || (id!=null && id.StartsWith("pn") && imported80!=ConsoleLibrary80.Read().stamp))
+        if (library.Count == 0 || (currentShelf102!=null&&id!=null&&currentShelf102.byId.ContainsKey(id)&&!library.Any(a=>a.id==id)) || (id!=null && id.StartsWith("pn") && imported80!=ConsoleLibrary80.Read().stamp))
             LoadLibrary();
         var app = library.Find(x => x.id == id);
-        if (app == null)
-            return false;
+        if(app==null||!app.installed||app.downloading)return false;
+        if(app.manifest102!=null){
+            bool busy;
+            try{if(!SteamReady102(app.manifest102,File.ReadAllText(app.manifest102),VdfId102(app.target),out busy)||busy)return false;}
+            catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}
+        }
         if(app.game!=null&&app.target==null)return Play80(app);
         if(app.id=="console"&&app.target==PlaynitePath){
             if(!File.Exists(PlaynitePath))return false;

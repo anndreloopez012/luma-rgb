@@ -116,8 +116,8 @@ internal static class ConsoleLibrary80 {
 partial class Luz {
     long imported80;
     volatile Dictionary<string,ConsoleLibrary80.Entry> covers80=new Dictionary<string,ConsoleLibrary80.Entry>();
-    void Import80(){
-        var cat=ConsoleLibrary80.Read();imported80=cat.stamp;
+    static Shelf102 Import80(List<Shortcut> library){
+        var cat=ConsoleLibrary80.Read();
         var existing=library.Where(a=>a.source=="Steam"||a.source=="Epic").GroupBy(a=>a.source+"|"+a.name,StringComparer.OrdinalIgnoreCase)
             .Where(g=>g.Count()==1).ToDictionary(g=>g.Key,g=>g.First(),StringComparer.OrdinalIgnoreCase);
         var byTarget=library.Where(x=>x.target!=null).GroupBy(x=>x.target).ToDictionary(g=>g.Key,g=>g.First());
@@ -131,15 +131,16 @@ partial class Luz {
                 library.Add(app);
             }
             app.game=e;app.favorite=e.favorite;app.platform=e.platform;app.seconds=e.seconds;app.plays=e.plays;app.last=e.last;
-            app.unlocked=e.unlocked;app.total=e.total;app.downloading=e.downloading;
+            app.unlocked=e.unlocked;app.total=e.total;app.downloading|=e.downloading;
             app.cover=!String.IsNullOrEmpty(e.cover)&&new[]{".jpg",".jpeg",".png"}.Any(x=>e.cover.EndsWith(x,StringComparison.OrdinalIgnoreCase));
             if(app.cover)pictures[app.id]=e;
         }
-        covers80=pictures;
+        return new Shelf102(library,pictures,cat.stamp,cat.invalid);
     }
     string Art80(string id){
         ConsoleLibrary80.Entry e;
-        var data=covers80.TryGetValue(id,out e)?ConsoleLibrary80.Cover(e):null;
+        var pictures=currentShelf102==null?covers80:currentShelf102.pictures;
+        var data=pictures.TryGetValue(id,out e)?ConsoleLibrary80.Cover(e):null;
         return Json4(new{image=data==null?"":"data:image/jpeg;base64,"+Convert.ToBase64String(data)});
     }
     static bool Play80(Shortcut app){

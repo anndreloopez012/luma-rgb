@@ -164,6 +164,7 @@ static class Checks
         HubChecks.Run(Check);
         Luz.CheckViews(Check);
         Luz.CheckFind102(Check);
+        Luz.TestIcons102(Check);
         Luz.VerifyMando61(null);
         Luz.Check62(Check,null);
         TestsRgb62.Review(Check);
