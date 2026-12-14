@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 .SYNOPSIS
 Sign an already built Luma widget or Inno Setup release with the publisher's
@@ -112,7 +112,14 @@ function Read-LumaWidget80([string]$Directory){
     return $items
 }
 function Get-LumaTreeHash80([object[]]$Items){
-    $lines=@($Items | Sort-Object Relative | ForEach-Object {$_.Hash+'  '+$_.Relative})
+    $paths=[string[]]@($Items.Relative)
+    [Array]::Sort($paths,[StringComparer]::Ordinal)
+    $lookup=@{}
+    foreach($entry in $Items){
+        if($lookup.ContainsKey($entry.Relative)){throw 'Duplicate widget entry.'}
+        $lookup[$entry.Relative]=$entry.Hash
+    }
+    $lines=@(foreach($path in $paths){$lookup[$path]+'  '+$path})
     $sha=[Security.Cryptography.SHA256]::Create()
     try{return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($lines -join [char]10)))).Replace('-','')}
     finally{$sha.Dispose()}
@@ -127,7 +134,7 @@ if($isWidget){
     $name=$Core
     $exe=Assert-LumaLocalFile80 (Join-Path $build $name)
     $info=$exe.VersionInfo
-    if($info.ProductName -cne 'Luma Hub' -or $info.FileVersion -ne '11.3.0.0' -or $info.OriginalFilename -cne $name){throw 'Unexpected core identity.'}
+    if($info.CompanyName -cne 'Luma RGB' -or $info.ProductName -cne 'Luma Hub' -or $info.ProductVersion -cne $info.FileVersion -or $info.FileVersion -ne '11.3.0.0' -or $info.OriginalFilename -cne $name){throw 'Unexpected core identity.'}
     if((Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status -ne 'NotSigned'){throw 'Expected an unsigned input.'}
     $digest=(Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash
 }else{
@@ -147,13 +154,28 @@ if($CheckInputs){
     [pscustomobject]@{Mode='CheckInputs';Target=$name;InputSha256=$digest;CertificateChecked=$false;Signed=$false}
     return
 }
-if(!$isWidget -and !$ExpectedSha256){throw 'Pass -ExpectedSha256 using the hash produced by the reviewed Inno build.'}
+if(!$ExpectedSha256){throw 'Pass -ExpectedSha256 using the hash of the reviewed input from -CheckInputs.'}
 if([string]::IsNullOrWhiteSpace($TimestampUrl)){throw 'Specify the HTTPS RFC 3161 endpoint provided by the publisher.'}
 $tsa=[Uri]$TimestampUrl
 if(!$tsa.IsAbsoluteUri -or $tsa.Scheme -cne 'https' -or !$tsa.IsDefaultPort -or $tsa.UserInfo -or $tsa.Fragment -or $tsa.Query -or $tsa.IsLoopback){
     throw 'Use a public HTTPS timestamp service without credentials or query parameters.'
 }
 $cert=Get-LumaPublisher80 $CertificateThumbprint
+# All release components built into this directory must identify one publisher.
+$previous=Join-Path $build 'signed'
+if(Test-Path -LiteralPath $previous -PathType Container){
+    $null=Assert-LumaLocalFile80 $previous $true
+    foreach($known in 'Luma.exe','LumaUpdate.exe','LumaWidget.msix'){
+        $existing=Join-Path $previous $known
+        if(!(Test-Path -LiteralPath $existing -PathType Leaf)){continue}
+        $checked=Assert-LumaLocalFile80 $existing
+        $sig=Get-AuthenticodeSignature -LiteralPath $checked.FullName
+        if($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or
+           [Convert]::ToBase64String($sig.SignerCertificate.RawData) -cne [Convert]::ToBase64String($cert.RawData)){
+            throw "Different or unverified publisher in build\signed\$known."
+        }
+    }
+}
 $signTool=Get-LumaSdkTool80 'signtool.exe'
 if($isWidget){$makeAppx=Get-LumaSdkTool80 'makeappx.exe'}
 $null=Assert-LumaLocalFile80 $build $true

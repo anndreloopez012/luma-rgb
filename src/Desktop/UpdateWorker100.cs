@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -90,10 +90,16 @@ internal static class Core100 {
                 if(!gate.WaitOne(0))return 3;
                 try{
                     if(!SamePublisher(next,args[2],args[3]))return 4;
+                    string workerHash=Digest(Worker);
                     var backup=Path.Combine(dir,"anterior.exe");
                     bool ok=Swap(App,next,backup,args[2],()=>Probe(n.ToString("N")));
                     exited=!ok;
-                    return ok?0:5;
+                    if(!ok)return 5;
+                    // A healthy launch is committed. A missing/legacy registration
+                    // must not stop a running game or replace the active process.
+                    try{LumaSetup115.Registration.Sync(args[3],args[2],workerHash,true,false);}
+                    catch{return 7;}
+                    return 0;
                 }finally{gate.ReleaseMutex();}
             }
         }catch{return 6;}
@@ -103,3 +109,129 @@ internal static class Core100 {
     }
 #endif
 }
+
+#region Registration115
+// Compiled in the updater. Register-Luma115.ps1 shares this exact implementation.
+// Existing per-user Inno registrations only. Never executes a registry command.
+namespace LumaSetup115 {
+    using System;
+    using System.Collections.Generic;
+    using System.Diagnostics;
+    using System.IO;
+    using System.Security.Cryptography;
+    using System.Text.RegularExpressions;
+    using Microsoft.Win32;
+
+    public static class Registration {
+        const string Key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\LumaRGB.Desktop_is1";
+        static readonly string[] Fields={"DisplayName","MajorVersion","VersionMajor","MinorVersion","VersionMinor","DisplayVersion"};
+        static void Require(bool ok,string detail){
+            if(!ok)throw new InvalidDataException("Registro de Luma · "+detail);
+        }
+        static Version VersionOf(string label){
+            Require(Regex.IsMatch(label??"",@"\A[1-9][0-9]?\.[0-9]\z"),"versión no reconocida");
+            return new Version(label);
+        }
+        static bool Eq(string a,string b){return String.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
+        static string Value(Func<string,object> read,string name){
+            string value=read(name) as string;
+            Require(!String.IsNullOrEmpty(value),"falta "+name);
+            return value;
+        }
+        static void VerifyPath(string path){
+            var file=new FileInfo(path);
+            Require(file.Exists&&file.Length>0&&(file.Attributes&FileAttributes.ReparsePoint)==0,"archivo ausente o enlazado");
+            for(var dir=file.Directory;dir!=null;dir=dir.Parent)
+                Require((dir.Attributes&FileAttributes.ReparsePoint)==0,"ruta enlazada");
+        }
+        internal static void VerifyBinary(string path,string label,string expected,bool matching){
+            var info=FileVersionInfo.GetVersionInfo(path);
+            Require(info.OriginalFilename==Path.GetFileName(path)&&info.CompanyName=="Luma RGB"&&info.ProductName=="Luma Hub"&&
+                !String.IsNullOrEmpty(info.FileVersion)&&info.ProductVersion==info.FileVersion,"identidad de aplicación inesperada");
+            var fileVersion=new Version(info.FileVersion);
+            var requested=new Version(label+".0.0");
+            Require(matching?fileVersion==requested:fileVersion<=requested,"la versión instalada no corresponde");
+            using(var sha=SHA256.Create())
+            using(var f=File.OpenRead(path)){
+                var actual=BitConverter.ToString(sha.ComputeHash(f)).Replace("-","");
+                Require(Eq(expected,actual),"la huella de "+Path.GetFileName(path)+" no coincide");
+            }
+        }
+        static void VerifyUninstaller(string path){
+            VerifyPath(path);
+            VerifyPath(Path.ChangeExtension(path,"dat"));
+            var info=FileVersionInfo.GetVersionInfo(path);
+            Require((info.CompanyName??"").Trim()=="Luma RGB"&&(info.ProductName??"").Trim()=="Luma Hub"&&
+                    (info.FileDescription??"").Trim()=="Setup/Uninstall","desinstalador de otra aplicación");
+        }
+        internal static string Run(string root,string label,Func<string,object> read,Action<string,object> write,Action<string> inspect){
+            Version next=VersionOf(label);
+            Require(Eq(Value(read,"InstallLocation").TrimEnd('\\'),root)&&Eq(Value(read,"Inno Setup: App Path"),root)&&
+                    Eq(Value(read,"DisplayIcon"),Path.Combine(root,"Luma.exe"))&&Value(read,"Publisher")=="Luma RGB",
+                    "otra instalación o editor");
+            string uninstall=Value(read,"UninstallString");
+            var match=Regex.Match(uninstall,"^\""+Regex.Escape(root)+"\\\\(unins[0-9]{3}\\.exe)\"\\z",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+            Require(match.Success&&Eq(Value(read,"QuietUninstallString"),uninstall+" /SILENT"),"ruta de desinstalación imprevista");
+            inspect(Path.Combine(root,match.Groups[1].Value));
+            var before=new object[Fields.Length];
+            for(int i=0;i<Fields.Length;i++)before[i]=read(Fields[i]);
+            string previous=before[5] as string,title=before[0] as string;
+            Version old=VersionOf(previous);
+            Require(old<=next,"se rechaza retroceder de versión");
+            Require(title=="Luma Hub"||Regex.IsMatch(title??"",@"\ALuma Hub(?: \p{L}{1,20})? "+Regex.Escape(previous)+@"\z"),
+                    "nombre de producto inesperado");
+            Require(Object.Equals(before[1],old.Major)&&Object.Equals(before[2],old.Major)&&
+                    Object.Equals(before[3],old.Minor)&&Object.Equals(before[4],old.Minor),"metadatos de versión contradictorios");
+            if(previous==label)return "Registro al día · "+label;
+            if(write==null)return "Vista previa · "+previous+" → "+label;
+            var after=new object[]{title=="Luma Hub"?title:title.Substring(0,title.Length-previous.Length)+label,
+                                  next.Major,next.Major,next.Minor,next.Minor,label};
+            var touched=new List<int>();
+            try{
+                for(int i=0;i<Fields.Length;i++){
+                    Require(Object.Equals(before[i],read(Fields[i])),"el registro cambió durante la operación");
+                    if(Object.Equals(before[i],after[i]))continue;
+                    touched.Add(i);
+                    write(Fields[i],after[i]);
+                }
+                for(int i=0;i<Fields.Length;i++)Require(Object.Equals(after[i],read(Fields[i])),"error de verificación");
+            }catch{
+                bool restored=true;
+                for(int pos=touched.Count-1;pos>=0;pos--){
+                    int i=touched[pos];
+                    try{
+                        if(Object.Equals(read(Fields[i]),after[i]))write(Fields[i],before[i]);
+                        if(!Object.Equals(read(Fields[i]),before[i]))restored=false;
+                    }catch{restored=false;}
+                }
+                Require(restored,"la restauración fue incompleta. Revisa el instalador de Luma.");
+                throw;
+            }
+            return "Registro actualizado · "+previous+" → "+label;
+        }
+        public static string Sync(string label,string appHash,string workerHash,bool apply,bool sameBuild){
+            VersionOf(label);
+            string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LumaPC");
+            string app=Path.Combine(root,"Luma.exe"),worker=Path.Combine(root,"LumaUpdate.exe");
+            VerifyPath(app);VerifyPath(worker);
+            using(var appGuard=File.OpenRead(app))
+            using(var workerGuard=File.OpenRead(worker)){
+                VerifyBinary(app,label,appHash,true);
+                VerifyBinary(worker,label,workerHash,sameBuild);
+                using(var key=Registry.CurrentUser.OpenSubKey(Key,apply)){
+                    Require(key!=null,"no existe instalación por usuario");
+                    Func<string,object> read=name=>{
+                        bool number=Array.IndexOf(Fields,name)>=1&&Array.IndexOf(Fields,name)<=4;
+                        Require(key.GetValueKind(name)==(number?RegistryValueKind.DWord:RegistryValueKind.String),
+                                "tipo de dato no válido para "+name);
+                        return key.GetValue(name,null,RegistryValueOptions.DoNotExpandEnvironmentNames);
+                    };
+                    Action<string,object> write=null;
+                    if(apply)write=(name,v)=>key.SetValue(name,v,v is int?RegistryValueKind.DWord:RegistryValueKind.String);
+                    return Run(root,label,read,write,VerifyUninstaller);
+                }
+            }
+        }
+    }
+}
+#endregion

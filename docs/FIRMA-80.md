@@ -1,6 +1,6 @@
-# Firma opcional para publicar Luma 8.0
+# Firma opcional de Luma para Windows
 
-[Instalador](../installer/Playnite.md) · [Código del proceso](../scripts/Sign-Luma80.ps1) · [Créditos](TERCEROS.md)
+[Instalador](../installer/Playnite.md) · [Código del proceso](../scripts/Sign-Luma80.ps1) · [Registro y pruebas de distribución](DISTRIBUCION-115.md) · [Créditos](TERCEROS.md)
 
 **La edición de prueba se publica sin firma.** Esta guía sirve para preparar una edición posterior con el certificado del editor. La comprobación previa no firma, registra ni instala ningún paquete. No se crean claves ni se modifica la confianza de Windows.
 
@@ -20,7 +20,7 @@ $widget = .\scripts\Sign-Luma80.ps1 -WidgetDirectory .\build\Widget -CheckInputs
 $widget
 ```
 
-Comprueba que el repositorio, el manifiesto y la compilación son los que quieres publicar antes de aceptar el resumen SHA-256. Para el widget, el resumen se calcula sobre la lista ordenada de nombres relativos y huellas de los archivos. El script comprueba la identidad de desarrollo `Luma.RGB.Widget`, versión `6.5.0.0`, arquitectura `x64`, aplicación `Panel` y extensión `LumaRGB`. La versión del widget se mantiene separada de la de Luma Hub.
+Comprueba el repositorio, el manifiesto y la compilación antes de aceptar el resumen SHA-256. Para el widget, el resumen se calcula sobre una lista de huellas y nombres relativos en orden ordinal. El script comprueba la identidad de desarrollo `Luma.RGB.Widget`, la versión del [manifiesto](../src/Widget/AppxManifest.xml), arquitectura `x64`, aplicación `Panel` y extensión `LumaRGB`. La versión del widget se mantiene separada de la de Luma Hub. Todos los artefactos del editor requieren una huella previa.
 
 `-CheckInputs` no requiere certificado ni herramientas de firma. Solo comprueba las entradas. Si se omite el parámetro, el proceso exige todas las credenciales y herramientas de publicación.
 
@@ -41,7 +41,13 @@ El script utiliza una copia temporal para cambiar `CN=LumaLocal` por el sujeto d
 Compila y prueba primero el módulo de Playnite según [su guía](../integrations/playnite/README.md). Desde la raíz ejecuta lo siguiente con el compilador de Inno Setup disponible en la ruta de herramientas.
 
 ```powershell
-.\scripts\setup.ps1 -WithPlaynite -WidgetMsix .\build\signed\LumaWidget.msix
+foreach ($name in 'Luma.exe','LumaUpdate.exe') {
+    $core = .\scripts\Sign-Luma80.ps1 -Core $name -CheckInputs
+    $core
+    $approved = Read-Host 'SHA-256 del binario que acabas de revisar'
+    .\scripts\Sign-Luma80.ps1 -Core $name -ExpectedSha256 $approved @editor
+}
+.\scripts\setup.ps1 -WithPlaynite -SignedCore -WidgetMsix .\build\signed\LumaWidget.msix
 ```
 
 ## 3. Firmar el instalador ya compilado
@@ -49,12 +55,13 @@ Compila y prueba primero el módulo de Playnite según [su guía](../integration
 Conserva la huella SHA-256 producida por la compilación revisada del instalador. Si utilizaste `-SplitMedia`, indica la ruta del ejecutable que devolvió esa compilación.
 
 ```powershell
-$installer = '.\build\Luma-Bundle-100.exe'
+$installer = Read-Host 'Ruta del ejecutable Luma-Bundle generado por Inno'
 $approved = Read-Host 'SHA-256 de la compilación revisada'
 .\scripts\Sign-Luma80.ps1 -Bundle $installer -ExpectedSha256 $approved -CheckInputs
 .\scripts\Sign-Luma80.ps1 -Bundle $installer -ExpectedSha256 $approved @editor
-Get-AuthenticodeSignature -LiteralPath .\build\signed\Luma-Bundle-100.exe
-Get-FileHash -LiteralPath .\build\signed\Luma-Bundle-100.exe -Algorithm SHA256
+$signed = Join-Path .\build\signed (Split-Path $installer -Leaf)
+Get-AuthenticodeSignature -LiteralPath $signed
+Get-FileHash -LiteralPath $signed -Algorithm SHA256
 ```
 
 La salida firmada se escribe en `build\signed\`. Si el destino ya existe, se detiene para que puedas conservarlo. No se sobrescriben originales. El ejecutable firmado debe conservar su nombre y permanecer junto a los volúmenes `.bin` de la misma compilación. La firma del ejecutable no cubre los volúmenes externos. Genera y publica huellas nuevas para el conjunto completo y comprueba cada volumen tras descargarlo.
@@ -64,7 +71,7 @@ La salida firmada se escribe en `build\signed\`. Si el destino ya existe, se det
 - Comprueba el editor y el sello de tiempo del MSIX y del EXE. Verifica los paquetes desde otra PC sin el certificado privado.
 - Prueba Game Bar, el estado del widget, la actualización y la desinstalación en un perfil limpio. Si el equipo ya tiene la edición de desarrollo, el instalador puede conservarla para evitar un conflicto.
 - Si el servicio de sellado o la comprobación de la cadena fallan, corrige el requisito y vuelve a generar la salida. Evita distribuir archivos parciales.
-- El flujo solo firma el paquete del widget y el instalador. No vuelve a firmar componentes de terceros, ejecutables internos ni controladores. No garantiza que SmartScreen reconozca la publicación.
+- El flujo anterior firma el paquete del widget, el panel, el actualizador y el instalador. Los componentes y controladores externos conservan sus firmas. La reputación en SmartScreen depende también de otros factores.
 
 En la edición de prueba se verificaron la comprobación previa del widget y rechazos por ruta, producto, huella, servicio de tiempo y certificado ausente. La firma real queda pendiente de un certificado del editor y su servicio de sellado.
 
@@ -72,16 +79,7 @@ En la edición de prueba se verificaron la comprobación previa del widget y rec
 
 En **Más → Mantenimiento** hay controles separados para recibir avisos y aplicar versiones firmadas. La instalación requiere aprobación inicial. Al iniciar en la bandeja, la aplicación espera 30 segundos y revisa el canal. Si la pantalla está abierta, hay un juego detectado o está abierto Playnite, la actualización se pospone al siguiente inicio. El instalador completo y los controladores se gestionan aparte.
 
-Para una edición firmada, prepara primero los dos ejecutables del mismo origen revisado.
-
-```powershell
-.\scripts\build.ps1 -Test -Widget
-foreach($name in 'Luma.exe','LumaUpdate.exe'){
-    $info = .\scripts\Sign-Luma80.ps1 -Core $name -CheckInputs
-    .\scripts\Sign-Luma80.ps1 -Core $name -ExpectedSha256 $info.InputSha256 -CertificateThumbprint $huella -TimestampUrl $sello
-}
-.\scripts\setup.ps1 -WithPlaynite -SignedCore -WidgetMsix .\build\signed\LumaWidget.msix
-```
+Completa los pasos anteriores para firmar con la misma identidad todos los componentes.
 
 La propiedad opcional `current.core` del canal lleva `name` igual a `Luma.exe`, `size` en bytes y `sha256` del panel firmado en la raíz de la rama de distribución. Publícala solo si la versión nueva funciona con las mismas DLL y el mismo actualizador. El panel contiene la PWA. El paquete de prueba omite esa propiedad. Una nueva firma exige volver a instalar con el paquete completo.
 
