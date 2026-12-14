@@ -39,8 +39,14 @@ final class Target {
         byte[] device = new byte[6];
         for (int i = 0; i < 6; i++) device[i] = (byte) Integer.parseInt(mac.substring(3*i, 3*i+2), 16);
         if ((device[0] & 1) != 0) return null;
+        byte[] address = privateIp(ip);
+        if (address == null || address[3] != -1) return null;
+        return new Target(mac.toUpperCase(Locale.ROOT), ip, address, device);
+    }
+
+    private static byte[] privateIp(String ip) {
         String[] octets = ip.split("\\.", -1);
-        if (octets.length != 4 || !"255".equals(octets[3])) return null;
+        if (octets.length != 4) return null;
         byte[] address = new byte[4];
         for (int i = 0; i < 4; i++) {
             if (!octets[i].matches("0|[1-9][0-9]{0,2}")) return null;
@@ -50,7 +56,38 @@ final class Target {
         }
         int a = address[0] & 255, b = address[1] & 255;
         if (!(a == 10 || a == 192 && b == 168 || a == 172 && b >= 16 && b <= 31)) return null;
-        return new Target(mac.toUpperCase(Locale.ROOT), ip, address, device);
+        return address;
+    }
+
+    // Only accept canonical private IPv4 literals. Never accept a URL supplied
+    // via an Android Intent, a nonstandard port or credentials in the host.
+    static String hubOrigin(String input) {
+        if (input == null || input.length() > 40) return null;
+        String ip = input.trim();
+        if (ip.startsWith("https://")) ip = ip.substring(8);
+        if (ip.endsWith("/")) ip = ip.substring(0, ip.length() - 1);
+        if (ip.endsWith(":8787")) ip = ip.substring(0, ip.length() - 5);
+        byte[] addr = privateIp(ip);
+        return addr == null || addr[3] == -1 || addr[3] == 0 ? null : "https://" + ip + ":8787";
+    }
+
+    static String qrOrigin(String code) {
+        if (code == null || code.length() > 80) return null;
+        int p = code.indexOf("/#");
+        if (p < 0 || !code.substring(p + 2).matches("[A-Za-z0-9_-]{43}")) return null;
+        String base = code.substring(0, p);
+        return base.equals(hubOrigin(base)) ? base : null;
+    }
+
+    static boolean sameOrigin(String origin, String request) {
+        return origin != null && origin.equals(hubOrigin(origin)) && request != null
+            && (request.equals(origin) || request.startsWith(origin + "/"));
+    }
+
+    static Target forHub(String origin, String link) {
+        Target t = parse(link);
+        if (t == null || !sameOrigin(origin, origin)) return null;
+        return t.matches(privateIp(URI.create(origin).getHost()), 24) ? t : null;
     }
 
     String link() { return "luma://wake?mac=" + mac + "&broadcast=" + broadcast; }

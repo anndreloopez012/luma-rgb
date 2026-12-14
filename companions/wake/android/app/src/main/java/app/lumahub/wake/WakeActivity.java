@@ -107,7 +107,10 @@ public final class WakeActivity extends Activity {
         root.addView(stack, new ScrollView.LayoutParams(-1,-2));
         TextView brand = line(stack, "LUMA     /     WAKE", 14, VIOLET, true);
         brand.setLetterSpacing(0.12f);
-        brand.setCompoundDrawablesWithIntrinsicBounds(getApplicationInfo().icon,0,0,0);
+        android.graphics.drawable.Drawable logo = getDrawable(getApplicationInfo().icon);
+        logo.setBounds(0, 0, dp(40), dp(40));
+        brand.setCompoundDrawables(logo, null, null, null);
+        brand.setCompoundDrawablePadding(dp(12));
         line(stack, target == null ? "Prepara tu PC" : "Enciende tu PC", 34, INK, true);
         if (target == null) {
             if (!launcher || saved != null) line(stack, "Destino no válido. No se envió nada.", 17, MINT, true);
@@ -143,6 +146,7 @@ public final class WakeActivity extends Activity {
             setIntent(empty);
             show(empty);
         });
+        action("Volver", VIOLET, 0xff151831, this::finish);
         setContentView(root);
     }
 
@@ -176,9 +180,6 @@ public final class WakeActivity extends Activity {
                             show(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(selected.link())));
                             if (target == null) return;
                             feedback.setText("Señal enviada. Vuelve a Luma Hub para comprobar si la PC responde.");
-                            if (Intent.ACTION_VIEW.equals(getIntent().getAction())) {
-                                action("Volver a la app anterior", VIOLET, 0xff151831, this::finish);
-                            }
                         } else feedback.setText("Sin envío. Comprueba los permisos y la conexión a la misma Wi-Fi privada /24, sin VPN.");
                     });
                 }, "LumaWake").start();

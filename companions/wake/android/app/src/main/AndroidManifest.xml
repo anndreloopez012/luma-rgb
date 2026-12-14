@@ -2,15 +2,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <application android:label="Luma Wake" android:icon="@drawable/ic_wake"
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <application android:label="Luma Hub" android:icon="@drawable/luma_logo"
+        android:roundIcon="@drawable/luma_logo" android:networkSecurityConfig="@xml/trust_luma"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="false" android:usesCleartextTraffic="false">
-        <activity android:name=".WakeActivity" android:exported="true"
-            android:launchMode="singleTop" android:excludeFromRecents="true">
+        <activity android:name=".HubActivity" android:exported="true"
+            android:windowSoftInputMode="adjustResize" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+        </activity>
+        <activity android:name=".WakeActivity" android:exported="true"
+            android:launchMode="singleTop" android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.BROWSABLE"/>

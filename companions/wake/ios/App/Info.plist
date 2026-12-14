@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-    <key>CFBundleDisplayName</key><string>Luma Wake</string>
+    <key>CFBundleDisplayName</key><string>Luma Hub</string>
     <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
     <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleDevelopmentRegion</key><string>es</string>
-    <key>CFBundleVersion</key><string>2</string>
-    <key>CFBundleShortVersionString</key><string>1.1</string>
+    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>2.0</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -18,7 +18,9 @@
         </dict>
     </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Envía una señal de encendido solo al equipo que confirmes en tu red Wi-Fi local.</string>
+    <string>Conecta con Luma en tu PC y envía una señal de encendido solo al equipo que confirmes en tu red Wi-Fi local.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Escanea el QR de Luma en tu PC para vincular este teléfono.</string>
     <key>UILaunchScreen</key><dict/>
     <key>UIApplicationSceneManifest</key>
     <dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>

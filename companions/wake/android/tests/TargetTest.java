@@ -32,6 +32,24 @@ public final class TargetTest {
         for(String mac:new String[]{"00:00:00:00:00:00","FF:FF:FF:FF:FF:FF","01:02:03:04:05:06","02-AB-00-3D-04-05","04%253A01"})
             check(Target.parse(t.link().replace(t.mac,mac))==null);
         check(Target.parse("luma://wake?broadcast=10.0.0.255&mac=02:12:34:56:78:90")!=null);
-        System.out.println("PASS Luma Wake Android | "+n+" checks, no socket opened");
+        String hub = "https://192.168.8.17:8787";
+        String token = "01234567890123456789012345678901234567890-_";
+        check(hub.equals(Target.hubOrigin("192.168.8.17")));
+        check(hub.equals(Target.hubOrigin("  "+hub+"/ ")));
+        check(hub.equals(Target.qrOrigin(hub+"/#"+token)));
+        check(Target.forHub(hub,t.link()) != null);
+        check(Target.forHub("https://10.0.0.8:8787",t.link()) == null);
+        check(Target.forHub(null,t.link()) == null);
+        for(String bad:new String[]{"192.168.8.0","192.168.8.255","192.168.8.007","127.0.0.1","172.32.0.1",
+            "http://192.168.8.17:8787","https://10.1.1.9@192.168.8.17:8787","file:///","https://127.0.0.1",
+            "example.com","192.168.8.17:8080",hub+"?x",hub+"/path",hub+"/#"+token})
+            check(Target.hubOrigin(bad)==null);
+        for(String bad:new String[]{hub+"/#"+token+"x",hub+"/#"+token.substring(1),hub+"/?x#"+token,
+            hub+"/#"+token+"?","192.168.8.17/#"+token,hub+"//"+"#"+token,"https://8.8.8.8:8787/#"+token})
+            check(Target.qrOrigin(bad)==null);
+        check(Target.sameOrigin(hub,hub+"/api?url=anything"));
+        for(String bad:new String[]{null,hub+"9/",hub+"@192.168.8.99/",hub+"\\@192.168.8.99/","data:text/html,",
+            "intent://wake","https://10.1.2.3:8787/","javascript:alert(1)"}) check(!Target.sameOrigin(hub,bad));
+        System.out.println("PASS Luma Hub Android | "+n+" checks, no socket opened");
     }
 }

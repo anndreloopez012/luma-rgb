@@ -1,19 +1,27 @@
-# Luma Wake · Encendido desde el teléfono
+# Luma Hub · Encender la PC desde el teléfono
 
-Aplicaciones nativas opcionales para Android y iOS. La PC puede estar suspendida o apagada si la placa, la tarjeta de red, el firmware y el estado de alimentación admiten Wake-on-LAN. Para la primera prueba usa suspensión y Ethernet. El teléfono debe estar en la misma red Wi-Fi privada /24 que la PC conectada por cable. El router debe permitir la comunicación entre clientes.
+| Si usas | Cómo funciona cuando la PC está apagada |
+| --- | --- |
+| La PWA de Safari o Chrome | Con un [emisor local](../relay/README.md) o Home Assistant que siga encendido, pulsa **Encender mi PC** en la propia PWA. |
+| [Luma Hub para Android](android/README.md) | Instala una sola app de prueba en lugar de la PWA. Incluye el panel y el envío por Wi-Fi. |
+| [Luma Hub para iPhone y iPad](ios/README.md) | El mismo diseño integrado. Se necesita una compilación firmada para el dispositivo y la autorización de Apple para difusión. El simulador sirve para desarrollo. |
 
-**Luma 12.0 RC · Luma Wake 1.1 de prueba** · [Descargas de prueba y resultados](https://github.com/anndreloopez012/luma-rgb/actions/workflows/wake.yml). Abre una ejecución correcta y busca los artefactos al final. El APK usa la firma temporal del entorno de pruebas. Puede cambiar entre compilaciones. El AAB espera una firma de distribución. El ZIP de iOS sirve únicamente para el simulador en macOS. La instalación de Windows es independiente.
+La señal de Wake-on-LAN necesita un emisor. El [acceso directo a UDP](https://developer.chrome.com/docs/iwa/direct-sockets) está fuera de las capacidades de una PWA convencional. Si únicamente hay teléfonos y un router sin servicio compatible, el botón web permite consultar los datos guardados. El propio teléfono puede emitir desde el código nativo de Luma. La instalación de Windows no instala software en el teléfono.
 
-## Primer encendido
+**12.1 RC** · [Compilaciones de prueba](https://github.com/anndreloopez012/luma-rgb/actions/workflows/wake.yml). Busca los artefactos de una ejecución correcta. El APK de Android lleva firma temporal, que puede cambiar entre compilaciones. El AAB espera firma de distribución. El paquete de iOS es para simulador.
 
-1. Con la PC encendida abre la **PWA instalada**, vincúlala y concede Energía desde Luma en la PC. Al confirmar Wake-on-LAN se guardan en ese navegador la dirección IP privada, el puerto 8787, la MAC y la dirección de difusión. En **Deck → Encender** comprueba que el destino esté guardado. El navegador y la PWA pueden usar almacenamientos distintos.
-2. Con el equipo en suspensión, abre la PWA desde el icono del teléfono. Toca **Encender mi PC** en la pantalla de reconexión y luego **Encender con Luma** si instalaste la aplicación nativa. Al abrir el enlace solo aparece la vista previa. Compara la MAC y la dirección de difusión con las de la PC. Un enlace externo también puede abrir esta pantalla.
-3. Elige **Recordar en este teléfono** si quieres volver a usar ese destino desde la aplicación nativa. Pulsa **Encender mi PC** y revisa los datos antes de confirmar con **Enviar ahora**. Autoriza la red local si el teléfono lo solicita.
-4. La indicación de envío confirma que el sistema aceptó el paquete. Vuelve a la PWA unos segundos después para verificar que la PC responde. Si la primera autorización interrumpió el envío, inténtalo otra vez.
+## Desde el navegador
 
-El navegador no envía UDP. Si no tienes el complemento, abre **Usar otra app de encendido** y copia los datos en una app Wake-on-LAN compatible. Sin una app nativa el teléfono no enviará la señal. Si el sistema borra los datos locales o la PC cambia de IP, vuelve a conectar la PWA con la PC encendida.
+1. Prepara un [emisor Luma Relay o Home Assistant](../relay/README.md) en la misma red privada /24 que tu PC. Usa HTTPS con un certificado válido en el teléfono. No abras puertos a Internet.
+2. En Windows entra a **Luma → Conectar móvil → Permisos** para ese teléfono. Activa **Energía** y pega la URL privada en **Encendido web**. Se admite una IP local distinta de la PC y un enlace HTTPS de la forma documentada. El destino lo fija el emisor.
+3. Con la PC encendida, vuelve a abrir el icono de la PWA y comprueba **Deck → Encender → Encendido web preparado**. Si cambiaste de emisor, cierra y vuelve a abrir el panel para renovar también la política del navegador. El navegador y el icono instalado pueden usar sesiones distintas.
+4. Prueba con la PC suspendida. En la misma Wi-Fi espera a que la PWA indique que no hay conexión y pulsa **Encender mi PC** una vez. La PWA comprueba si Luma responde. Solo esa respuesta confirma el regreso del equipo. Para repetir el envío, usa el botón que aparece tras la espera. El arranque desde apagado depende de la alimentación de la tarjeta de red, el firmware y la placa.
 
-La opción **Olvidar equipo guardado** elimina la preferencia nativa. En la PWA, **Olvidar estos datos** desactiva el guardado automático hasta que selecciones **Guardar para usar sin conexión**. Retirar Energía o desvincular borra el destino de la PWA al recibir el cambio. Una PWA sin conexión no sabe si el permiso se revocó. Los dos almacenamientos son independientes. El destino recordado puede participar en las copias del sistema según la plataforma. Usa esta función únicamente en redes de confianza.
+## Con una sola aplicación nativa
+
+Abre Luma Hub, escanea el QR de tu PC y autoriza la nueva sesión, incluida **Energía**. En **Deck → Encender → Preparar encendido**, revisa el destino y guárdalo. Cuando la PC esté apagada, vuelve al inicio de la aplicación y usa **Encender mi PC → Enviar ahora**. El panel usa la misma interfaz web de Windows. Su sesión se guarda por separado de Safari o Chrome. Si tienes una versión anterior instalada, la opción del navegador **Datos de conexión** permite abrir el enlace nativo.
+
+**Para retirar el acceso**, invalida primero el secreto en el emisor. Desmarca Energía o quita el emisor en la PC y vuelve a conectar la PWA. En la PWA, **Olvidar estos datos** impide el guardado automático. En la app nativa olvida también la PC guardada. Una sesión sin conexión no recibe revocaciones hasta volver a conectar. Consulta [privacidad](../../docs/PRIVACIDAD.md).
 
 ## Contrato con la PWA
 
@@ -40,7 +48,7 @@ javac --release 8 -encoding UTF-8 -d build/test-classes app/src/main/java/app/lu
 java -cp build/test-classes app.lumahub.wake.TargetTest
 ```
 
-Las pruebas del protocolo no abren sockets. La aplicación usa INTERNET y ACCESS_NETWORK_STATE. Antes de elevar el SDK objetivo a 37 o superior, incorpora el [permiso de red local de Android](https://developer.android.com/privacy-and-security/local-network-permission) y su solicitud en tiempo de ejecución.
+Las pruebas del protocolo no abren sockets. La aplicación usa INTERNET, ACCESS_NETWORK_STATE y CAMERA para el QR opcional. Antes de elevar el SDK objetivo a 37 o superior, incorpora el [permiso de red local de Android](https://developer.android.com/privacy-and-security/local-network-permission) y su solicitud en tiempo de ejecución.
 
 ## iPhone y iPad
 

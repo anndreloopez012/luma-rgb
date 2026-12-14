@@ -4,6 +4,42 @@ import XCTest
 final class WakeCoreTests: XCTestCase {
     let prefix = "luma://wake?mac=02%3Aab%3A00%3A3d%3A04%3A05&broadcast="
 
+    func testHubScope() throws {
+        let hub = try XCTUnwrap(HubEndpoint("192.168.8.14"))
+        for invalid in ["localhost", "127.0.0.1", "192.168.008.14", "192.168.8.0", "10.1.0.255",
+                        "172.15.0.1", "172.32.1.1", "8.8.8.8", "10.5.2.2:8787", "0xa000001"] {
+            XCTAssertNil(HubEndpoint(invalid))
+        }
+        for valid in ["10.0.0.1", "172.16.0.5", "172.31.99.254"] {
+            XCTAssertNotNil(HubEndpoint(valid))
+        }
+        for path in ["", "actualizar", "?tab=0", "?tab=8"] {
+            XCTAssertTrue(hub.allows(try XCTUnwrap(URL(string: hub.root + path))))
+        }
+        for invalid in ["https://192.168.8.13:8787/", "https://192.168.8.14/",
+                        "http://192.168.8.14:8787/", "https://user@192.168.8.14:8787/",
+                        "https://192.168.8.14:8787@external.com/", hub.root + "?tab=9",
+                        hub.root + "api", hub.root + "#", "file:///tmp/", "javascript:alert(1)"] {
+            XCTAssertFalse(hub.allows(try XCTUnwrap(URL(string: invalid))))
+        }
+        XCTAssertNotNil(hub.wake(try XCTUnwrap(URL(string: prefix + "192.168.8.255"))))
+        XCTAssertNil(hub.wake(try XCTUnwrap(URL(string: prefix + "192.168.9.255"))))
+    }
+
+    func testHubQR() throws {
+        let root = "https://10.0.0.11:8787/"
+        let ticket = String(repeating: "x", count: 39) + "_-0A"
+        let pairing = try XCTUnwrap(HubPairing(root + "#" + ticket))
+        XCTAssertEqual(pairing.endpoint.root, root)
+        XCTAssertTrue(pairing.endpoint.allows(pairing.url))
+        XCTAssertFalse(try XCTUnwrap(HubEndpoint("10.0.0.12")).allows(pairing.url))
+        for value in [root, root + "#" + ticket + "1", root + "#" + String(ticket.dropLast()),
+                      root + "?v=1#" + ticket, root + "#" + ticket.replacingOccurrences(of: "_", with: "!"),
+                      "https://10.0.0.011:8787/#" + ticket, "https://example.org:8787/#" + ticket] {
+            XCTAssertNil(HubPairing(value))
+        }
+    }
+
     func testPacket() throws {
         let target = try XCTUnwrap(WakeTarget(prefix+"192.168.8.255"))
         XCTAssertEqual(target.mac, "02:AB:00:3D:04:05")

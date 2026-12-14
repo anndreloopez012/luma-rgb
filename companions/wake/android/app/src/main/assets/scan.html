@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>Luma · Escáner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4f3ff;background:radial-gradient(ellipse at top,#292251,#0d1020 62%);font:16px system-ui,sans-serif}
+main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;gap:16px}
+b{color:#baabff;font-size:13px;letter-spacing:.15em}h1,p{margin:0}p{max-width:22rem;line-height:1.5;color:#c8c9de}
+video{display:block;border:2px solid #72eeca;border-radius:28px;box-shadow:0 0 36px #64fed82a;object-fit:cover;width:min(80vw,49vh,360px);height:min(80vw,49vh,360px);background:#202335}
+button{min-height:48px;color:#f4f3ff;border:none;border-radius:15px;background:#30334a;padding:10px 20px;font:inherit}
+small{font-size:11px;color:#aaafc7}
+</style>
+<main>
+<b>LUMA &nbsp; / &nbsp; VINCULAR</b>
+<h1>Escanea el QR</h1>
+<p>En tu PC abre <strong>Luma → Conectar móvil</strong>. Centra el código en el recuadro.</p>
+<video autoplay muted playsinline></video>
+<p id="status" role="status">Preparando la cámara…</p>
+<button type="button">Usar la IP de mi PC</button>
+<small>jsQR 1.4.0 · © Cosmo Wolfe · Apache 2.0</small>
+</main>
+<script src="/jsQR.js"></script>
+<script src="/scan.js"></script>
+</html>

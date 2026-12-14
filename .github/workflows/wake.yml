@@ -2,11 +2,22 @@ name: Luma Wake
 on:
   push:
     branches: [main]
-    paths: ['companions/wake/**', '.github/workflows/wake.yml', 'src/Hub/icon5-512.png']
+    paths: ['companions/wake/**', 'companions/relay/**', '.github/workflows/wake.yml', 'src/Hub/icon5-512.png']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node companions/relay/test.cjs
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 18
