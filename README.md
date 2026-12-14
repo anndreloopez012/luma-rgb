@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 10.1 para Windows x64. Tus juegos, tu mando y tus luces.">
+  <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 10.2 para Windows x64. Tus juegos, tu mando y tus luces.">
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-10.1-playnite-1.14.0.zip">Descargar Luma para Windows</a></strong>
-  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.1-playnite-1.14.0/SHA256.txt">Verificar SHA-256</a>
+  <strong><a href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-10.2-playnite-1.14.0.zip">Descargar Luma para Windows</a></strong>
+  &nbsp; · &nbsp; <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.2-playnite-1.14.0/SHA256.txt">Verificar SHA-256</a>
   &nbsp; · &nbsp; <a href="installer/Playnite.md">Instalación</a>
   &nbsp; · &nbsp; <a href="docs/TERCEROS.md">Créditos y licencias</a>
 </p>
@@ -17,21 +17,26 @@ Enciende la PC, elige un juego desde el sofá y deja que Luma aplique su perfil 
 | --- | --- | --- |
 | [Iluminación y periféricos](docs/PERIFERICOS.md) por dispositivo. Monitor de CPU y GPU y perfiles por juego. | [Luma Deck 1.14.0](integrations/playnite/Guia-Playnite.md) para Playnite 10.67. Portadas, colecciones, logros, música y amigos. | [Panel web instalable](docs/HUB.md) para iPhone y Android. Botones, widgets, teclado y ratón por la red local. |
 
-### Luma 10.1 · Edición de prueba
+### Luma 10.2 · Edición de prueba
+
+**Tu Deck, de un vistazo.** Elige aplicaciones por su icono, busca juegos por nombre o tienda y revisa la tecla antes de guardar. Hay **32 widgets** en seis categorías. Puedes combinar un dato en vivo con una acción, por ejemplo ver el micrófono y tocar para silenciarlo.
+
+- En Windows, entra en **Deck**, selecciona una tecla y abre **Al pulsar → Apps**. Para añadir una lectura, usa **Widgets**.
+- En el teléfono, abre **Deck → Editar**, toca una tecla y elige **Aplicaciones** o **Ver widgets**. [Qué mide cada indicador](docs/VALIDACION-102.md#los-once-widgets-nuevos).
 
 **Dos mandos, dos canales de vibración.** En **Mando → Probar mandos** selecciona un jugador y pulsa **Probar motores**. Verás las señales del juego, las renovaciones y las paradas de ese mando. [Cómo leer el resultado](docs/MANDO-81.md) · [Comprobar la entrada en Furi](docs/PRUEBA-FURI.md).
 
 <p align="center">
-  <img src="docs/visual/panel-100.png" width="30%" alt="Panel de juego con botones, luces y métricas">
+  <img src="docs/visual/deck-102.png" width="30%" alt="Deck con once indicadores de rendimiento, audio y mandos">
   <img src="docs/visual/mouse-100.png" width="30%" alt="Touchpad de Control con rueda y sensibilidad">
   <img src="docs/visual/teclado-directo-100.png" width="30%" alt="Teclado en español con símbolos y accesos directos">
 </p>
 
-*Vistas de prueba del Hub a 390 × 844. El [Deck y Control](docs/HUB-100.md) se adaptan al espacio sin desplazar la página. Las funciones se agrupan por pestañas y páginas.*
+*Vistas del Hub con datos de prueba a 390 × 844. El [Deck y Control](docs/HUB-100.md) se adaptan al espacio sin desplazar la página. Las funciones se agrupan por pestañas y páginas.*
 
 **Ratón y teclado** da acceso inmediato a la ventana activa desde un teléfono autorizado. Revisa los dispositivos vinculados en **Conectar móvil → Permisos**. Al retirar el permiso se detiene el control. La escritura directa mantiene intacto el portapapeles.
 
-[Resultados de la versión](docs/VALIDACION-101.md) · [Prueba de instalación limpia](https://github.com/anndreloopez012/luma-rgb/actions/runs/49182812569) · [Luma Wake para Android y simulador de iOS](https://github.com/anndreloopez012/luma-rgb/actions/runs/49176952412)
+[Resultados de la versión](docs/VALIDACION-102.md) · [Prueba de instalación limpia](https://github.com/anndreloopez012/luma-rgb/actions/runs/49186030034) · [Luma Wake para Android y simulador de iOS](https://github.com/anndreloopez012/luma-rgb/actions/runs/49176952412)
 
 | Si quieres… | Abre |
 | --- | --- |
@@ -39,23 +44,23 @@ Enciende la PC, elige un juego desde el sofá y deja que Luma aplique su perfil 
 | Cambiar de juego sin duplicar entradas | **Mando → Salida en Windows**. Consulta la [guía de aislamiento y perfiles](docs/MANDO-81.md). |
 | Consultar horas, descargas, logros o emuladores | **Playnite → Extensiones → Mi consola**. [Controles y tiendas](integrations/playnite/Guia-Playnite.md). |
 | Identificar qué admite tu equipo | **Más → Mantenimiento → Compatibilidad**. [Guías y fichas de la comunidad](docs/CATALOGO-80.md). |
-| Hacer una copia o preparar otra versión | **Más → Mantenimiento**. [Recuperación, actualizaciones y pruebas](docs/VALIDACION-101.md). |
+| Hacer una copia o preparar otra versión | **Más → Mantenimiento**. [Recuperación, actualizaciones y pruebas](docs/VALIDACION-102.md). |
 | Despertar una PC de la red | **Deck → Encender**. El [proyecto nativo Luma Wake](companions/wake/README.md) requiere instalación independiente. También puedes usar un cliente Wake-on-LAN compatible. |
 
-El asistente y el widget de esta edición **no tienen firma de editor**. La instalación del widget requiere que Windows permita el registro de desarrollo. Los módulos externos se obtienen desde sus proyectos originales. Las funciones sociales y de instalación dependen del proveedor. [Alcance comprobado](docs/VALIDACION-101.md) · [Firma opcional](docs/FIRMA-80.md).
+El asistente y el widget de esta edición **no tienen firma de editor**. La instalación del widget requiere que Windows permita el registro de desarrollo. Los módulos externos se obtienen desde sus proyectos originales. Las funciones sociales y de instalación dependen del proveedor. [Alcance comprobado](docs/VALIDACION-102.md) · [Firma opcional](docs/FIRMA-80.md).
 
 ## Empieza aquí
 
 **Windows 10 desde la compilación 17763 o Windows 11 · x64 · .NET Framework 4.8 · Windows PowerShell 5.1**
 
-1. **[Descarga el paquete completo](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-10.1-playnite-1.14.0.zip)** y extrae todo en una carpeta local. El botón verde *Code* de la rama principal descarga el código fuente.
-2. Comprueba las [huellas de los archivos](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.1-playnite-1.14.0/SHA256.txt). El instalador de Luma aún no tiene firma de editor.
-3. Abre **`Luma-Bundle-101.exe`** desde tu cuenta habitual. Deja los tres archivos `.bin` a su lado. El asistente los lee directamente.
+1. **[Descarga el paquete completo](https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-10.2-playnite-1.14.0.zip)** y extrae todo en una carpeta local. El botón verde *Code* de la rama principal descarga el código fuente.
+2. Comprueba las [huellas de los archivos](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.2-playnite-1.14.0/SHA256.txt). El instalador de Luma aún no tiene firma de editor.
+3. Abre **`Luma-Bundle-102.exe`** desde tu cuenta habitual. Deja los tres archivos `.bin` a su lado. El asistente los lee directamente.
 4. Elige los módulos. Si instalas Playnite por primera vez, vincula tus tiendas, abre los modos escritorio y pantalla completa y ciérralos. Si el tema quedó pendiente, entra en **Inicio → Configurar Luma Deck**. Para reintentar una descarga abre otra vez el instalador.
 5. Abre Luma desde la bandeja. En **Mando** elige tu distribución. En **Conectar móvil** empareja el teléfono si quieres control a distancia.
 
 > [!TIP]
-> ¿Ya tienes Playnite y solo quieres cambiar su interfaz? [Descarga únicamente Luma Deck](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-10.1-playnite-1.14.0/Luma-Deck-1.14.0-Playnite.zip). Extrae el ZIP, abre el complemento `.pext` y el tema `.pthm` con Playnite y elige Luma Deck en los ajustes de pantalla completa. El paquete completo ya incluye ambos.
+> ¿Ya tienes Playnite y solo quieres cambiar su interfaz? [Descarga únicamente Luma Deck](https://raw.githubusercontent.com/anndreloopez012/luma-rgb/dist/luma-10.2-playnite-1.14.0/Luma-Deck-1.14.0-Playnite.zip). Extrae el ZIP, abre el complemento `.pext` y el tema `.pthm` con Playnite y elige Luma Deck en los ajustes de pantalla completa. El paquete completo ya incluye ambos.
 
 <details>
 <summary><strong>Comprobar la descarga con PowerShell</strong></summary>
@@ -63,11 +68,11 @@ El asistente y el widget de esta edición **no tienen firma de editor**. La inst
 En la carpeta extraída, abre PowerShell y ejecuta lo siguiente antes de iniciar el asistente.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-101.exe, .\Luma-Bundle-101-*.bin, .\Luma-Deck-1.14.0-Playnite.zip |
+Get-FileHash -Algorithm SHA256 -Path .\Luma-Bundle-102.exe, .\Luma-Bundle-102-*.bin, .\Luma-Deck-1.14.0-Playnite.zip |
     Format-List Path, Hash
 ```
 
-Compara cada valor con el [inventario publicado](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.1-playnite-1.14.0/SHA256.txt). Si alguno difiere, detente. Las huellas ayudan a detectar una descarga dañada. La identidad del editor requiere una firma independiente.
+Compara cada valor con el [inventario publicado](https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-10.2-playnite-1.14.0/SHA256.txt). Si alguno difiere, detente. Las huellas ayudan a detectar una descarga dañada. La identidad del editor requiere una firma independiente.
 
 </details>
 
@@ -157,9 +162,9 @@ Consulta [desarrollo en Windows](docs/DESARROLLO.md), [compilación de Playnite]
 .\scripts\review-widget.ps1
 ```
 
-Para probar la actualización de la aplicación web y las transiciones de Playnite, sigue [la guía de verificación](docs/VALIDACION-101.md#cómo-repetir-las-pruebas).
+Para probar la actualización de la aplicación web y las transiciones de Playnite, sigue [la guía de verificación](docs/VALIDACION-102.md#cómo-repetir-las-pruebas).
 
-[GitHub Actions](.github/workflows/windows.yml) ejecuta las pruebas automatizadas de Windows al actualizar dev y main. Para ejecutarlas localmente usa `.\scripts\validate80.ps1` con los requisitos de [la guía de verificación](docs/VALIDACION-101.md).
+[GitHub Actions](.github/workflows/windows.yml) ejecuta las pruebas automatizadas de Windows al actualizar dev y main. Para ejecutarlas localmente usa `.\scripts\validate80.ps1` con los requisitos de [la guía de verificación](docs/VALIDACION-102.md).
 
 Cada mejora parte de una rama `feature/`. Los cambios comprobados pasan por `dev` y llegan a `main`. Las ediciones descargables van en `dist/`. [Contribuciones](CONTRIBUTING.md) · [Pruebas manuales](docs/PRUEBAS.md) · [Arquitectura y privacidad](docs/ARQUITECTURA.md)
 
