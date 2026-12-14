@@ -104,17 +104,17 @@ Source: "PlayniteAddons.ps1"; DestDir: "{tmp}"; Tasks: playnite\addons; Flags: d
 Source: "{#PlaynitePath}\Guia-Playnite.md"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "{#PlaynitePath}\Playnite-license.txt"; DestDir: "{app}\Licencias"; Tasks: playnite; Flags: ignoreversion
 #endif
-Source: "GameBar.ps1"; DestDir: "{app}\GameBar\6.5"; Flags: ignoreversion; Tasks: widgets
-Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\6.5"; Flags: ignoreversion; Tasks: widgets
+Source: "GameBar.ps1"; DestDir: "{app}\GameBar\6.6"; Flags: ignoreversion; Tasks: widgets
+Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\6.6"; Flags: ignoreversion; Tasks: widgets
 Source: "..\.cache\sdk\license.txt"; DestDir: "{app}\Licencias"; DestName: "GameBar-SDK.txt"; Flags: ignoreversion
 Source: "..\.cache\libs\LICENSE.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Libs.txt"; Flags: ignoreversion
 Source: "..\.cache\libs\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Libs-ThirdParty.txt"; Flags: ignoreversion
 Source: "..\.cache\runtime\LICENSE.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Runtime.txt"; Flags: ignoreversion
 Source: "..\.cache\runtime\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias"; DestName: "Widget-Runtime-ThirdParty.txt"; Flags: ignoreversion
 #ifdef SignedWidget
-Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\6.5"; DestName: "LumaWidget.msix"; Flags: ignoreversion; Tasks: widgets
+Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\6.6"; DestName: "LumaWidget.msix"; Flags: ignoreversion; Tasks: widgets
 #else
-Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.5\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs; Tasks: widgets
+Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.6\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs; Tasks: widgets
 #endif
 #ifdef SignedCore
 Source: "..\build\signed\Luma.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -146,7 +146,7 @@ Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; Tasks: desktopicon
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
 [UninstallRun]
 Filename: "{app}\Controller\LumaFilter.exe"; Parameters: "--disable"; WorkingDir: "{app}\Controller"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "LumaFilter65"
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.5\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"; Tasks: widgets
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.6\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"; Tasks: widgets
 [Run]
 Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait; Check: not ExistingManba
 Filename: "{app}\Luma.exe"; Parameters: "--bienvenida"; Description: "Abrir Luma y configurar el equipo"; Flags: nowait postinstall skipifsilent
@@ -271,11 +271,11 @@ begin
   Note := 'Luma instalado. Abre Más → Mi equipo para configurar los módulos.';
   if WizardIsTaskSelected('widgets') then begin
   Note := 'No se pudo iniciar la integración de Xbox Game Bar.';
-  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\6.5\GameBar.ps1') + '"';
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\6.6\GameBar.ps1') + '"';
   WizardForm.StatusLabel.Caption := 'Configurando Luma RGB en Xbox Game Bar…';
   if Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'),Params,'',SW_HIDE,ewWaitUntilTerminated,Code) then begin
     Log('Resultado de Game Bar ' + IntToStr(Code));
-    if LoadStringsFromFile(ExpandConstant('{app}\GameBar\6.5\estado.txt'),Lines) then
+    if LoadStringsFromFile(ExpandConstant('{app}\GameBar\6.6\estado.txt'),Lines) then
       if GetArrayLength(Lines)>0 then Note := Lines[0];
   end;
   end;

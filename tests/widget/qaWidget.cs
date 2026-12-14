@@ -113,6 +113,7 @@ class Review {
                   throw new Exception("pad layout "+size[0]+"x"+size[1]+" tab "+b.TabIndex+" at "+p+" "+b.ActualWidth+"x"+b.ActualHeight);
               }
             }
+            await CheckAudio(ui,root,dir,cmd,padCommand);
             var padAgain=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(ui.PadKeys[1]);
             ((Windows.UI.Xaml.Automation.Provider.IInvokeProvider)padAgain.GetPattern(Windows.UI.Xaml.Automation.Peers.PatternInterface.Invoke)).Invoke();
             var again=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(ui.Keys[2]);
@@ -140,6 +141,90 @@ class Review {
       }
     }catch(Exception ex){Console.WriteLine(ex);return 2;}
     return result;
+  }
+  static async Task Click(Button b){
+    var peer=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(b);
+    ((Windows.UI.Xaml.Automation.Provider.IInvokeProvider)peer.GetPattern(Windows.UI.Xaml.Automation.Peers.PatternInterface.Invoke)).Invoke();
+    await Task.Delay(100);
+  }
+  static void CheckBox(FrameworkElement root,Button b) {
+    var origin=b.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0,0));
+    if(b.ActualWidth<28||b.ActualHeight<20||origin.X<0||origin.Y<0||
+        origin.X+b.ActualWidth>root.ActualWidth+1||origin.Y+b.ActualHeight>root.ActualHeight+1)
+      throw new Exception("Invalid button "+b.TabIndex+" "+origin+" "+b.ActualWidth+"x"+b.ActualHeight);
+  }
+  static async Task CheckAudio(LumaPanel.LightPanel ui,Grid root,string dir,string cmd,string padCommand) {
+    string oldLight=File.ReadAllText(cmd),oldPad=File.ReadAllText(padCommand);
+    string audio=Path.Combine(dir,"audio113.txt"),select=Path.Combine(dir,"audio-select113.txt");
+    string custom=new String('a',32),missing=new String('b',32),speaker="o"+new String('f',24);
+    string entries="\nsystem\tNormal\tSeguir Windows\t1\nall\tTodas\tSalidas físicas\t1\n"+
+      custom+"\tNoche con auriculares\t2 apps\t1\n"+missing+"\tEstudio USB\tSolo esta salida\t0\n"+
+      speaker+"\tSala de juegos\tSolo esta salida\t1";
+    string body="1\tsystem\t+\t0"+entries;
+    root.Width=352;root.Height=112;
+    await Shot(root,"widget-audio-entry");
+    CheckBox(root,ui.AudioOpen);
+    if(ui.Keys[1].XYFocusUp!=ui.AudioOpen||ui.AudioOpen.XYFocusDown!=ui.Keys[9])throw new Exception("audio navigation");
+    await Click(ui.AudioOpen);
+    await Shot(root,"widget-audio-offline");
+    if(ui.AudioKeys[0].Visibility!=Visibility.Collapsed||((Grid)ui.PadKeys[0].Parent).Visibility!=Visibility.Collapsed)
+      throw new Exception("offline");
+    File.WriteAllText(audio,body);ui.Poll();
+    int n=0;
+    foreach(var size in new[]{new[]{352,112},new[]{442,176},new[]{540,204}}){
+      root.Width=size[0];root.Height=size[1];
+      await Shot(root,"widget-audio"+n++);
+      CheckBox(root,ui.AudioBack);CheckBox(root,ui.AudioPrevious);CheckBox(root,ui.AudioNext);
+      foreach(var b in ui.AudioKeys)CheckBox(root,b);
+    }
+    if(ui.AudioKeys[3].IsEnabled||Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.AudioKeys[0])!="En uso")
+      throw new Exception("audio availability");
+    await Click(ui.AudioKeys[1]);
+    var command=File.ReadAllText(select).Split(' ');
+    if(command.Length!=2||command[1]!="all"||Math.Abs(DateTime.UtcNow.Ticks-long.Parse(command[0]))>TimeSpan.TicksPerSecond*2||
+        Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.AudioKeys[1])!="Aplicando")throw new Exception("audio command");
+    File.WriteAllText(audio,"1\tall\t+\t1"+entries);ui.Poll();
+    if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.AudioKeys[1])!="En uso")throw new Exception("audio confirmation");
+    root.Width=442;root.Height=176;
+    await Shot(root,"widget-audio-all");
+    await Click(ui.AudioNext);
+    if(ui.AudioKeys[1].Visibility!=Visibility.Collapsed)throw new Exception("audio last page");
+    await Click(ui.AudioKeys[0]);
+    if(File.ReadAllText(select).Split(' ')[1]!=speaker)throw new Exception("audio output");
+    File.WriteAllText(audio,"1\t"+speaker+"\t+\t0"+entries);ui.Poll();
+    await Shot(root,"widget-audio-output");
+    await Click(ui.AudioPrevious);
+    await Click(ui.AudioKeys[2]);
+    if(File.ReadAllText(select).Split(' ')[1]!=custom)throw new Exception("audio saved profile");
+    File.WriteAllText(audio,"1\t"+custom+"\t!\t0"+entries);ui.Poll();
+    if(!ui.AudioShortcut113(Windows.System.VirtualKey.GamepadRightShoulder)||ui.AudioKeys[1].Visibility!=Visibility.Collapsed||
+      !ui.AudioShortcut113(Windows.System.VirtualKey.GamepadLeftShoulder)||ui.AudioKeys[1].Visibility!=Visibility.Visible)
+      throw new Exception("audio shoulder controls");
+    if(!ui.AudioShortcut113(Windows.System.VirtualKey.GamepadB)||ui.AudioShortcut113(Windows.System.VirtualKey.GamepadB))
+      throw new Exception("audio controller back");
+    if(((Grid)ui.PadKeys[0].Parent).Visibility!=Visibility.Visible||((Grid)ui.Keys[5].Parent).Visibility!=Visibility.Visible)
+      throw new Exception("audio back");
+    await Click(ui.AudioOpen);
+    await Shot(root,"widget-audio-warning");
+    root.Width=352;root.Height=112;
+    File.WriteAllText(audio,body.Replace("Noche con auriculares","Auriculares de mi cuarto"));ui.Poll();
+    await Shot(root,"widget-audio-long");
+    await Click(ui.AudioKeys[2]);
+    await Task.Delay(5100);ui.Poll();
+    if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.AudioKeys[2])!="")
+      throw new Exception("audio timeout");
+    await Shot(root,"widget-audio-timeout");
+    File.SetLastWriteTimeUtc(audio,DateTime.UtcNow.AddSeconds(-31));ui.Poll();
+    if(ui.AudioKeys[0].Visibility!=Visibility.Collapsed)throw new Exception("audio heartbeat expired");
+    File.WriteAllText(audio,body.Replace(custom,"../test"));ui.Poll();
+    if(ui.AudioKeys[0].Visibility!=Visibility.Collapsed)throw new Exception("audio invalid id");
+    File.WriteAllText(audio,body);ui.Poll();
+    if(ui.AudioKeys[0].Visibility!=Visibility.Visible)throw new Exception("audio recover");
+    await Click(ui.AudioBack);
+    if(File.ReadAllText(cmd)!=oldLight||File.ReadAllText(padCommand)!=oldPad)throw new Exception("audio isolation");
+    root.Width=442;root.Height=176;
+    File.Delete(audio);File.Delete(select);
+    Console.WriteLine("Audio navigation, controls, acknowledgement, stale heartbeat, reconnection and isolation OK");
   }
   static async Task Shot(FrameworkElement root,string name){
     root.UpdateLayout();

@@ -77,7 +77,7 @@ function Confirm-LumaManifest80([xml]$Manifest,[string]$Publisher){
     $identity=$Manifest.Package.Identity
     $app=$Manifest.Package.Applications.Application
     $extension=$app.Extensions.Extension.AppExtension
-    if($identity.Name -cne 'Luma.RGB.Widget' -or $identity.Version -cne '6.5.0.0' -or $identity.ProcessorArchitecture -cne 'x64' -or
+    if($identity.Name -cne 'Luma.RGB.Widget' -or $identity.Version -cne '6.6.0.0' -or $identity.ProcessorArchitecture -cne 'x64' -or
        $identity.Publisher -cne $Publisher -or @($app).Count -ne 1 -or $app.Id -cne 'Panel' -or $app.Executable -cne 'LumaPanel.exe' -or
        $app.EntryPoint -cne 'LumaPanel.App' -or $extension.Id -cne 'LumaRGB' -or $extension.Name -cne 'microsoft.gameBarUIExtension'){
         throw 'Widget identity, publisher, architecture or Game Bar entry point mismatch.'

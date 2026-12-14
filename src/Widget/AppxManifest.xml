@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3" IgnorableNamespaces="uap uap3">
-  <Identity Name="Luma.RGB.Widget" Publisher="CN=LumaLocal" Version="6.5.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="Luma.RGB.Widget" Publisher="CN=LumaLocal" Version="6.6.0.0" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Luma RGB</DisplayName>
     <PublisherDisplayName>Luma</PublisherDisplayName>
@@ -16,12 +16,12 @@
   </Resources>
   <Applications>
     <Application Id="Panel" Executable="LumaPanel.exe" EntryPoint="LumaPanel.App">
-      <uap:VisualElements DisplayName="Luma RGB" Description="Iluminación y mando" BackgroundColor="#101117" Square150x150Logo="Logo.png" Square44x44Logo="Small.png" AppListEntry="none">
+      <uap:VisualElements DisplayName="Luma RGB" Description="Iluminación, mando y audio" BackgroundColor="#101117" Square150x150Logo="Logo.png" Square44x44Logo="Small.png" AppListEntry="none">
         <uap:SplashScreen Image="Splash.png" />
       </uap:VisualElements>
       <Extensions>
         <uap3:Extension Category="windows.appExtension">
-          <uap3:AppExtension Name="microsoft.gameBarUIExtension" Id="LumaRGB" DisplayName="Luma RGB" Description="Color, modos de iluminación y distribución del mando" PublicFolder="GameBar">
+          <uap3:AppExtension Name="microsoft.gameBarUIExtension" Id="LumaRGB" DisplayName="Luma RGB" Description="Color, modos de iluminación, mando y perfiles de audio" PublicFolder="GameBar">
             <uap3:Properties>
               <GameBarWidget Type="Standard">
                 <HomeMenuVisible>true</HomeMenuVisible>

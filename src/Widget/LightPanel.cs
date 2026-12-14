@@ -16,7 +16,7 @@ using Path = System.IO.Path;
 namespace LumaPanel
 {
     // This file also runs inside the unpackaged XAML test host.
-    sealed class LightPanel
+    sealed partial class LightPanel
     {
         internal static readonly int[] Colors = {
             0x6755ff, 0x237bff, 0x00dcff, 0x22efaa, 0xaff34e,
@@ -176,6 +176,7 @@ namespace LumaPanel
             for(int i=0;i<10;i++) Keys[i].XYFocusDown=Keys[i<3?10:i<6?11:12];
             for(int i=10;i<13;i++) Keys[i].XYFocusUp=Keys[(i-10)*3+1];
             PadRow();
+            BuildAudio113(dir);
             Root.SizeChanged+=(s,e)=>Resize(e.NewSize.Width,e.NewSize.Height);
             Resize(430,170);
             Paint();
@@ -188,17 +189,23 @@ namespace LumaPanel
             double bottom=hasPad?(compact?1:6):(compact?4:9);
             Root.Padding=new Thickness(pad,top,pad,bottom);
             header.Margin=new Thickness(6,0,6,0);
-            bool hideHeader=compact&&!offline&&!hasPad;
-            header.Visibility=hideHeader?Visibility.Collapsed:Visibility.Visible;
+            header.Visibility=audioOpen?Visibility.Collapsed:Visibility.Visible;
+            ResizeAudio113(width,height);
             bool tiny=hasPad&&compact;
             double cap=hasPad?Math.Max(20,Math.Min(34,Math.Floor(height*0.19))):0;
             if(tiny)cap=Math.Min(cap,Math.Max(20,height-92));
-            Root.RowDefinitions[0].Height=hasPad?new GridLength(cap):new GridLength(hideHeader?0:compact?0.68:0.85,GridUnitType.Star);
+            Root.RowDefinitions[0].Height=hasPad?new GridLength(cap):new GridLength(compact?0.68:0.85,GridUnitType.Star);
             Root.RowDefinitions[3].Height=new GridLength(hasPad?1:0,GridUnitType.Star);
             word.FontSize=tiny?14:hasPad?17:19;mark.Width=tiny?19:26;mark.Height=tiny?13:19;
             chipBox.Padding=new Thickness(tiny?6:10,tiny?1:3,tiny?6:10,tiny?1:3);
             chip.FontSize=padHint.FontSize=tiny?11:12;
-            double row=hasPad?(height-top-bottom-cap)/3:(height-top-bottom)/(hideHeader?2:compact?2.68:2.85);
+            if(hasPad){
+                chipBox.Measure(new Size(1000,100));
+                word.Measure(new Size(1000,100));
+                padHint.MaxWidth=Math.Max(48,width-2*pad-12-mark.Width-7-word.DesiredSize.Width-10-chipBox.DesiredSize.Width-AudioOpen.Width-8);
+                padHint.TextTrimming=TextTrimming.CharacterEllipsis;
+            }
+            double row=hasPad?(height-top-bottom-cap)/3:(height-top-bottom)/(compact?2.68:2.85);
             double size=Math.Min(39,Math.Min((width-2*pad)/10-2,row-(tiny?2:5)));
             foreach(var r in rings) r.Width=r.Height=Math.Max(19,Math.Floor(size));
             for(int i=0;i<13;i++){
@@ -301,7 +308,8 @@ namespace LumaPanel
                 foreach(var key in PadKeys)if(key.FocusState!=FocusState.Unfocused){FocusMode();break;}
                 requested=activePad=null;padError=false;
             }
-            pads.Visibility=padHint.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
+            pads.Visibility=visible&&!audioOpen?Visibility.Visible:Visibility.Collapsed;
+            padHint.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
             for(int i=0;i<3;i++)Keys[i+10].XYFocusDown=visible?PadKeys[i]:null;
             Resize(Root.ActualWidth>0?Root.ActualWidth:442,Root.ActualHeight>0?Root.ActualHeight:176);
         }
@@ -410,13 +418,14 @@ namespace LumaPanel
                 for(int n=0;n<3;n++)if(parts[n].Length!=6||!int.TryParse(parts[n],NumberStyles.HexNumber,CultureInfo.InvariantCulture,out parsed[n]))return;
                 panelAccent=parsed[0];panelSecond=parsed[1];panelBase=parsed[2];lookStamp=f.LastWriteTimeUtc;
                 Root.Background=Blend(Tint62(panelAccent,panelBase,8),panelBase);
-                Paint();if(hasPad)PaintPad();
+                Paint();if(hasPad)PaintPad();PaintAudio113();
             }catch(IOException){}catch(UnauthorizedAccessException){}
         }
         internal void Poll() {
             ReadLook62();
             try{var info=new FileInfo(device63);if(info.Exists&&info.Length<=16){var next=File.ReadAllText(device63).Trim();if(next!=current63){current63=next;if(hasPad)PaintPad();}}}catch(IOException){}catch(UnauthorizedAccessException){}
             PollPad();
+            if(audioOpen)PollAudio113();
             try {
                 var modified=File.GetLastWriteTimeUtc(state);
                 if(!offline&&pending==default(DateTime)&&modified==stamp)return;
