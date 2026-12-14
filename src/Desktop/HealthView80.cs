@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
@@ -8,10 +8,11 @@ partial class Luz {
         int issues=rows.Count(c=>c.state=="attention"),ready=rows.Count(c=>c.state=="ok");
         bool scanning=refresh80>now;
         Color amber=C(0xffc781),sky=C(0x7ad8ff),tone=issues>0?amber:mint;
-        Heading56("Diagnóstico",1,232,152,sky);
-        Chip(exporting100?"Leyendo…":"Informe",334,78,132,Export100,false,0xe896);
-        Chip("Analizar",475,78,126,()=>Scan80(false),false,0xe72c);
-        Chip("Mantenimiento",611,78,176,Maintenance80,true,0xe713);
+        Heading56("Diagnóstico",1,218,50,sky);
+        Chip("Pruebas",276,78,115,OpenVerify115,true,0xe9d9);
+        Chip(exporting100?"Leyendo…":"Informe",400,78,110,Export100,false,0xe896);
+        Chip("Analizar",519,78,110,()=>Scan80(false),false,0xe72c);
+        Chip("Mantenimiento",638,78,150,Maintenance80,false,0xe713);
         Chip("Volver",797,78,95,()=>Navigate57(4),false,0xe72b);
         int bx=26,by=138,bw=270,bh=399;
         using(var cut=Round(bx,by,bw,bh,19))
