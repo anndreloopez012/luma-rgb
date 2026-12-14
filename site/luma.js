@@ -79,19 +79,19 @@ const pages=[
     'Vincula Steam Friends por separado para consultar amigos y avisos. Otras plataformas pueden abrir su cliente.',
     'Logros sin datos indica que el proveedor aún no ha enviado información. Confirma las ofertas y el precio final en la tienda.',
     'En Discord tienes el mezclador y los atajos de voz. Para conversar o elegir un canal, usa el cliente oficial.'],'integrations/playnite/Guia-Playnite.md'],
-  ['Diagnóstico','Encuentra qué falta','diagnose','Diagnóstico de Luma 8.0 con tres de ocho servicios activos','En 12.0 abre Menú → Sistema → Diagnóstico. El panel reúne los servicios que Luma reconoce. Un programa cerrado o un accesorio desconectado puede aparecer inactivo.',[
+  ['Diagnóstico','Encuentra qué falta','diagnose','Diagnóstico de Luma 8.0 con tres de ocho servicios activos','En 12.1 abre Menú → Sistema → Diagnóstico. El panel reúne los servicios que Luma reconoce. Un programa cerrado o un accesorio desconectado puede aparecer inactivo.',[
     'Pulsa Analizar y revisa las recomendaciones del componente que esperabas encontrar.',
     'Después de conectar el dispositivo, prueba Reconectar servicios y vuelve a comprobar su estado.',
     'En Pruebas de equipo puedes verificar la respuesta del mando, los motores de emulación y el widget.'],'docs/COMPATIBILIDAD-115.md'],
   ['Wake-on-LAN','Despierta la PC desde el sofá','wake','Deck del teléfono con Encender junto a Editar en un equipo compatible','Con la PC encendida y conectada por Ethernet, autoriza Energía para tu teléfono. El botón Encender aparece si Windows permite despertar el equipo por red.',[
-    'En el móvil abre Más → Energía → Preparar encendido remoto. Guarda los datos antes de suspender la PC.',
-    'La PWA guarda el destino. Sin conexión, toca Encender mi PC. Una app del teléfono debe enviar la señal. Luma Wake está en pruebas para Android y en simulador para iOS.',
+    'Abre Deck → Encender con la PC encendida. Para usar la PWA, añade el enlace de un emisor activo en Windows → Conectar móvil → Permisos.',
+    'Cuando la PC no responda, pulsa Encender mi PC. La PWA usa Luma Relay o Home Assistant. La versión nativa de prueba incluye el emisor en el teléfono.',
     'Prueba primero desde suspensión y en la misma red. El arranque tras un apagado completo depende de la placa, el adaptador y el firmware.'],'companions/wake/README.md'],
   ['Monitor','Sigue el ritmo de la partida','monitor','Monitor móvil con gráfica de CPU y GPU, memoria y FPS de ejemplo','Abre Menú → Jugar → Monitor en la PC o pulsa Monitor en el móvil. Para consultar el equipo desde el teléfono, autoriza Estadísticas.',[
     'En Resumen compara la actividad de CPU y GPU mientras juegas. Toca una lectura para revisar su evolución.',
     'En Sensores consulta temperaturas y consumo cuando el equipo los proporcione. Los FPS también requieren una fuente compatible.',
     'Abre Sesiones para revisar las partidas registradas. Las cifras de la imagen son de ejemplo.'],'docs/HUB-71.md'],
-  ['Mantenimiento','Antes de actualizar','care','Mantenimiento de Luma 8.0 con copias, compatibilidad y versiones','En 12.0 abre Menú → Sistema → Mantenimiento. La edición de prueba descarga y verifica el paquete para que tú inicies la instalación.',[
+  ['Mantenimiento','Antes de actualizar','care','Mantenimiento de Luma 8.0 con copias, compatibilidad y versiones','En 12.1 abre Menú → Sistema → Mantenimiento. La edición de prueba descarga y verifica el paquete para que tú inicies la instalación.',[
     'Guardar perfiles incluye las reglas por juego, el audio y el Deck local. Exporta los paneles del móvil y conserva una copia de tus partidas por separado.',
     'Pulsa Buscar actualización y espera a que se abra la carpeta. Cierra Luma desde la bandeja antes de ejecutar el instalador.',
     'Versión anterior prepara el paquete previo. Para recuperar los ajustes guardados usa Restaurar copia.'],'docs/AUDITORIA-INSTALACION-117.md'],
@@ -140,7 +140,7 @@ const editions=$$('#edition button');
 function setup(i){
   press(editions,i);
   const steps=[
-    ['Extrae el ZIP completo','Verifica la huella de Luma-Bundle-120.exe. Es un solo instalador. Ábrelo desde tu cuenta habitual de Windows.'],
+    ['Extrae el ZIP completo','Verifica la huella de Luma-Bundle-121.exe. Es un solo instalador. Ábrelo desde tu cuenta habitual de Windows.'],
     [i?'Elige PC de mano':'Elige PC de escritorio',i?'Selecciona los módulos compatibles con tu portátil. Para ver juegos del escritorio en la biblioteca, marca Transmisión y Playnite con Luma Deck.':'Elige solo los módulos que usarás. Para compartir tu catálogo, marca Playnite con Luma Deck y Transmisión. Algunas opciones requieren Internet o permisos adicionales.'],
     ['Revisa el informe final',i?'Si elegiste Transmisión, vincula Moonlight al escritorio en la misma red. Comprueba los mandos y los modos de energía disponibles.':'Si instalaste Playnite, vincula tus tiendas. El widget de prueba requiere Game Bar y registro de desarrollo habilitado. Si falta, sigue con el panel de Luma.'],
     ['Prueba antes de jugar','Abre Luma junto al reloj. En Menú → Sistema → Pruebas de equipo verifica los dispositivos y después crea tu primer perfil.']
