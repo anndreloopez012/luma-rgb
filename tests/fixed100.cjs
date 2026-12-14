@@ -81,7 +81,19 @@ async function review(browser,width,height){
     await press('Teclado');await check('teclado-directo');await press('a');
     await press('Navegar');await check('navegar');await press('Inicio');
     await press('Texto');await page.locator('.compose51 textarea').fill('Luma ñ');await check('texto');
+    // Chromium can resize the layout viewport when the system keyboard opens.
+    // Check the remaining space, especially on small landscape phones.
+    if(width===568||width===844||width===320){
+      const usableHeight=width===568?158:width===844?190:230;
+      await page.setViewportSize({width,height:usableHeight});
+      await check('texto-con-teclado');
+      const editor=await page.locator('.compose51 textarea').boundingBox();
+      const hint=await page.locator('.compose51 p').boundingBox();
+      assert.ok(editor.y+editor.height<=hint.y,'El área de texto tapa la ayuda');
+      assert.ok(editor.height>=32,'Área de texto demasiado baja con el teclado visible');
+    }
     await press('Enviar a PC');await page.waitForTimeout(100);
+    await page.setViewportSize({width,height});
     const sent=calls.filter(([name])=>name==='mouse').map(([,v])=>v);
     assert.equal(calls.some(([name,v])=>name==='type'&&v==='Luma ñ'),true);
     assert.equal(calls.some(([name])=>name==='arm'),false);
