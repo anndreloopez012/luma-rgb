@@ -15,6 +15,7 @@ static class Checks
     [STAThread]
     public static void Main(string[] args)
     {
+        if(args.Length==1&&args[0]=="--review-workspace"){Luz.WorkspaceCheck116();return;}
         if(args.Length==1&&args[0]=="--review-shell"){
             string output=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"review55");
             System.IO.Directory.CreateDirectory(output);

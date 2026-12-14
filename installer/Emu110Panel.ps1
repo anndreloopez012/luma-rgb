@@ -108,7 +108,7 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
                 Set-EmuSource110 -Id $view.current -Kind $Mode -Folder $dialog.SelectedPath
                 if($Mode -eq 'Firmware'){
                     $registered=Join-Path (Get-EmuDir eden) 'user\nand\system\Contents\registered'
-                    if(![IO.Directory]::Exists($registered) -and [Windows.MessageBox]::Show($window,'¿Precargar los archivos NCA de esta carpeta en la instalación nueva de Eden? Comprueba la versión desde Eden al terminar.','Luma · Firmware','YesNo','Question') -eq 'Yes'){
+                    if(![IO.Directory]::Exists($registered) -and [Windows.MessageBox]::Show('¿Precargar los archivos NCA de esta carpeta en la instalación nueva de Eden? Comprueba la versión desde Eden al terminar.','Luma · Firmware','YesNo','Question') -eq 'Yes'){
                         Import-EdenFirmware110 -Folder $dialog.SelectedPath
                         Show-EmuStatus 'Archivos copiados y comparados. Abre Eden y comprueba la versión de firmware.'
                     }else{Show-EmuStatus 'Abre Eden y elige Herramientas → Instalar firmware → Desde carpeta.'}
@@ -266,5 +266,5 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
     $meter.Interval=[TimeSpan]::FromSeconds(2)
     $meter.Add_Tick({Update-EmuPadBadge112})
     $meter.Start()
-    try{[void]$window.ShowDialog()}finally{$meter.Stop()}
+    try{if(Get-Variable -Name LumaPage116 -ValueOnly -ErrorAction SilentlyContinue){$LumaPage116.Invoke($window)}else{[void]$window.ShowDialog()}}finally{$meter.Stop()}
 }

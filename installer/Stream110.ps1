@@ -7,6 +7,10 @@ param(
     [string]$Id
 )
 $ErrorActionPreference='Stop'
+if($Action -eq 'Configure' -and !(Get-Variable LumaPage116 -ValueOnly -ErrorAction SilentlyContinue)){
+    $route=Join-Path $PSScriptRoot 'Route116.ps1'
+    if((Test-Path -LiteralPath $route) -and (& $route '--streaming')){return}
+}
 $LumaStreamRoot=Join-Path $env:LOCALAPPDATA 'LumaPC\Modules'
 $LumaPlaynite=Join-Path $env:LOCALAPPDATA 'Playnite\Playnite.FullscreenApp.exe'
 $LumaShelf=Join-Path $env:LOCALAPPDATA 'LumaPC\Console\library.json'
@@ -350,7 +354,7 @@ try{
         'Configure' {. (Join-Path $PSScriptRoot 'Stream110Panel.ps1');Show-StreamPanel110 $Edition}
     }
 }catch{
-    if($Action -eq 'Configure'){
+    if($Action -eq 'Configure' -and !(Get-Variable LumaPage116 -ValueOnly -ErrorAction SilentlyContinue)){
         Add-Type -AssemblyName PresentationFramework
         [void][Windows.MessageBox]::Show($_.Exception.Message,'Luma · Streaming','OK','Warning')
     }

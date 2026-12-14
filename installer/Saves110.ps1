@@ -1,6 +1,10 @@
 ﻿[CmdletBinding()]
 param([ValidateSet('Configure','Before','After','SelectRoot','Verify','Support')][string]$Action='Configure',[string]$Id,[string]$Folder)
 $ErrorActionPreference='Stop'
+if($Action -eq 'Configure' -and !(Get-Variable LumaPage116 -ValueOnly -ErrorAction SilentlyContinue)){
+    $route=Join-Path $PSScriptRoot 'Route116.ps1'
+    if((Test-Path -LiteralPath $route) -and (& $route '--partidas' $Id)){return}
+}
 . "$PSScriptRoot\SaveVolume110.ps1"
 $configuration=Join-Path $PSScriptRoot 'saves.json'
 function Get-GameKey110([string]$Platform,[string]$StoreId,[string]$Title){
@@ -180,7 +184,7 @@ function Show-SavePanel110 {
     for($i=0;$i -lt $entries.Count;$i++){if($entries[$i].id -eq $Id){$index=$i;break}}
     $list.SelectedIndex=$index
     $choose.Add_Click({& $save $true});$unlink.Add_Click({& $save $false})
-    try{[void]$form.ShowDialog()}finally{$form.Dispose()}
+    try{if(Get-Variable -Name LumaPage116 -ValueOnly -ErrorAction SilentlyContinue){$LumaPage116.Invoke($form)}else{[void]$form.ShowDialog()}}finally{$form.Dispose()}
 }
 if($Action -eq 'Support'){return}
 try{

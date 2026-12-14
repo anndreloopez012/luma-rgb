@@ -1,6 +1,10 @@
 ﻿[CmdletBinding()]
 param([ValidateSet('Configure','Probe')][string]$Action='Configure')
 $ErrorActionPreference='Stop'
+if($Action -eq 'Configure' -and !(Get-Variable LumaPage116 -ValueOnly -ErrorAction SilentlyContinue)){
+    $route=Join-Path $PSScriptRoot 'Route116.ps1'
+    if((Test-Path -LiteralPath $route) -and (& $route '--luz-consola')){return}
+}
 Add-Type -AssemblyName System.Runtime.WindowsRuntime,System.Windows.Forms,System.Drawing
 function Wait-LumaLamp110($Operation,[Type]$Result){
     $asTask=[System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object {
@@ -54,4 +58,4 @@ $cfg=[Windows.Forms.Button]@{Text='Iluminación de Windows';Top=282;Left=27;Widt
 $pick=[Windows.Forms.Button]@{Text='Personalizar';Top=282;Left=302;Width=254;Height=50;FlatStyle='Flat';BackColor='#5444B6';Enabled=!!$lamps.Count}
 $cfg.Add_Click({Start-Process 'ms-settings:personalization-lighting' -WindowStyle Normal})
 $pick.Add_Click({$p=[Windows.Forms.ColorDialog]::new();try{if($p.ShowDialog($view) -eq 'OK'){Set-LumaColor110 $p.Color}}finally{$p.Dispose()}})
-$view.Controls.AddRange(@($cfg,$pick));try{[void]$view.ShowDialog()}finally{$view.Dispose()}
+$view.Controls.AddRange(@($cfg,$pick));try{if(Get-Variable -Name LumaPage116 -ValueOnly -ErrorAction SilentlyContinue){$LumaPage116.Invoke($view)}else{[void]$view.ShowDialog()}}finally{$view.Dispose()}

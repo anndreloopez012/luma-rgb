@@ -79,18 +79,6 @@ partial class Luz {
         MessageBox.Show("Este módulo está desactivado. Vuelve a ejecutar el instalador y marca la opción que quieres añadir. Se conservan los perfiles.","Luma · Módulos");
         return false;
     }
-    void RunModule110(string name){
-        if(!new[]{"Stream110","Emulators110","Saves110","Lamp110"}.Contains(name))return;
-        string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Modules",name+".ps1");
-        if(!File.Exists(file)){
-            MessageBox.Show("Este módulo no está instalado. Puedes añadirlo al volver a abrir el instalador de Luma.","Luma");return;
-        }
-        string args="-NoProfile -STA -ExecutionPolicy RemoteSigned -File \""+file+"\" -Action Configure";
-        if(name=="Stream110")args+=" -Edition "+(edition110.handheld?"handheld":"desktop");
-        try{Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),args){
-            UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Path.GetDirectoryName(file)
-        });}catch{MessageBox.Show("No se pudo abrir el módulo. Revisa la instalación.","Luma");}
-    }
     void Go110(string uri){
         try{Process.Start(new ProcessStartInfo(uri){UseShellExecute=true});}
         catch{MessageBox.Show("Esta opción no está disponible en el equipo.","Luma");}

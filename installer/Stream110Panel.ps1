@@ -291,7 +291,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
         try{
             if($isServer){
                 $games=@($state.rows|Where-Object IsChecked|ForEach-Object {$_.Tag})
-                $chosen=[Windows.MessageBox]::Show($window,"Tu lista de Luma tendrá $($games.Count) juegos. Todos los clientes vinculados al servidor podrán verlos. Las entradas de otras aplicaciones se conservarán. ¿Guardar y crear una copia local?",'Publicar selección','YesNo','Question')
+                $chosen=[Windows.MessageBox]::Show("Tu lista de Luma tendrá $($games.Count) juegos. Todos los clientes vinculados al servidor podrán verlos. Las entradas de otras aplicaciones se conservarán. ¿Guardar y crear una copia local?",'Publicar selección','YesNo','Question')
                 if($chosen -ne 'Yes'){return}
                 Set-StreamLibrary110 $state.server $games $state.stamp $LumaPlaynite
                 $state.stamp=(Get-FileHash -LiteralPath $state.server.file).Hash
@@ -307,7 +307,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
             $dialog=[Microsoft.Win32.OpenFileDialog]::new()
             $dialog.Title='Selecciona el ejecutable oficial de Moonlight'
             $dialog.Filter='Moonlight|Moonlight.exe'
-            if($dialog.ShowDialog($window)){
+            if($dialog.ShowDialog()){
                 if((Get-StreamClientMajor110 $dialog.FileName) -lt 5){throw 'Selecciona Moonlight 5 o posterior en una unidad local.'}
                 Write-StreamJson110 (Join-Path $LumaStreamRoot 'moonlight-path.json') @{executable=$dialog.FileName}
                 Initialize-StreamView110
@@ -342,5 +342,5 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
         $window.Close()
         return $result
     }
-    [void]$window.ShowDialog()
+    if(Get-Variable -Name LumaPage116 -ValueOnly -ErrorAction SilentlyContinue){$LumaPage116.Invoke($window)}else{[void]$window.ShowDialog()}
 }
