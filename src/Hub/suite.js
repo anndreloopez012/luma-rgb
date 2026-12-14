@@ -2141,7 +2141,7 @@ const Suite=(()=>{
       bar.style.setProperty('--progress',Math.min(100,item.unlocked*100/item.total)+'%');
     }
     const date=Date.parse(item.last);
-    if(item.installed===false||item.downloading)node(host,'small',item.downloading?'Ver en Playnite':'Abrir Playnite','install71');
+    if(item.installed===false||item.downloading)node(host,'small',item.downloading?'En descarga · Ver en Playnite':'Sin instalar · Abrir Playnite','install71');
     else if(Number.isFinite(date))node(host,'small','Última partida · '+new Date(date).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}),'last71');
   }
   // The event stream reports activity, never a roster or an active video session.
@@ -2313,17 +2313,24 @@ const Suite=(()=>{
     else if(system.test(name))brand='nintendo';
     return {brand,name:name.replace(/^Sony PlayStation/i,'PlayStation')};
   }
-  function ribbon120(pair,launch,x){
+  function caseArt120(pair,launch,x){
     const brand=case120(x);
-    if(!brand)return false;
+    if(!brand)return node(launch,'i');
     pair.dataset.brand=brand.brand;
-    const ribbon=node(launch,'b','','ribbon120');
-    const label=node(ribbon,'span',brand.name);
-    label.lang='es';
-    const status=x.downloading?'Descargando':x.installed===true?'Instalado':x.installed===false?'Sin instalar':'';
-    if(status)node(ribbon,'em',status,x.installed===true?'ready120':'');
-    if(launch.hasAttribute('aria-label'))launch.setAttribute('aria-description',brand.name+' · '+status);
-    return true;
+    const box=node(launch,'span','','case120');
+    const art=node(box,'i');
+    // Keep a separate child for the image. Replacing its placeholder must not erase the strip.
+    const short={'Nintendo Switch':'Switch','Epic Games':'Epic','Nintendo 64':'N64','Nintendo 3DS':'3DS',
+      'Nintendo DS':'DS','Nintendo GameCube':'GameCube','Super Nintendo':'SNES','Game Boy Advance':'GBA',
+      'Nintendo Game Boy Advance':'GBA','Nintendo Game Boy':'Game Boy','Super Nintendo Entertainment System':'SNES',
+      'Nintendo Wii':'Wii','Nintendo Wii U':'Wii U','Nintendo Entertainment System':'NES','Nintendo Switch 2':'Switch 2'};
+    const name=brand.name.replace(/^PlayStation\s*(\d+)/i,'PS$1');
+    let label=Object.hasOwn(short,name)?short[name]:name;
+    if(label.length>9)label=brand.brand==='sega'?'Sega':brand.brand==='sony'?'PS':brand.brand==='nintendo'?'Nintendo':'Local';
+    const strip=node(box,'b',label,'ribbon120'+(label.length>6?' long120':''));
+    strip.title=brand.name;
+    strip.setAttribute('aria-hidden','true');
+    return art;
   }
   function games(){
     const title=node(view,'div','','row wide');title.classList.add('library55');mark55(title,6);
@@ -2394,14 +2401,12 @@ const Suite=(()=>{
           const blocked=x.installed===false||x.downloading===true;
           const launch=button(pair,'',async()=>{await run('open',blocked?'console':x.id);toast('Abriendo '+(blocked?'Playnite':x.name));},'launch42');
           if(blocked)launch.setAttribute('aria-label','Abrir Playnite · '+x.name);
-          const ribbon=ribbon120(pair,launch,x);
-          const icon=node(launch,'i');mark55(icon,x.source==='Aplicaciones'?8:x.source==='Epic'?1:6);
+          const icon=caseArt120(pair,launch,x);mark55(icon,x.source==='Aplicaciones'?8:x.source==='Epic'?1:6);
           launch.dataset.store=x.source;launch.dataset.game=x.id;
           if(x.icon102||['Aplicaciones','Mis accesos'].includes(x.source))includeArt102(icon,x.id);
           else if(x.cover===true){icon.classList.add('art71');covers.track(icon,x.id);}
           const info=node(launch,'span');node(info,'strong',x.name);
-          if(!ribbon)node(info,'small',x.source);
-          else if(x.platform&&x.platform!==x.source&&!/^PC(?:[ (]|$)/i.test(x.platform)&&x.platform!==case120(x).name)node(info,'small',x.platform);
+          node(info,'small',[x.source,x.platform&&x.platform!==x.source&&!/^PC(?:[ (]|$)/i.test(x.platform)?x.platform:''].filter(Boolean).join(' · '));
           gameInfo71(info,x);
           const star=button(pair,fav.includes(x.id)?'★':'☆',async()=>{
             await persistFavorites(fav.includes(x.id)?fav.filter(id=>id!==x.id):[...fav,x.id]);drawGames();

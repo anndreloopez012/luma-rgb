@@ -1043,7 +1043,7 @@ body #gate.scanning120 #scanner{width:min(100%,44vh,336px);width:min(100%,44dvh,
 body #gate #hint{overflow-wrap:anywhere}
 body #gate:has(#pin:not(:empty)) .gateHosts71{display:none}
 
-/* Game cases. The printed strip has its own row, separate from asynchronous artwork. */
+/* Game cases. The printed strip only spans the artwork. */
 #suite .games42 .library .pair[data-brand]{
   --ink120:#575090;--line120:#b9aaff;
   border-radius:16px;border-color:color-mix(in srgb,var(--line120) 29%,transparent);
@@ -1058,45 +1058,33 @@ body #gate:has(#pin:not(:empty)) .gateHosts71{display:none}
 #suite .games42 .library .pair:is([data-brand=ubi],[data-brand=ea]){--ink120:#4630a4;--line120:#81cbff}
 #suite .games42 .library .pair[data-brand=stream]{--ink120:#036b62;--line120:#6af9c2}
 #suite .games42 .library .pair[data-brand=arcade]{--ink120:#8c431e;--line120:#ffcc67}
-#suite .games42 .library .pair[data-brand] .launch42{
-  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;align-items:center;
-  flex:1;min-width:0;gap:10px 11px;border:0;background:transparent;border-radius:0;padding:0 0 11px;
+#suite .games42 .library .pair[data-brand] .launch42{background:linear-gradient(112deg,#252941,#1b1f30);padding:10px;gap:12px;min-width:0;align-items:center}
+#suite .games42 .library .pair[data-brand] .launch42 .case120{
+  --band:16px;position:relative;display:block;flex:none;width:74px;height:112px;
+  border-radius:8px;overflow:hidden;isolation:isolate;background:#0c1024;align-self:center;font-style:normal;
+  box-shadow:0 3px 11px #08091c63;
 }
-#suite .games42 .library .pair[data-brand] .launch42>i{margin-left:10px}
-#suite .games42 .library .pair[data-brand] .launch42>span{align-self:center;min-width:0}
+#suite .games42 .library .pair[data-brand] .launch42 .case120>i{
+  display:grid;place-items:center;position:absolute;inset:var(--band) 0 0;width:100%;height:calc(100% - var(--band));align-self:stretch;
+  aspect-ratio:auto;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;
+  background:#070722 url('/icon5-192.png?v=1200') center/contain no-repeat
+}
+#suite .games42 .library .pair[data-brand] .launch42 .case120>i svg{display:none}
+#suite .games42 .library .pair[data-brand] .launch42 .case120>i img{
+  display:block;position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0;margin:0;object-fit:cover;transform:none
+}
 #suite .games42 .library .pair[data-brand] .ribbon120{
-  display:flex;align-items:center;grid-column:1/-1;gap:6px 10px;flex-wrap:wrap;
-  text-align:left;min-height:29px;padding:6px 10px 6px 13px;
-  color:white;background:linear-gradient(108deg,var(--ink120) 0%,var(--ink120) 52%,#0005 100%),var(--ink120);
-  box-shadow:inset 3px 0 var(--line120);border-radius:0 0 12px 0;overflow:hidden;
+  display:flex;position:absolute;inset:0 0 auto;height:var(--band);align-items:center;justify-content:center;
+  text-align:center;color:white;box-shadow:inset 0 -1px #ffffff25;
+  background:linear-gradient(115deg,#ffffff12 0%,transparent 58%,#0003 100%),var(--ink120);
+  font:800 10px/1 system-ui,sans-serif;letter-spacing:.72px;text-transform:uppercase;white-space:nowrap
 }
-#suite .games42 .library .ribbon120>span{
-  display:flex;flex:1 1 auto;width:auto;min-width:0;color:white;font:750 11px/1.3 system-ui,sans-serif;
-  letter-spacing:1.15px;text-transform:uppercase;align-items:center;gap:8px;overflow-wrap:anywhere;
-}
-.ribbon120>span:before{
-  content:"";width:4px;height:11px;margin:0 4px 0 1px;display:inline-block;flex:none;background:var(--line120);
-  border-radius:1px;box-shadow:5px 0 #fff7;transform:skewX(-17deg)
-}
-.ribbon120 em{color:white;font:540 11px/1.3 system-ui,sans-serif;letter-spacing:.1px;overflow-wrap:anywhere}
-.ribbon120 .ready120:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 5px 1px 0;background:var(--line120)}
-#suite .games42 .library .pair[data-brand] button[aria-pressed]{
-  width:44px;flex:0 0 44px;align-self:stretch;color:var(--line120)
-}
-#suite .games42 .library .pair[data-brand] button[aria-pressed=false]{color:#bec2d7}
-#suite .games42 .library .pair[data-brand]:focus-within{outline:2px solid var(--line120);outline-offset:1px}
-@media (prefers-reduced-motion:no-preference){
- .pair[data-brand] .ribbon120{transition:filter .18s}
- .pair[data-brand] .launch42:active .ribbon120{filter:brightness(1.28)}
-}
+#suite .games42 .library .pair[data-brand] .ribbon120.long120{letter-spacing:.15px;font-size:9px}
+#suite .games42 .library .pair[data-brand] button[aria-pressed=true]{color:var(--line120)}
 @media(max-width:365px){
- #suite .games42 .library .pair[data-brand] .ribbon120{padding:5px 9px;gap:4px 7px}
- #suite .games42 .library .pair[data-brand] .ribbon120>span{letter-spacing:.68px}
+  #suite .games42 .library .pair[data-brand] .launch42 .case120{width:65px;height:99px;--band:15px}
+  #suite .games42 .library .pair[data-brand] .launch42{padding:8px;gap:9px}
+  #suite .games42 .library .pair[data-brand] .ribbon120.long120{letter-spacing:0;font-size:8px}
 }
-
-#suite .games42 .library .pair[data-brand] .launch42 .art71>img{display:block;position:absolute;inset:0;margin:0;width:100%;height:100%;max-height:none;object-fit:cover;transform:none}
-
-body main header .logo,body #suite .games42 .library .pair[data-brand] .launch42 i:not(:has(img)){
-  background:#070722 url('/icon5-192.png?v=1200') center/cover no-repeat
-}
-body main header .logo:before,body #suite .games42 .library .pair[data-brand] .launch42 i:not(:has(img)) svg{display:none}
+body main header .logo{background:#070722 url('/icon5-192.png?v=1200') center/cover no-repeat}
+body main header .logo:before{display:none}

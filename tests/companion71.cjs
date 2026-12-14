@@ -77,8 +77,11 @@ async function test(browser,width,height){
     await page.waitForTimeout(350);await shot('biblioteca');
     for(const [id,brand,title] of [['arc','steam','Steam'],['c','epic','Epic Games'],['f','gog','GOG'],['x','xbox','Xbox'],['sw','nintendo','Nintendo Switch']]){
       const strip=page.locator('[data-brand='+brand+'] [data-game='+id+'] .ribbon120');
-      assert.equal(await strip.locator('span').textContent(),title);
-      assert.ok(await strip.evaluate(b=>b.clientWidth>=b.scrollWidth-1&&b.clientHeight>=b.scrollHeight-1&&b.getBoundingClientRect().bottom<=b.parentElement.querySelector('strong').getBoundingClientRect().top));
+      assert.equal(await strip.getAttribute('title'),title);
+      assert.ok(await strip.evaluate(b=>{
+        const ribbon=b.getBoundingClientRect(),cover=b.parentElement.querySelector('i').getBoundingClientRect(),text=b.closest('button').querySelector('strong').getBoundingClientRect();
+        return b.clientWidth>=b.scrollWidth-1&&b.clientHeight>=b.scrollHeight-1&&Math.abs(ribbon.width-cover.width)<1&&Math.abs(ribbon.left-cover.left)<1&&Math.abs(ribbon.bottom-cover.top)<1&&ribbon.right<text.left;
+      }),'cover ribbon bounds '+brand);
     }
     assert.equal(await page.locator('.launch42[data-store=Aplicaciones] .ribbon120').count(),0);
     if(report)await page.locator('.library .keys').first().screenshot({path:path.join(report,'cintas-'+width+'.png')});
