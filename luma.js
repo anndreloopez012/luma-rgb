@@ -3,19 +3,19 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const base='https://github.com/anndreloopez012/luma-rgb/blob/main/';
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
 const pages=[
-  ['Escritorio','Encuentra cualquier función','menu','Menú del escritorio organizado en cuatro secciones','Pulsa Ctrl + K mientras usas Luma para buscar por función. Por ejemplo, escribe «auriculares» para encontrar ajustes de sonido.',[
-    'Jugar reúne biblioteca, consola, Deck, perfiles, emuladores, streaming, partidas y monitor.',
-    'Personalizar reúne colores, efectos y modos. Dispositivos incluye Audio, Mando, Periféricos y la conexión del teléfono.',
-    'En Sistema encontrarás Diagnóstico, las pruebas del equipo y las copias de seguridad.'], 'docs/PERFILES-115.md'],
+  ['Escritorio','Encuentra cualquier función','menu','Menú del escritorio organizado en cuatro secciones','La cabecera reúne Menú · Juegos · Deck · Luces · Audio · Mando. Usa la flecha para volver desde una página secundaria o pulsa Ctrl + K para buscar.',[
+    'Abre Menú → Jugar para gestionar perfiles, emuladores, streaming y partidas en la misma ventana.',
+    'En Personalizar elige colores y efectos. En Dispositivos encontrarás Periféricos y Conectar móvil.',
+    'En Sistema abre la Guía de Luma, consulta el diagnóstico o inicia las pruebas del equipo.'], 'docs/Guia-Luma.txt'],
   ['Equipo','Deja preparado tu escritorio','setup','Panel Mi escritorio con controles de luces, mandos, juegos y partidas','En Menú → Dispositivos → Mi equipo verás las herramientas de tu edición. Puedes cambiar de pantalla sin abrir otro programa.',[
-    'Abre Iluminación y elige color fijo, sincronización con la pantalla o solo en juegos. Ajusta el brillo antes de personalizar las zonas.',
-    'Usa Periféricos para identificar el teclado, el ratón y las funciones admitidas. La luz requiere un controlador compatible.',
+    'Abre Luces y elige color fijo, sincronización con la pantalla o solo en juegos. Ajusta el brillo antes de personalizar las zonas.',
+    'Usa Menú → Dispositivos → Periféricos para identificar el teclado, el ratón y las funciones admitidas. La luz requiere un controlador compatible.',
     'Comprueba detección, mandos, audio y la conexión con el móvil desde las pruebas del equipo.'],'docs/COMPATIBILIDAD-115.md'],
   ['Perfiles','Un ajuste para cada juego','smart','Editor de perfiles inteligentes y ajustes rápidos','Abre Menú → Jugar → Perfiles inteligentes y pulsa Nuevo perfil. Crea una regla para todos tus juegos o elige un título concreto.',[
     'Para jugar en el salón elige Inmersión. Ajusta las luces con la pantalla y usa energía equilibrada al enchufar el equipo.',
     'Puedes mantener el audio y el mando habituales o asignar otros. Guarda el perfil y abre el juego.',
     'Al conectar audio permite elegir un perfil de sonido al detectar los auriculares. Al desconectarlos se vuelve a evaluar la regla del juego.'],'docs/PERFILES-115.md'],
-  ['Mandos','El mando que tienes','pad','Controles y distribución de botones del mando','En Mando selecciona un dispositivo y comprueba su respuesta. Puedes guardar ajustes para un juego y conservar otra configuración para el resto.',[
+  ['Mandos','El mando que tienes','pad','Controles y distribución de botones del mando','Abre Mando en la cabecera. Elige un dispositivo y revisa su calibración. Puedes guardar ajustes para un juego y conservar otra configuración para el resto.',[
     'Elige la distribución de Xbox, PlayStation o Nintendo de acuerdo con las letras físicas.',
     'Ajusta zonas muertas, sensibilidad y vibración. El giroscopio requiere un mando y un modo compatibles.',
     'Comprueba la cruceta en Menú → Sistema → Pruebas de equipo. Distribución de botones y emulación de una salida virtual son ajustes diferentes.'],'docs/MANDO-81.md'],
@@ -43,21 +43,21 @@ const pages=[
     'Elige un color y alterna entre Fijo, Pantalla y Solo en juegos.',
     'La fila inferior cambia la distribución temporal del mando. Con Auto recuperas los ajustes habituales.',
     'En Audio navega con LB y RB y confirma el perfil. Con B vuelves al panel de luces.'],'docs/AUDIO-113.md'],
-  ['Sonido','Una mezcla por situación','profiles','Perfiles de audio disponibles en el widget','En la PC abre Audio → Nuevo. Define la salida principal y las que deben reproducir una copia de la mezcla. Ajusta el volumen en Windows antes de duplicar.',[
+  ['Sonido','Una mezcla por situación','audio','Selección de salidas desde Perfiles inteligentes, con la opción Vincular y volver','En la PC abre Audio → Nuevo. Define la salida principal y las que deben reproducir una copia de la mezcla. Ajusta el volumen en Windows antes de duplicar.',[
     'En Por programa, envía el chat a unos auriculares independientes y deja el juego en el televisor.',
     'En Ecualizador, ajusta diez bandas para las copias. En Sincronía afina el retardo estimado de cada una.',
-    'Guarda el perfil para cambiar desde Game Bar. Normal recupera las preferencias gestionadas cuando las aplicaciones están disponibles.'],'docs/SONIDO-115.md'],
+    'Desde Perfiles inteligentes, abre Configurar audio y elige una mezcla guardada. Vincular y volver conserva el borrador sin cambiar la salida actual. Con Game Bar puedes cambiar de perfil durante la partida.'],'docs/SONIDO-115.md'],
   ['Streaming','Del escritorio a la portátil','stream','Juego a distancia con Moonlight y Luma Deck','El juego se ejecuta en la PC de escritorio. Moonlight muestra el vídeo en el dispositivo cliente y devuelve la entrada del mando.',[
-    'En el escritorio, marca Transmisión. Abre Streaming y configura Sunshine o un servidor compatible. Comparte solo los títulos elegidos.',
+    'En el escritorio, marca Transmisión. Abre Menú → Jugar → Streaming y configura Sunshine o un servidor compatible. Comparte solo los títulos elegidos.',
     'En la PC de mano, instala el módulo cliente. Abre Moonlight y empareja los equipos en la misma red. Confirma el PIN solo en el anfitrión.',
     'En Playnite → Mi consola → Transmitir, actualiza la biblioteca. Empieza en Juegos en streaming y ajusta la calidad desde Moonlight.'],'docs/STREAM-110.md'],
   ['Portátil','Juega lejos del escritorio','handheld','Controles de recepción de juegos, batería, mando y luces de una PC de mano','En el instalador elige PC de mano. Activa Transmisión para recibir la biblioteca compartida o instala tus juegos en el propio equipo.',[
-    'En Recibir juegos configura Moonlight. Primero prueba una partida en la misma red que tu escritorio.',
+    'En Menú → Jugar → Streaming configura Moonlight. Primero prueba una partida en la misma red que tu escritorio.',
     'En Energía elige las preferencias de Windows para batería y corriente. El fabricante determina qué ajustes están disponibles.',
-    'Configura el control integrado y revisa Luz de consola. Solo se pueden cambiar las zonas de iluminación compatibles.'],'docs/STREAM-110.md'],
+    'Configura el mando integrado y abre Menú → Dispositivos → Luz de la consola. Solo se pueden cambiar las zonas de iluminación compatibles.'],'docs/STREAM-110.md'],
   ['Emulación','Una biblioteca por consola','emulation','Mis consolas con selección de idioma, mandos y archivos para Nintendo Switch','En el instalador elige Emuladores y las consolas que quieres utilizar. Más tarde puedes añadir otras en Menú → Jugar → Emuladores.',[
     'Selecciona el motor y las carpetas de tus juegos y archivos de sistema autorizados. Revisa el idioma y los mandos antes de iniciar.',
-    'Elige una unidad de partidas y conserva una carpeta por emulador. Comprueba la copia de seguridad antes de trasladarla.',
+    'Abre Menú → Jugar → Partidas, elige una unidad y conserva una carpeta por emulador. Comprueba la copia de seguridad antes de trasladarla.',
     'Actualiza la biblioteca para importar nombres, plataformas y carátulas. La descarga depende de las fuentes disponibles.'],'docs/EMULADORES-110.md']
 ];
 function press(items,selected){items.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)))}
@@ -99,7 +99,7 @@ const editions=$$('#edition button');
 function setup(i){
   press(editions,i);
   const steps=[
-    ['Extrae todos los archivos','Conserva Luma-Bundle-115.exe y los tres archivos .bin en la misma carpeta. Verifica las huellas y ejecuta el asistente.'],
+    ['Extrae todos los archivos','Conserva Luma-Bundle-116.exe y todos los archivos .bin en la misma carpeta. Verifica las huellas y ejecuta el asistente.'],
     [i?'Elige PC de mano':'Elige PC de escritorio',i?'Activa los módulos de tu consola, la biblioteca y Moonlight si vas a recibir juegos. Revisa los modos de energía y los mandos integrados compatibles.':'Elige iluminación del gabinete, mandos, móvil, widgets, Playnite y los demás módulos que uses. Para compartir juegos, instala el servidor de transmisión.'],
     ['Termina la configuración',i?'Empareja Moonlight con el anfitrión si usas streaming y actualiza el catálogo. Conecta tus cuentas para los juegos locales.':'Inicia sesión en las tiendas desde Playnite. Elige tus consolas y carpetas, vincula el móvil y revisa qué títulos se pueden transmitir.'],
     ['Prueba antes de jugar','Abre Menú → Sistema → Pruebas de equipo. Verifica los dispositivos conectados y guarda tu primer perfil.']
