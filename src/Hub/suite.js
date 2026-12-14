@@ -2560,15 +2560,58 @@ const Suite=(()=>{
     node(host,'small',offline?'ÚLTIMA DIRECCIÓN':'ETHERNET · WAKE-ON-LAN');
     node(host,'strong',valid.address+':'+valid.port);
     const href=Wake120.link(valid);
-    if(href){
-      const link=node(d,'a','Encender con Luma','nativeWake71');
+    const panel=node(d,'div','','relayPanel121');
+    const label=node(panel,'strong','Comprobando encendido…');
+    const detail=node(panel,'p','','relayStatus121');
+    detail.setAttribute('role','status');
+    const retry=button(panel,'Volver a enviar',send,'primary');
+    retry.hidden=true;
+    let timer;
+    d.addEventListener('close',()=>clearTimeout(timer));
+    async function send(){
+      if(!offline||!d.open||!paused)return;
+      retry.hidden=true;
+      label.textContent='Enviando la solicitud…';
+      detail.textContent='Mantén el teléfono en la misma Wi-Fi que tu PC.';
+      const result=await Relay121.send();
+      if(!d.open)return;
+      const accepted=result==='sent'||result==='requested';
+      label.textContent=({sent:'Señal enviada',requested:'Solicitud recibida',wait:'Espera unos segundos',
+        missing:'Vuelve a vincular el encendido',error:'No se pudo confirmar el envío'})[result];
+      detail.textContent=accepted?'Esperando a que Luma responda en tu PC…':
+        result==='wait'?'Ya se hizo un intento. Seguimos buscando tu PC.':
+        result==='missing'?'El permiso ya no está disponible. Entra a Luma con la PC encendida.':
+        'Comprueba la Wi-Fi, el certificado y el emisor. La señal podría haber salido. Seguimos buscando tu PC.';
+      panel.classList.toggle('waiting121',accepted);
+      timer=setTimeout(()=>{
+        if(!d.open)return;
+        panel.classList.remove('waiting121');
+        if(accepted)detail.textContent='La PC aún no responde. Revisa Ethernet y que Luma arranque con Windows.';
+        retry.hidden=result==='missing';
+      },accepted?45000:10500);
+    }
+    if(Relay121.native&&href){
+      label.textContent=offline?'Encender por Wi-Fi':'Deja listo tu encendido';
+      detail.textContent=offline?'Confirma el envío en Luma Hub.':'Guarda esta PC para encenderla desde Luma Hub aunque esté apagada.';
+      const link=node(panel,'a',offline?'Encender mi PC':'Preparar encendido','nativeWake71');
       link.href=href;
-      node(d,'p','Confirma la señal en Luma Wake con el teléfono en la misma Wi-Fi. Vuelve aquí para reconectar.');
+    }else{
+      Relay121.load().then(g=>{
+        if(!d.open)return;
+        if(g&&offline){void send();return;}
+        label.textContent=g?'Encendido web preparado':'Hace falta un emisor en tu red';
+        detail.textContent=g?'Con la PC apagada, abre esta app en tu Wi-Fi y toca Encender mi PC.':
+          'El navegador no envía la señal de red por sí solo. Si tienes Luma Relay o Home Assistant, añade su enlace en Luma para Windows → Conectar móvil → Permisos.';
+      });
     }
     const details=node(d,'details','','wakeData120');
     details.open=!href;
-    node(details,'summary',href?'¿No se abre? Usar otra app de encendido':'Datos para una app Wake-on-LAN');
-    node(details,'p','En una app Wake-on-LAN crea un equipo en tu red local. Toca cada dato para copiarlo.');
+    node(details,'summary','Datos de conexión');
+    if(href&&!Relay121.native){
+      const link=node(details,'a','Abrir Luma Hub para encender','nativeWake71');
+      link.href=href;
+      node(details,'p','Este enlace requiere la versión instalada de Luma Hub para móvil.');
+    }
     for(const [label,v] of Object.entries({IP:valid.address,MAC:valid.mac,Difusión:valid.broadcast,UDP:'9'})){
       const row=node(details,'div','','row');
       node(row,'small',label);
@@ -2583,11 +2626,11 @@ const Suite=(()=>{
       if(!can(32)||!Wake120.remember(valid,true)){
         feedback.textContent='No se pudo guardar. Revisa los permisos de la PC y el almacenamiento del navegador.';return;
       }
-      wakeShortcut();savedState();
+      wakeShortcut();savedState();wakeTime=0;d.close();void checkWake().then(t=>{if(t&&!paused)wakeSheet(t);});
     },'primary');
     const forget=button(d,'Olvidar estos datos',()=>{
       Wake120.forget(true);wakeShortcut();
-      if(offline)d.close();else savedState();
+      d.close();
     });
     function savedState(){
       const saved=Wake120.read();
@@ -2604,10 +2647,11 @@ const Suite=(()=>{
     if(wakePending)return wakePending;
     if(Date.now()<wakeTime)return Promise.resolve(wakeCache);
     const epoch=wakeEpoch;
+    wakeTime=Date.now()+30000;
     wakePending=api('wake','',undefined,12000).then(w=>{
       if(epoch!==wakeEpoch||!can(32)||paused)return null;
       wakeTime=Date.now()+60000;wakeCache=Wake120.clean(w);
-      if(wakeCache)Wake120.remember(wakeCache);
+      if(wakeCache&&Wake120.remember(wakeCache))void Relay121.sync(w.relay121);
       else Wake120.forget();
       wakeShortcut();
       return wakeCache;
@@ -2809,7 +2853,7 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 12.0 · '+online.backend);
+    node(info,'small','Luma Hub 12.1 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,3,4].includes(page))poll();},2500);
@@ -2852,8 +2896,10 @@ const Suite=(()=>{
       scene:['game','mode','on','color'].some(k=>previous66[k]!==s[k]),resumed
     };
     online=s;access=next;
-    if(resumed)document.querySelector('dialog.wakeOffline120[open]')?.close();
-    if(can(32)&&(first||resumed||(changed&32)))checkWake();
+    if(resumed&&document.querySelector('dialog.wakeOffline120[open]')){
+      document.querySelector('dialog.wakeOffline120[open]').close();toast('Tu PC está en línea');
+    }
+    if(can(32)&&(first||resumed||(changed&32)||Date.now()>=wakeTime))checkWake();
     if(resumed)drainArt102();
     actions.console[0]=s.consoleName==='Playnite'?'Playnite':'Winhanced';
     if(permissions66){

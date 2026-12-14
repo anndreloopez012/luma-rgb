@@ -115,6 +115,28 @@ static class HubChecks
                 check(Query(ip,pin,"/sound52",cookie).StartsWith("HTTP/1.1 403"),"Audio sin permiso");
                 check(Query(ip,pin,"/input52",cookie).StartsWith("HTTP/1.1 403"),"Entrada sin permiso");
                 check(Query(ip,pin,"/mouse",cookie,"1,1").StartsWith("HTTP/1.1 403"),"Mouse without permission denied");
+                string prefix121, key121=new string('a',43), target121="https://192.168.1.9:8790/luma/wake/";
+                check(HubServer.Receiver121("192.168.1.8",target121+key121,out prefix121)&&prefix121==target121,"Local receiver without token in CSP");
+                check(HubServer.Receiver121("192.168.1.8","https://192.168.1.9:8123/api/webhook/"+key121,out prefix121),"HA local");
+                foreach(string invalid in new[]{target121+"a",target121+key121+"?x",target121+key121+"\n",target121.Replace("https:","http:")+key121,target121.Replace(".9:",".8:")+key121,target121.Replace(".9:",".255:")+key121,target121.Replace(".1.",".2.")+key121,target121.Replace(".9:",".09:")+key121})
+                    check(!HubServer.Receiver121("192.168.1.8",invalid,out prefix121),"Reject unsafe receiver");
+                check(!server.SetReceiver121(id,32,target121+key121)&&server.WakeGrant121(id)==null,"No off-subnet grant");
+                string fake121=Path.Combine(dir,"relay");
+                Directory.CreateDirectory(fake121);
+                var pc121=IPAddress.Parse("192.168.1.8");
+                string db121=Path.Combine(fake121,"phones-"+pc121+".json");
+                File.WriteAllText(db121,"[{\"Id\":\"demo\",\"End\":"+DateTime.UtcNow.AddDays(1).Ticks+",\"Access\":32}]");
+                using(var local121=new HubServer(pc121,fake121,command,n=>new byte[0])){
+                    check(local121.SetReceiver121("demo",32,target121+key121),"Allow scoped relay");
+                    check(local121.WakeGrant121("demo")!=null && local121.WakeGrant121("unpaired")==null,"Paired receiver only");
+                    check(!File.ReadAllText(db121).Contains(key121)&&local121.WakePolicy121==" "+target121,"Protected receiver and scoped policy");
+                }
+                using(var local121=new HubServer(pc121,fake121,command,n=>new byte[0])){
+                    check(local121.WakeGrant121("demo")!=null,"Restore receiver");
+                    local121.SetAccess("demo",64);
+                    local121.SetAccess("demo",96);
+                    check(local121.WakeGrant121("demo")==null && local121.WakePolicy121=="","Revoked receiver stays removed");
+                }
                 server.SetAccess(id,64);
                 check(Query(ip,pin,"/mouse",cookie,"1,1").StartsWith("HTTP/1.1 200"),"Direct mouse");
                 check(Query(ip,pin,"/type",cookie,"hola").StartsWith("HTTP/1.1 200"),"Direct keyboard");

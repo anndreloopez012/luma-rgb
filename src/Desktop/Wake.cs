@@ -13,6 +13,7 @@ internal sealed class Wake
     public string address { get; set; }
     public bool ready { get; set; }
     public string state { get; set; }
+    public object relay121 {get;set;}
 
     static bool Listed(string query, string name)
     {

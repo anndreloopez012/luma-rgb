@@ -22,7 +22,7 @@ SignedUninstaller=yes
 #endif
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=12.0
+AppVersion=12.1
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -44,9 +44,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-120
+OutputBaseFilename=Luma-Bundle-121
 #else
-OutputBaseFilename=Luma-Setup-120
+OutputBaseFilename=Luma-Setup-121
 #endif
 Compression=lzma2
 SolidCompression=yes

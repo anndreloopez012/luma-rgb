@@ -23,6 +23,7 @@ internal sealed partial class HubServer : IDisposable
         public bool Media { get; set; }
         public int Access { get; set; }
         public Layout Grid { get; set; }
+        public string Receiver121 {get;set;}
 
         public override string ToString()
         {
@@ -89,6 +90,7 @@ internal sealed partial class HubServer : IDisposable
             var existing = new JavaScriptSerializer().Deserialize<Phone[]>(File.ReadAllText(db));
             devices.AddRange(existing.Where(p => p.End > DateTime.UtcNow.Ticks).Take(8));
         }
+        RebuildPolicy121();
     }
 
     public void Start()
@@ -204,6 +206,7 @@ internal sealed partial class HubServer : IDisposable
             File.Replace(tmp, db, null);
         else
             File.Move(tmp, db);
+        RebuildPolicy121();
     }
 
     public bool Approve(string id, bool rgb, bool media,bool input120=false)
@@ -251,6 +254,7 @@ internal sealed partial class HubServer : IDisposable
             if (phone == null)
                 return;
             phone.Access = access & 255;
+            if((phone.Access&32)==0)phone.Receiver121=null;
             Save();
         }
     }
@@ -362,9 +366,9 @@ internal sealed partial class HubServer : IDisposable
         throw new IOException();
     }
 
-    static void Reply(Stream s, int status, byte[] body, string type, string cookie)
+    static void Reply(Stream s, int status, byte[] body, string type, string cookie,string paths="")
     {
-        string headers = "HTTP/1.1 " + status + (status == 200 ? " OK" : " Error") + "\r\nConnection: close\r\nCache-Control: no-store\r\n" + "Content-Type: " + type + "\r\nContent-Length: " + body.Length + "\r\nReferrer-Policy: no-referrer\r\n" + "Content-Security-Policy: default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'\r\n" + "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\n" + (cookie == null ? "" : "Set-Cookie: " + Cookie + cookie + "; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000\r\n") + "\r\n";
+        string headers = "HTTP/1.1 " + status + (status == 200 ? " OK" : " Error") + "\r\nConnection: close\r\nCache-Control: no-store\r\n" + "Content-Type: " + type + "\r\nContent-Length: " + body.Length + "\r\nReferrer-Policy: no-referrer\r\n" + "Content-Security-Policy: default-src 'self'; connect-src 'self'"+paths+"; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'\r\n" + "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\n" + (cookie == null ? "" : "Set-Cookie: " + Cookie + cookie + "; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000\r\n") + "\r\n";
         var head = Encoding.ASCII.GetBytes(headers);
         s.Write(head, 0, head.Length);
         s.Write(body, 0, body.Length);
@@ -399,7 +403,7 @@ internal sealed partial class HubServer : IDisposable
                 // Match only known navigation links and versioned public assets.
                 if (path == "/actualizar" || System.Text.RegularExpressions.Regex.IsMatch(path, @"^/\?tab=[0-8]$"))
                     path = "/";
-                if (path.EndsWith("?v=1200", StringComparison.Ordinal) || path.EndsWith("?v=1170", StringComparison.Ordinal) || path.EndsWith("?v=1160", StringComparison.Ordinal) || path.EndsWith("?v=1150", StringComparison.Ordinal) || path.EndsWith("?v=1130", StringComparison.Ordinal) || path.EndsWith("?v=1120", StringComparison.Ordinal) || path.EndsWith("?v=1110", StringComparison.Ordinal) || path.EndsWith("?v=1100", StringComparison.Ordinal) || path.EndsWith("?v=1020", StringComparison.Ordinal) || path.EndsWith("?v=1010", StringComparison.Ordinal) || path.EndsWith("?v=1000", StringComparison.Ordinal) || path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal) || path.EndsWith("?v=540", StringComparison.Ordinal) || path.EndsWith("?v=550", StringComparison.Ordinal) || path.EndsWith("?v=560", StringComparison.Ordinal) || path.EndsWith("?v=570", StringComparison.Ordinal) || path.EndsWith("?v=580", StringComparison.Ordinal) || path.EndsWith("?v=590", StringComparison.Ordinal) || path.EndsWith("?v=591", StringComparison.Ordinal) || path.EndsWith("?v=800", StringComparison.Ordinal) || path.EndsWith("?v=670", StringComparison.Ordinal) || path.EndsWith("?v=660", StringComparison.Ordinal) || path.EndsWith("?v=650", StringComparison.Ordinal) || path.EndsWith("?v=640", StringComparison.Ordinal) || path.EndsWith("?v=630", StringComparison.Ordinal) || path.EndsWith("?v=620", StringComparison.Ordinal) || path.EndsWith("?v=600", StringComparison.Ordinal))
+                if (path.EndsWith("?v=1210", StringComparison.Ordinal) || path.EndsWith("?v=1200", StringComparison.Ordinal) || path.EndsWith("?v=1170", StringComparison.Ordinal) || path.EndsWith("?v=1160", StringComparison.Ordinal) || path.EndsWith("?v=1150", StringComparison.Ordinal) || path.EndsWith("?v=1130", StringComparison.Ordinal) || path.EndsWith("?v=1120", StringComparison.Ordinal) || path.EndsWith("?v=1110", StringComparison.Ordinal) || path.EndsWith("?v=1100", StringComparison.Ordinal) || path.EndsWith("?v=1020", StringComparison.Ordinal) || path.EndsWith("?v=1010", StringComparison.Ordinal) || path.EndsWith("?v=1000", StringComparison.Ordinal) || path.EndsWith("?v=511", StringComparison.Ordinal) || path.EndsWith("?v=520", StringComparison.Ordinal) || path.EndsWith("?v=530", StringComparison.Ordinal) || path.EndsWith("?v=540", StringComparison.Ordinal) || path.EndsWith("?v=550", StringComparison.Ordinal) || path.EndsWith("?v=560", StringComparison.Ordinal) || path.EndsWith("?v=570", StringComparison.Ordinal) || path.EndsWith("?v=580", StringComparison.Ordinal) || path.EndsWith("?v=590", StringComparison.Ordinal) || path.EndsWith("?v=591", StringComparison.Ordinal) || path.EndsWith("?v=800", StringComparison.Ordinal) || path.EndsWith("?v=670", StringComparison.Ordinal) || path.EndsWith("?v=660", StringComparison.Ordinal) || path.EndsWith("?v=650", StringComparison.Ordinal) || path.EndsWith("?v=640", StringComparison.Ordinal) || path.EndsWith("?v=630", StringComparison.Ordinal) || path.EndsWith("?v=620", StringComparison.Ordinal) || path.EndsWith("?v=600", StringComparison.Ordinal))
                     path = path.Substring(0, path.LastIndexOf('?'));
                 if(path=="/favicon.ico")path="/icon5-192.png";
                 if(path=="/apple-touch-icon.png"||path=="/apple-touch-icon-precomposed.png")path="/icon5-180.png";
@@ -450,7 +454,7 @@ internal sealed partial class HubServer : IDisposable
                     return;
                 }
 
-                Reply(ssl, 200, asset(path.Substring(1)), type, null);
+                Reply(ssl, 200, asset(path.Substring(1)), type, null, path=="/index.html"?WakePolicy121:"");
                 return;
             }
 

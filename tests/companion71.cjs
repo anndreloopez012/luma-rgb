@@ -69,7 +69,7 @@ async function test(browser,width,height){
     }));
     assert.equal(await page.locator('.eventPopup71').isVisible(),false);
     await shot('deck');
-    await page.locator('.wake51').click();await see('.nativeWake71');
+    await page.locator('.wake51').click();await page.locator('.wakeData120 summary').click();await see('.nativeWake71');
     assert.equal(await page.locator('.nativeWake71').getAttribute('href'),'luma://wake?mac=02%3A01%3A02%3A03%3A04%3A05&broadcast=192.168.1.255');
     await press('Cerrar');
     await press('Juegos');await see('.art71 img');await see('.libStats71');

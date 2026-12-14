@@ -23,7 +23,7 @@ partial class Luz
             Text = "Luma Hub · " + phone.Name,
             BackColor = bg,
             ForeColor = white,
-            ClientSize = new Size(550, 460),
+            ClientSize = new Size(550, 538),
             Font = new Font("Segoe UI", 14,FontStyle.Regular,GraphicsUnit.Pixel),
             StartPosition = FormStartPosition.CenterParent,
             FormBorderStyle = FormBorderStyle.FixedDialog,
@@ -74,7 +74,7 @@ partial class Luz
             {
                 Text = "Guardar permisos",
                 Left = 300,
-                Top = 387,
+                Top = 476,
                 Width = 224,
                 Height = 45,
                 DialogResult = DialogResult.OK,
@@ -86,7 +86,7 @@ partial class Luz
             {
                 Text = "Carpeta de accesos",
                 Left = 20,
-                Top = 387,
+                Top = 476,
                 Width = 224,
                 Height = 45,
                 BackColor = card,
@@ -98,7 +98,32 @@ partial class Luz
                 Process.Start("explorer.exe", "\"" + Shortcuts + "\"");
             };
             f.Controls.Add(folder);
-            Window53(f);Band56(f,342,32,173,0x66e8e8);Decor55(f,5,18,10,48);Plaque55(f,10,65,529,235,0xa486ff);Plaque55(f,10,304,529,69,0xffbc89);help.Top=312;help.ForeColor=C(0xffd8af);
+            Window53(f);Band56(f,342,32,173,0x66e8e8);Decor55(f,5,18,10,48);Plaque55(f,10,65,529,235,0xa486ff);Plaque55(f,10,304,529,55,0xffbc89);help.Top=310;help.Height=45;help.ForeColor=C(0xffd8af);
+            var receiver=new TextBox { Left=22,Top=392,Width=411,Height=28,BackColor=card,ForeColor=white, UseSystemPasswordChar=true, MaxLength=212, AccessibleName="Dirección privada del emisor HTTPS de encendido" };
+            var remove=new CheckBox {Left=444,Top=388,Width=90,Height=34,Text="Quitar",Enabled=false};
+            var title=new Label {Left=22,Top=364,Width=512,Height=25,Text="Encendido web  ·  URL HTTPS de Luma Relay o Home Assistant"};
+            var hint=new Label {Left=22,Top=424,Width=512,Height=42,ForeColor=muted};
+            bool configured=hub!=null&&hub.WakeGrant121(phone.Id)!=null;
+            Action validate=()=>{
+                bool active=list.GetItemChecked(5);
+                string prefix;
+                remove.Enabled=active&&configured;
+                receiver.Enabled=active&&!remove.Checked;
+                bool valid=!receiver.Enabled||String.IsNullOrWhiteSpace(receiver.Text)||hub!=null&&HubServer.Receiver121(hub.WakeAddress,receiver.Text.Trim(),out prefix);
+                save.Enabled=valid;
+                hint.ForeColor=valid?muted:C(0xffb7a2);
+                hint.Text=!active?"Energía desactivada. Al guardar se quitará el emisor de este móvil.":
+                    remove.Checked?"Se quitará al guardar. Invalida también la dirección en el emisor.":
+                    !valid?"Revisa la URL. Usa una IP HTTPS de la misma red y el enlace exclusivo para encender esta PC.":
+                    receiver.TextLength>0?"La PC enviará este enlace solo a este teléfono. Vuelve a abrir la PWA para guardarlo.":
+                    configured?"Emisor activo. Déjalo en blanco para conservarlo o pega una nueva URL para sustituirlo.":
+                    "Opcional. Para encender desde el navegador hace falta un emisor que siga encendido en la red local.";
+            };
+            f.Controls.AddRange(new Control[]{title,receiver,remove,hint});
+            list.ItemCheck+=delegate{f.BeginInvoke(validate);};
+            receiver.TextChanged+=delegate{validate();};
+            remove.CheckedChanged+=delegate{validate();};
+            validate();
             if (await Detail57(f,hubDialog) != DialogResult.OK || hub == null)
                 return;
             int flags = 0;
@@ -106,7 +131,10 @@ partial class Luz
                 flags |= 1 << i;
             if (!phone.Rgb)
                 flags &= ~128;
-            hub.SetAccess(phone.Id, flags);
+            try{
+                string relay=remove.Checked?"":String.IsNullOrWhiteSpace(receiver.Text)?null:receiver.Text.Trim();
+                if(!hub.SetReceiver121(phone.Id,flags,relay))MessageBox.Show(this,"No se guardó. Vuelve a comprobar la sesión y el enlace de encendido.");
+            }catch{MessageBox.Show(this,"No se pudo proteger o guardar la configuración del teléfono.");}
         }
     }
 
@@ -273,8 +301,13 @@ partial class Luz
         string value = Uri.UnescapeDataString(encoded);
         if (value.Length > 2048 || value.Contains("\0"))
             return null;
-        if (action == "wake" && hub != null)
-            return Json4(Wake.Detect(hub.WakeAddress));
+        if (action == "wake" && hub != null){
+            var source=hub;
+            var wake=Wake.Detect(source.WakeAddress);
+            if(source!=hub||!source.Granted(id,32))return null;
+            if(wake.ready)wake.relay121=source.WakeGrant121(id);
+            return Json4(wake);
+        }
         if (action == "sound52")return Sound52(value);
         if (action == "volume")
             return Mixer(value);

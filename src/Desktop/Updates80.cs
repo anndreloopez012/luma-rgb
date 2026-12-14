@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 internal static class Releases80 {
-    internal const string Current="12.0";
+    internal const string Current="12.1";
     public sealed class Part {
         public string name {get;set;}
         public string sha256 {get;set;}
