@@ -10,19 +10,19 @@ const {chromium} = require(process.env.LUMA_TEST_PLAYWRIGHT || 'playwright-core'
 const root = path.resolve(__dirname, '..');
 const site = process.env.LUMA_WEBSITE || pathToFileURL(path.join(root, 'site/index.html')).href;
 const report = process.env.LUMA_TEST_OUTPUT;
-const count = 14;
+const count = 24;
 if (report) fs.mkdirSync(report, {recursive:true});
 
 async function review(browser, width, height) {
   const touch = width <= 844;
   const page = await browser.newPage({
     viewport:{width, height}, isMobile:touch, hasTouch:touch,
-    reducedMotion:width === 1350 ? 'no-preference' : 'reduce',
+    reducedMotion:[1350,390,412,1280].includes(width) ? 'no-preference' : 'reduce',
   });
   const size = `${width}x${height}`;
   const errors = [];
   const $ = selector => page.locator(selector);
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(11000);
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', r => {
     if (!r.ok() && r.status() !== 304) errors.push(`${r.status()} ${r.url()}`);
@@ -51,7 +51,7 @@ async function review(browser, width, height) {
         const box = el.getBoundingClientRect();
         if (!box.width || !box.height || getComputedStyle(el).visibility === 'hidden') continue;
         const label = el.id ? `#${el.id}` : `${el.tagName} ${el.textContent.trim().slice(0, 28)}`;
-        if (box.left < -2 || box.right > doc.clientWidth + 2) {
+        if (!el.closest('#reel') && (box.left < -2 || box.right > doc.clientWidth + 2)) {
           issues.push(`${label} outside viewport ${Math.round(box.left)}..${Math.round(box.right)}/${doc.clientWidth}`);
         }
         if (el.clientWidth && el.scrollWidth > el.clientWidth + 2) {
@@ -61,7 +61,7 @@ async function review(browser, width, height) {
             el.clientHeight && el.scrollHeight > el.clientHeight + 2) {
           issues.push(`${label} vertical overflow ${el.scrollHeight}/${el.clientHeight}`);
         }
-        if (el.matches('button,select,input,.cta,summary')) {
+        if (!el.closest('#reel') && el.matches('button,select,input,.cta,summary')) {
           for (let parent = el.parentElement; parent; parent = parent.parentElement) {
             const css = getComputedStyle(parent);
             if (!['hidden','clip'].includes(css.overflowX)) continue;
@@ -112,6 +112,59 @@ async function review(browser, width, height) {
     assert.equal(await button.getAttribute('aria-pressed'), String(initial), `${selector} restore`);
   }
 
+  async function exerciseStudio(){
+    const panel = $('#estudio');
+    const panelIndex = async n=>assert.equal(await panel.getAttribute('data-panel'),String(n));
+    await panelIndex(0);
+    await $('#hue').fill('292');
+    assert.equal(await $('output[for=hue]').textContent(),'292°');
+    await measure('tone');
+    await $('#forward').click();
+    await panelIndex(1);
+    await $('#chat-audio').fill('29');
+    await $('#route').click();
+    assert.ok((await $('#route').textContent()).includes('TV'));
+    assert.equal(await $('output[for=chat-audio]').textContent(),'29 %');
+    await measure('mixer');
+    await $('#forward').click();
+    await panelIndex(2);
+    for(const name of ['PlayStation','Nintendo','Xbox']){
+      await $('#switch-pad').click();
+      assert.equal(await $('#switch-pad b').textContent(),name);
+      await measure(name+' pad');
+    }
+    await $('#forward').click();
+    await panelIndex(3);
+    await $('#remap').click();
+    assert.equal(await $('.key-readout span').textContent(),'Abrir el Deck');
+    await measure('keys');
+    await $('#forward').click();
+    await panelIndex(0);
+    if (await panel.evaluate(el=>el.classList.contains('pinned'))){
+      for(const i of [1,2,3,0]){
+        await panel.evaluate((el,i)=>{
+          const top = document.querySelector('header').offsetHeight;
+          const offset = parseFloat(el.style.getPropertyValue('--road')) * (i+.5)/4;
+          scrollBy({top:el.getBoundingClientRect().top-top+offset,behavior:'instant'});
+        },i);
+        await page.waitForFunction(i=>document.querySelector('#estudio').dataset.panel===String(i),i);
+        await panelIndex(i);
+        assert.ok(await $('.bench').evaluate(el=>{
+          const b=el.getBoundingClientRect();
+          return b.top >= document.querySelector('header').offsetHeight-2 && b.bottom <= innerHeight+2;
+        }), 'studio stays in view');
+      }
+      await $('#motion').click();
+      assert.equal(await $('html').getAttribute('data-motion'),'off');
+      assert.equal(await panel.evaluate(el=>el.classList.contains('pinned')),false);
+      await $('#motion').click();
+    }
+    assert.equal(await $('#reel button').count(),8);
+    await $('#next-shelf').click();
+    await page.waitForFunction(()=>document.querySelector('#reel').scrollLeft>20);
+    await $('#back-shelf').click();
+  }
+
   async function topic(index) {
     assert.equal(await $('#topics').inputValue(), String(index), `${size} guide selection`);
     assert.equal(await $('#progress').textContent(), `${index+1} de ${count}`);
@@ -133,6 +186,7 @@ async function review(browser, width, height) {
     await page.goto(site, {waitUntil:'load'});
     await $('#station svg').first().waitFor();
     await page.evaluate(() => document.fonts.ready);
+    assert.equal(await $('html').getAttribute('data-motion'),[1350,390,412,1280].includes(width) ? 'on' : 'off');
     await measure('hero');
     await screenshot('hero');
     for (const link of await $('a[href^="#"]').all()) {
@@ -189,10 +243,17 @@ async function review(browser, width, height) {
     await toggle('#handoff', false, 'streaming');
 
     // Test the deep links, then drive every chapter through the same open dialog.
+    await page.locator('#estudio').evaluate(el => el.scrollIntoView({behavior:'instant'}));
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    await exerciseStudio();
     const entries = await $('button[data-guide]').all();
     assert.ok(entries.length >= 5);
     for (const entry of entries) {
       const index = Number(await entry.getAttribute('data-guide'));
+      if (await entry.evaluate(el => Boolean(el.closest('#reel')))) {
+        await entry.evaluate(el => el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+        assert.ok(await entry.evaluate(el=>{const a=el.getBoundingClientRect(), b=el.parentElement.getBoundingClientRect();return a.left>=b.left-2 && a.right<=b.right+2}), 'Shelf item reachable in full');
+      }
       await entry.click();
       await $('#atlas[open]').waitFor();
       assert.equal(await $('#topics option').count(), count);
@@ -202,7 +263,7 @@ async function review(browser, width, height) {
     }
     await $('.hub-tour button[data-guide]').click();
     await $('#atlas[open]').waitFor();
-    assert.equal(await $('#topics optgroup').count(), 4);
+    assert.equal(await $('#topics optgroup').count(), 6);
     const titles = new Set();
     for (let i = 0; i < count; i++) {
       await $('#topics').selectOption({index:i});

@@ -5,7 +5,9 @@
     ['Primeros pasos', [0, 1, 2, 3]],
     ['Biblioteca', [4, 5]],
     ['Durante la partida', [6, 7, 8, 9, 10]],
-    ['Más formas de jugar', [11, 12, 13]]
+    ['Más formas de jugar', [11, 12, 13]],
+    ['Personalización y partidas', [14, 15, 16, 17, 18]],
+    ['Sistema y ajustes', [19, 20, 21, 22, 23]]
   ];
   for (const [title, indexes] of groups) {
     const group = document.createElement('optgroup');
@@ -55,6 +57,7 @@
   $('#play').onclick = e => {
     const running = toggle(e.currentTarget);
     $('.gaming').classList.toggle('running', running);
+    $('.film').classList.toggle('playing', running);
     $('#game-state').textContent = running ? 'En juego' : 'Biblioteca';
     e.currentTarget.replaceChildren(text('span',running ? '←' : '▶'),running ? ' Biblioteca' : ' Probar inicio');
   };
@@ -97,31 +100,4 @@
     $('#lab').style.setProperty('--intensity', Number(e.target.value) / 100);
     $('#lab-status').textContent = 'Volumen · ' + $('#db').textContent;
   };
-  if ('IntersectionObserver' in window) {
-    const links = $$('#links a');
-    const navigation = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const id = entry.target.id === 'perfiles' ? 'recorrido' : entry.target.id;
-        for (const a of links) {
-          if (a.hash === '#' + id) a.setAttribute('aria-current', 'location');
-          else a.removeAttribute('aria-current');
-        }
-      }
-    },{rootMargin:'-15% 0px -40% 0px'});
-    $$('main > section').forEach(section => navigation.observe(section));
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        const el = entry.target;
-        el.classList.toggle('rest', !entry.isIntersecting);
-        if (!entry.isIntersecting || el.dataset.seen) continue;
-        el.dataset.seen = '1';
-        if (reduced.matches) continue;
-        [...el.children].forEach((node, i) => node.animate(
-          [{opacity:0,transform:'translateY(20px)'},{opacity:1,transform:'none'}],
-          {duration:680,delay:i*95,fill:'backwards',easing:'cubic-bezier(.2,.7,.2,1)'}));
-      }
-    },{rootMargin:'0px 0px 30px 0px'});
-    $$('.chapter,.hub-tour,.credits').forEach(el => observer.observe(el));
-  }
 })();

@@ -23,6 +23,32 @@
     `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="${url(tint)}" opacity="${opacity}"/>`;
   const mark = (x,y,scale) =>
     `<path transform="translate(${x} ${y}) scale(${scale})" d="M12 0h8L8 34H0zm12 0h8L20 34h-8zm12 0h8L32 34h-8z" fill="${url('rgb')}"/>`;
+  // The paths on the desk follow its perspective. The pulse crosses the edge
+  // when the visitor changes the palette instead of flashing the entire PC.
+  function desk() {
+    return `<g stroke-linejoin="round">
+      <path d="M9 437L408 501 684 417V425L408 511 9 445Z" fill="${url('fascia')}"/>
+      <path d="M9 437L246 343 684 417 408 501Z" fill="${url('surface')}"/>
+      <path d="M10 441L408 506 683 421" fill="none" stroke="${url('rgb')}" stroke-width=".8" opacity=".26"/>
+      <path d="M9 437L408 501 684 417" fill="none" stroke="${url('rgb')}" stroke-width="1.6" opacity=".82"/>
+      <path class="ls-signal" d="M9 437L408 501 684 417" pathLength="100" fill="none" stroke="#efffff" opacity="0" stroke-width="2" stroke-linecap="round" stroke-dasharray="16 100"/>
+    </g>`;
+  }
+  function atmosphere() {
+    // Small traces of the on-screen sky beyond the bezel.
+    const motes = [[30,161],[87,76],[151,32],[194,64],[292,45],[322,67],[342,34],[407,33],[560,18],
+      [648,40],[674,126],[663,228],[686,293],[648,380],[667,443],[569,491],[482,495],[267,503],
+      [202,487],[121,461],[42,374],[22,316],[13,246],[187,47],[297,68],[166,55],[672,259],[570,513]];
+    return `<g opacity=".68">${motes.map(([x,y],i) => {
+      const color = [a,b,c][i%3];
+      return i%5 === 0
+        ? `<g transform="translate(${x} ${y})"><g class="ls-dust" style="animation-delay:-${i*.2}s">
+             ${glow(0,0,9,9,['mint','violet','rose'][i%3],.58)}
+             <path d="M0-4L.6-.6 4 0 .6.6 0 4-.6.6-4 0-.6-.6Z" fill="#fff"/>
+           </g></g>`
+        : `<circle cx="${x}" cy="${y}" r="${i%2?1.3:.8}" fill="${color}" opacity="${.35+(i%4)*.13}"/>`;
+    }).join('')}</g>`;
+  }
 
   // Successive mountain planes, each with a little more contrast and detail.
   function ridge(points, color, snow, base) {
@@ -66,34 +92,54 @@
       ${glow(233,227,124,125,'rose',.76)}
       <path d="M20 226.5H450" stroke="#ffc9df" stroke-width="1" opacity=".72"/>
       ${ripples}<g class="ls-glints">${glitter}</g>
+      <g class="ls-depth" data-plane="bank">
       <g fill="#20265a">${shore(false)}${shore(true)}</g>
       <path fill="#111735" d="M27 247L98 241 134 247 126 251 184 255 138 258 106 256 84 260 29 268ZM442 229L384 243 371 247 397 251 334 255 315 260 377 259 443 281Z"/>
       <g fill="#0c132e">${times(17,i=>`<use href="#ls-fir" transform="translate(${i<8?42+i*10:435-(i-8)*8} ${251+i%4*2}) scale(${3+i%5} ${fmt((rnd()+1)*(i<8?38-4*i:i*2-7))})"/>`)}</g>
       <path d="M24 230L75 261 95 263 87 267 118 273 157 277 148 280 123 281 89 288 69 315H25ZM445 238L385 262 371 261 348 268 295 273 308 278 358 279 327 288 374 303 450 315Z" fill="#080f26"/>
-      <path d="M21 253L117 301 165 303 114 312 103 332H20ZM447 270L385 307 319 308 277 322 335 328 382 348H446Z" fill="#090e24"/>`;
+      <path d="M21 253L117 301 165 303 114 312 103 332H20ZM447 270L385 307 319 308 277 322 335 328 382 348H446Z" fill="#090e24"/>
+      </g>`;
   }
   function landscape(){
     return `<g clip-path="${url('glass')}">
       <rect x="24" y="75" width="428" height="268" fill="${url('sky')}"/>
       ${glow(50,109,190,128,'mint',.4)}${glow(365,136,159,145,'rose',.35)}
+      <g class="ls-depth" data-plane="stars">
+      <g class="ls-aurora">
+        <path d="M-4 96C83 181 147 101 226 124S363 91 468 78V48H-4Z" fill="${url('aurora')}"/>
+        <path d="M-4 96C83 181 147 101 226 124S363 91 468 78" fill="none" stroke="${a}" stroke-width="1" opacity=".41"/>
+        <path d="M-4 103C82 172 148 111 222 127S374 91 468 89V56H-4Z" fill="${url('aurora')}" opacity=".63"/>
+      </g>
       <g fill="#fff">${times(118,()=>`<circle cx="${fmt(35+rnd()*410)}" cy="${fmt(71+rnd()*116)}" r="${fmt(.2+rnd()*.7)}" opacity="${fmt(rnd()*.7+.3)}"/>`)}</g>
       <g fill="none" stroke="#fff" stroke-linecap="round">
-        <path d="M102 145l30-16M316 145l15-9" opacity=".66"/>
+        <path d="M316 145l15-9" opacity=".66"/>
+        <g class="ls-meteor">
+          <path d="M102 145l43-22" stroke="${url('streak')}" stroke-width="1.5"/>
+          <circle cx="102" cy="145" r=".8" fill="#fffcf4"/>
+        </g>
         <path d="M351 123v10m-5-5h10M152 142v6m-3-3h6M205 103v4m-2-2h4" stroke-width=".8"/>
       </g>
       <path d="M-5 119Q119 124 228 93T490 84" stroke="${a}" stroke-opacity=".23" stroke-width=".7" fill="none"/>
+      </g>
+      <g class="ls-depth" data-plane="sun">
       ${glow(235,184,132,119,'rose',1)}
       <g stroke="${c}" fill="none"><circle cx="235" cy="184" r="61" opacity=".44"/><circle cx="235" cy="184" r="72" opacity=".24"/></g>
       <g clip-path="${url('sun')}">
         <path d="M188 137h94v44h-94zm0 45h94v8h-94zm0 10h94v6h-94zm0 9h94v5h-94zm0 8h94v4h-94zm0 7h94v4h-94zm0 7h94v5h-94z" fill="${url('sunset')}"/>
       </g>
-      ${ridge([[23,171],[79,142],[112,181],[153,164],[185,200],[210,194],[237,213],[269,194],[280,199],[320,165],[361,180],[408,142],[448,151]],'#7568bb','#ffe1f4',227)}
+      </g>
+      <g class="ls-depth" data-plane="mountains">
+      ${ridge([[23,171],[79,142],[112,181],[153,164],[185,200],[210,194],[237,213],[269,194],[280,199],[320,165],[361,180],[408,142],[448,151]],'#7568bb','#ffe1f4',232)}
       ${ridge([[21,134],[55,154],[82,148],[127,183],[145,177],[160,196],[186,201],[212,217],[236,223],[273,209],[291,212],[342,165],[362,169],[405,137],[451,166]],'#4e4a9a',c,227)}
+      </g>
       ${ridge([[23,144],[58,170],[99,189],[116,184],[162,203],[191,218],[235,226],[306,216],[348,187],[361,189],[401,160],[450,122]],'#2a336f',b,227)}
       ${glow(234,224,179,43,'rose',.77)}
       <path d="M27 175L91 201 132 207 151 218 188 226H27ZM445 164L407 193 364 203 346 218 287 226H445Z" fill="#1a2355"/>
       ${lake()}
-      <path d="M23 71H243L107 337H23Z" fill="white" opacity=".038"/>
+      <g class="ls-depth" data-plane="reflection">
+        <path d="M12 67H253L106 343H12Z" fill="${url('glassShine')}"/>
+        <path d="M274 67H288L143 343H129Z" fill="white" opacity=".04"/>
+      </g>
     </g>`;
   }
 
@@ -110,7 +156,11 @@
         <rect x="12" y="10" width="98" height="19" rx="6" fill="#202748" stroke="#404779"/>
         <rect x="18" y="17" width="86" height="4" rx="2" fill="${url('rgb')}"/>
         ${glow(54,32,73,40,'violet',.56)}
-        <g transform="translate(46 78) scale(.68)"><use href="#ls-fan"/></g>
+        <g transform="translate(46 78) scale(.68)">
+          <use href="#ls-fan"/>
+          <g class="ls-turn ls-rate1"><use href="#ls-blades"/></g>
+          <circle r="10" fill="${url('cap')}"/>
+        </g>
         ${times(2,i=>`<path d="M52 132C${98+i*12} 144 65 59 ${79+i*11} 28" stroke="#393b5b" stroke-width="8" fill="none"/><path d="M52 131C${98+i*12} 143 65 58 ${79+i*11} 27" stroke="#0c1224" stroke-width="5" fill="none"/>`)}
         <circle cx="47" cy="135" r="21" fill="#171e3c" stroke="${b}" stroke-width="2"/>
         ${mark(35,125,.55)}
@@ -128,8 +178,12 @@
         <rect width="112" height="311" rx="3" fill="#0e1226" stroke="${url('edge')}" stroke-width="2"/>
         <rect x="6" y="7" width="100" height="295" rx="4" fill="${url('grid')}" stroke="#323558"/>
         ${times(3,i=>`<g transform="translate(56 ${55+94*i})">
+          <g class="ls-halo" style="animation-delay:-${i*1.35}s">${glow(0,0,56,64,['mint','violet','rose'][i],.85)}</g>
           <use href="#ls-fan"/>
-          <g class="ls-turn ls-rate${i}"><use href="#ls-blades"/></g>
+          <g class="ls-turn ls-rate${i}">
+            <use href="#ls-blades"/>
+            <path d="M-40 0a40 40 0 0 1 25-37M16 36a40 40 0 0 0 22-24" fill="none" stroke="white" stroke-opacity=".75" stroke-width="2.8" stroke-linecap="round"/>
+          </g>
           <circle r="10" fill="${url('cap')}" stroke="#a9bff5"/>
           <circle r="6" fill="#202440"/>
           <circle r="2.2" fill="${i===0?a:i===1?b:c}"/></g>`)}
@@ -179,6 +233,11 @@
           <path d="M4 5h${wide?81:(k%3)+3}" stroke="${tint}" stroke-width="1.3" opacity=".85"/>
         </g>`;
       }))}
+      <g clip-path="${url('keycaps')}">
+        <g class="ls-wave">
+          <path d="M-100-5h90l-47 102h-90Z" fill="${url('keylight')}"/>
+        </g>
+      </g>
     </g>`;
   }
 
@@ -255,18 +314,13 @@
   }
 
   host.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 700 550" focusable="false" aria-hidden="true">
-    <style>
-      @keyframes ls-spin {to {transform:rotate(360deg)}}
-      @keyframes ls-shine {0%,100% {opacity:.52} 50% {opacity:1}}
-      @keyframes ls-sound {0%,100% {transform:scaleY(.38)} 45% {transform:scaleY(1)}}
-      .ls-turn{animation:ls-spin 9s linear infinite;transform-origin:0 0}
-      .ls-rate1{animation-duration:8s}.ls-rate2{animation-duration:10s}
-      .ls-glints{animation:ls-shine 5s ease-in-out infinite}
-      .ls-bars{transform-box:fill-box;transform-origin:center;animation:ls-sound 1.7s ease-in-out infinite}
-      #station.ls-off .ls-turn,#station.ls-off .ls-bars,#station.ls-off .ls-glints{animation-play-state:paused}
-      @media (prefers-reduced-motion:reduce){.ls-turn,.ls-glints,.ls-bars{animation:none}}
-    </style>
     <defs>
+      ${ramp('fascia',['#202940','#0e1429','#171c34','#2b355a','#0c1325'],'0 0 1 .1')}
+      ${ramp('surface',[['#171c36',0],['#1d203c',.28],['#252546',.76]])}
+      ${ramp('aurora',[[a,0],[a,.02,.47],[b,.15,.75],[a,.34]])}
+      ${ramp('streak',['#fff',[a,.75],[a,0]],'0 1 1 0')}
+      ${ramp('glassShine',[['#fff',0],['#fff',.018],['#fff',.08]],'0 0 .85 .4')}
+      ${ramp('keylight',[[a,0],[a,.14],[b,.03],[b,0]],'.16 .2 .735 .59')}
       ${ramp('rgb',[a,'#85dafa',b,c],'0 0 .9 1')}
       ${ramp('edge',['#8494b2',a,'#343c69',b,'#d5d1ef'],'0 0 1 1')}
       ${ramp('mint',[[a,.8],[a,0]],'r')}
@@ -290,6 +344,7 @@
       </pattern>
       <clipPath id="ls-glass"><path d="M37 102L439 85V334L37 311Z"/></clipPath>
       <clipPath id="ls-sun"><circle cx="235" cy="184" r="45"/></clipPath>
+      <clipPath id="ls-keycaps"><rect x="5" y="5" width="226" height="84" rx="3"/></clipPath>
       <path id="ls-fir" d="M0-1L.43-.64 .22-.68 .7-.42 .34-.5 .88-.21 .52-.29 1 0H-1L-.52-.29 -.88-.21 -.34-.5 -.7-.42 -.22-.68 -.43-.64Z"/>
       <g id="ls-blades">${times(9,i=>`<path transform="rotate(${40*i})" d="M-4-9Q-23-23-7-36Q3-39 13-34Q1-27 3-9Z" fill="${url('blade')}" stroke="${a}" stroke-opacity=".42" stroke-width=".65"/>`)}</g>
       <g id="ls-fan">
@@ -302,25 +357,129 @@
         ${times(4,i=>`<circle cx="${i%2?40:-40}" cy="${i<2?40:-40}" r="1.3" fill="#686e90"/>`)}
       </g>
     </defs>
-    ${glow(347,395,349,130,'violet',.29)}
-    ${glow(262,241,267,217,'violet',.28)}
-    ${glow(556,224,151,204,'mint',.21)}
-    ${glow(582,396,120,82,'mint',.35)}
-    ${glow(249,361,212,48,'rose',.33)}
-    <path d="M9 437L408 501 684 417" fill="none" stroke="${url('rgb')}" stroke-width=".9" opacity=".36"/>
-    ${tower()}${monitor()}
-    ${glow(145,445,143,36,'mint',.29)}
-    ${glow(541,467,142,48,'violet',.34)}
-    ${keyboard()}${phone()}
-    ${glow(403,463,169,44,'rose',.28)}
-    ${pad()}
-    ${glow(424,78,62,7,'mint',.36)}
+    <g class="ls-depth" data-plane="air">
+      ${atmosphere()}
+      ${glow(347,395,349,130,'violet',.29)}
+      ${glow(262,241,267,217,'violet',.28)}
+      ${glow(556,224,151,204,'mint',.26)}
+    </g>
+    ${desk()}
+    <g class="ls-depth" data-plane="tower">
+      ${glow(582,396,120,82,'mint',.35)}
+      ${tower()}
+    </g>
+    <g class="ls-depth" data-plane="monitor">
+      ${glow(249,361,212,48,'rose',.33)}
+      ${monitor()}
+      ${glow(424,78,62,7,'mint',.36)}
+    </g>
+    <g class="ls-depth" data-plane="keyboard">
+      ${glow(145,445,143,36,'mint',.29)}
+      ${keyboard()}
+    </g>
+    <g class="ls-depth" data-plane="phone">
+      ${glow(541,467,142,48,'violet',.34)}
+      ${phone()}
+    </g>
+    <g class="ls-depth" data-plane="pad">
+      ${glow(403,463,169,44,'rose',.28)}
+      ${pad()}
+    </g>
   </svg>`;
-  // Avoid spending GPU time offscreen while the visitor reads the guide.
+  // Camera movement is confined to the drawing. Every value is in the
+  // 700×550 viewBox so a 320px phone moves proportionally less than a TV.
+  const depth = {
+    // horizontal, vertical and scroll displacement
+    air: [-11,-7,22], tower: [-5,-3,11], monitor: [-1,-1,4],
+    stars: [-12,-6,6], sun: [-4,-2,4], mountains: [-2,-1,2],
+    bank: [3,1,-2], reflection: [19,2,-4],
+    keyboard: [3,2,-3], phone: [6,4,-8], pad: [10,6,-16]
+  };
+  const layers = Array.from(host.querySelectorAll('[data-plane]'), node => ({
+    node, delta:depth[node.dataset.plane]
+  }));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const pointerArea = host.closest('.art') || host;
+  const signal = host.querySelector('.ls-signal');
+  let frame = 0, pointer = null, pulse;
+  let visible = !('IntersectionObserver' in window);
+  let requested = document.documentElement.dataset.motion !== 'off';
+  let running;
+  const unit = n => Math.max(-1,Math.min(1,n));
+  function draw() {
+    frame = 0;
+    if (!running) return;
+    const rect = host.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = pointer ? unit((pointer.clientX-rect.left)*2/rect.width-1) : 0;
+    const y = pointer ? unit((pointer.clientY-rect.top)*2/rect.height-1) : 0;
+    const exit = Math.max(0, unit((64-rect.top)/rect.height));
+    for (const {node,delta:[dx,dy,scroll]} of layers) {
+      node.style.transform = `translate(${fmt(x*dx)}px,${fmt(y*dy+scroll*exit)}px)`;
+    }
+  }
+  // Batch pointer movements and scroll updates. No requestAnimationFrame loop
+  // runs while the visitor is reading or inspecting the scene at rest.
+  function queue() {
+    if (running && !frame) frame = requestAnimationFrame(draw);
+  }
+  function move(e) {
+    if (e.pointerType === 'touch') return;
+    pointer = e;
+    queue();
+  }
+  function center() {
+    pointer = null;
+    queue();
+  }
+  function sync() {
+    const active = requested && !reduced.matches && visible && !document.hidden;
+    if (running === active) return;
+    running = active;
+    host.classList.toggle('ls-off', !running);
+    if (running) {
+      pointerArea.addEventListener('pointermove', move, {passive:true});
+      pointerArea.addEventListener('pointerleave', center);
+      window.addEventListener('scroll', queue, {passive:true});
+      window.addEventListener('resize', center);
+      queue();
+    } else {
+      pointerArea.removeEventListener('pointermove', move);
+      pointerArea.removeEventListener('pointerleave', center);
+      window.removeEventListener('scroll', queue);
+      window.removeEventListener('resize', center);
+      if (frame) cancelAnimationFrame(frame);
+      if (pulse) pulse.cancel();
+      frame = 0;
+      pointer = null;
+      layers.forEach(({node}) => node.style.removeProperty('transform'));
+    }
+  }
+  window.addEventListener('luma:motion', e => {
+    requested = e.detail !== false;
+    sync();
+  });
+  document.addEventListener('visibilitychange', sync);
+  if (reduced.addEventListener) reduced.addEventListener('change', sync);
+  else reduced.addListener(sync);
   if ('IntersectionObserver' in window) {
     const watcher = new IntersectionObserver(([entry]) => {
-      host.classList.toggle('ls-off', !entry.isIntersecting);
+      visible = entry.isIntersecting;
+      sync();
     });
     watcher.observe(host);
   }
+  if (signal.animate && 'MutationObserver' in window) {
+    new MutationObserver(() => {
+      if (!running) return;
+      if (pulse) pulse.cancel();
+      pulse = signal.animate([
+        {strokeDashoffset:'16',opacity:0},
+        {strokeDashoffset:'-14',opacity:1,offset:.22},
+        {strokeDashoffset:'-78',opacity:1,offset:.81},
+        {strokeDashoffset:'-100',opacity:0}
+      ], {duration:980,easing:'ease-in-out'});
+    }).observe(document.documentElement, {attributes:true,attributeFilter:['data-mood']});
+  }
+  sync();
 })();

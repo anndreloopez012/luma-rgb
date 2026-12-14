@@ -7,29 +7,34 @@
   <meta name="description" content="Descubre cómo convertir tu PC Windows en una consola con Luma. Guía interactiva de luces, audio, mandos, Playnite, Deck móvil y streaming.">
   <title>Luma · Tu PC, a tu manera</title>
   <link rel="icon" href="images/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="luma.css?v=117">
-  <link rel="stylesheet" href="tour.css?v=117">
-  <script src="station.js" defer></script>
-  <script src="luma.js?v=117" defer></script>
-  <script src="tour.js?v=117" defer></script>
+  <link rel="stylesheet" href="luma.css?v=118">
+  <link rel="stylesheet" href="tour.css?v=118">
+  <link rel="stylesheet" href="station.css?v=118">
+  <link rel="stylesheet" href="journey.css?v=118">
+  <script src="station.js?v=118" defer></script>
+  <script src="luma.js?v=118" defer></script>
+  <script src="tour.js?v=118" defer></script>
+  <script src="journey.js?v=118" defer></script>
 </head>
 <body>
   <a class="skip" href="#inicio">Ir al contenido</a>
-  <header><nav class="wrap" aria-label="Principal">
+  <header><div id="reading" aria-hidden="true"></div><nav class="wrap" aria-label="Principal">
     <a class="brand" href="#inicio"><img src="images/mark.svg" width="34" height="34" alt="">Luma</a>
-    <div class="links" id="links"><a href="#recorrido">Explorar</a><a href="#movil">Móvil</a><a href="#streaming">Streaming</a><a href="#instalar">Instalación</a><a href="#ayuda">Ayuda</a><a href="#creditos">Créditos</a></div>
+    <div class="links" id="links"><a href="#recorrido">Explorar</a><a href="#estudio">Equipo</a><a href="#movil">Móvil</a><a href="#streaming">Streaming</a><a href="#guia">Guías</a><a href="#ayuda">Ayuda</a><a href="#creditos">Créditos</a></div>
     <a class="cta small" href="#instalar">Descargar <span>↓</span></a>
+    <button id="motion" aria-pressed="true" title="Pausar animaciones" aria-label="Animaciones"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h3v14H5zm7 0h3v14h-3z"/></svg></button>
     <button id="burger" class="burger" aria-label="Secciones" aria-expanded="false" aria-controls="links">☰</button>
   </nav></header>
   <main id="inicio">
     <noscript><p class="wrap">Las demostraciones necesitan JavaScript. Puedes consultar el <a href="https://github.com/anndreloopez012/luma-rgb#readme">manual ilustrado</a>.</p></noscript>
     <section class="hero wrap">
+      <div class="sky" aria-hidden="true"></div>
       <div class="lead">
         <div class="eyebrow"><i></i> LUMA HUB &nbsp; 11.7 &nbsp; / &nbsp; WINDOWS</div>
-        <h1>Todo listo<br>para <em>jugar.</em></h1>
+        <h1>Todo listo <br>para <em>jugar.</em></h1>
         <p>Elige un juego y deja que tu PC adapte las luces, el sonido, el mando y la energía. Controla la partida desde el sofá o llévatela a tu consola portátil.</p>
         <div class="actions"><a class="cta" href="#recorrido">Conocer Luma <span>↘</span></a><a class="subtle" href="#instalar">Preparar mi PC <span>→</span></a></div>
-        <small>Windows 10 y 11 x64 &nbsp; · &nbsp; Versión de prueba sin firma</small>
+        <small>Windows x64 &nbsp; · &nbsp; Prueba gratuita sin firma de editor</small>
       </div>
       <div class="art">
         <div id="station" role="img" aria-label="Equipo de juego iluminado con un monitor, una torre, un mando y un Deck móvil"></div>
@@ -40,30 +45,31 @@
           <b id="color-name" aria-live="polite">Aurora</b>
         </div>
       </div>
+      <a class="scroll-note" href="#recorrido"><span>↓</span> Desliza para explorar</a>
     </section>
-    <section id="recorrido" class="wrap chapter games">
-      <div class="script">
-        <div class="eyebrow"><i></i> 01 &nbsp;/&nbsp; LUMA DECK + PLAYNITE</div>
-        <h2>Del sofá <em>al juego.</em></h2>
-        <p>Reúne tus juegos de PC y de consola en una biblioteca que puedes recorrer con el mando. Filtra por tienda o por los que ya tienes instalados y elige qué jugar.</p>
-        <button class="learn" data-guide="4">Recorrer la biblioteca <span>↗</span></button>
-      </div>
-      <div class="visual gaming">
-        <div class="monitor">
-          <div class="gameSky">
-            <div class="skyimg"></div>
-            <div class="glassNav"><img src="images/mark.svg" alt="" width="28" height="28"> Luma <span id="game-state" aria-live="polite">Biblioteca</span></div>
-            <div class="gameTitle"><small>AVENTURA &nbsp; / &nbsp; 1 JUGADOR</small><b>Horizonte<br>boreal</b></div>
-            <button class="play" id="play" aria-pressed="false"><span>▶</span> Probar inicio</button>
+    <section id="recorrido" class="vista" aria-label="Biblioteca de juegos">
+      <div class="film">
+        <div class="world" aria-hidden="true"><div class="distance"></div><div class="valley"></div><div class="cliff"></div></div>
+        <div class="wrap feature gaming">
+          <div class="story">
+            <div class="eyebrow"><i></i> LUMA DECK &nbsp; / &nbsp; PLAYNITE</div>
+            <h2>Tu biblioteca.<br><em>Desde el sofá.</em></h2>
+            <p>Elige con el mando entre juegos de PC y de consola. Filtra por tienda, mira tus logros y retoma la partida.</p>
+            <div class="take">
+              <button class="play" id="play" aria-pressed="false"><span>▶</span> Probar inicio</button>
+              <button class="learn" data-guide="4">Ver Playnite <span>↗</span></button>
+            </div>
+          </div>
+          <div class="film-foot">
+            <div><small>JUEGO DE EJEMPLO</small><strong>Horizonte boreal</strong></div>
+            <div class="game-chip"><i></i><span id="game-state" aria-live="polite">Biblioteca</span></div>
             <div class="launchtoast"><i></i> Perfil Inmersión</div>
           </div>
         </div>
-        <div class="podium"></div>
-        <small>Demostración interactiva · Pulsa el botón de la pantalla</small>
       </div>
     </section>
     <section id="perfiles" class="band"><div class="wrap example chapter">
-      <div class="script"><div class="eyebrow"><i></i> 02 &nbsp;/&nbsp; PERFILES INTELIGENTES</div>
+      <div class="script"><div class="eyebrow"><i></i> PERFILES INTELIGENTES</div>
         <h2>Tu juego cambia <em>el ambiente.</em></h2>
         <p>Guarda cómo quieres que suene, se ilumine y responda tu PC al abrir cada título. Al salir, Luma recupera tus ajustes.</p>
         <div class="choices" id="presets" role="group" aria-label="Prueba un perfil"><button aria-pressed="true">Inmersión</button><button aria-pressed="false">Competitivo</button><button aria-pressed="false">Ahorro</button></div>
@@ -76,9 +82,72 @@
         <p>Esta vista previa solo cambia la página. Puedes asignar tu propia mezcla de audio y la distribución del mando desde Luma.</p>
       </div>
     </div></section>
+    <section id="estudio" aria-label="Demostraciones de la PC">
+      <div class="studio-pin">
+        <div class="wrap bench">
+          <div class="instrument">
+            <div class="scales"><div class="eyebrow">PRUEBA LUMA</div><span id="lab-count">01 / 04</span></div>
+            <div class="segments" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+            <div class="studio-copy" aria-live="polite">
+              <h2 id="lab-title">Tu equipo, <em>tu luz.</em></h2>
+              <p id="lab-copy">Sincroniza el gabinete con el juego o elige un color para cada zona compatible. También puedes reaccionar al ritmo de la música.</p>
+            </div>
+            <div class="lab-links">
+              <button class="lab-arrow" id="rewind" aria-label="Demostración anterior">←</button>
+              <button class="lab-arrow" id="forward" aria-label="Siguiente demostración">→</button>
+              <button class="learn" id="studio-guide" data-guide="14">Ver iluminación <span>↗</span></button>
+            </div>
+          </div>
+          <div class="worktop">
+            <div class="sim" id="rgb" role="group" aria-label="Iluminación de ejemplo">
+              <div class="rig" aria-hidden="true"><div class="rig-back"></div><div class="tower"><div class="radiator"><div class="rotor"></div><div class="rotor"></div><div class="rotor"></div></div><div class="rig-inside"><div class="rotor"></div><div class="cooler"><img src="images/mark.svg" width="36" height="36" alt=""></div><div class="memory"></div><div class="gpu"><span>L U M A</span></div><div class="chassis"></div></div></div></div>
+              <div class="dial"><label for="hue">Tono del equipo</label><input id="hue" min="0" max="359" value="172" type="range"><output for="hue">172°</output></div>
+            </div>
+            <div class="sim" id="sound" hidden>
+              <div class="mixer"><div class="meter-title"><b>Mezcla de ejemplo</b><span>EQ</span></div>
+                <div class="equalizer" aria-hidden="true"></div>
+                <div class="channel"><label for="game-audio">Juego</label><input type="range" id="game-audio" min="0" max="100" value="76"><output for="game-audio">76 %</output></div>
+                <div class="channel"><label for="chat-audio">Chat</label><input type="range" id="chat-audio" min="0" max="100" value="42"><output for="chat-audio">42 %</output></div>
+              </div>
+              <button class="sim-action" id="route">Chat en auriculares <span>⇄</span></button>
+            </div>
+            <div class="sim" id="controls" hidden>
+              <svg class="gamepad" viewBox="0 0 520 310" aria-hidden="true">
+                <defs>
+                  <linearGradient id="shell" x2=".22" y2="1"><stop stop-color="#566483"/><stop offset=".52" stop-color="#222941"/><stop offset="1" stop-color="#0d1120"/></linearGradient>
+                  <radialGradient id="thumb"><stop stop-color="#171c2c"/><stop offset=".58" stop-color="#313950"/><stop offset=".62" stop-color="#626c87"/><stop offset=".73" stop-color="#131626"/><stop offset="1" stop-color="#090d1e"/></radialGradient>
+                  <g id="thumbstick"><circle r="42" fill="url(#thumb)" stroke="var(--tone)" stroke-width="2.5"/><circle r="22" fill="none" stroke="#101329" stroke-dasharray="2 2"/></g>
+                  <g id="face-key"><circle r="20" fill="#060919" stroke="#818eaf"/><circle r="16" fill="#182032"/></g>
+                </defs>
+                <path fill="#090e1d" stroke="#778096" stroke-width="3" d="M73 70Q71 3 163 9L178 34H342L357 9Q449 3 447 70Z"/>
+                <path fill="url(#shell)" stroke="#8791ad" stroke-width="3" d="M260 46C161 46 177 7 111 26Q58 40 40 107C14 192 -3 295 42 295Q80 300 154 218C192 233 202 204 260 207C318 204 328 233 366 218Q440 300 478 295C523 295 506 192 480 107Q462 40 409 26C343 7 359 46 260 46Z"/>
+                <path d="M37 136Q55 42 113 32Q137 25 161 33M483 136Q465 42 407 32Q383 25 359 33" stroke="#d1ddff" stroke-width="4" stroke-linecap="round" fill="none"/>
+                <path d="M52 144Q7 270 47 285Q94 269 148 192 M468 144Q513 270 473 285Q426 269 372 192" fill="#090e1d" opacity=".65"/>
+                <path d="M185 216Q259 182 335 216" stroke="var(--tone)" fill="none" stroke-width="3"/>
+                <use href="#thumbstick" x="125" y="102"/><use href="#thumbstick" x="322" y="165"/>
+                <path d="M177 141h22v20h20v22h-20v20h-22v-20h-20v-22h20z" fill="#090e19" stroke="#768096" stroke-width="2"/>
+                <g fill="var(--tone)"><path d="M247 73h7l-10 22h-7zM259 73h7l-10 22h-7zM271 73h7l-10 22h-7z"/></g>
+                <g stroke="#c0c8df" stroke-width="2" fill="none"><rect x="185" y="84" width="21" height="13" rx="4"/><path d="M314 84h21m-21 6h21m-21 6h21"/></g>
+                <g id="legend" font-size="20" font-weight="700" text-anchor="middle" fill="#e6eeff">
+                  <use href="#face-key" x="398" y="62"/><use href="#face-key" x="440" y="104"/><use href="#face-key" x="398" y="146"/><use href="#face-key" x="356" y="104"/>
+                  <text x="398" y="69">Y</text><text x="440" y="111">B</text><text x="398" y="153">A</text><text x="356" y="111">X</text>
+                </g>
+              </svg>
+              <button class="sim-action" id="switch-pad" aria-label="Distribución Xbox. Cambiar de mando"><b>Xbox</b> <span>⇄</span></button>
+            </div>
+            <div class="sim" id="keys" hidden>
+              <div class="desk-kit" aria-hidden="true"><div class="key-grid"></div><div class="demo-mouse"><b></b><span></span></div></div>
+              <div class="key-readout"><kbd>G4</kbd><span>Silenciar micrófono</span></div>
+              <button class="sim-action" id="remap">Probar otra acción <span>↻</span></button>
+            </div>
+            <span id="try-hint" aria-live="polite">Desliza para cambiar el color</span>
+          </div>
+        </div>
+      </div>
+    </section>
     <section id="movil" class="wrap chapter phone-chapter">
       <div class="script">
-        <div class="eyebrow"><i></i> 03 &nbsp;/&nbsp; LUMA HUB MÓVIL</div>
+        <div class="eyebrow"><i></i> LUMA HUB &nbsp; / &nbsp; MÓVIL</div>
         <h2>Todo a mano.<br><em>Sin pausar.</em></h2>
         <p>Vincula el teléfono por QR en tu red local. En tu Deck puedes reunir las acciones que repites, el volumen, las luces y los datos de rendimiento.</p>
         <p class="hint">Prueba los controles de este teléfono. Mira cómo cambia la escena.</p>
@@ -107,7 +176,7 @@
     </section>
     <section id="streaming" class="band">
       <div class="wrap chapter travel">
-        <div class="script"><div class="eyebrow"><i></i> 04 &nbsp;/&nbsp; STREAMING LOCAL</div>
+        <div class="script"><div class="eyebrow"><i></i> STREAMING &nbsp; / &nbsp; MOONLIGHT</div>
           <h2>Tu PC juega.<br><em>Tú eliges dónde.</em></h2>
           <p>La PC de escritorio ejecuta el juego. Selecciona qué títulos compartir y usa Moonlight en la portátil para ver la partida y jugar con sus controles.</p>
           <button class="learn" data-guide="11">Preparar ambos equipos <span>↗</span></button>
@@ -120,25 +189,42 @@
         </div>
       </div>
     </section>
+    <section id="biblioteca" class="shelf" aria-label="Otras funciones">
+      <div class="wrap">
+        <div class="shelf-heading"><div><div class="eyebrow">DENTRO DE LUMA</div><h2>Aún hay <em>más.</em></h2></div>
+          <div class="arrows"><button class="lab-arrow" id="back-shelf" aria-label="Ver funciones anteriores">←</button><button class="lab-arrow" id="next-shelf" aria-label="Ver más funciones">→</button></div>
+        </div>
+        <div id="reel" tabindex="0" role="region" aria-label="Guías destacadas">
+          <button data-guide="13"><span class="still"><img loading="lazy" alt="" src="images/emulation.png?v=118"></span><span class="kicker">14 sistemas</span><b>Tus consolas</b><span aria-hidden="true">↗</span></button>
+          <button data-guide="16"><span class="still"><img loading="lazy" alt="" src="images/saves.png?v=118"></span><span class="kicker">Biblioteca</span><b>Partidas portátiles</b><span aria-hidden="true">↗</span></button>
+          <button data-guide="9"><span class="still"><img loading="lazy" alt="" src="images/widget.png?v=118"></span><span class="kicker">Game Bar · Prueba</span><b>Desde el juego</b><span aria-hidden="true">↗</span></button>
+          <button data-guide="17"><span class="still"><img loading="lazy" alt="" src="images/widgets.png?v=118"></span><span class="kicker">Móvil</span><b>Widgets a tu gusto</b><span aria-hidden="true">↗</span></button>
+          <button data-guide="18"><span class="still"><img loading="lazy" alt="" src="images/friends.png?v=118"></span><span class="kicker">Playnite</span><b>Amigos y logros</b><span aria-hidden="true">↗</span></button>
+          <button data-guide="19"><span class="still"><img loading="lazy" alt="" src="images/diagnose.png?v=118"></span><span class="kicker">Tu PC</span><b>Revisa el equipo</b><span aria-hidden="true">↗</span></button>
+          <button data-guide="8"><span class="still"><img loading="lazy" alt="" src="images/control.png?v=118"></span><span class="kicker">Control remoto</span><b>Teclado y mouse</b><span aria-hidden="true">↗</span></button>
+          <button data-guide="22"><span class="still"><img loading="lazy" alt="" src="images/care.png?v=118"></span><span class="kicker">Mantenimiento</span><b>Copias y versiones</b><span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </section>
     <section id="guia" class="wrap hub-tour">
-      <div><div class="eyebrow">GUÍA ILUSTRADA</div><h2>¿Por dónde empiezo?</h2><p>Encuentra las 14 guías de Luma, desde conectar un mando hasta organizar las partidas por consola.</p></div>
+      <div><div class="eyebrow">GUÍA ILUSTRADA</div><h2>¿Por dónde empiezo?</h2><p>Encuentra lo que quieres hacer entre 24 guías ilustradas. Explora desde el primer perfil hasta los ajustes de los 14 sistemas de emulación.</p></div>
       <button class="cta" data-guide="0">Abrir la guía <span>↗</span></button>
     </section>
     <section id="instalar" class="wrap major">
-      <div class="eyebrow">05 &nbsp;/&nbsp; INSTALACIÓN</div>
+      <div class="eyebrow">INSTALACIÓN &nbsp; / &nbsp; WINDOWS</div>
       <h2>Prepara <em>tu equipo.</em></h2>
-      <p class="intro">Un instalador para dos tipos de PC. Elige el tuyo para ver las instrucciones.</p>
+      <p class="intro">Elige tu equipo para ver los pasos. Necesitas Windows 10 u 11 de 64 bits (x64), .NET Framework 4.8 y Windows PowerShell 5.1.</p>
       <div class="choices" id="edition"><button aria-pressed="true">PC de escritorio</button><button aria-pressed="false">PC de mano</button></div>
       <div class="install"><ol id="directions" aria-live="polite"></ol>
         <aside><img src="images/mark.svg" alt="" height="42" width="42"><h3>Luma Hub 11.7</h3>
-          <p>Incluye Luma Deck 1.15.2 y el widget 6.7. Las integraciones opcionales pueden requerir Internet, cuentas propias o permisos de administrador.</p>
+          <p>Prueba gratuita con Luma Deck 1.15.2. Las integraciones pueden requerir Internet, cuentas y permisos. En una PC de uso normal, desmarca el widget de Game Bar. Sigue en desarrollo.</p>
           <a class="cta" href="https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/dist/luma-11.7-playnite-1.15.2.zip">Descargar ZIP <span>↓</span></a>
-          <small>Prueba sin firma de editor. Comprueba las <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.7-playnite-1.15.2/SHA256.txt">huellas SHA-256</a> antes de instalar.</small>
+          <small>Prueba sin firma de editor. Comprueba las <a href="https://github.com/anndreloopez012/luma-rgb/blob/dist/luma-11.7-playnite-1.15.2/SHA256.txt">huellas SHA-256</a> antes de instalar. Lee los <a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/PRIVACIDAD.md">datos y permisos</a> y los <a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/LANZAMIENTO.md">límites de la prueba</a>.</small>
         </aside>
       </div>
     </section>
     <section id="ayuda" class="wrap faq">
-      <div><div class="eyebrow">06 &nbsp;/&nbsp; AYUDA</div><h2>Antes de<br><em>empezar.</em></h2><a class="subtle" href="https://github.com/anndreloopez012/luma-rgb/issues">Reportar un problema ↗</a></div>
+      <div><div class="eyebrow">AYUDA</div><h2>Antes de<br><em>empezar.</em></h2><a class="subtle" href="https://github.com/anndreloopez012/luma-rgb/issues">Ayuda pública ↗</a><p class="channel-info">No publiques datos personales, registros ni códigos. <a href="https://github.com/anndreloopez012/luma-rgb/blob/main/SECURITY.md">Cómo pedir ayuda en privado ↗</a></p></div>
       <div>
         <details open><summary>¿Dónde están las opciones?</summary><p>En la PC tienes Menú · Juegos · Deck · Luces · Audio · Mando. Pulsa Ctrl + K y busca «auriculares» o «perfiles». En el móvil abre Más. Para comprobar el equipo, en Windows abre Menú → Sistema → Pruebas de equipo.</p></details>
         <details><summary>¿Cómo vuelvo al panel anterior?</summary><p>Usa la flecha de la cabecera en las páginas secundarias. Desde la misma ventana puedes configurar el audio, los perfiles, la calibración del mando, la luz de la consola, la transmisión, los emuladores y las partidas. Los selectores de archivos, las confirmaciones, los instaladores y los programas externos pueden abrir sus propias ventanas.</p></details>
@@ -150,7 +236,7 @@
       </div>
     </section>
     <section id="creditos" class="wrap faq credits">
-      <div><div class="eyebrow">07 &nbsp;/&nbsp; CRÉDITOS</div>
+      <div><div class="eyebrow">CRÉDITOS</div>
         <h2>Quién lo hace <em>posible.</em></h2>
         <p>El código propio de Luma se publica bajo <a href="https://github.com/anndreloopez012/luma-rgb/blob/main/LICENSE">MIT</a>. Cada proyecto conserva su autoría y sus propias condiciones.</p>
         <a class="subtle" href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/TERCEROS.md">Ver autores, versiones, fuentes y licencias ↗</a>
@@ -173,7 +259,7 @@
     </section>
   </main>
   <footer><div class="wrap"><a href="#inicio" class="brand"><img src="images/mark.svg" width="32" height="32" alt="">Luma</a>
-    <a href="https://github.com/anndreloopez012/luma-rgb">Código y guías ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/Guia-Luma.txt">Guía rápida ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/TERCEROS.md">Créditos y licencias ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/LICENSE">MIT ↗</a><a href="#inicio">Volver arriba ↑</a></div>
+    <a href="https://github.com/anndreloopez012/luma-rgb">Código y guías ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/Guia-Luma.txt">Guía rápida ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/TERCEROS.md">Créditos y licencias ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/LICENSE">MIT ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/docs/PRIVACIDAD.md">Privacidad ↗</a><a href="https://github.com/anndreloopez012/luma-rgb/blob/main/SECURITY.md">Contacto privado ↗</a><a href="#inicio">Volver arriba ↑</a></div>
     <p class="wrap">Proyecto independiente. Playnite, Moonlight, Sunshine, OpenRGB y las demás integraciones pertenecen a sus respectivos autores. Los nombres comerciales corresponden a sus propietarios.</p></footer>
   <dialog id="atlas" aria-label="Guía visual de Luma">
     <div class="atlas-head"><label for="topics">Explorar</label><select id="topics" aria-label="Elegir un tema"></select><button id="dismiss" aria-label="Cerrar guía">×</button></div>
