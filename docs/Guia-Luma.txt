@@ -1,6 +1,6 @@
 LUMA HUB 11.5  ·  Guía rápida
 
-En Más → Mi equipo encontrarás tus módulos. En el escritorio selecciona Compartir juegos para publicar títulos. En la portátil abre Recibir juegos y vincula Moonlight. La categoría Juegos en streaming se llena con la selección publicada. En Emuladores añade consolas o elige la carpeta de tus juegos. Configura Partidas portátiles y comprueba que la unidad esté conectada antes de jugar.
+En Menú → Dispositivos → Mi equipo encontrarás tus módulos. En el escritorio selecciona Compartir juegos para publicar títulos. En la portátil abre Recibir juegos y vincula Moonlight. La categoría Juegos en streaming se llena con la selección publicada. En Emuladores añade consolas o elige la carpeta de tus juegos. Configura Partidas portátiles y comprueba que la unidad esté conectada antes de jugar.
 
 En una PC de mano, Energía conserva dos ajustes independientes de Windows. El voltaje depende del fabricante. Luma no escribe valores eléctricos en el firmware.
 
@@ -144,3 +144,6 @@ Abre Audio desde Iluminación. Normal recupera tus salidas. Todas duplica la mez
 
 Perfiles inteligentes
 Usa Iluminación → Perfiles. Puedes elegir Todos mis juegos o un título de Playnite, un programa abierto o un .exe. Elige sonido, distribución del mando, luces y energía de Windows. Al conectar audio permite cambiar el sonido según el dispositivo. En Audio encontrarás el ecualizador de las copias y la sincronía. Prueba las funciones de este equipo en Diagnóstico → Pruebas.
+
+Menú y búsqueda
+Pulsa Ctrl + K para buscar una opción en Jugar, Personalizar, Dispositivos o Sistema. En el móvil usa Más para buscar ajustes. El widget 6.7 agrupa luces, mando y perfiles de audio.

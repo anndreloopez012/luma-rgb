@@ -36,12 +36,28 @@ window.Pad62=(()=>{
     glyph(toggle,'pad');tag(toggle,'span','Mando');
     toggle.onclick=()=>go(7);toggle.hidden=true;
   }
-  function shortcuts(parent,go){
+  // Local vector miniatures use only theme colours. No device images or remote font.
+  function shortcuts(parent,go,can,mixer){
     const box=tag(parent,'div','','jumps62');
-    for(const [i,t,k,h,kw] of [[7,'Mando','pad','Modos y perfiles','mando control xbox playstation nintendo distribución'],[8,'Apariencia','theme','Colores e iconos','paleta tema colores configuración iconos playnite']]){
-      const b=tag(box,'button');b.dataset.keywords=kw;b.onclick=()=>go(i);glyph(b,k);
+    const art={
+      pad:'<g transform="rotate(-15 40 31)"><path class="shell115" d="M22 14q-9-2-13 13L5 46q-1 13 11 7l12-13h23l11 12q11 7 12-5l-5-21q-4-14-13-12l-8 2H31Z"/><path d="M14 28h14m-7-7v14m32-8h.2m5-5h.2m5 5h.2m-5 5h.2" stroke-width="3.6"/><circle cx="33" cy="35" r="4"/><circle cx="46" cy="35" r="4"/><path d="M36 23h7"/></g>',
+      hardware:'<g transform="rotate(-14 40 33)"><rect x="3" y="20" width="49" height="30" rx="6" class="shell115"/><path d="M11 29h33m-33 7h33m-23 7h17" stroke-width="3" stroke-dasharray=".1 6.5"/><path d="M20 43h15"/><rect x="56" y="10" width="20" height="34" rx="10" class="shell115"/><path d="M56 25h20m-10-15v9"/></g>',
+      sound:'<path d="M12 38v-8a28 28 0 0 1 56 0v8M17 28a23 23 0 0 1 46 0"/><g class="shell115"><rect x="9" y="29" width="15" height="24" rx="6"/><rect x="56" y="29" width="15" height="24" rx="6"/></g><path d="M30 36v7m5-11v15m5-21v26m5-20v15m5-11v7"/>',
+      theme:'<g transform="rotate(-25 40 31)"><rect x="25" y="5" width="23" height="49" rx="6" class="shell115" transform="rotate(68 36 43)"/><rect x="25" y="5" width="23" height="49" rx="6" class="shell115" transform="rotate(34 36 43)"/><rect x="25" y="5" width="23" height="49" rx="6" class="shell115"/><path d="M25 20h23M25 32h23"/><circle cx="36" cy="43" r="3"/><path d="M60 4v10m-5-5h10"/></g>'
+    };
+    const entries=[
+      [7,'Mando','pad',can(64)?'Modos y perfiles':'Ver permiso','mando control xbox playstation nintendo distribución giroscopio calibración'],
+      [6,'Periféricos','hardware','PC y accesorios','configurar componentes gabinete dispositivos teclado mouse raton altavoces audio microfono luces rgb inventario ventiladores'],
+      [8,'Apariencia','theme',can(128)?'Colores e iconos':'Ver permiso','paleta tema colores configuración iconos playnite']
+    ];
+    if(can(4))entries.splice(2,0,[null,'Mezclador','sound','Audio por app','volumen sonido audio salida juegos música programas aplicaciones']);
+    for(const [id,t,k,h,kw] of entries){
+      const b=tag(box,'button');b.dataset.keywords=kw;b.dataset.art=k;
+      b.onclick=()=>id===null?mixer():go(id);
       const text=tag(b,'div');tag(text,'strong',t);tag(text,'small',h);
-    }return box;
+      drawing(b,art[k],'0 0 80 60');
+    }
+    return box;
   }
   function diagram(p){
     const btn=(i,x,y)=>'<g transform="translate('+x+' '+y+')"><circle r="12" fill="#131722" stroke="#8088a655" stroke-width="1.5"/><circle r="10" fill="url(#cap62)" stroke="#ffffff17"/><text data-key="'+i+'" y="5" font-size="14" font-weight="700" text-anchor="middle"/></g>';

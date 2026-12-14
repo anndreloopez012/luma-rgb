@@ -71,7 +71,13 @@ const Suite=(()=>{
     document.body.dataset.page=i;
     if(!internal&&page!==i)history.replaceState(null,'','/?tab='+i);
     page=i;version++;edit=false;
-    [...nav.children].forEach((b,j)=>b.setAttribute('aria-current',i===j?'page':'false'));
+    for(const b of nav.children){
+      const target=Number(b.dataset.page);
+      b.setAttribute('aria-current',i===target?'page':'false');
+      b.classList.toggle('child115',target===4&&i>5);
+    }
+    // Hide light-only shortcuts on navigation, before the next state poll.
+    if(i!==0){el('lightActions').hidden=true;el('lightActions').replaceChildren();}
     el('controls').classList.toggle('sub',i!==0);view.hidden=i===0;view.replaceChildren();
     if(i===0){
       el('levelPresets').replaceChildren();
@@ -79,8 +85,8 @@ const Suite=(()=>{
       const actions=el('lightActions');actions.replaceChildren();
       button(actions,'Gabinete y periféricos',()=>go(6));
       if(can(128)){
-        button(actions,'Modos',()=>go(4,true,'Modos inteligentes'));
-        button(actions,'Luz reactiva',()=>go(4,true,'Luz reactiva'));
+        button(actions,'Modos',()=>go(4,false,'Modos inteligentes'));
+        button(actions,'Luz reactiva',()=>go(4,false,'Luz reactiva'));
       }
       if(can(4))button(actions,'Mezclador',mixer);
       actions.hidden=!actions.childElementCount;
@@ -92,62 +98,128 @@ const Suite=(()=>{
     hardware511.setAttribute('aria-pressed',i===6);
     if(i===6)window.Studio52({view,api,button,node,select,online,can,inventory:inventory511,toast,go,mixer});
     if(i===3){if(can(2))games();else locked('Activa Juegos y ventanas');}
-    if(i===4){
-      if(can(128))modes4();
-      tools();
-      const groups=[...view.children];
-      const intro=document.createElement('div');intro.className='more42';
-      node(intro,'h2','Herramientas','heading42');mark55(intro,2);
-      const search=node(intro,'input');search.type='search';search.placeholder='Buscar un ajuste';search.setAttribute('aria-label',search.placeholder);
-      view.prepend(intro);
-      const shortcuts=Pad62.shortcuts(intro,go);
-      const cats=['Ambiente','Control remoto','Sistema','Luma'];
-      const categories=new Map();
-      const toolMap={'Modos inteligentes':[0,'automation'],'Luz reactiva':[0,'lights'],'Al entrar en un juego':[0,'games'],'Archivos y capturas':[1,'capture'],'Texto y enlaces':[1,'discord'],'Monitor principal':[2,'desktop'],'Configuración':[2,'tools'],'Energía':[2,'toggle'],'Este dispositivo':[3,'console']};
-      const toolTitles={'Modos inteligentes':'Encuentra tu ambiente','Luz reactiva':'Música, temperatura y eventos','Al entrar en un juego':'Reglas automáticas','Archivos y capturas':'Enviar y recibir','Texto y enlaces':'Portapapeles compartido','Monitor principal':'Resolución, Hz y brillo','Configuración':'Copia de seguridad','Energía':'Suspensión y apagado','Este dispositivo':'Instalar, permisos y sesión'};
-      groups.forEach((g,i)=>{
-        const h=g.querySelector('h3');if(!h)return;
-        const name=h.textContent,d=document.createElement('details');
-        const [category,icon]=toolMap[name]||[3,'tools'];
-        if(!categories.has(category)){
-          const wrap=node(view,'section','','group42');node(wrap,'h4',cats[category]);categories.set(category,wrap);
-        }
-        d.className='tool';d.dataset.section=String(category);d.open=expand===name;
-        const summary=node(d,'summary');mark55(summary,({'Modos inteligentes':2,'Luz reactiva':0,'Al entrar en un juego':6,'Archivos y capturas':9,'Texto y enlaces':10,'Monitor principal':11,'Configuración':7,'Energía':12,'Este dispositivo':5})[name]);
-        const title=node(summary,'div');node(title,'strong',name);node(title,'small',toolTitles[name]||'Permisos y ajustes');
-        h.remove();categories.get(category).append(d);d.append(g);
-        d.ontoggle=()=>{if(d.open)[...view.querySelectorAll('details')].filter(x=>x!==d).forEach(x=>x.open=false);};
-        if(expand===name)requestAnimationFrame(()=>d.scrollIntoView({block:'start'}));
-      });
-      const empty=node(view,'p','No encontramos ese ajuste.','more42');empty.hidden=true;
-      const normalize=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-      search.oninput=()=>{
-        const q=normalize(search.value.trim());
-        let count=0;
-        for(const wrap of categories.values()){
-          const all=[...wrap.querySelectorAll('details')];
-          all.forEach(d=>d.hidden=!normalize(d.textContent+' '+wrap.querySelector('h4').textContent).includes(q));
-          wrap.hidden=all.every(d=>d.hidden);if(!wrap.hidden)count++;
-        }
-        for(const b of shortcuts.children){
-          b.hidden=!normalize(b.textContent+' '+b.dataset.keywords).includes(q);
-          if(!b.hidden)count++;
-        }
-        shortcuts.hidden=[...shortcuts.children].every(b=>b.hidden);
-        empty.hidden=!!count;
-      };
-    }
+    if(i===4)equipment115(expand);
     if(!view.hidden&&view.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       view.animate([{opacity:.58,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});
     }
     window.scrollTo(0,0);
     poll();
   }
-  pages.forEach((label,i)=>{
-    const b=button(nav,label,()=>go(i));
+  // Page numbers remain stable in shortcuts, widget actions and ?tab= bookmarks.
+  let activeGroup115=0;
+  const order115=[2,3,5,0,1,4];
+  function navigationIcon115(host,path){
     const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
-    s.setAttribute('viewBox','0 0 24 24');p.setAttribute('d',paths[i]);s.append(p);b.prepend(s);
-  });
+    s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');
+    p.setAttribute('d',path);s.append(p);host.prepend(s);
+  }
+  function equipment115(expand){
+    if(can(128))modes4();
+    tools();
+    const groups=[...view.children];
+    const hub=node(view,'div','','equipment115 wide');
+    const intro=node(hub,'section','','more42');
+    const top=node(intro,'div','','head115');
+    node(top,'h2','Mi equipo','heading42');
+    const field=node(top,'div','','search115');
+    navigationIcon115(field,'M16 16l5 5M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z');
+    const search=node(field,'input');search.type='search';search.placeholder='Buscar un ajuste';
+    search.setAttribute('aria-label',search.placeholder);search.autocomplete='off';search.spellcheck=false;
+    const shortcuts=Pad62.shortcuts(intro,go,can,mixer);
+    const area=node(hub,'div','','library115');
+    const filters=node(area,'div','','filters115');
+    filters.setAttribute('role','group');filters.setAttribute('aria-label','Grupo de ajustes');
+    const count=node(area,'p','','results115');count.setAttribute('role','status');
+    const quick=node(area,'div','','quick115');
+    const aliases=['iluminación color led rgb brillo efecto','estado cpu gpu temperatura actividad rendimiento diagnóstico historial','panel editar widgets botones aplicaciones','biblioteca favoritos tiendas abrir juegos ventanas steam playnite','','mouse raton teclado escribir control remoto gestos touchpad'];
+    for(const id of order115.filter(i=>i!==4)){
+      const b=button(quick,pages[id],()=>go(id));b.dataset.keywords=aliases[id];
+      navigationIcon115(b,paths[id]);
+    }
+    const categories=['Juego','Compartir','Equipo','Luma'];
+    const headings=['Modos y automatización','Archivos y portapapeles',can(16)&&can(32)?'Pantalla y energía':can(16)?'Pantalla':'Energía','Aplicación y preferencias'];
+    const meta={
+      'Modos inteligentes':[0,2,'Elige un ambiente','escenas automático cine gaming noche'],
+      'Luz reactiva':[0,0,'Música, temperatura y eventos','audio sincronizar luces led'],
+      'Al entrar en un juego':[0,6,'Iluminación automática','regla perfil automatización juegos'],
+      'Archivos y capturas':[1,9,'Enviar y recibir','transferencia imagen foto'],
+      'Texto y enlaces':[1,10,'Portapapeles compartido','pegar copiar url'],
+      'Monitor principal':[2,11,'Resolución, frecuencia y brillo','pantalla refresco hz'],
+      'Energía':[2,12,'Encender, suspender y apagar','encendido remoto wake wol reiniciar apagado temporizador'],
+      'Configuración':[3,7,'Guarda tus ajustes y perfiles','copia respaldo backup','Copia de seguridad'],
+      'Este dispositivo':[3,5,'Permisos, instalación y sesión','zoom actualizar salir teléfono desconectar']
+    };
+    const controls=new Map(),tools115=[];
+    for(const g of groups){
+      const h=g.querySelector('h3');if(!h)continue;
+      const name=h.textContent;
+      const [category,icon,hint,tags,display=name]=meta[name]||[3,2,'Permisos y ajustes',''];
+      if(!controls.has(category)){
+        const wrap=node(area,'section','','group42');
+        const b=button(filters,categories[category],()=>choose(category));
+        b.setAttribute('aria-controls',wrap.id='group115-'+category);
+        node(wrap,'h4',headings[category]);controls.set(category,{b,wrap});
+      }
+      const {wrap}=controls.get(category);
+      const d=node(wrap,'details','','tool');d.dataset.section=String(category);
+      const summary=node(d,'summary');mark55(summary,icon);
+      const title=node(summary,'div');node(title,'strong',display);node(title,'small',hint);
+      h.remove();d.append(g);tools115.push(d);
+      d.dataset.keywords=[categories[category],headings[category],name,tags].join(' ');
+      d.ontoggle=()=>{
+        if(!d.open)return;
+        for(const other of tools115)if(other!==d)other.open=false;
+        requestAnimationFrame(()=>{
+          if(d.isConnected&&d.open&&d.getBoundingClientRect().bottom>innerHeight-100)d.scrollIntoView({block:'start'});
+        });
+      };
+      if(expand===name){activeGroup115=category;d.open=true;}
+    }
+    function choose(category){
+      activeGroup115=category;
+      for(const [i,{wrap,b}] of controls){
+        wrap.hidden=i!==category;b.setAttribute('aria-pressed',String(!wrap.hidden));
+        if(wrap.hidden)wrap.querySelectorAll('details[open]').forEach(d=>d.open=false);
+      }
+    }
+    const empty=node(area,'div','','empty115');
+    node(empty,'strong','Sin coincidencias');
+    node(empty,'p','Prueba otra palabra o revisa los permisos en Windows.');
+    button(empty,'Mostrar ajustes',()=>{search.value='';filter();});
+    const normalize=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    function filter(){
+      const q=normalize(search.value.trim()).split(/\s+/).filter(Boolean);
+      const matches=b=>{
+        const text=normalize(b.textContent+' '+b.dataset.keywords);
+        return q.every(term=>text.includes(term));
+      };
+      let n=0;
+      for(const b of [...shortcuts.children,...quick.children,...tools115]){
+        b.hidden=b.parentElement===quick&&!q.length||!matches(b);
+        if(!b.hidden)n++;
+      }
+      for(const list of [quick,shortcuts])list.hidden=[...list.children].every(b=>b.hidden);
+      filters.hidden=!!q.length||controls.size===1;
+      count.hidden=!q.length||n===0;empty.hidden=n>0;
+      count.textContent=n===1?'1 coincidencia':n+' coincidencias';
+      if(!q.length)choose(controls.has(activeGroup115)?activeGroup115:controls.keys().next().value);
+      else for(const {wrap} of controls.values())wrap.hidden=!wrap.querySelector('details:not([hidden])');
+    }
+    search.oninput=filter;
+    search.onkeydown=e=>{
+      if(e.key==='Escape'&&search.value){e.preventDefault();search.value='';filter();}
+      if(e.key==='Enter'&&!count.hidden){
+        e.preventDefault();search.blur();
+        const found=hub.querySelector('.jumps62 button:not([hidden]),.quick115 button:not([hidden]),details:not([hidden]) summary');
+        found?.focus({preventScroll:true});found?.scrollIntoView({block:'nearest'});
+      }
+    };
+    filter();
+  }
+  for(const id of order115){
+    const b=button(nav,pages[id],()=>go(id));b.dataset.page=id;
+    navigationIcon115(b,paths[id]);
+  }
   const metrics={fps:['FPS',''],low:['1 % low',' FPS'],cpu:['CPU',' %'],gpu:['GPU',' %'],cpuTemp:['CPU',' °C'],gpuTemp:['GPU',' °C'],ram:['RAM',' GB'],vram:['VRAM',' GB'],watts:['Potencia GPU',' W'],cpuPower:['Potencia CPU',' W'],fan:['Ventilador GPU',' %'],rpm:['Ventilador',' RPM'],pump:['Bomba',' RPM'],ping:['Red del juego',' ms'],rtt:['Móvil ↔ PC',' ms'],down:['Bajada',' Mbps'],up:['Subida',' Mbps'],download:['Descarga',' %']};
   let activeReport=0;
   const chartSamples=[];
@@ -164,6 +236,7 @@ const Suite=(()=>{
   Pad62.header(go);
   const hardware511=button(document.querySelector('header'),'Periféricos',()=>go(6),'device511');
   hardware511.setAttribute('aria-label','Periféricos y componentes');
+  navigationIcon115(hardware511,'M3 5h18v13H3zM7 9h.5M11 9h.5M15 9h.5M17 13H7');
   hardware511.hidden=true;
   // Keep notices local to this authorized session. The first response is a
   // watermark so an existing library cannot generate a burst of old alerts.
@@ -2666,7 +2739,7 @@ const Suite=(()=>{
     memory60.clear();scope60='';clearHistory60();
     forgetWake();
     document.querySelectorAll('dialog.sheet[open]').forEach(d=>d.close());
-    hardware511.hidden=true;Pad62.reset();
+    activeGroup115=0;hardware511.hidden=true;Pad62.reset();
     stop5();trail.length=0;flipped.clear();
     cancel59?.();clearSamples60();layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
     closeCovers71?.();closeCovers71=null;view.replaceChildren();

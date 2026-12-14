@@ -1,6 +1,6 @@
 # Perfiles inteligentes
 
-En la pantalla de iluminación, abre **Perfiles**. También puedes entrar por **Más → Perfiles inteligentes** o el menú del icono de Luma en la bandeja. Los perfiles de iluminación de versiones anteriores siguen en **Perfiles de luz**. Para empezar hace falta guardar una regla. Instalar Luma no altera por sí solo el sonido ni el modo de energía.
+En la pantalla de iluminación, abre **Perfiles**. También puedes entrar por **Menú → Jugar → Perfiles inteligentes** o el menú del icono de Luma en la bandeja. Los perfiles de iluminación de versiones anteriores siguen en **Perfiles de luz**. Para empezar hace falta guardar una regla. Instalar Luma no altera por sí solo el sonido ni el modo de energía.
 
 ### Un juego, una combinación
 
