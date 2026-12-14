@@ -1113,27 +1113,7 @@ partial class Luz : Form
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
-        ctx.Items.Add("Perfiles inteligentes…",null,delegate{OpenSmart115();});
-        ctx.Items.Add("Audio…",null,delegate{OpenAudio113();});
-        ctx.Items.Add("Emuladores…",null,delegate{RunModule110("Emulators110");});
-        ctx.Items.Add("Mi equipo…",null,delegate{OpenModules110();});
-        if(edition110.Has("controllers"))ctx.Items.Add("Mando…",null,delegate{OpenPad61();});
-        ctx.Items.Add("Apariencia…",null,delegate{if(Start57(4))Appearance62();});
-        ctx.Items.Add("Diagnóstico…",null,delegate{ShowHealth80();});
-        ctx.Items.Add("Periféricos…",null,delegate{Devices51();});
-        ctx.Items.Add("Consola de esta PC",null,delegate{if(Start57(2)||Current57==2&&Home57())ConsoleDeck60();});
-        ctx.Items.Add("Editar Deck y favoritos…",null,delegate{EditDeck();});
-        ctx.Items.Add("Luma Hub · modos y juegos",null,delegate{OpenPanel();});
-        if(edition110.Has("mobile"))ctx.Items.Add("Conectar móvil…",null,delegate{Reveal();ShowHub();});
-        if(edition110.Has("lighting"))ctx.Items.Add("Personalizar zonas", null, delegate
-        {
-            Reveal();
-            if(Home57())Edit(0);
-        });
-        ctx.Items.Add("Abrir Luma", null, delegate
-        {
-            Reveal();
-        });
+        MenuTray115(ctx);
         ctx.Items.Add(new ToolStripSeparator());
         for (int j = 0; j < 3; j++)
         {
@@ -1848,9 +1828,11 @@ partial class Luz : Form
     protected override bool ProcessCmdKey(ref Message msg, Keys k)
     {
         if(Front57!=null){
+            if(k==(Keys.Control|Keys.K)){Explore115();return true;}
             if(k==Keys.Escape){Back57();return true;}
             return base.ProcessCmdKey(ref msg,k);
         }
+        if(k==(Keys.Control|Keys.K)){Explore115();return true;}
         if (k == (Keys.Control | Keys.F)){
             if(desktopTab!=3)Tab42(3);
             StartSearch42();return true;
