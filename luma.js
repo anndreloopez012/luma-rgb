@@ -15,11 +15,11 @@ const pages=[
     'Para jugar en el salón elige Inmersión. Ajusta las luces con la pantalla y usa energía equilibrada al enchufar el equipo.',
     'Puedes mantener el audio y el mando habituales o asignar otros. Guarda el perfil y abre el juego.',
     'Al conectar audio permite elegir un perfil de sonido al detectar los auriculares. Al desconectarlos se vuelve a evaluar la regla del juego.'],'docs/PERFILES-115.md'],
-  ['Mandos','El mando que tienes','pad','Controles y distribución de botones del mando','Abre Mando en la cabecera. Elige un dispositivo y revisa su calibración. Puedes guardar ajustes para un juego y conservar otra configuración para el resto.',[
-    'Elige la distribución de Xbox, PlayStation o Nintendo de acuerdo con las letras físicas.',
+  ['Mandos','Un mando a tu medida','pad','Salida en Windows con dos mandos y un DualShock 4 virtual','Si instalaste Mandos, abre Mando en la cabecera. Elige el dispositivo que quieres calibrar. La salida es común y la calibración se guarda por separado.',[
+    'Elige la distribución que coincida con las letras físicas. Los juegos pueden mostrar sus propios iconos.',
     'Ajusta zonas muertas, sensibilidad y vibración. El giroscopio requiere un mando y un modo compatibles.',
-    'Comprueba la cruceta en Menú → Sistema → Pruebas de equipo. Distribución de botones y emulación de una salida virtual son ajustes diferentes.'],'docs/MANDO-81.md'],
-  ['Playnite','Tu biblioteca en el sofá','playnite','Ejemplo de configuración de una instalación en Luma Deck','Instala Luma Deck y abre Playnite. Conecta tus tiendas desde sus ventanas oficiales. Luma añade una biblioteca de pantalla completa pensada para el mando.',[
+    'En Salida en Windows revisa qué recibe el juego. La emulación requiere controladores compatibles. La salida virtual de Nintendo es experimental.'],'docs/MANDO-81.md'],
+  ['Playnite','Tu biblioteca en el sofá','playnite','Selección de carpeta en la ficha de ejemplo Horizonte boreal','Instala Luma Deck con Playnite 10.67 para tu usuario de Windows. Vincula las tiendas desde sus ventanas oficiales y abre la biblioteca a pantalla completa.',[
     'Filtra por instalados, recientes, favoritos, tienda o consola. Usa las cintas para reconocer el origen.',
     'Abre una ficha con A, navega con LB y RB y vuelve con B. Los logros y amigos dependen de la cuenta y del complemento.',
     'Al instalar, elige unidad y carpeta cuando estén disponibles. Algunas tiendas requieren su propio cliente o una confirmación externa.'],'integrations/playnite/Guia-Playnite.md'],
@@ -27,10 +27,10 @@ const pages=[
     'Cambia de disco con el mando y revisa el destino sugerido para la tienda.',
     'Para personalizarlo, entra en Carpeta sugerida y selecciona un directorio o crea una subcarpeta cuando se ofrezca esa opción.',
     'Confirma la instalación. Los permisos, las licencias y ciertos pasos dependen del cliente de la tienda.'],'integrations/playnite/Guia-Playnite.md'],
-  ['Móvil','La PC en tu mano','mobile','Menú Más del panel móvil con buscador y accesos ilustrados','En Menú → Dispositivos → Conectar móvil autoriza el teléfono en una red local de confianza. Verifica el certificado y el código antes de empezar.',[
-    'Añade el panel a la pantalla de inicio para usarlo como una app. No hace falta publicar tu PC en Internet.',
-    'Accede a Deck, Juegos, Control, Luces y Monitor desde la barra inferior.',
-    'En Más busca un ajuste o abre Mando, Periféricos, Mezclador y Apariencia. La PC decide los permisos de cada teléfono.'],'docs/HUB.md'],
+  ['Móvil','La PC en tu mano','mobile','Menú Más del panel móvil con buscador y accesos ilustrados','En la PC abre Menú → Dispositivos → Conectar móvil. Usa una red doméstica de confianza. Esta edición requiere una subred IPv4 privada /24.',[
+    'Sigue la guía para permitir el acceso local en el firewall y transferir el certificado público. Comprueba su huella antes de confiar en él.',
+    'Escanea el QR. Si aparece una advertencia HTTPS, detente. Compara el código en ambas pantallas y elige los permisos en la PC.',
+    'Añade el panel a la pantalla de inicio. Desde Más puedes buscar ajustes y abrir Periféricos, Mezclador y Apariencia.'],'docs/HUB.md'],
   ['Deck','Diseña tu botonera','deck','Ejemplo del Deck táctil con estadísticas y botones','Convierte las acciones que repites en controles grandes para el dedo. Combina aplicaciones, secuencias, accesos a juegos y widgets de estado.',[
     'Abre Deck → Editar, elige una casilla y añade una acción o un widget.',
     'Arrastra para organizar. Ajusta el tamaño desde las esquinas y comprueba el resultado antes de guardar.',
@@ -39,18 +39,18 @@ const pages=[
     'Usa la zona táctil para mover el puntero y los botones para hacer clic.',
     'Cambia al teclado para escribir o enviar combinaciones con modificadores.',
     'Revoca el permiso en la PC si dejas de utilizar el dispositivo. Los avisos protegidos de Windows se atienden localmente.'],'docs/HUB-100.md'],
-  ['Game Bar','Cambia sin salir del juego','widget','Widget de Game Bar 6.7 con paleta, modos y distribución del mando','Con el módulo Widgets registrado, pulsa Win + G, abre Luma RGB y fíjalo si quieres conservarlo a mano durante la partida.',[
-    'Elige un color y alterna entre Fijo, Pantalla y Solo en juegos.',
-    'La fila inferior cambia la distribución temporal del mando. Con Auto recuperas los ajustes habituales.',
-    'En Audio navega con LB y RB y confirma el perfil. Con B vuelves al panel de luces.'],'docs/AUDIO-113.md'],
+  ['Game Bar','Cambia sin salir del juego','widget','Widget de Game Bar 6.7 con paleta, modos y distribución del mando','El widget de prueba necesita Xbox Game Bar y un equipo ya habilitado para registrar paquetes de desarrollo. Si Windows lo rechaza, puedes seguir usando el panel de Luma.',[
+    'Una vez registrado, pulsa Win + G → Widgets → Luma RGB. Fíjalo para tenerlo a mano.',
+    'Elige un color o un modo. La fila inferior cambia la distribución del mando. Auto recupera tu perfil.',
+    'En Audio recorre los perfiles con LB y RB y confirma la selección. Pulsa B para volver.'],'docs/AUDIO-113.md'],
   ['Sonido','Una mezcla por situación','audio','Ecualizador del perfil Mi cine y opción Vincular y volver','En la PC abre Audio → Nuevo. Define la salida principal y las que deben reproducir una copia de la mezcla. Ajusta el volumen en Windows antes de duplicar.',[
     'En Por programa, envía el chat a unos auriculares independientes y deja el juego en el televisor.',
     'En Ecualizador, ajusta diez bandas para las copias. En Sincronía afina el retardo estimado de cada una.',
     'Desde Perfiles inteligentes, abre Configurar audio y elige una mezcla guardada. Vincular y volver conserva el borrador sin cambiar la salida actual. Con Game Bar puedes cambiar de perfil durante la partida.'],'docs/SONIDO-115.md'],
   ['Streaming','Del escritorio a la portátil','stream','Selección de juegos para compartir con Moonlight desde el servidor','El juego se ejecuta en la PC de escritorio. Moonlight muestra el vídeo en el dispositivo cliente y devuelve la entrada del mando.',[
-    'En el escritorio, marca Transmisión. Abre Menú → Jugar → Streaming y configura Sunshine o un servidor compatible. Comparte solo los títulos elegidos.',
-    'En la PC de mano, instala el módulo cliente. Abre Moonlight y empareja los equipos en la misma red. Confirma el PIN solo en el anfitrión.',
-    'En Playnite → Mi consola → Transmitir, actualiza la biblioteca. Empieza en Juegos en streaming y ajusta la calidad desde Moonlight.'],'docs/STREAM-110.md'],
+    'Para compartir el catálogo, elige Transmisión y Playnite con Luma Deck en ambos equipos. En el escritorio configura Sunshine o un servidor compatible.',
+    'En Menú → Jugar → Streaming publica los títulos que quieras mostrar a todos los clientes vinculados. Recarga el servidor fuera de una partida.',
+    'Empareja Moonlight en la misma red. Confirma el PIN en el escritorio. En la portátil pulsa Guardar y sincronizar y abre Juegos en streaming en Playnite.'],'docs/STREAM-110.md'],
   ['Portátil','Juega lejos del escritorio','handheld','Controles de recepción de juegos, batería, mando y luces de una PC de mano','En el instalador elige PC de mano. Activa Transmisión para recibir la biblioteca compartida o instala tus juegos en el propio equipo.',[
     'En Menú → Jugar → Streaming configura Moonlight. Primero prueba una partida en la misma red que tu escritorio.',
     'En Energía elige las preferencias de Windows para batería y corriente. El fabricante determina qué ajustes están disponibles.',
@@ -58,10 +58,50 @@ const pages=[
   ['Emulación','Una biblioteca por consola','emulation','Emuladores con biblioteca y archivos de Nintendo Switch','En el instalador elige Emuladores y las consolas que quieres utilizar. Más tarde puedes añadir otras en Menú → Jugar → Emuladores.',[
     'Selecciona el motor y las carpetas de tus juegos y archivos de sistema autorizados. Revisa el idioma y los mandos antes de iniciar.',
     'Abre Menú → Jugar → Partidas, elige una unidad y conserva una carpeta por emulador. Comprueba la copia de seguridad antes de trasladarla.',
-    'Actualiza la biblioteca para importar nombres, plataformas y carátulas. La descarga depende de las fuentes disponibles.'],'docs/EMULADORES-110.md']
+    'Actualiza la biblioteca para importar nombres, plataformas y carátulas. La descarga depende de las fuentes disponibles.'],'docs/EMULADORES-110.md'],
+  ['Iluminación','Del gabinete a la pantalla','lights','Vista 3D de una versión anterior con ventiladores, memoria y tarjeta gráfica','Abre Menú → Personalizar → Vista 3D. Gira el gabinete con el ratón y acerca la vista con la rueda. El dibujo es orientativo y las zonas dependen del controlador RGB.',[
+    'Elige una luz y pulsa Identificar. Se iluminará en blanco dos segundos para que puedas ubicarla.',
+    'En Editar zona y brillo fija su color o elige qué región de la pantalla debe seguir durante el juego.',
+    'En Efectos prueba Onda o Respiración. Audio responde a la salida multimedia de Windows sin activar el micrófono.'],'docs/Guia-Luma.txt'],
+  ['Periféricos','Dale otra tarea a un botón','gear','Editor de macros del Hub con el botón G5 de un ratón de ejemplo seleccionado','Abre Menú → Dispositivos → Periféricos en la PC o Más → Periféricos en el móvil. La iluminación y los controles disponibles varían según el modelo.',[
+    'En Teclado o Mouse selecciona un botón compatible en el dibujo o búscalo por nombre.',
+    'Prueba una acción como Play / pausa. Puedes combinar hasta seis pasos. Si editas desde el móvil, confirma en la PC.',
+    'Las macros se ejecutan mientras Luma está abierta y pueden afectar a otras aplicaciones. Elimina la asignación para desactivarla.'],'docs/MAPAS-53.md'],
+  ['Partidas','Lleva contigo tus partidas','saves','Partidas portátiles con una unidad conectada y una carpeta de ejemplo vinculada','En Menú → Jugar → Partidas elige una carpeta en la unidad que llevarás entre equipos. Haz una copia independiente antes de empezar.',[
+    'Para emulación, conserva una carpeta por motor. Conecta la unidad antes de iniciar el juego.',
+    'En títulos compatibles de Epic o GOG sin sincronización en la nube, vincula solo la carpeta de partidas de ese juego.',
+    'Inicia el título desde Playnite y espera a que termine la copia al salir. Si hay un conflicto, revisa ambas versiones antes de continuar.'],'docs/EMULADORES-110.md'],
+  ['Widgets móviles','Mira un dato y actúa','widgets','Catálogo del Deck con indicadores de micrófono, audio, mandos y potencia','En el teléfono abre Deck → Editar. Elige una casilla y pulsa Widgets. Puedes ver un dato en la tecla y decidir por separado qué hace al tocarla.',[
+    'Elige Micrófono para ver si está silenciado. En Al pulsar asigna la acción Micrófono para alternarlo desde esa misma tecla.',
+    'Ajusta el tamaño desde las esquinas y guarda el panel. Si no asignaste un gesto largo, mantén pulsado el widget para ampliarlo.',
+    'Sin señal indica que falta una lectura. Si aparece Sin acceso, revisa los permisos del teléfono en la PC.'],'docs/Guia-Luma.txt'],
+  ['Comunidad','¿Quién está jugando?','friends','Pantalla de Amigos de una versión anterior de Luma Deck con dos contactos ficticios','Desde una ficha de Playnite puedes consultar logros, abrir Amigos, revisar la tienda del juego y acceder a Discord. Cada servicio depende de sus cuentas y complementos.',[
+    'Vincula Steam Friends por separado para consultar amigos y avisos. Otras plataformas pueden abrir su cliente.',
+    'Logros sin datos indica que el proveedor aún no ha enviado información. Confirma las ofertas y el precio final en la tienda.',
+    'En Discord tienes el mezclador y los atajos de voz. Para conversar o elegir un canal, usa el cliente oficial.'],'integrations/playnite/Guia-Playnite.md'],
+  ['Diagnóstico','Encuentra qué falta','diagnose','Diagnóstico de Luma 8.0 con tres de ocho servicios activos','En 11.7 abre Menú → Sistema → Diagnóstico. El panel reúne los servicios que Luma reconoce. Un programa cerrado o un accesorio desconectado puede aparecer inactivo.',[
+    'Pulsa Analizar y revisa las recomendaciones del componente que esperabas encontrar.',
+    'Después de conectar el dispositivo, prueba Reconectar servicios y vuelve a comprobar su estado.',
+    'En Pruebas de equipo puedes verificar la respuesta del mando, los motores de emulación y el widget.'],'docs/COMPATIBILIDAD-115.md'],
+  ['Wake-on-LAN','Despierta la PC desde el sofá','wake','Deck del teléfono con Encender junto a Editar en un equipo compatible','Con la PC encendida y conectada por Ethernet, autoriza Energía para tu teléfono. El botón Encender aparece si Windows permite despertar el equipo por red.',[
+    'En el móvil abre Más → Energía → Preparar encendido remoto. Guarda los datos antes de suspender la PC.',
+    'La web necesita una app de Wake-on-LAN en el teléfono para enviar la señal. Luma Wake está en pruebas en Android y solo en simulador para iOS.',
+    'Prueba primero desde suspensión y en la misma red. El arranque tras un apagado completo depende de la placa, el adaptador y el firmware.'],'companions/wake/README.md'],
+  ['Monitor','Sigue el ritmo de la partida','monitor','Monitor móvil con gráfica de CPU y GPU, memoria y FPS de ejemplo','Abre Menú → Jugar → Monitor en la PC o pulsa Monitor en el móvil. Para consultar el equipo desde el teléfono, autoriza Estadísticas.',[
+    'En Resumen compara la actividad de CPU y GPU mientras juegas. Toca una lectura para revisar su evolución.',
+    'En Sensores consulta temperaturas y consumo cuando el equipo los proporcione. Los FPS también requieren una fuente compatible.',
+    'Abre Sesiones para revisar las partidas registradas. Las cifras de la imagen son de ejemplo.'],'docs/HUB-71.md'],
+  ['Mantenimiento','Antes de actualizar','care','Mantenimiento de Luma 8.0 con copias, compatibilidad y versiones','En 11.7 abre Menú → Sistema → Mantenimiento. La edición de prueba descarga y verifica el paquete para que tú inicies la instalación.',[
+    'Guardar perfiles conserva ajustes y el Deck local para tu cuenta de Windows. Guarda aparte las reglas por juego y los perfiles de audio. Exporta los paneles del móvil.',
+    'Pulsa Buscar actualización y espera a que se abra la carpeta. Cierra Luma desde la bandeja antes de ejecutar el instalador.',
+    'Versión anterior prepara el paquete previo. Para recuperar los ajustes guardados usa Restaurar copia.'],'docs/AUDITORIA-INSTALACION-117.md'],
+  ['Apariencia','Una paleta para tus pantallas','palette','Apariencia del Hub con seis paletas y selección de símbolos del mando','En la PC abre Menú → Personalizar → Apariencia o elige Más → Apariencia en el móvil. Los colores se comparten con el Hub y el tema Luma Deck de Playnite.',[
+    'Elige una paleta como Aurora o Abisal. Para afinarla, cambia los colores Principal y Detalle y pulsa Aplicar.',
+    'En Iconos de los botones elige Xbox, PlayStation o Nintendo, o activa Sincronizar con el mando.',
+    'Cambiar los símbolos de Playnite conserva la asignación de botones. Los juegos pueden mostrar sus propios iconos.'],'docs/MANDO-63.md']
 ];
 function press(items,selected){items.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)))}
-function appear(node){if(!reduced.matches)node.animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:330,easing:'ease-out'})}
+function appear(node){if(!reduced.matches&&document.documentElement.dataset.motion!=='off')node.animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:330,easing:'ease-out'})}
 function text(tag,body){const node=document.createElement(tag);node.textContent=body;return node}
 let current=0;
 function show(i){
@@ -100,10 +140,10 @@ const editions=$$('#edition button');
 function setup(i){
   press(editions,i);
   const steps=[
-    ['Extrae todos los archivos','Conserva Luma-Bundle-117.exe y todos los archivos .bin en la misma carpeta. Verifica las huellas y ejecuta el asistente.'],
-    [i?'Elige PC de mano':'Elige PC de escritorio',i?'Activa los módulos de tu consola, la biblioteca y Moonlight si vas a recibir juegos. Revisa los modos de energía y los mandos integrados compatibles.':'Elige iluminación del gabinete, mandos, móvil, widgets, Playnite y los demás módulos que uses. Para compartir juegos, instala el servidor de transmisión.'],
-    ['Termina la configuración',i?'Empareja Moonlight con el anfitrión si usas streaming y actualiza el catálogo. Conecta tus cuentas para los juegos locales.':'Inicia sesión en las tiendas desde Playnite. Elige tus consolas y carpetas, vincula el móvil y revisa qué títulos se pueden transmitir.'],
-    ['Prueba antes de jugar','Abre Menú → Sistema → Pruebas de equipo. Verifica los dispositivos conectados y guarda tu primer perfil.']
+    ['Extrae el ZIP completo','Deja Luma-Bundle-117.exe y los tres archivos .bin juntos. Verifica las huellas y abre el EXE desde tu cuenta habitual de Windows.'],
+    [i?'Elige PC de mano':'Elige PC de escritorio',i?'Selecciona los módulos compatibles con tu portátil. Para ver juegos del escritorio en la biblioteca, marca Transmisión y Playnite con Luma Deck.':'Elige solo los módulos que usarás. Para compartir tu catálogo, marca Playnite con Luma Deck y Transmisión. Algunas opciones requieren Internet o permisos adicionales.'],
+    ['Revisa el informe final',i?'Si elegiste Transmisión, vincula Moonlight al escritorio en la misma red. Comprueba los mandos y los modos de energía disponibles.':'Si instalaste Playnite, vincula tus tiendas. El widget de prueba requiere Game Bar y registro de desarrollo habilitado. Si falta, sigue con el panel de Luma.'],
+    ['Prueba antes de jugar','Abre Luma junto al reloj. En Menú → Sistema → Pruebas de equipo verifica los dispositivos y después crea tu primer perfil.']
   ];
   $('#directions').replaceChildren(...steps.map(([h,p])=>{const li=document.createElement('li');li.append(text('h3',h),text('p',p));return li}));
   appear($('#directions'))

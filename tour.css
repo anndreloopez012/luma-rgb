@@ -7,39 +7,22 @@
 .script p,.credits p,.hub-tour p{color:var(--soft);line-height:1.65;font-size:clamp(17px,1.38vw,21px);max-width:48ch}
 .script .hint{font-size:15px;color:var(--a)}
 .script .eyebrow i,.launchtoast i,.mobilogo i,.lab-notice i{display:block;flex:0 0 7px;width:7px;height:7px;background:currentColor;box-shadow:0 0 16px currentColor;border-radius:50%}
-.learn{display:inline-flex;align-items:center;text-align:left;gap:11px;padding:12px 0;font-size:17px;font-weight:650;color:var(--a)}
+.learn{display:inline-flex;align-items:center;text-align:left;gap:11px;padding:12px 5px 12px 0;font-size:17px;font-weight:650;color:var(--a)}
 .learn span,.transfer span{transition:transform .32s}
 .learn span{font-size:21px}
 .learn:hover span{transform:translate(3px,-3px)}
 .visual{position:relative;isolation:isolate}
-.gaming,.transit{container-type:inline-size;text-align:center}
-.gaming::before,.transit::before{pointer-events:none;content:"";position:absolute;inset:-13% -4%;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--b) 52%,transparent),transparent);opacity:.58;transition:opacity 1s,filter 1s}
-.running::before,.transit.live::before{opacity:1;filter:hue-rotate(-47deg)}
-.monitor,.stagePC{background:linear-gradient(115deg,#8f98ae,#2b3046 22%,#171c30 75%,#586485);border-radius:4cqw;padding:1px;box-shadow:0 22px 55px -20px #000a}
-.gameSky,.stagePC div{border:clamp(5px,1cqw,9px) solid #10131c;background:#0b1120;border-radius:inherit;position:relative;overflow:hidden}
-.gameSky{display:flex;flex-direction:column;align-items:flex-start;gap:3cqw;padding:4cqw 5cqw;min-height:55cqw;text-align:left}
-.skyimg,.skyimg::after{position:absolute;inset:0}
-.skyimg,.stagePC div,.hand-image::before{background:#0a1624 url(horizon.svg) 50% center/cover no-repeat}
-.skyimg{transition:transform 1.8s cubic-bezier(.16,1,.3,1);transform-origin:63% 60%}
-.skyimg::after{content:"";background:linear-gradient(90deg,#060923d9,transparent 62%),linear-gradient(0deg,#0807208c,transparent 42%);transition:opacity .9s}
+.transit{container-type:inline-size;text-align:center}
+.transit::before{pointer-events:none;content:"";position:absolute;inset:-13% -4%;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--b) 52%,transparent),transparent);opacity:.54;transition:opacity 1s,filter 1s}
+.transit.live::before{opacity:1;filter:hue-rotate(-47deg)}
+.stagePC{background:linear-gradient(115deg,#8f98ae,#2b3046 22%,#171c30 75%,#586485);border-radius:4cqw;padding:1px;box-shadow:0 22px 55px -20px #000a}
+.stagePC div{border:clamp(5px,1cqw,9px) solid #10131c;border-radius:inherit;position:relative;overflow:hidden}
+.stagePC div,.hand-image::before{background:#0a1624 url(horizon.svg#still) 50% center/cover no-repeat}
 .glassNav,.play,.launchtoast,.lab-notice,.mobilogo,.transfer{display:flex;align-items:center;gap:9px}
-.glassNav{position:relative;width:100%;font-size:clamp(14px,3cqw,21px);font-weight:660;letter-spacing:-.04em}
-.glassNav span{margin-left:auto;color:#f8fbff;font-size:clamp(12px,2.1cqw,15px);letter-spacing:0;background:#090e219e;border:1px solid #fff2;padding:6px 12px;border-radius:30px}
-.glassNav img,.mobilogo img{margin:0;flex-shrink:0}
-.gameTitle{position:relative;margin-block:auto;transition:opacity .45s,transform .55s}
-.gameTitle small{font-size:clamp(9px,1.7cqw,13px);font-weight:720;letter-spacing:.13em;color:#c9ffe8}
-.gameTitle b{font-size:8.6cqw;letter-spacing:-.065em;display:block;line-height:.94;margin-top:1.5cqw}
+.mobilogo img{margin:0;flex-shrink:0}
 .play,.transfer{border:1px solid transparent;position:relative;justify-content:center;font-size:clamp(14px,2.7cqw,17px);font-weight:680;min-height:44px;border-radius:13px;transition:background .4s,color .3s,transform .3s;line-height:1.2}
 .play{background:var(--a);color:#101827;padding:2.2cqw 3.7cqw}
 .play:hover,.transfer:hover{transform:translateY(-3px)}
-.launchtoast{position:absolute;right:5cqw;bottom:6cqw;pointer-events:none;font-size:clamp(10px,2.1cqw,15px);opacity:0;transform:translateY(15px);transition:opacity .44s,transform .55s;background:#07111bce;padding:8px 12px;border-radius:12px;color:#87ffcf}
-.running .launchtoast{opacity:1;transform:none;transition-delay:.5s}
-.running .gameTitle{opacity:0;transform:translateX(-22px)}
-.running .skyimg{transform:scale(1.22)}
-.running .skyimg::after{opacity:.1}
-.running .play{background:#0b1126cc;color:white;border-color:#ffffff5e}
-.podium{margin:0 auto 15px;width:34%;height:6cqw;background:linear-gradient(180deg,#0c101e,#303952);clip-path:polygon(30% 0,70% 0,73% 78%,98% 87%,100% 100%,0 100%,2% 87%,27% 78%)}
-.gaming>small{display:block;color:var(--soft);font-size:13px}
 #presets{margin:23px 0 10px}
 .lab{--lamp:#74fbd0;--intensity:.68;display:grid;place-items:center;padding-block:8px;gap:22px}
 .rings,.rings::before,.rings::after{position:absolute;aspect-ratio:1;z-index:-1;width:min(100%,550px);border-radius:50%;border:1px solid color-mix(in srgb,var(--lamp) 21%,transparent);pointer-events:none;transition:border-color .5s,color .5s}
@@ -149,10 +132,7 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
   .hub-tour{padding:24px}
   #presets{gap:5px}
   #presets button{font-size:13px;padding:8px 10px}
-  .gaming>small{max-width:34ch;margin:auto}
   .play{padding-inline:14px}
-  .glassNav img{width:22px;height:22px}
-  .launchtoast{bottom:5cqw;padding:8px;font-size:11px;gap:5px}
   .atlas-head label{display:none}
   .atlas-head,.atlas-nav{padding:10px;gap:12px}
   .progress-track{gap:10px}
