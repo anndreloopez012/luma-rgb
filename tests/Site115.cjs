@@ -1,35 +1,276 @@
-const {chromium}=require(process.env.LUMA_TEST_PLAYWRIGHT||'playwright-core'),path=require('path'),url=require('url'),fs=require('fs'),assert=require('assert/strict');
-(async()=>{
-const b=await chromium.launch({executablePath:process.env.LUMA_EDGE||path.join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe'),headless:true,args:['--disable-gpu']});
-try{
-for(const [width,height] of [[1350,850],[390,844],[320,568],[844,390],[1024,768]]){
-const p=await b.newPage({viewport:{width,height},reducedMotion:width===1350?'no-preference':'reduce'});
-const errors=[];
-p.on('pageerror',e=>errors.push(String(e)));p.on('response',r=>{if(!r.ok()&&r.status()!==304)errors.push(r.status()+' '+r.url())});
-p.setDefaultTimeout(4500);
-await p.goto(process.env.LUMA_WEBSITE||url.pathToFileURL(path.resolve('site/index.html')).href,{waitUntil:'load'});
-await p.waitForSelector('#station svg');
-async function measure(){
-const stats=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,Array.from(document.querySelectorAll('button,h1,h2,h3,article,.choices,.cta,dl,aside,li')).filter(el=>el.clientWidth>0&&el.scrollWidth>el.clientWidth+2).map(el=>el.textContent.slice(0,35))]);
-assert.equal(stats[0],stats[1],JSON.stringify(stats));assert.deepEqual(stats[2],[],JSON.stringify(stats))}
-const shot=async s=>{if(process.env.LUMA_TEST_OUTPUT&&[1350,390].includes(width))await p.screenshot({path:path.join(process.env.LUMA_TEST_OUTPUT,s+width+'.png')})};
-if(width===1350)await p.waitForTimeout(1000);await shot('hero');await measure();
-for(const a of await p.locator('a[href^="#"]').all())assert.equal(await p.locator(await a.getAttribute('href')).count(),1);
-if(await p.locator('#burger').isVisible()){await p.click('#burger');assert.equal(await p.locator('#burger').getAttribute('aria-expanded'),'true');await p.keyboard.press('Escape');assert.equal(await p.locator('#burger').getAttribute('aria-expanded'),'false')}
-for(const bt of await p.locator('.colors button').all()){await bt.click();assert.equal(await p.locator('#color-name').innerText(),await bt.getAttribute('aria-label'));await measure()}
-let tabs=await p.locator('#tabs button').all();assert.ok(tabs.length>=14);
-for(let i=0;i<tabs.length;i++){
-await tabs[i].click();await p.evaluate(()=>document.querySelector('#shot').decode());
-assert.equal(await p.locator('#tabs button[aria-pressed=true]').count(),1);
-assert.equal(await p.locator('#progress').textContent(),(i+1)+' de '+tabs.length);
-const doc=(await p.locator('#copy a').getAttribute('href')).split('/blob/main/')[1];assert.ok(fs.existsSync(doc),doc);
-await measure();if(i===2){await p.locator('#view').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));await p.waitForTimeout(350);await shot('walk');await p.click('#view');await p.waitForSelector('#zoom[open]');await p.keyboard.press('Escape');assert.equal(await p.locator('#zoom').isVisible(),false)}
+'use strict';
+
+// Synthetic landing page tour. Only local UI interactions, no external navigation or downloads.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require(process.env.LUMA_TEST_PLAYWRIGHT || 'playwright-core');
+
+const root = path.resolve(__dirname, '..');
+const site = process.env.LUMA_WEBSITE || pathToFileURL(path.join(root, 'site/index.html')).href;
+const report = process.env.LUMA_TEST_OUTPUT;
+const count = 14;
+if (report) fs.mkdirSync(report, {recursive:true});
+
+async function review(browser, width, height) {
+  const touch = width <= 844;
+  const page = await browser.newPage({
+    viewport:{width, height}, isMobile:touch, hasTouch:touch,
+    reducedMotion:width === 1350 ? 'no-preference' : 'reduce',
+  });
+  const size = `${width}x${height}`;
+  const errors = [];
+  const $ = selector => page.locator(selector);
+  page.setDefaultTimeout(6000);
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', r => {
+    if (!r.ok() && r.status() !== 304) errors.push(`${r.status()} ${r.url()}`);
+  });
+  page.on('requestfailed', r => {
+    // Choosing a new topic may interrupt the previous image before it starts decoding.
+    const why = r.failure()?.errorText;
+    if (why !== 'net::ERR_ABORTED') errors.push(`${why} ${r.url()}`);
+  });
+
+  // A page with overflow-x:hidden can still clip a button. Inspect actual controls
+  // and headings, omitting the purely decorative artwork that intentionally bleeds.
+  async function measure(step) {
+    const issues = await page.evaluate(() => {
+      const issues = [], doc = document.documentElement;
+      if (doc.scrollWidth > doc.clientWidth + 2) issues.push(`page ${doc.scrollWidth}/${doc.clientWidth}`);
+      const modal = document.querySelector('#zoom[open]') || document.querySelector('#atlas[open]');
+      const scope = modal || document;
+      const selectors = [
+        'button', 'select', 'input', 'summary', '.cta', '.subtle', 'nav a', 'footer a',
+        'h1', 'h2', 'h3', '.choices', '.colors', '.pad-grid', '.mix', '.mix label',
+        '.lab-notice', '#directions li', 'aside', '#copy', '#copy li', '#copy a',
+        '.atlas-head', '.atlas-nav', '.atlas-body', '#progress', 'dl', 'dt', 'dd',
+      ];
+      for (const el of scope.querySelectorAll(selectors.join(','))) {
+        const box = el.getBoundingClientRect();
+        if (!box.width || !box.height || getComputedStyle(el).visibility === 'hidden') continue;
+        const label = el.id ? `#${el.id}` : `${el.tagName} ${el.textContent.trim().slice(0, 28)}`;
+        if (box.left < -2 || box.right > doc.clientWidth + 2) {
+          issues.push(`${label} outside viewport ${Math.round(box.left)}..${Math.round(box.right)}/${doc.clientWidth}`);
+        }
+        if (el.clientWidth && el.scrollWidth > el.clientWidth + 2) {
+          issues.push(`${label} horizontal overflow ${el.scrollWidth}/${el.clientWidth}`);
+        }
+        if (el.matches('button,select,summary,.cta,h1,h2,h3,.mix label') &&
+            el.clientHeight && el.scrollHeight > el.clientHeight + 2) {
+          issues.push(`${label} vertical overflow ${el.scrollHeight}/${el.clientHeight}`);
+        }
+        if (el.matches('button,select,input,.cta,summary')) {
+          for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+            const css = getComputedStyle(parent);
+            if (!['hidden','clip'].includes(css.overflowX)) continue;
+            const outer = parent.getBoundingClientRect();
+            if (box.left < outer.left - 2 || box.right > outer.right + 2) {
+              issues.push(`${label} clipped by ${parent.id || parent.className || parent.tagName}`);
+              break;
+            }
+          }
+        }
+      }
+      if (modal) {
+        const rect = modal.getBoundingClientRect();
+        if (rect.top < -2 || rect.bottom > innerHeight + 2 || modal.scrollWidth > modal.clientWidth + 2) {
+          issues.push(`${modal.id} dialog does not fit ${innerWidth}x${innerHeight}`);
+        }
+        for (const el of modal.querySelectorAll('#topics,#dismiss,#prev,#next,#close')) {
+          const b = el.getBoundingClientRect();
+          if (b.width < 1 || b.height < 1 || b.top < -2 || b.bottom > innerHeight + 2) {
+            issues.push(`#${el.id} unreachable at ${Math.round(b.top)}..${Math.round(b.bottom)}`);
+          }
+        }
+      }
+      return issues;
+    });
+    assert.deepEqual(issues, [], `${size} ${step}: ${issues.join(', ')}`);
+  }
+
+  async function screenshot(name, center) {
+    if (!report) return;
+    if (center) await $(center).evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
+    await page.screenshot({path:path.join(report, `${name}${width}.png`), animations:'disabled'});
+  }
+
+  async function toggle(selector, initial, capture) {
+    const button = $(selector);
+    assert.equal(await button.getAttribute('aria-pressed'), String(initial), selector);
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'), String(!initial), selector);
+    const feedback = {
+      '#play':['#game-state','En juego'], '#mic':['#mic span','Silenciado'],
+      '#handoff':['.hand-image span','En directo'], '#tune':['#tune > span:last-child','En pausa'],
+    }[selector];
+    assert.equal(await $(feedback[0]).textContent(), feedback[1]);
+    await measure(selector);
+    if (capture) await screenshot(capture, selector === '#play' ? '.gaming' : '#transit');
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'), String(initial), `${selector} restore`);
+  }
+
+  async function topic(index) {
+    assert.equal(await $('#topics').inputValue(), String(index), `${size} guide selection`);
+    assert.equal(await $('#progress').textContent(), `${index+1} de ${count}`);
+    const image = await $('#shot').evaluate(async img => {
+      await img.decode();
+      return {src:img.currentSrc, alt:img.alt, width:img.naturalWidth, height:img.naturalHeight};
+    });
+    assert.ok(image.width > 0 && image.height > 0 && image.alt.trim(), `${size} image ${index}`);
+    const title = (await $('#copy h3').textContent()).trim();
+    assert.ok(title && await $('#copy li').count(), `${size} guide ${index} is empty`);
+    const link = await $('#copy a').getAttribute('href');
+    const doc = new URL(link).pathname.split('/blob/main/')[1];
+    assert.ok(doc && fs.existsSync(path.join(root, decodeURIComponent(doc))), `Missing guide ${link}`);
+    await measure(`guide ${index+1}`);
+    return title;
+  }
+
+  try {
+    await page.goto(site, {waitUntil:'load'});
+    await $('#station svg').first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await measure('hero');
+    await screenshot('hero');
+    for (const link of await $('a[href^="#"]').all()) {
+      const href = await link.getAttribute('href');
+      assert.equal(await $(href).count(), 1, `Target ${href}`);
+    }
+    if (await $('#burger').isVisible()) {
+      await $('#burger').click();
+      assert.equal(await $('#burger').getAttribute('aria-expanded'), 'true');
+      assert.ok(await $('#links').isVisible());
+      await measure('open navigation');
+      await page.keyboard.press('Escape');
+      assert.equal(await $('#burger').getAttribute('aria-expanded'), 'false');
+      assert.ok(await $('#links').isHidden());
+    }
+    const colors = await $('.colors button').all();
+    assert.equal(colors.length, 3);
+    for (const button of colors) {
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      assert.equal(await $('#color-name').textContent(), await button.getAttribute('aria-label'));
+      await measure('colors');
+    }
+    await toggle('#play', false, 'games');
+    const profiles = new Set();
+    for (const button of await $('#presets button').all()) {
+      await button.click();
+      assert.equal(await $('#mode').textContent(), await button.textContent());
+      profiles.add(await $('#lights').textContent());
+      await measure('profile');
+    }
+    assert.equal(profiles.size, 3);
+    await toggle('#mic', false);
+    assert.equal(await $('#pad span').textContent(), 'Xbox');
+    await $('#pad').click();
+    assert.equal(await $('#pad span').textContent(), 'PlayStation');
+    await $('#volume').fill('32');
+    assert.equal(await $('#db').textContent(), '32 %');
+    const lamps = new Set();
+    for (let i = 0; i < 4; i++) {
+      await $('#bulb').click();
+      const lamp = await $('#lab').evaluate(el => el.style.getPropertyValue('--lamp'));
+      assert.ok(lamp);
+      lamps.add(lamp);
+      assert.match(await $('#lab-status').textContent(), /^Luces · /);
+    }
+    assert.equal(lamps.size, 4);
+    await toggle('#tune', true);
+    await screenshot('mobile', '#lab');
+    for (const name of ['Nintendo','Xbox']) {
+      await $('#pad').click();
+      assert.equal(await $('#pad span').textContent(), name);
+    }
+    await toggle('#handoff', false, 'streaming');
+
+    // Test the deep links, then drive every chapter through the same open dialog.
+    const entries = await $('button[data-guide]').all();
+    assert.ok(entries.length >= 5);
+    for (const entry of entries) {
+      const index = Number(await entry.getAttribute('data-guide'));
+      await entry.click();
+      await $('#atlas[open]').waitFor();
+      assert.equal(await $('#topics option').count(), count);
+      await topic(index);
+      await $('#dismiss').click();
+      await $('#atlas').waitFor({state:'hidden'});
+    }
+    await $('.hub-tour button[data-guide]').click();
+    await $('#atlas[open]').waitFor();
+    assert.equal(await $('#topics optgroup').count(), 4);
+    const titles = new Set();
+    for (let i = 0; i < count; i++) {
+      await $('#topics').selectOption({index:i});
+      titles.add(await topic(i));
+      if (i === 2 || i === 6) {
+        if (i === 2) await screenshot('walk');
+        await $('#view').click();
+        await $('#zoom[open]').waitFor();
+        await $('#large').evaluate(img => img.decode());
+        assert.equal(await $('#large').getAttribute('alt'), await $('#shot').getAttribute('alt'));
+        assert.equal(await $('#large').evaluate(img => img.currentSrc), await $('#shot').evaluate(img => img.currentSrc));
+        await measure('zoom');
+        if (i === 2) {
+          await screenshot('zoom');
+          await $('#close').click();
+        } else await page.keyboard.press('Escape');
+        await $('#zoom').waitFor({state:'hidden'});
+        assert.ok(await $('#atlas[open]').isVisible(), 'Closing zoom must preserve the guide');
+        await topic(i);
+      }
+    }
+    assert.equal(titles.size, count, 'Every guide must have its own content');
+    for (const [selector,index] of [['#next',0],['#next',1],['#prev',0],['#prev',count-1]]) {
+      await $(selector).click();
+      await topic(index);
+    }
+    await $('#prev').focus();
+    await page.keyboard.press('ArrowRight');
+    await topic(0);
+    await page.keyboard.press('ArrowLeft');
+    await topic(count-1);
+    await $('#dismiss').click();
+    await $('#atlas').waitFor({state:'hidden'});
+
+    const directions = new Set();
+    for (const button of await $('#edition button').all()) {
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      directions.add(await $('#directions').textContent());
+      await measure('installer');
+    }
+    assert.equal(directions.size, 2);
+    await screenshot('install', '#instalar');
+    for (const summary of await $('summary').all()) {
+      const wasOpen = await summary.evaluate(el => el.parentElement.open);
+      await summary.click();
+      assert.equal(await summary.evaluate(el => el.parentElement.open), !wasOpen);
+      await measure('FAQ and credits');
+    }
+    assert.deepEqual(errors, [], `${size} ${errors.join(', ')}`);
+    console.log(`PASS site ${size} · ${count} guides, zoom, mobile, streaming, profiles, installer, layout`);
+  } catch (error) {
+    if (report) await screenshot('failure').catch(() => {});
+    throw new Error(`${size} ${error.message}${errors.length ? '\n'+errors.join('\n') : ''}`, {cause:error});
+  } finally {
+    await page.close();
+  }
 }
-await p.click('#next');assert.equal(await p.locator('#progress').textContent(),'1 de '+tabs.length);await p.click('#prev');assert.equal(await p.locator('#progress').textContent(),tabs.length+' de '+tabs.length);
-for(const bt of await p.locator('#presets button').all()){await bt.click();assert.equal(await p.locator('#mode').textContent(),await bt.textContent());await measure()}
-const dirs=new Set();for(const bt of await p.locator('#edition button').all()){await bt.click();dirs.add(await p.locator('#directions').textContent());await measure()}
-assert.equal(dirs.size,2);
-for(const bt of await p.locator('summary').all()){await bt.click();await measure()}
-assert.deepEqual(errors,[]);console.log('OK',width,height,tabs.length,'sections, colors, zoom, presets, installers, FAQ'); await p.close()
-}
-}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})
+
+(async () => {
+  const executablePath = process.env.LUMA_EDGE || process.env.LUMA_TEST_EDGE ||
+    path.join(process.env['ProgramFiles(x86)'], 'Microsoft/Edge/Application/msedge.exe');
+  const browser = await chromium.launch({executablePath, headless:true, args:['--disable-gpu']});
+  try {
+    for (const [width,height] of [[1350,850],[390,844],[320,568],[844,390],[768,1024],[1024,768]]) {
+      await review(browser, width, height);
+    }
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {console.error(error); process.exitCode = 1;});
