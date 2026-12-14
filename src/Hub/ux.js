@@ -52,14 +52,105 @@
       select.classList.add('source52');select.after(button);pairs.set(select,button);
       button.onclick=()=>open(select,button);
       select.addEventListener('change',()=>upgrade(select));
+      select.addEventListener('catalog102',()=>upgrade(select));
       const desc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
       Object.defineProperty(select,'value',{configurable:true,get:desc.get,set(v){desc.set.call(this,v);upgrade(this);}});
     }
     const name=select.getAttribute('aria-label')||'Efecto';
     const label=select.selectedOptions[0]?.text||'Elegir';
-    if(button.textContent!==label)button.textContent=label;
+    const art=select.deckChoices102,id=art?.id(select.value);
+    const app=id&&art.byId.get(id);
+    if(button.dataset.shown102!==select.value+'|'+label+'|'+(app?.name||'')){
+      button.dataset.shown102=select.value+'|'+label+'|'+(app?.name||'');
+      button.textContent=app?'':label;
+      button.classList.toggle('withIcon102',!!app);
+      if(app){art.art(button,app);make(button,'span','',app.name);}
+    }
     button.setAttribute('aria-label',name+' · '+label);
     button.disabled=select.disabled;
+  }
+  function visualPicker102(select,trigger,dialog,results,input,counter){
+    const tabs=document.createElement('div');tabs.className='chooseType102';
+    results.before(tabs);
+    let items=[],filter=select.quick102||'Todo',engine,limit=36;
+    delete select.quick102;
+    dialog.classList.add('deckPick102');
+    input.placeholder='Busca una app, juego o acción';
+    for(const name of ['Todo','Apps','Juegos','Acciones']){
+      const b=make(tabs,'button','',name);
+      b.onclick=()=>{filter=name;limit=36;render();};
+    }
+    function update(){
+      const catalog=select.deckChoices102;
+      const existing=new Set();
+      const base=[];
+      for(const o of select.options){
+        const id=catalog.id(o.value),app=id&&catalog.byId.get(id);
+        if(id&&!app&&!o.selected)continue;
+        if(app){
+          if(existing.has(id))continue;
+          existing.add(id);
+          base.push({...app,value:o.value});
+        }else base.push({name:o.text,value:o.value,id,group:id?'Apps':'Acciones',detail:'',disabled:o.disabled});
+      }
+      // Only materialize the chosen HTML option. All gesture and sequence
+      // controls reuse the same immutable set of library descriptors.
+      items=[...base,...catalog.rows.filter(a=>!existing.has(a.id))];
+      engine=null;render();
+    }
+    function choose(item){
+      if(!select.isConnected||item.disabled)return;
+      let option=[...select.options].find(o=>o.value===item.value);
+      if(!option){
+        option=new Option(item.name,item.value);option.dataset.lazy102='1';
+        select.append(option);
+      }
+      select.value=item.value;
+      for(const prev of select.querySelectorAll('option[data-lazy102]'))if(!prev.selected)prev.remove();
+      dialog.close();upgrade(select);
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    function render(append=false){
+      results.classList.toggle('justApps102',filter==='Apps');
+      for(const t of tabs.children)t.setAttribute('aria-pressed',t.textContent===filter);
+      const term=clean(input.value.trim()),accept=x=>filter==='Todo'||x.group===filter;
+      let list=items.filter(x=>accept(x)&&(!term||clean(x.name+' '+x.detail).includes(term)));
+      if(!list.length&&term&&window.Fuse){
+        if(!engine)engine=new Fuse(items,{keys:['name','detail'],threshold:.32,ignoreLocation:true,ignoreDiacritics:true});
+        list=engine.search(term).map(r=>r.item).filter(accept);
+      }
+      list.sort((a,b)=>Number(!a.value)-Number(!b.value)||Number(a.disabled)-Number(b.disabled)||
+        (term?Number(!clean(a.name).startsWith(term))-Number(!clean(b.name).startsWith(term)):0)||
+        (a.group===b.group?(a.group==='Apps'?a.name.localeCompare(b.name,'es'):0):['Apps','Acciones','Juegos'].indexOf(a.group)-['Apps','Acciones','Juegos'].indexOf(b.group)));
+      if(!term&&filter==='Todo'){
+        const selected=list.findIndex(x=>x.value===select.value);
+        if(selected>=limit)list.unshift(...list.splice(selected,1));
+      }
+      const start=append?results.querySelectorAll('button.result52').length:0;
+      if(!append)results.replaceChildren();else results.querySelector('.moreApps102')?.remove();
+      let previous=start?list[start-1]?.group:'';
+      for(const item of list.slice(start,limit)){
+        if(filter==='Todo'&&previous!==item.group)make(results,'small','group52',item.group);
+        previous=item.group;
+        const b=make(results,'button','result52 appChoice102');b.disabled=item.disabled&&item.value!==select.value;
+        b.setAttribute('aria-pressed',item.value===select.value);
+        b.setAttribute('aria-label',[item.name,item.detail].filter(Boolean).join(' · '));
+        select.deckChoices102.art(b,item);
+        const labels=make(b,'span','name102');make(labels,'strong','',item.name);
+        if(item.detail)make(labels,'small','',item.detail);
+        b.onclick=()=>choose(item);
+      }
+      if(!list.length)make(results,'p','','Sin coincidencias. Prueba otro nombre o elige Todo.');
+      if(list.length>limit){
+        const more=make(results,'button','moreApps102','Ver más · '+(list.length-limit));
+        more.onclick=()=>{const n=limit;limit+=36;render(true);results.querySelectorAll('button.result52')[n]?.focus({preventScroll:true});};
+      }
+      counter.textContent=list.length===1?'1 opción':list.length+' opciones';
+      if(!append)results.scrollTop=0;
+    }
+    input.oninput=()=>{limit=36;render();};
+    return update;
   }
   function open(select,trigger){
     const dialog=make(document.body,'dialog','pickDialog52');
@@ -100,8 +191,15 @@
       if(!list.length)make(results,'p','','Sin coincidencias. Prueba con otro nombre.');
       results.scrollTop=0;
     }
-    const observer=new MutationObserver(update);observer.observe(select,{childList:true,subtree:true});
+    let refresh=update;
     input.oninput=render;
+    function activate(){
+      if(select.deckChoices102&&!dialog.classList.contains('deckPick102'))
+        refresh=visualPicker102(select,trigger,dialog,results,input,counter);
+      refresh();
+    }
+    select.addEventListener('catalog102',activate);
+    const observer=new MutationObserver(activate);observer.observe(select,{childList:true,subtree:true});
     dialog.onkeydown=e=>{
       const keys=[...results.querySelectorAll('button:enabled')],n=keys.indexOf(document.activeElement);
       if(e.key==='Enter'&&n<0&&document.activeElement===input){e.preventDefault();keys[0]?.click();}
@@ -109,11 +207,11 @@
         e.preventDefault();(e.key==='ArrowDown'?keys[Math.min(n+1,keys.length-1)]:keys[n-1]||input)?.focus();
       }
     };
-    dialog.onclose=()=>{observer.disconnect();dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});};
+    dialog.onclose=()=>{select.removeEventListener("catalog102",activate);observer.disconnect();dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});};
     dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)dialog.close();}};
-    update();dialog.showModal();
+    activate();dialog.showModal();
     if(matchMedia('(pointer:fine)').matches)input.focus();else input.blur();
-    results.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+    if(!results.classList.contains('justApps102'))results.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
   }
   function scan(n){
     if(n.nodeType!==1)return;

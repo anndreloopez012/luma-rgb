@@ -576,10 +576,109 @@ const Suite=(()=>{
     spotify:'M9 18V6l11-3v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3',
     open:'M13 4h7v7M20 4L9 15M9 5H4v15h15v-5',automation:'M13 2L4 14h7l-1 8 10-13h-8Z'
   };
+  // Share the same session-local art across the panel, editor, action sheet
+  // and library. Only visible items enter the bounded request queue.
+  const appArt102=new Map(),artQueue102=new Map(),loadingArt102=new Map();
+  let artEpoch102=0,artBusy102=0;
+
+  const artRequests102=new WeakMap();
+  const artObserver102=window.IntersectionObserver&&new IntersectionObserver(entries=>{
+    for(const e of entries){
+      if(e.isIntersecting||!e.target.isConnected){
+        artObserver102.unobserve(e.target);
+        const ask=artRequests102.get(e.target);
+        artRequests102.delete(e.target);
+        if(e.isIntersecting)ask?.();
+      }
+    }
+  },{rootMargin:'36px'});
+  document.addEventListener('visibilitychange',drainArt102);
+  function eraseArt102(){
+    artObserver102?.disconnect();
+    artEpoch102++;appArt102.clear();artQueue102.clear();loadingArt102.clear();
+    document.querySelectorAll('img.artApp102').forEach(n=>n.remove());
+    document.querySelectorAll('dialog.deckPick102,dialog.actionEditor102').forEach(d=>d.close());
+  }
+  function paintArt102(icon,id,url){
+    if(!url||!can(2)||paused||icon.dataset.id102!==id)return;
+    const img=new Image();img.alt='';img.decoding='async';img.className='artApp102';
+    const epoch=artEpoch102;
+    img.onload=()=>{
+      if(epoch!==artEpoch102||paused||!can(2)||!icon.isConnected||icon.dataset.id102!==id)return;
+      if(icon.matches('svg'))icon.replaceWith(img);else icon.replaceChildren(img);
+    };
+    img.src=url;
+  }
+  async function fetchArt102(id,icons){
+    artBusy102++;
+    const epoch=artEpoch102;
+    loadingArt102.set(id,icons);
+    try{
+      const {image}=await api('icon',id,undefined,5200);
+      if(epoch!==artEpoch102||paused||!can(2)||typeof image!=='string'||image.length>720000||
+          image&&!/^data:image\/(?:png|jpeg);base64,[a-z0-9+/]+=*$/i.test(image))return;
+      if(appArt102.size>=64)appArt102.delete(appArt102.keys().next().value);
+      appArt102.set(id,image);
+      if(image)for(const icon of icons)paintArt102(icon,id,image);
+    }catch{}finally{
+      if(loadingArt102.get(id)===icons)loadingArt102.delete(id);
+      setTimeout(()=>{artBusy102--;drainArt102();},130);
+    }
+  }
+  function drainArt102(){
+    while(!paused&&!document.hidden&&can(2)&&artBusy102<2&&artQueue102.size){
+      const [id,targets]=artQueue102.entries().next().value;
+      artQueue102.delete(id);
+      const icons=new Set([...targets].filter(x=>x.isConnected&&x.dataset.id102===id));
+      if(icons.size)fetchArt102(id,icons);
+    }
+  }
+  function includeArt102(icon,id){
+    if(!id||!can(2)||paused||!/^[\w-]{1,48}$/.test(id))return;
+    icon.dataset.id102=id;
+    if(appArt102.has(id))return paintArt102(icon,id,appArt102.get(id));
+    const ask=()=>{
+      if(!icon.isConnected||!can(2)||paused||icon.dataset.id102!==id)return;
+      if(appArt102.has(id))return paintArt102(icon,id,appArt102.get(id));
+      const bucket=loadingArt102.get(id)||artQueue102.get(id);
+      if(bucket)bucket.add(icon);else artQueue102.set(id,new Set([icon]));
+      drainArt102();
+    };
+    if(!artObserver102){queueMicrotask(ask);return;}
+    artRequests102.set(icon,ask);
+    artObserver102.observe(icon);
+  }
+  const appId102=cmd=>cmd.startsWith('app')?cmd.slice(3):actions[cmd]?.[1]==='open'?actions[cmd][2]:'';
+  function optionArt102(host,item){
+    const logo=node(host,'i','','appMark102');
+    logo.setAttribute('aria-hidden','true');
+    if(item.id){
+      logo.textContent=Array.from(item.name)[0]?.toUpperCase()||'•';
+      includeArt102(logo,item.id);
+    }else symbol(logo,item.value,actions[item.value]?.[1]);
+    return logo;
+  }
+  function choices102(list){
+    const rows=[],byId=new Map(),apps=new Set();
+    for(const a of list){
+      if(!/^[\w-]{1,48}$/.test(a.id)||byId.has(a.id)||typeof a.name!=='string')continue;
+      const isApp=a.icon102===true||['Aplicaciones','Mis accesos'].includes(a.source);
+      const disabled=a.installed===false||a.downloading===true;
+      const value=actions[a.id]?.[1]==='open'?a.id:'app'+a.id;
+      const group=isApp?'Apps':'Juegos';
+      const detail=[a.web102?'Reproductor web':a.source,a.downloading?'En descarga':disabled?'Sin instalar':''].filter(Boolean).join(' · ');
+      const item={value,id:a.id,name:a.name,group,detail,disabled};
+      byId.set(a.id,item);if(isApp)apps.add(value);rows.push(item);
+    }
+    const collator=new Intl.Collator('es',{sensitivity:'base',numeric:true});
+    rows.sort((a,b)=>a.group.localeCompare(b.group)||Number(a.disabled)-Number(b.disabled)||collator.compare(a.name,b.name));
+    return {rows,byId,apps,art:optionArt102,id:appId102};
+  }
   function symbol(b,name,route){
     const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
     s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');
     p.setAttribute('d',icons[name]||icons[route]||paths[2]);s.appendChild(p);b.prepend(s);
+    if(route==="open")includeArt102(s,appId102(name));
   }
   let layout=null,padPage=0,override='',draft=null,moving=-1,saving=false,loading=false;
   const clone=v=>JSON.parse(JSON.stringify(v));
@@ -623,7 +722,7 @@ const Suite=(()=>{
   function setScope60(s){
     const scope=typeof s==='string'&&/^[\w.-]{8,128}$/.test(s)?s:'';
     if(scope===scope60)return;
-    generation60++;reading=loading=saving=false;clearSamples60();stats={};scope60=scope;memory60.clear();clearHistory60();
+    eraseArt102();generation60++;reading=loading=saving=false;clearSamples60();stats={};scope60=scope;memory60.clear();clearHistory60();
     cancel59?.();stop5();flipped.clear();trail.length=0;
     layout=draft=null;override='';edit=false;moving=-1;padPage=0;
     document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
@@ -1250,7 +1349,7 @@ const Suite=(()=>{
   }
   async function editKey(p,i){
     const orig=p.keys[i];
-    const d=sheet('Editar tecla '+(i+1));d.classList.add('studio52');
+    const d=sheet('Editar tecla '+(i+1));d.classList.add('studio52','actionEditor102');
     const preview=node(d,'div','','preview52');
     const previewButton=node(preview,'div','','padKey');
     let wide=orig?.wide||1,tall=orig?.tall||1;
@@ -1287,13 +1386,25 @@ const Suite=(()=>{
     const display=select(d,{'':'Icono de la acción',...Object.fromEntries(Object.entries(indicators57).map(([k,v])=>[k,'Widget · '+v]))},'Icono o widget');
     display.value=orig?.metric||'';
     if(!can(1))node(d,'small','Para ver los datos activa Estadísticas en los permisos del teléfono.');
-    node(d,'label','Al pulsar');const picker=select(d,all,'Acción');
+    const actionRow=node(d,'div','','row label57');node(actionRow,'label','Al pulsar');
+    const picker=select(d,all,'Acción');
+    let appLibrary=null,actionChosen=false;
+    function attachActions(b){
+      if(!appLibrary)return;
+      b.deckChoices102=appLibrary;
+      b.dispatchEvent(new Event('catalog102'));
+    }
+    const jump=can(2)?button(actionRow,'Aplicaciones',()=>{
+      if(!appLibrary)return;
+      picker.quick102='Apps';picker.nextElementSibling?.click();
+    }):null;
+    if(jump)jump.disabled=true;
     if(orig)picker.value=orig.id;
     node(d,'label','Nombre visible');const text=node(d,'input');text.maxLength=60;text.value=orig?.title||picker.selectedOptions[0]?.text||'';
-    picker.onchange=()=>{if(!display.value)text.value=picker.selectedOptions[0].text.slice(0,60);};
+    picker.onchange=()=>{actionChosen=true;if(!display.value)text.value=picker.selectedOptions[0].text.slice(0,60);};
     display.onchange=()=>{
-      if(display.value&&!orig){
-        const default57=group57(display.value)===groups57[4]?'lights':'monitor';
+      if(display.value&&!orig&&!actionChosen){
+        const default57=({micStatus:'mic',soundStatus:'silent',sleepLeft:'tools'})[display.value]||(group57(display.value)===groups57[4]?'lights':'monitor');
         if(all[default57])picker.value=default57;
       }
       text.value=indicators57[display.value]||picker.selectedOptions[0]?.text.slice(0,60)||'';
@@ -1323,7 +1434,7 @@ const Suite=(()=>{
     const steps=[],opts={...all,wait250:'Pausa · 250 ms',wait500:'Pausa · 500 ms',wait1000:'Pausa · 1 s',wait2000:'Pausa · 2 s'};
     const addStep=val=>{
       if(steps.length>=8)return;
-      const b=choose('Paso '+(steps.length+2),val,opts);steps.push(b);
+      const b=choose('Paso '+(steps.length+2),val,opts);steps.push(b);attachActions(b);
       extra.append(add);add.hidden=steps.length===8;
     };
     const add=button(extra,'＋ Añadir paso',()=>addStep(''));
@@ -1382,11 +1493,11 @@ const Suite=(()=>{
       const hint=node(d,'small','Buscando juegos y aplicaciones…');d.insertBefore(hint,footer);
       try{
         const list=await api('library');
-        const g=node(picker,'optgroup');g.label='Juegos y aplicaciones';
-        for(const a of list.apps)if(!all['app'+a.id])g.append(new Option(a.name,'app'+a.id));
-        for(const a of list.apps)opts['app'+a.id]=a.name;
-        for(const b of [hold,alternate,...steps])for(const a of list.apps)if(![...b.options].some(o=>o.value==='app'+a.id))b.append(new Option(a.name,'app'+a.id));
-        hint.textContent='También puedes elegir juegos y aplicaciones en Acción.';
+        if(!d.isConnected||!can(2)||paused)return;
+        appLibrary=choices102(list.apps);
+        for(const b of [picker,hold,alternate,...steps])attachActions(b);
+        if(jump)jump.disabled=!appLibrary.apps.size;
+        hint.remove();
       }catch{hint.textContent='Biblioteca no disponible.';}
     }
   }
@@ -2171,7 +2282,8 @@ const Suite=(()=>{
           if(blocked)launch.setAttribute('aria-label','Abrir Playnite · '+x.name);
           const icon=node(launch,'i');mark55(icon,x.source==='Aplicaciones'?8:x.source==='Epic'?1:6);
           launch.dataset.store=x.source;launch.dataset.game=x.id;
-          if(x.cover===true){icon.classList.add('art71');covers.track(icon,x.id);}
+          if(x.icon102||['Aplicaciones','Mis accesos'].includes(x.source))includeArt102(icon,x.id);
+          else if(x.cover===true){icon.classList.add('art71');covers.track(icon,x.id);}
           const info=node(launch,'span');node(info,'strong',x.name);node(info,'small',[x.source,x.platform&&x.platform!==x.source?x.platform:''].filter(Boolean).join(' · '));
           gameInfo71(info,x);
           const star=button(pair,fav.includes(x.id)?'★':'☆',async()=>{
@@ -2549,7 +2661,7 @@ const Suite=(()=>{
   pause(){
     paused=true;stale100=true;updateConsole100();alert71.hidden=true;pauseId++;stop5();cancel59?.();Pad62.pause();
   },reset(){
-    generation60++;clearFeed71();reading=loading=saving=false;
+    eraseArt102();generation60++;clearFeed71();reading=loading=saving=false;
     for(const key of ['draft','apartado','saved','conflict'])keep60(key,null);
     memory60.clear();scope60='';clearHistory60();
     forgetWake();
@@ -2561,7 +2673,7 @@ const Suite=(()=>{
   },update(s){
     // Another tab can replace the pairing cookie while this one is suspended.
     if(scope60&&scope60!==s.deckScope)this.reset();
-    const resumed=paused;paused=false;
+    const resumed=paused;paused=false;if(resumed)queueMicrotask(drainArt102);
     hardware511.hidden=false;
     setScope60(s.deckScope);
     const previous66=online;
@@ -2573,10 +2685,11 @@ const Suite=(()=>{
       scene:['game','mode','on','color'].some(k=>previous66[k]!==s[k]),resumed
     };
     online=s;access=next;
+    if(resumed)drainArt102();
     actions.console[0]=s.consoleName==='Playnite'?'Playnite':'Winhanced';
     if(permissions66){
       stop5();
-      if(!can(2))clearFeed71();
+      if(!can(2)){clearFeed71();eraseArt102();}
       if(!can(4))document.querySelectorAll('dialog.mixer100[open],dialog.console100[open]').forEach(d=>d.close());
       if(!can(1)){document.querySelector('dialog.metric71[open]')?.close();document.querySelector('dialog.health71[open]')?.close();profile='';stats={};clearSamples60();}
       if(!can(32))forgetWake();

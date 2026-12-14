@@ -967,3 +967,59 @@ body[data-page="5"] #suite .remote51{height:100%;display:flex;flex-direction:col
  #suite .remote51 .compose51 .switch51{grid-row:1/3;grid-column:3;flex-direction:column;align-items:stretch}
  #suite .remote51 .compose51 .switch51 button{min-height:0;flex:1}
 }
+
+/* 10.2 · App picker and Deck art */
+body button.pick52.withIcon102{justify-content:flex-start;padding-block:7px}
+.pick52.withIcon102>span{min-width:0;flex:1;overflow-wrap:anywhere}
+.appMark102{display:grid;place-items:center;flex:none;width:40px;height:40px;font-style:normal;
+ border-radius:13px;background:linear-gradient(140deg,#9688fb22,#7681de0f);color:var(--accent,#bcb7fa);font-weight:680}
+.appMark102 svg,.appMark102 img{width:88%;height:88%;display:block;object-fit:contain;border-radius:10px}
+.appMark102 svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;width:62%;height:62%}
+.appMark102:has(img){background:none}
+.artApp102{object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.pick52 .appMark102{width:31px;height:31px}
+.pickDialog52.deckPick102{max-height:min(88dvh,760px);background:linear-gradient(150deg,#252748,#171a29 210px);gap:10px}
+.deckPick102 .results52{overflow-anchor:none;overscroll-behavior:contain;flex:1 1 auto}
+.deckPick102 .chooseType102{display:grid;grid-template-columns:1fr 1fr 1fr 1.26fr;gap:3px;
+ padding:4px;background:#0e1220;border-radius:15px;flex:none}
+.deckPick102 .chooseType102 button{font:600 clamp(12px,3.25vw,14px)/1.2 system-ui;
+ min-width:0;min-height:40px;padding:5px 1px;border-radius:11px;background:none;color:#bac2df}
+.deckPick102 .chooseType102 button[aria-pressed=true]{color:white;background:#514687;box-shadow:inset 0 0 0 1px #c5bcff50}
+.deckPick102 .results52 .appChoice102{justify-content:flex-start;gap:13px;padding:9px 13px;min-height:57px}
+.appChoice102[aria-pressed=true]{box-shadow:inset 3px 0 0 #77ecd7}
+.appChoice102 .name102{flex:1;min-width:0;display:grid;gap:2px}
+.appChoice102 .name102 strong{color:#f7f6ff;line-height:1.25;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.appChoice102 .name102 small{font-size:12px;color:#adb6d5;line-height:1.4}
+.appChoice102:disabled .name102 small{color:#c9bfe3}
+.deckPick102 .count52{text-align:center;padding:4px;flex:none}
+.deckPick102 .moreApps102{width:100%;min-height:46px;border-radius:14px;color:#d7d5fe;background:#7677ce23}
+.launch42 i:has(>.artApp102){background:none}
+.launch42 i>.artApp102{width:96%;height:96%;border-radius:18%}
+.padKey>.artApp102{width:clamp(26px,8vw,42px);height:clamp(26px,8vw,42px);flex:none;border-radius:19%;filter:drop-shadow(0 3px 7px #0004)}
+#suite #deckBody .stage60 .padKey>.artApp102{width:clamp(17px,min(44cqw,39cqh),68px);height:clamp(17px,min(44cqw,39cqh),68px);flex-shrink:1}
+@container (max-height:64px){
+ #suite #deckBody .stage60 .padKey:has(>.artApp102){flex-direction:row;gap:4px;padding-inline:4px}
+ #suite #deckBody .stage60 .padKey>.artApp102{width:min(26cqw,48cqh);height:min(26cqw,48cqh)}
+ #suite #deckBody .stage60 .padKey:has(>.artApp102)>span{min-width:0;overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:no-preference){
+ .deckPick102 .chooseType102 button{transition:background .16s ease,color .16s ease}
+ .artApp102{animation:appReveal102 .2s ease-out both}
+ .draw59 .artApp102{animation:none}
+ @keyframes appReveal102{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+}
+@media(max-height:470px){
+ dialog.pickDialog52.deckPick102[open]{max-height:99dvh;gap:5px;padding:8px 10px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto minmax(0,1fr)}
+ dialog.deckPick102 .query52{grid-area:1/1}
+ dialog.deckPick102 .row{grid-area:1/2}
+ dialog.deckPick102 .row h2,dialog.deckPick102 .count52{display:none}
+ dialog.deckPick102 .chooseType102{grid-area:2/1/3/3}
+ dialog.deckPick102 .results52{grid-area:3/1/4/3}
+}
+
+@media(min-width:600px) and (max-height:470px){
+ dialog.pickDialog52.deckPick102[open]{width:min(620px,98vw)}
+ .deckPick102 .results52.justApps102{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-content:start}
+ .deckPick102 .justApps102 .appChoice102{gap:9px;padding:6px 10px;min-height:54px}
+ .deckPick102 .justApps102 .appChoice102[aria-pressed=true]:after{padding-left:0}
+}
