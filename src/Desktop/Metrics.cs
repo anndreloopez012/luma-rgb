@@ -35,46 +35,6 @@ partial class Luz
     static extern int nvmlDeviceGetUtilizationRates(IntPtr device, out ulong rates);
     [DllImport("nvml.dll")]
     static extern int nvmlDeviceGetMemoryInfo(IntPtr device, [Out] ulong[] memory);
-    static string Pad(out bool low)
-    {
-        low = false;
-        var pads = new List<string>();
-        for (int i = 0; i < 4; i++)
-        {
-            ushort b;
-            if (XInputGetBatteryInformation(i, 0, out b) != 0 || (b & 255) == 0)
-                continue;
-            int charge = b >> 8;
-            bool wireless = (b & 255) == 2 || (b & 255) == 3;
-            if (wireless && charge < 2)
-                low = true;
-            pads.Add("J" + (i + 1) + " · " + (wireless && charge < 4 ? new[] { "Vacía", "Baja", "Media", "Alta" }[charge] : "Conectado"));
-        }
-
-        return pads.Count == 0 ? "Sin señal XInput" : string.Join(", ", pads);
-    }
-
-    static bool Vibrate()
-    {
-        bool found = false;
-        for (int i = 0; i < 4; i++)
-        {
-            uint motors = 0x60606060;
-            if (XInputSetState(i, ref motors) == 0)
-                found = true;
-        }
-
-        if (found)
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                Thread.Sleep(800);
-                uint zero = 0;
-                for (int i = 0; i < 4; i++)
-                    XInputSetState(i, ref zero);
-            });
-        return found;
-    }
-
     static double Round(double val)
     {
         return Math.Round(val, 1);
@@ -239,9 +199,7 @@ partial class Luz
         rx = down;
         tx = up;
         lastSample = now;
-        bool low;
-        v["pad"] = Pad(out low);
-        padLow = low;
+        padLow = PadMetrics102(v);
         if (now >= slowSample)
         {
             slowSample = now.AddSeconds(8);
