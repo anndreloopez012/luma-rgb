@@ -48,7 +48,8 @@ partial class Luz
     Timer flow56;
     int frame56;
     void Enter56(){
-        if(!Visible||!SystemInformation.IsMenuAnimationEnabled||SystemInformation.HighContrast)return;
+        if(Visible)Tone129();
+        if(quiet129||!Visible||!SystemInformation.IsMenuAnimationEnabled||SystemInformation.HighContrast)return;
         if(flow56==null){
             flow56=new Timer{Interval=20};
             flow56.Tick+=delegate{

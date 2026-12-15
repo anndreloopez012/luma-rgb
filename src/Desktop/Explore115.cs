@@ -27,6 +27,7 @@ partial class Luz {
         Action<int,int,string,string,string,Action> add=(g,i,title,copy,terms,go)=>
             all.Add(new Link115{group=g,glyph=i,name=title,detail=copy,words=terms,open=go});
         bool rgb=edition110.Has("lighting"),mobile=edition110.Has("mobile");
+        add(0,0xe80f,"Mi inicio","Continuar jugando y accesos","inicio continuar portada recientes",HomeScreen129);
         add(0,0xe8f1,"Mis juegos","Biblioteca y favoritos","steam epic gog xbox recientes instalados juegos playnite",()=>Navigate57(3));
         add(0,0xe7fc,"Consola","Playnite a pantalla completa","tiendas amigos logros mando",()=>Launch42("console"));
         add(0,0xe80a,"Deck","Botones, widgets y acciones","editar favoritos aplicaciones",EditDeck);
@@ -37,6 +38,7 @@ partial class Luz {
         add(0,0xeda2,"Almacenamiento","Discos, juegos y versiones","espacio mover duplicados copias conflictos partidas memoria usb",OpenStorage125);
         add(0,0xe9d9,"Rendimiento","Sesiones, batería y consejos","analisis fps tiempos de fotograma historial",OpenPerformance128);
         add(0,0xe9d9,"Monitor","Rendimiento en tiempo real","fps memoria cpu gpu temperaturas temperatura monitor",()=>Navigate57(1));
+        add(1,0xe713,"Experiencia","Inicio, lectura y movimiento","accesibilidad animar audio sonido intro arranque",Preferences129);
         add(1,0xe790,"Apariencia","Paletas e iconos del mando","tema colores interfaz",Appearance62);
         add(1,0xe8a7,"Modos rápidos","Juego, cine, trabajo y más","herramientas presets programacion nocturno competitivo",()=>Navigate57(4));
         if(rgb){

@@ -11,10 +11,19 @@ using WpfPath=System.Windows.Shapes.Path;
 
 public sealed partial class LumaCollections {
     bool bootRequested;
+    internal static int Intro129(int bits){
+        if((bits&2)!=0)return 2;
+        return Math.Min(2,(bits>>5)&3);
+    }
+    static int SelectedIntro129(){
+        try{return Intro129((int)Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\LumaPC","View129",0));}
+        catch{return 0;}
+    }
     void StartBootScene(){
         if(bootRequested||!artActive||!running)return;
         bootRequested=true;
         if(!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast)return;
+        if(SelectedIntro129()==2)return;
         var scene=new BootScene(this);
         scene.Begin();
     }
@@ -222,11 +231,25 @@ public sealed partial class LumaCollections {
             layer.Children.Add(new Viewbox{Child=sky,Stretch=Stretch.UniformToFill,
                 HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center});
             Plane(sky,Night);
-            var lights=Plane(sky,Aurora);
+            bool custom=SelectedIntro129()==1;
+            string primary=Skin62.accent.Substring(1),secondary=Skin62.second.Substring(1);
+            var lights=Plane(sky,custom?(Action<DrawingContext>)delegate(DrawingContext dc){
+                Glow(dc,530,484,808,600,"99"+primary);
+                Glow(dc,1380,594,760,491,"85"+secondary);
+                for(int j=0;j<13;j++){
+                    var path=new StreamGeometry();
+                    using(var ctx=path.Open()){
+                        ctx.BeginFigure(new Point(-120,527+j*32),false,false);
+                        ctx.BezierTo(new Point(660,62+j*11),new Point(1340,1140-j*10),new Point(2090,240+j*26),true,false);
+                    }
+                    path.Freeze();
+                    dc.DrawGeometry(null,new Pen(Ramp("63"+primary,"91"+secondary,28),2),path);
+                }
+            }:Aurora);
             lights.RenderTransform=new TranslateTransform(0,72);
             Tween(lights,TranslateTransform.YProperty,0,1400,72,0);
             Tween(lights,UIElement.OpacityProperty,0,935,.13,1);
-            Plane(sky,Valley);
+            if(!custom)Plane(sky,Valley);
             var brand=new Canvas{Width=1920,Height=1080};
             sky.Children.Add(brand);
             brand.RenderTransform=new TranslateTransform(0,34);
@@ -234,7 +257,7 @@ public sealed partial class LumaCollections {
             string[] top={"CBFFFA","AAFFF6","A1F6FF"},bottom={"2AF2CE","33DCDD","62A6FF"};
             for(int i=0;i<3;i++){
                 int delay=32+i*92;
-                var face=Ramp(top[i],bottom[i],98);
+                var face=Ramp(top[i],custom?(i==2?primary:secondary):bottom[i],98);
                 face.GradientStops.Add(new GradientStop(C(i==2?"66D3FF":"48FFE3"),.54));
                 var slat=new Canvas{RenderTransform=new TranslateTransform(-55,135)};
                 brand.Children.Add(slat);

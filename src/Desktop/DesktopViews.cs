@@ -196,6 +196,11 @@ partial class Luz
             x+=w+7;
         }
 
+        if(Front57==null){
+            bool home=Hit(693,11,43,40,HomeScreen129);
+            Box(693,11,43,40,11,home?C(0x323548):card,home?mint:stroke);
+            Ico(0xe80f,714,31,17,mint);
+        }
         if (Front57==null && desktopTab == 0)
         {
             Switch(754, 19, enabled, () =>

@@ -34,7 +34,7 @@ partial class Luz {
             var style=TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.PreserveGraphicsClipping|
                 (center?TextFormatFlags.HorizontalCenter:TextFormatFlags.Left)|
                 (wrap?TextFormatFlags.WordBreak:TextFormatFlags.SingleLine);
-            for(int n=size;n>=12;n--){
+            for(int n=size+(large129&&size>=13?2:0);n>=12;n--){
                 using(var f=new Font(strong?"Segoe UI Semibold":"Segoe UI",n,GraphicsUnit.Pixel)){
                     var measured=TextRenderer.MeasureText(g,text,f,new Size(wrap?r.Width:32767,32767),style);
                     if(n>12&&(measured.Width>r.Width||measured.Height>r.Height))continue;

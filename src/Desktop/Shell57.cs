@@ -88,7 +88,7 @@ partial class Luz
             var local=button;
             local.Click+=delegate{view.DialogResult=local.DialogResult;view.Close();};
         }
-        Layout57();view.Show();view.BringToFront();
+        Tone129();Layout57();view.Show();view.BringToFront();
         view.SelectNextControl(null,true,true,true,true);
         return tcs.Task;
     }

@@ -42,6 +42,13 @@ partial class Luz {
             };
             using(var app=new Luz(new Size(920,625))){
                 app.edition110=new Edition110("handheld","lighting,controllers,emulators,stream,playnite,mobile,saves");
+                check(Pins129("4,9,7,3").SequenceEqual(new[]{4,9,7,3})&&Pins129("1,1,6,-1")[0]==0,"Preferencias de inicio");
+                using(var home=new StartPage129(app,true))scan(home,"inicio129");
+                foreach(bool big in new[]{false,true}){
+                    large129=big;
+                    using(var pref=app.PreferencesPage129())scan(pref,"personalizar129-"+big);
+                }
+                large129=false;
                 using(var transfer=app.TransferView125())scan(transfer,"transfer125");
                 using(var modules=app.ModulesPage123())scan(modules,"modules123");
                 check(Tasks123(new[]{true,false,true,false,true,false,true,false})=="mobile,!rgb,mando,!playnite,stream,!saves,emulators,!widgets","Conservar selección sin activar controladores");

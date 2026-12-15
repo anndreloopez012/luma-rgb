@@ -1099,13 +1099,17 @@ partial class Luz : Form
     void Reveal()
     {
         WindowState = FormWindowState.Normal;
+        bool open129=!Visible&&start129&&Front57==null;
         Show();
+        if(open129)HomeScreen129();
         Activate();
         BringToFront();
     }
 
     public Luz()
     {
+        Read129();
+        PadNavigation129();
         ReadLook62();
         LoadValues();
         Publish();
@@ -1949,6 +1953,7 @@ partial class Luz : Form
         f.StartMacros51();
         if (args.Length == 0||args.Contains("--bienvenida"))f.Show();
         if(args.Contains("--bienvenida"))f.Tour80();
+        else if(args.Length==0&&f.start129)f.BeginInvoke((Action)f.HomeScreen129);
         Guid token;
         if(args.Length==2&&args[0]=="--probar-inicio"&&Guid.TryParseExact(args[1],"N",out token)){
             Interlocked.Exchange(ref restarting80,1);

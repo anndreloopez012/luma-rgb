@@ -10,6 +10,7 @@ public sealed partial class LumaCollections {
     static void Test70(bool result,string reason){checks70++;if(!result)throw new Exception("Library 70: "+reason);}
     [STAThread]public static void Main(){
         var key=@"Local\Luma.Test115."+Guid.NewGuid();
+        Test70(Intro129(0)==0&&Intro129(32)==1&&Intro129(64)==2&&Intro129(34)==2,"startup motion overrides");
         using(var events=new Games115(key)){
             Guid a=Guid.NewGuid(),b=Guid.NewGuid();
             events.Change(a,true);events.Change(b,true);
