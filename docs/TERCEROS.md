@@ -1,4 +1,4 @@
-# Componentes de terceros · Luma 12.2 RC para Windows x64
+# Componentes de terceros · Luma 13.0 RC para Windows x64
 
 El instalador de prueba separa los archivos que entrega Luma de las descargas que el usuario selecciona. Los módulos opcionales se eligen durante la instalación. Si actualizas, revisa las opciones que se hayan conservado. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
 

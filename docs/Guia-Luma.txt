@@ -1,6 +1,6 @@
-LUMA HUB 12.2 RC  ·  Guía rápida
+LUMA HUB 13.0 RC  ·  Guía rápida
 
-Menú  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando
+Menú  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando  ·  Inicio
 
 En la PC pulsa Ctrl + K y escribe el nombre de una función. Para buscar dentro de este manual escribe una palabra en el cuadro superior y pulsa Buscar. Repite para ir a la siguiente coincidencia.
 
@@ -8,20 +8,24 @@ En las páginas secundarias, usa la flecha de la cabecera para volver. Puedes co
 
 DÓNDE ENCONTRAR CADA COSA
 
-• Menú → Jugar. Perfiles inteligentes, Streaming, Emuladores, Partidas y Monitor.
-• Menú → Personalizar. Apariencia, modos, efectos, vista 3D y hardware RGB.
+• Menú → Jugar. Mi inicio, Perfiles inteligentes, Almacenamiento, Streaming, Emuladores, Partidas, Rendimiento y Monitor.
+• Menú → Personalizar. Experiencia, Apariencia, modos, efectos, vista 3D y hardware RGB.
 • Menú → Dispositivos. Periféricos, Conectar móvil, Mi equipo, Mando y Audio. En PC de mano también verás Energía y Luz de la consola.
-• Menú → Sistema. Diagnóstico, Pruebas de equipo, Mantenimiento, Configuración inicial y Guía de Luma.
+• Menú → Sistema. Tu primera partida, Centro de módulos, Cambiar de PC, Diagnóstico, Pruebas de equipo, Mantenimiento y Guía de Luma.
 
-Los accesos dependen de la edición y los módulos elegidos. En Menú → Dispositivos → Mi equipo comprueba cuáles tienes. Para añadir otros vuelve a ejecutar el instalador.
+Los accesos dependen de la edición y los módulos elegidos. En Menú → Dispositivos → Mi equipo comprueba cuáles tienes. Para añadir otros usa Sistema → Centro de módulos. Prepara el instalador y revisa los cambios propuestos antes de confirmar.
+
+Pulsa la casa de la cabecera para continuar con un juego reciente. Usa Personalizar y pulsa cada tarjeta para cambiar su función. En Personalizar → Experiencia puedes elegir esa pantalla como inicio, reducir el movimiento, cambiar el tamaño de lectura en paneles adaptables y elegir la intro de Playnite.
+
+En Sistema → Cambiar de PC puedes exportar un espacio cifrado con una frase de 12 caracteres o más. Conserva la frase aparte. La vista previa indica qué perfiles se pueden importar. Los accesos a programas específicos del equipo pueden necesitar reasignación. El archivo no transporta contraseñas ni partidas. Usa Almacenamiento para comparar copias de partidas compatibles y revisa la fecha y el tamaño antes de restaurar.
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 12.2 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-122.exe. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 13.0 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-130.exe. Abre el asistente y elige PC de escritorio o PC de mano.
 
 En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.15.2. Comprueba que la cabecera del teléfono indique 12.2. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.16.0. Comprueba que la cabecera del teléfono indique 13.0. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 Al iniciar sesión, Luma queda en el área de notificaciones, junto al reloj. Si Windows oculta el icono circular, abre la flecha de iconos ocultos. Un clic abre los controles y el botón derecho permite cambiar de modo. También puedes buscar Luma RGB en Inicio.
 Minimizar o pulsar la X oculta los controles. Elige Salir de Luma en el menú del icono para cerrar la aplicación.

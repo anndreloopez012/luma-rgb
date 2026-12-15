@@ -1,6 +1,6 @@
-LUMA HUB 12.2 RC    /    WINDOWS X64
+LUMA HUB 13.0 RC    /    WINDOWS X64
 
-1. Extrae el ZIP. Abre Luma-Bundle-122.exe desde tu cuenta habitual.
+1. Extrae el ZIP. Abre Luma-Bundle-130.exe desde tu cuenta habitual.
    La versión de prueba no lleva firma de editor. Puedes comparar la
    huella con SHA256.txt y con la publicada en el repositorio oficial.
 

@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 using System.Text.RegularExpressions;
 
-[assembly: System.Reflection.AssemblyFileVersion("12.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("13.0.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Luma Hub")]
 [assembly: System.Reflection.AssemblyCompany("Luma RGB")]
 // This worker never accepts a file path, command or shell fragment from the channel.
@@ -60,9 +60,10 @@ internal static class Core100 {
         return new ProcessStartInfo(path,args){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Root};
     }
     // Atomic replacement on a single volume. A failed launch never consumes the known-good copy.
-    internal static bool Swap(string app,string next,string backup,string hash,Func<bool> probe){
+    internal static bool Swap(string app,string next,string backup,string hash,Func<bool> probe,string expected=null){
         if(File.Exists(backup)||!String.Equals(Digest(next),hash,StringComparison.OrdinalIgnoreCase))return false;
         string original=Digest(app);
+        if(expected!=null&&original!=expected)throw new InvalidDataException("La instalación cambió.");
         File.Replace(next,app,backup);
         bool ok=false;
         try{
@@ -74,6 +75,124 @@ internal static class Core100 {
                     throw new InvalidDataException("Cambió el archivo durante la actualización.");
                 File.Replace(backup,app,next);
             }
+        }
+    }
+    // Only one update at a time. Persist the exact pair BEFORE Replace. On a
+    // subsequent start, a pending trial has never passed the startup probe.
+    // No path, user input or launch argument is stored in this journal.
+    internal sealed class Journal130 {
+        internal readonly string id,original,candidate,runner,label;
+        readonly string app,worker,dir,backup,next,pending;
+        static void Require(bool ok){if(!ok)throw new InvalidDataException("Actualización pendiente no verificable.");}
+        static void Direct(string file){
+            for(string p=Path.GetFullPath(file);p!=null;p=Path.GetDirectoryName(p))
+                Require((File.GetAttributes(p)&FileAttributes.ReparsePoint)==0);
+        }
+        internal static string Marker(string root){return Path.Combine(root,"Updates","Core","pending130.txt");}
+        Journal130(string root,string[] fields){
+            Guid guid;
+            Require(fields.Length==5&&Guid.TryParseExact(fields[0],"N",out guid)&&guid!=Guid.Empty&&
+                Regex.IsMatch(fields[0],@"\A[0-9a-f]{32}\z")&&Regex.IsMatch(fields[4],@"\A[1-9][0-9]?\.[0-9]\z"));
+            for(int i=1;i<=3;i++)Require(Regex.IsMatch(fields[i]??"",@"\A[0-9A-F]{64}\z"));
+            Require(fields[1]!=fields[2]);
+            id=fields[0];original=fields[1];candidate=fields[2];runner=fields[3];label=fields[4];
+            pending=Marker(root);
+            dir=Path.Combine(Path.GetDirectoryName(pending),id);app=Path.Combine(root,"Luma.exe");worker=Path.Combine(root,"LumaUpdate.exe");
+            next=Path.Combine(dir,"Luma.exe");backup=Path.Combine(dir,"anterior.exe");
+            Direct(dir);Direct(app);Direct(worker);
+        }
+        string Encode(){return String.Join("\n",new[]{id,original,candidate,runner,label});}
+        internal static Journal130 Begin(string root,string id,string expected,string version,string oldHash,string workerHash){
+            string worker=Path.Combine(root,"LumaUpdate.exe"),app=Path.Combine(root,"Luma.exe");
+            Direct(worker);Direct(app);
+            var j=new Journal130(root,new[]{id,oldHash,(expected??"").ToUpperInvariant(),workerHash,version});
+            Direct(j.next);
+            Require(!File.Exists(j.pending)&&!File.Exists(j.backup)&&Digest(j.next)==j.candidate&&
+                Digest(app)==j.original&&Digest(worker)==j.runner);
+            string temp=Path.Combine(j.dir,"pending130.tmp");
+            byte[] bytes=System.Text.Encoding.ASCII.GetBytes(j.Encode());
+            using(var s=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                s.Write(bytes,0,bytes.Length);s.Flush(true);
+            }
+            File.Move(temp,j.pending);
+            return j;
+        }
+        internal static Journal130 Read(string root){
+            string file=Marker(root);
+            Direct(file);
+            Require(new FileInfo(file).Length<=256);
+            var text=File.ReadAllText(file,System.Text.Encoding.ASCII);
+            var j=new Journal130(root,text.Split('\n'));
+            Require(j.Encode()==text);
+            return j;
+        }
+        internal bool Trial(){
+            Direct(pending);Direct(dir);Direct(app);Direct(worker);
+            Require(new FileInfo(pending).Length<=256&&File.ReadAllText(pending)==Encode()&&Digest(worker)==runner);
+            string current=Digest(app);
+            if(current==original)return false;
+            Require(current==candidate&&!File.Exists(next)&&!Directory.Exists(next));
+            Direct(backup);
+            Require(Digest(backup)==original);
+            return true;
+        }
+        internal bool Trusted(){
+            // Both processes repeat the trust check. The marker can never
+            // nominate a publisher, file path, installer or command.
+            if(app!=App||worker!=Worker||!Trial())return false;
+            var prior=FileVersionInfo.GetVersionInfo(backup);
+            var trial=FileVersionInfo.GetVersionInfo(app);
+            var updater=FileVersionInfo.GetVersionInfo(worker);
+            return prior.OriginalFilename=="Luma.exe"&&trial.OriginalFilename=="Luma.exe"&&updater.OriginalFilename=="LumaUpdate.exe"&&
+                prior.ProductName=="Luma Hub"&&trial.ProductName=="Luma Hub"&&updater.ProductName=="Luma Hub"&&
+                prior.CompanyName=="Luma RGB"&&trial.CompanyName=="Luma RGB"&&updater.CompanyName=="Luma RGB"&&
+                trial.FileVersion==label+".0.0"&&new Version(prior.FileVersion)<new Version(trial.FileVersion)&&
+                new Version(updater.FileVersion)<=new Version(prior.FileVersion)&&Signed119(backup)&&Trial();
+        }
+        internal void Finish(bool confirmed){
+            Require(Trial()==confirmed);
+            File.Move(pending,Path.Combine(dir,confirmed?"confirmed130.txt":"restored130.txt"));
+        }
+        internal void Restore(Func<bool> verify){
+            Require(Trial()&&verify()&&Trial());
+            File.Replace(backup,app,next);
+            Finish(false);
+        }
+    }
+    static bool Acquire130(Mutex gate){
+        try{return gate.WaitOne(0);}catch(AbandonedMutexException){return true;}
+    }
+    static void Warning130(){
+        MessageBox.Show("No se pudo verificar o recuperar la actualización interrumpida. Se mantienen los archivos disponibles. Repara Luma con el instalador completo antes de volver a actualizar.",
+            "Luma · Recuperación",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+    }
+    // Called only in the first application instance, before loading hardware,
+    // profiles and background services. The running EXE cannot replace itself.
+    internal static bool Resume130(string[] args){
+        if(!String.Equals(Application.ExecutablePath,App,StringComparison.OrdinalIgnoreCase)||!File.Exists(Journal130.Marker(Root)))return false;
+        bool trial=false;
+        try{
+            using(var gate=new Mutex(false,@"Local\Luma.Update100")){
+                if(!Acquire130(gate)){
+                    // A normal health probe runs while its worker owns the gate.
+                    return !(args.Length==2&&args[0]=="--probar-inicio"&&args[1]==Journal130.Read(Root).id);
+                }
+                try{
+                    var j=Journal130.Read(Root);
+                    trial=Digest(App)==j.candidate;
+                    if(!j.Trial()){j.Finish(false);return false;}
+                    if(!j.Trusted())throw new InvalidDataException();
+                    using(var current=Process.GetCurrentProcess())
+                    using(var worker=Process.Start(Start(Worker,current.Id+" "+j.id+" --recuperar-130"))){
+                        if(worker==null)throw new IOException();
+                    }
+                    return true;
+                }finally{gate.ReleaseMutex();}
+            }
+        }catch{
+            // Never initialize an unconfirmed trial after a failed recovery.
+            // A newer full installer may already have replaced the pair.
+            Warning130();return trial;
         }
     }
 #if WORKER
@@ -91,7 +210,8 @@ internal static class Core100 {
     }
     [STAThread]static int Main(string[] args){
         int pid;Guid n;
-        if(args.Length!=4||!int.TryParse(args[0],out pid)||pid<=0||!Guid.TryParseExact(args[1],"N",out n)||
+        bool recovering=args.Length==3&&args[2]=="--recuperar-130";
+        if((!recovering&&args.Length!=4)||!int.TryParse(args[0],out pid)||pid<=0||!Guid.TryParseExact(args[1],"N",out n)||
            !String.Equals(Application.ExecutablePath,Worker,StringComparison.OrdinalIgnoreCase))return 1;
         string dir=Path.Combine(Area,n.ToString("N")),next=Path.Combine(dir,"Luma.exe");
         bool exited=false;
@@ -100,24 +220,44 @@ internal static class Core100 {
             try{using(var p=Process.GetProcessById(pid)){
                 if(!String.Equals(p.MainModule.FileName,App,StringComparison.OrdinalIgnoreCase)||!p.WaitForExit(20000))return 2;
             }}catch(ArgumentException){}
-            exited=true;
             using(var gate=new Mutex(false,@"Local\Luma.Update100")){
-                if(!gate.WaitOne(0))return 3;
+                if(!Acquire130(gate))return 3;
                 try{
-                    if(!SamePublisher(next,args[2],args[3]))return 4;
-                    string workerHash=Digest(Worker);
+                    if(recovering){
+                        var pending=Journal130.Read(Root);
+                        if(pending.id!=n.ToString("N"))throw new InvalidDataException();
+                        pending.Restore(pending.Trusted);
+                        exited=true;
+                        return 0;
+                    }
+                    string installed=Digest(App),updater=Digest(Worker);
                     var backup=Path.Combine(dir,"anterior.exe");
-                    bool ok=Swap(App,next,backup,args[2],()=>Probe(n.ToString("N")));
-                    exited=!ok;
+                    Journal130 journal=null;
+                    try{
+                        if(!SamePublisher(next,args[2],args[3]))return 4;
+                        journal=Journal130.Begin(Root,n.ToString("N"),args[2],args[3],installed,updater);
+                    }finally{
+                        if(journal==null&&!File.Exists(Journal130.Marker(Root))&&Digest(App)==installed&&Digest(Worker)==updater)
+                            exited=SignedInstallation119();
+                    }
+                    bool ok=false;
+                    try{
+                        ok=Swap(App,next,backup,args[2],()=>Probe(n.ToString("N")),journal.original);
+                    }finally{
+                        // If the trial, worker or known-good image changed,
+                        // leave the journal intact. Never relaunch that image.
+                        journal.Finish(ok);
+                        exited=!ok;
+                    }
                     if(!ok)return 5;
                     // A healthy launch is committed. A missing/legacy registration
                     // must not stop a running game or replace the active process.
-                    try{LumaSetup115.Registration.Sync(args[3],args[2],workerHash,true,false);}
+                    try{LumaSetup115.Registration.Sync(args[3],args[2],journal.runner,true,false);}
                     catch{return 7;}
                     return 0;
                 }finally{gate.ReleaseMutex();}
             }
-        }catch{return 6;}
+        }catch{if(recovering)Warning130();return 6;}
         finally{
             if(exited)try{Process.Start(Start(App,"--revertida"));}catch{}
         }

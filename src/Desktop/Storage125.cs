@@ -153,6 +153,8 @@ partial class Luz {
                 UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,
                 StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8
             };
+            // A parent PowerShell 7 process can shadow Windows PowerShell 5.1 modules.
+            start.EnvironmentVariables["PSModulePath"]=Path.Combine(Path.GetDirectoryName(host),"Modules");
             using(var proc=Process.Start(start)){
                 var stdout=proc.StandardOutput.ReadToEndAsync();var stderr=proc.StandardError.ReadToEndAsync();
                 // No timeout that might kill a writer with a slow USB device.

@@ -1,4 +1,8 @@
-# Privacidad de Luma Hub 12.2 RC
+# Privacidad de Luma Hub 13.0 RC
+
+**Cambiar de PC.** Al exportar, Luma escribe un archivo .lumax en el lugar que eliges. Incluye los textos y acciones de tu Deck de escritorio, títulos de las reglas de Playnite, colores, botones y perfiles de ecualización. Evita incluir información privada en los nombres del Deck. No compartas el archivo ni su frase en un informe público. No existe servicio de recuperación de frases. Al importar se guarda una copia local en el equipo de destino.
+
+**Continuar jugando.** Las direcciones y etiquetas de las PC agregadas se guardan en el navegador. Al solicitar un cambio de equipo, la referencia del juego se transmite en el fragmento del enlace a la otra interfaz de Luma. Cada equipo solicita su propio vínculo. Las alertas de descargas requieren permiso del navegador y el panel activo. El widget de rendimiento recibe únicamente valores numéricos mientras solicita lecturas.
 
 **Versión candidata de prueba para Windows, 13 de diciembre de 2026.** Este aviso describe los flujos revisados en esta versión y las opciones que tienes para controlarlos. La distribución gratuita internacional está en revisión. Quedan decisiones pendientes al final del documento.
 

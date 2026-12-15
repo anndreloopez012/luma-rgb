@@ -25,7 +25,7 @@ SignedUninstaller=yes
 #endif
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=12.2
+AppVersion=13.0
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -47,9 +47,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-122
+OutputBaseFilename=Luma-Bundle-130
 #else
-OutputBaseFilename=Luma-Setup-122
+OutputBaseFilename=Luma-Setup-130
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -147,6 +147,10 @@ Source: "..\docs\SONYPADS-112.md"; DestDir: "{app}\Licencias"; Flags: ignorevers
 Source: "..\docs\RETROPADS-112.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\LIBRETRO-111.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\EMULADORES-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\CONTINUIDAD-127.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\RENDIMIENTO-128.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\ALMACENAMIENTO-125.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\WIDGET-129.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\TERCEROS.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 #ifdef PlaynitePath
 Source: "{#PlaynitePath}\bundle\*"; DestDir: "{app}\Integraciones\Playnite\bundle"; Tasks: playnite; Flags: ignoreversion recursesubdirs

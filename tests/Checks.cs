@@ -167,6 +167,7 @@ static class Checks
         Luz.CheckStudio117(Check);
         Luz.CheckPerformance128(Check);
         Luz.CheckWidget129(Check);
+        Interrupted130.Run(Check);
         Luz.CheckFind102(Check);
         Luz.TestEdition110(Check);
         Luz.TestIcons102(Check);
