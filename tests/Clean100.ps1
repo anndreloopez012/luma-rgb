@@ -234,17 +234,17 @@ Write-Host 'PASS Luma 12.2 clean installation, Game Bar rejection and silent uni
 
 # Run the bytes delivered to testers, independently of the base build above.
 # Fetch only from a pinned revision. Never run on a mismatch or follow a moving channel.
-$published120=Join-Path $work 'Luma-Bundle-121.exe'
-& curl.exe -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 180 -o $published120 'https://raw.githubusercontent.com/anndreloopez012/luma-rgb/ff96eab43b868a4c5cf99d77c53ecc2df151b851/Luma-Bundle-121.exe'
-if($LASTEXITCODE){throw 'Cannot verify the published 12.1 trial.'}
-$expected120='1D39ED69120E76E8D1828656316C6E7EA6A21BA3F3333C1773310A4151E441DA'
+$published120=Join-Path $work 'Luma-Bundle-122.exe'
+& curl.exe -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 180 -o $published120 'https://raw.githubusercontent.com/anndreloopez012/luma-rgb/277a60381631a0d5536cfb6f8ccca23aeb07872b/Luma-Bundle-122.exe'
+if($LASTEXITCODE){throw 'Cannot verify the published 12.2 trial.'}
+$expected120='F425B5717DDAA3ECFF84ED094CE6AFBF1911AE8C5C41504F7C5A37F6BCFB6BFF'
 Assert-Clean100 ((Get-FileHash -LiteralPath $published120).Hash -ceq $expected120) 'Exact public bundle SHA256'
 $profile120=Join-Path $app 'Profiles\smart115.json'
 try{
     $flags120='/EDITION=desktop /TASKS=mobile,!playnite,!mando,!stream,!rgb,!emulators,!saves,!startup,!desktopicon /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS'
     Invoke-CleanSetup100 $published120 $flags120 "$work\public120.log"
-    Assert-Clean100 ((Get-FileHash "$app\Luma.exe").Hash -ceq 'ABE8F9DF97F7BD4A74F8D33FDA44F5DC624ECC32B693A85675612A77286CAFE5') 'Public panel and mobile assets'
-    Assert-Clean100 ((Get-FileHash "$app\LumaUpdate.exe").Hash -ceq '3E6CE5C07C8487A368E0EE90C9754364B0B13693DE4D4DA636C83AAEE4949EA4') 'Public update worker'
+    Assert-Clean100 ((Get-FileHash "$app\Luma.exe").Hash -ceq '50B95B29014B898DCF310387F493925E38C752DA03EABC21B1850BB6F3B7AED7') 'Public panel and mobile assets'
+    Assert-Clean100 ((Get-FileHash "$app\LumaUpdate.exe").Hash -ceq '9313901B0ED3A79246F1B5534DC58CDBAF9DFF70143B88171A9E6A503A2746F7') 'Public update worker'
     Assert-Clean100 ((Get-FileHash "$app\Luma-120.ico").Hash -ceq 'F3320055CBEFBED04EA8AE4434D18BAA6EFF91AD9F1B5B8CB077E46FECBB959E') 'Public shortcut artwork'
     Assert-Clean100 ((Get-ItemProperty 'HKCU:\Software\LumaPC').Modules -eq 'mobile') 'Public mobile-only module selection'
     Assert-Clean100 (!(Test-Path "$app\GameBar") -and !(Test-Path "$app\Controller") -and !(Test-Path "$app\Integraciones\Playnite")) 'Optional modules stay out'
@@ -257,4 +257,34 @@ try{
     if(Test-Path -LiteralPath $uninstaller -PathType Leaf){Invoke-CleanSetup100 $uninstaller '' "$work\public-uninstall120.log"}
 }
 Confirm-CleanRemoval100
-Write-Host 'PASS Luma 12.1 public candidate, phone only, repair and removal'
+Write-Host 'PASS Luma 12.2 public candidate, phone only, repair and removal'
+
+
+# Exercise the same public installer with the game modules selected, without
+# installing a kernel driver, contacting a store or launching a game.
+$gameFlags122='/EDITION=desktop /TASKS=mobile,mando,!mando\vigembus,!mando\hidhide,!mando\nintendo,!widgets,playnite,!playnite\download,!playnite\startup,!playnite\frontend,!playnite\legendary,!playnite\addons,!playnite\extras,emulators,saves,saves\local,!stream,!rgb,!startup,!desktopicon /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS'
+try{
+    Invoke-CleanSetup100 $published120 $gameFlags122 "$work\game122.log"
+    $selected122=(Get-ItemProperty 'HKCU:\Software\LumaPC').Modules
+    Assert-Clean100 ($selected122 -eq 'mobile,controllers,saves,emulators,playnite') 'Gaming modules preserved'
+    foreach($file122 in 'Controller\ManbaConsola.exe','Controller\LumaFilter.exe','Controller\SDL3.dll','Controller\ViGEmClient.dll','Modules\PrepareSaves122.ps1','Modules\Emu110Panel.xaml','Integraciones\Playnite\deploy.ps1','Integraciones\Playnite\FinishDeck122.ps1','Integraciones\Playnite\PlayniteAddons.ps1','Integraciones\Playnite\package.sha256'){
+        Assert-Clean100 (Test-Path -LiteralPath "$app\$file122" -PathType Leaf) "Public installer includes $file122"
+    }
+    $localRoot122="$app\Modules\LocalSaves"
+    $saveFile122="$app\Modules\saves.json"
+    $marker122="$localRoot122\.luma-volume"
+    $conf122=[IO.File]::ReadAllText($saveFile122)|ConvertFrom-Json
+    Assert-Clean100 ($conf122.root -eq $localRoot122 -and $conf122.volume -ceq [IO.File]::ReadAllText($marker122).Trim()) 'Default game saves match local marker'
+    Assert-Clean100 ((Test-Path "$localRoot122\Partidas") -and (Test-Path "$localRoot122\PC")) 'New local saves directories'
+    Assert-Clean100 (!(Get-Process -Name ManbaConsola,Luma -ErrorAction SilentlyContinue)) 'Silent mode does not launch the bridge or Hub'
+    Invoke-CleanSetup100 $published120 $gameFlags122 "$work\repair122.log"
+    Assert-Clean100 ($conf122.volume -ceq [IO.File]::ReadAllText($marker122).Trim()) 'Repair kept the original saves destination'
+}finally{
+    if(Test-Path -LiteralPath $uninstaller -PathType Leaf){Invoke-CleanSetup100 $uninstaller '' "$work\remove122.log"}
+}
+Assert-Clean100 ((Test-Path -LiteralPath $marker122) -and (Test-Path -LiteralPath $saveFile122)) 'Uninstall preserves the player save selection'
+# Remove only the two known test files created in this disposable VM.
+[IO.File]::Delete($saveFile122)
+[IO.File]::Delete($marker122)
+Confirm-CleanRemoval100
+Write-Host 'PASS Luma 12.2 game modules, prepared saves, repair and uninstall'
