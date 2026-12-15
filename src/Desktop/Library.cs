@@ -96,6 +96,7 @@ partial class Luz
         public string platform="",last="";
         public bool installed=true,favorite,downloading,cover;
         public long seconds;
+        public long size { get { return game==null?0:game.size; } }
         public int plays,unlocked=-1,total=-1;
     }
 

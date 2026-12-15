@@ -34,7 +34,12 @@ public sealed partial class LumaCollections {
             var game=new Game("Horizonte"){Id=id,PluginId=SteamLibraryId,GameId="128",Hidden=true,Favorite=true,Playtime=4567,PlayCount=21,LastActivity=new DateTime(2026,7,14,11,12,13,DateTimeKind.Utc),PlatformIds=new List<Guid>{p}};
             Test70(Summary70(game,platforms,emulators)==null,"hidden");
             game.Hidden=false;
+            game.InstallDirectory=@"g:\private\games";game.IsInstalled=true;game.InstallSize=8796110112UL;
             var row=Summary70(game,platforms,emulators);
+            Test70(row.drive=="G:"&&row.size==8796110112L,"local metadata without path");
+            game.IsInstalled=false;game.InstallDirectory=@"\\remote\private";
+            Test70(Summary70(game,platforms,emulators).drive=="","network paths are never shared");
+            row.installed=false;row.drive="";
             Test70(row.source=="Steam"&&row.storeId=="128"&&row.favorite&&row.platform=="Consola 1","identity");
             Test70(row.seconds==4567&&row.plays==21&&row.last.EndsWith("Z"),"history");
             Test70(row.total==-1&&row.unlocked==-1,"unknown");
@@ -49,7 +54,7 @@ public sealed partial class LumaCollections {
             SaveShelf70(folder,initial);
             var json=File.ReadAllText(file);
             Test70(!json.Contains("private")&&!json.Contains("emulation")&&!json.Contains("provider"),"unpublished metadata");
-            Test70(JObject.Parse(json)["games"][0].Children().Count()==14&&File.ReadAllBytes(file)[0]==123,"contract");
+            Test70(JObject.Parse(json)["games"][0].Children().Count()==16&&File.ReadAllBytes(file)[0]==123,"contract");
             var next=ReadShelf70(file);var changed=next.games.Single();
             changed.unlocked++;changed.installed=true;
             var played=EventFor70(changed.id,"play","En partida");

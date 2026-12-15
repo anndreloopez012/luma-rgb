@@ -13,8 +13,10 @@ internal static class ConsoleLibrary80 {
     public sealed class Entry {
         public string id,name,source,platform,last,storeId,cover;
         public bool installed,favorite,downloading;
-        public long seconds;
+        public long seconds,size;
+        public string drive;
         public int plays,unlocked=-1,total=-1;
+        public int? percent127;
     }
     public sealed class Notice {
         public string id,kind,title,utc;
@@ -54,6 +56,8 @@ internal static class ConsoleLibrary80 {
             e.source=Trim(e.source,52);if(e.source=="")e.source="Playnite";
             e.platform=Trim(e.platform,80);e.last=Trim(e.last,40);
             e.seconds=Math.Max(0,e.seconds);e.plays=Math.Max(0,e.plays);
+            if(e.size<0||e.size>1125899906842624L)e.size=0;
+            if(!e.installed||!System.Text.RegularExpressions.Regex.IsMatch(e.drive??"", @"\A[A-Z]:\z"))e.drive="";
             if(e.total<=0||e.unlocked<0||e.unlocked>e.total)e.total=e.unlocked=-1;
             cat.items[Key(e.id)]=e;
         }

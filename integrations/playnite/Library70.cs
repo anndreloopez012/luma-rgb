@@ -19,10 +19,12 @@ public sealed partial class LumaCollections {
         public bool installed,favorite,downloading;
         public long seconds;
         public int plays,unlocked=-1,total=-1;
+        [JsonProperty(NullValueHandling=NullValueHandling.Ignore)] public int? percent127;
         [JsonIgnore] internal Guid provider;
         [JsonIgnore] internal string emulation;
         [JsonIgnore] internal bool emulatorReady,remote110,managed110;
-        [JsonIgnore] internal long size;
+        public long size;
+        public string drive="";
     }
     internal sealed class Event70 {
         public string id,kind,title,utc;
@@ -52,7 +54,9 @@ public sealed partial class LumaCollections {
             installed=game.IsInstalled,favorite=game.Favorite,downloading=game.IsInstalling,
             seconds=(long)Math.Min((ulong)Int64.MaxValue,game.Playtime),plays=(int)Math.Min((ulong)Int32.MaxValue,game.PlayCount),
             cover=game.CoverImage??"",provider=game.PluginId,
-            size=(long)Math.Min((ulong)Int64.MaxValue,game.InstallSize??0)
+            size=(long)Math.Min((ulong)Int64.MaxValue,game.InstallSize??0),
+            drive=game.IsInstalled&&System.Text.RegularExpressions.Regex.IsMatch(game.InstallDirectory??"", @"\A[A-Za-z]:\\")
+                ?game.InstallDirectory.Substring(0,2).ToUpperInvariant():""
         };
         var emu=game.GameActions==null?null:game.GameActions.FirstOrDefault(a=>a!=null&&a.IsPlayAction&&a.Type==GameActionType.Emulator);
         if(Module110.Match(game,Module110.Stream)){
@@ -225,6 +229,12 @@ public sealed partial class LumaCollections {
                     if(row.source=="Playnite"&&providers.TryGetValue(game.PluginId,out provider)&&provider!="")row.source=provider;
                     row.downloading|=TrackingTransfer90(game.Id)||row.source=="Epic"&&epicJob!=null&&!epicJob.Done&&epicJob.Id==row.storeId||
                         row.source=="Xbox"&&currentWindowsJob!=null&&!currentWindowsJob.Finished&&currentWindowsJob.Target.Addresses(row.storeId);
+                    if(row.downloading){
+                        var receipt=ReceiptFor90(game.Id);
+                        int value=row.source=="Epic"&&epicJob!=null&&!epicJob.Done&&epicJob.Id==row.storeId?epicJob.Percent:
+                            receipt!=null&&receipt.Current(game)&&receipt.download?receipt.percent:-1;
+                        if(value>=0&&value<=100)row.percent127=value;
+                    }
                     shelf.games.Add(row);
                 }
                 if(slice.ElapsedMilliseconds>=6){await Dispatcher.Yield(DispatcherPriority.Background);slice.Restart();}
