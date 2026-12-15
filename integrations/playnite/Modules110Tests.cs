@@ -144,6 +144,10 @@ public sealed partial class LumaCollections {
         var config=new Module110.Options("desktop","stream,emulators");
         Assert110(!config.Imports(Module110.Stream)&&config.Imports(Module110.Emu),"desktop imports");
         var client=new Module110.Options("handheld","stream,controllers");
+        var now127=DateTime.UtcNow;
+        Assert110(ShouldSync127(client,false,true,now127,now127),"configured client reconnect");
+        Assert110(!ShouldSync127(client,false,false,now127,now127)&&!ShouldSync127(config,false,true,now127,now127)&&
+            !ShouldSync127(client,true,true,now127,now127)&&!ShouldSync127(client,false,true,now127,now127.AddMinutes(1)),"no background sync in game, without profile, on host or during cooldown");
         Assert110(client.Imports(Module110.Stream)&&!client.Imports(Module110.Emu),"handheld choices");
         Assert110(!new Module110.Options("handheld",null).Imports(Module110.Stream),"module not enabled");
         Assert110(!new Module110.Options(null,null).Imports(Module110.Emu),"standalone installation");
@@ -160,6 +164,14 @@ public sealed partial class LumaCollections {
         var folder=Path.Combine(Path.GetTempPath(),"Luma110_"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try{
+            var review=Path.Combine(folder,"review127.txt");
+            var id127=Guid.NewGuid();
+            File.WriteAllText(review,id127.ToString("D"));
+            Assert110(ConsumeReview127(folder,DateTime.UtcNow)==id127&&ConsumeReview127(folder,DateTime.UtcNow)==Guid.Empty,"review once by id");
+            File.WriteAllText(review,id127.ToString("D"));
+            Assert110(ConsumeReview127(folder,DateTime.UtcNow.AddSeconds(100))==Guid.Empty,"expired review");
+            File.WriteAllText(review,"other.exe /start");
+            Assert110(ConsumeReview127(folder,DateTime.UtcNow)==Guid.Empty,"no command in review");
             string json="{\"games\":[{\"id\":\"switch_abc\",\"name\":\"Prueba {Name} -Path bad\",\"platform\":\"Nintendo Switch\",\"path\":\"bad.exe\",\"cover\":\"https://invalid/cover\"}]}";
             var row=Module110.Parse(Module110.Emu,json,folder).Single();
             Assert110(row.cover=="","no external artwork");

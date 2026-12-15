@@ -9,6 +9,13 @@ const Suite=(()=>{
   let page=Number(new URLSearchParams(location.search).get("tab")??2),access=-1,online={},tick=0,version=0,profile='',stats={},reading=false,edit=false;
   if(!Number.isInteger(page)||page<0||page>8)page=2;
   let paused=true,pauseId=0;
+  // A handoff contains only the selected game's opaque Moonlight catalogue key.
+  // Consume it before QR parsing, then wait for this origin's own session.
+  let incoming127='';
+  if(page===3&&/^#seguir-pn[0-9a-f]{32}$/.test(location.hash)){
+    incoming127=location.hash.slice(8);
+    history.replaceState(null,'',location.pathname+location.search);
+  }
   const can=bit=>access>=0&&(access&bit)===bit;
   const node=(parent,tag,text='',cls='')=>{
     const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n;
@@ -226,6 +233,7 @@ const Suite=(()=>{
     navigationIcon115(b,paths[id]);
   }
   const metrics={fps:['FPS',''],low:['1 % low',' FPS'],cpu:['CPU',' %'],gpu:['GPU',' %'],cpuTemp:['CPU',' °C'],gpuTemp:['GPU',' °C'],ram:['RAM',' GB'],vram:['VRAM',' GB'],watts:['Potencia GPU',' W'],cpuPower:['Potencia CPU',' W'],fan:['Ventilador GPU',' %'],rpm:['Ventilador',' RPM'],pump:['Bomba',' RPM'],ping:['Red del juego',' ms'],rtt:['Móvil ↔ PC',' ms'],down:['Bajada',' Mbps'],up:['Subida',' Mbps'],download:['Descarga',' %']};
+  Object.assign(metrics,{frameMs:['Fotograma',' ms'],batteryPc:['Batería PC',' %'],minutesPc:['Autonomía',' min']});
   let activeReport=0;
   const chartSamples=[];
   function tabs42(parent,labels,onChange,active=0){
@@ -301,13 +309,16 @@ const Suite=(()=>{
     const session=feedVersion71;
     polling71=true;lastPoll71=Date.now();
     try{
-      const data=await api('events','',undefined,6500);
+      const data=await api('events',page===3?'games':'',undefined,6500);
       if(session!==feedVersion71||!can(2)||paused||document.hidden)return;
       if(!Array.isArray(data?.events)){
         supported71=false;stale100=false;stream100=null;activity100=[];updateConsole100();
         document.querySelector('dialog.feed71[open]')?.dispatchEvent(new Event('notice71'));return;
       }
       supported71=true;readEvents100(data);
+      if(page===3&&typeof data.playing127==='string'&&Array.isArray(data.transfers)){
+        view.querySelector('.resume127')?.dispatchEvent(new CustomEvent('activity127',{detail:data}));
+      }
       const fresh=[];
       for(const e of data.events.slice(0,180)){
         if(!e||!Object.hasOwn(eventKind71,e.kind)||!['string','number'].includes(typeof e.id)||typeof e.title!=='string')continue;
@@ -475,6 +486,9 @@ const Suite=(()=>{
     const reading=node(panel,'strong');
     const note=node(d,'p');
     const hints={fps:'FPS y 1 % low requieren un juego y una fuente de fotogramas como RTSS o el complemento local.',
+      frameMs:'Tiempo medio estimado por fotograma a partir de los FPS disponibles.',
+      batteryPc:'Nivel de batería del equipo Windows vinculado.',
+      minutesPc:'Autonomía estimada por Windows. Puede variar al cambiar la carga de trabajo.',
       cpuTemp:'Para la temperatura del procesador necesitas un sensor de CPU compatible.',
       cpuPower:'Potencia informada por el sensor del procesador.',pump:'Requiere una lectura de RPM identificada como bomba.',
       rpm:'Última lectura disponible de un ventilador del sistema.',download:'Progreso de la descarga activa de Steam.',
@@ -532,13 +546,14 @@ const Suite=(()=>{
   function draw(){
     if(!el('gameInfo'))return;
     const s=stats;
-    el('sessionTitle').textContent=s.title||'Escritorio';
-    el('playTime').textContent=s.title?s.time:'En vivo';
+    el('sessionTitle').textContent=s.gameLabel||s.title||'Escritorio';
+    el('playTime').textContent=s.title&&s.time?s.time:'En vivo';
     el('padLine').textContent='Mando · '+(s.pad||'Consultando…')+(s.timer?' · Apagado en '+Math.ceil(s.timer/60)+' min':'');
+    if(s.batteryPc!=null)el('padLine').textContent+=' · '+(s.acPc?'Conectado':'Batería')+' '+s.batteryPc+' %'+(!s.acPc&&s.minutesPc>0?' · ~'+s.minutesPc+' min':'');
     el('loadChart').hidden=activeReport!==0;
     el('advice').hidden=activeReport!==1;el('history').hidden=activeReport!==2;
     el('liveTiles').hidden=activeReport===2;
-    const main=['cpu','gpu','ram','vram','fps','low','gpuTemp','watts'];
+    const main=['cpu','gpu','ram','vram','fps','low','frameMs','gpuTemp','watts','batteryPc'];
     for(const [id,v] of Object.entries(metrics)){
       const card=el('metric-'+id),n=s[id],cap=s[id+'Max'];
       card.hidden=activeReport===0&&(!main.includes(id)||n==null);
@@ -2080,7 +2095,11 @@ const Suite=(()=>{
     function paint(icon,img){
       if(!visible(icon)||!img)return;
       const art=document.createElement('img');art.alt='';art.decoding='async';
-      art.onload=()=>{if(visible(icon))icon.replaceChildren(art);};
+      art.onload=()=>{
+        if(!visible(icon))return;
+        icon.replaceChildren(art);
+        if(icon.classList.contains('poster127'))tint127(icon.parentElement,art);
+      };
       art.src=img;
     }
     async function load({icon,id}){
@@ -2113,14 +2132,14 @@ const Suite=(()=>{
     }
     const resume=()=>{
       if(!list.isConnected)return;
-      for(const icon of list.querySelectorAll('.art71:not(:has(img))')){
+      for(const icon of view.querySelectorAll('.art71:not(:has(img))')){
         const id=lookup.get(icon);
         if(id)track(icon,id);
       }
     };
     list.addEventListener('resume',resume);
     closeCovers71=()=>{stopped=true;observer?.disconnect();queue=[];cache.clear();list.removeEventListener('resume',resume);};
-    return {track,reset(){observer?.disconnect();queue=[];}};
+    return {track,reset(){observer?.disconnect();queue=[];resume();}};
   }
   function playtime71(seconds){
     if(!(seconds>0))return '';
@@ -2141,7 +2160,7 @@ const Suite=(()=>{
       bar.style.setProperty('--progress',Math.min(100,item.unlocked*100/item.total)+'%');
     }
     const date=Date.parse(item.last);
-    if(item.installed===false||item.downloading)node(host,'small',item.downloading?'En descarga · Ver en Playnite':'Sin instalar · Abrir Playnite','install71');
+    if(item.installed===false||item.downloading)node(host,'small',item.downloading?'En descarga'+percent127(item):item.review127?'Ver instalación':'Sin instalar','install71');
     else if(Number.isFinite(date))node(host,'small','Última partida · '+new Date(date).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}),'last71');
   }
   // The event stream reports activity, never a roster or an active video session.
@@ -2332,10 +2351,67 @@ const Suite=(()=>{
     strip.setAttribute('aria-hidden','true');
     return art;
   }
+  // One small sample of the same in-memory thumbnail. Never store or upload pixels.
+  function tint127(root,img){
+    try{
+      const c=document.createElement('canvas');c.width=c.height=12;
+      const ctx=c.getContext('2d');ctx.drawImage(img,0,0,12,12);
+      const rgb=ctx.getImageData(0,0,12,12).data;
+      let r=0,g=0,b=0,sum=0;
+      for(let i=0;i<rgb.length;i+=4){
+        const w=Math.max(rgb[i],rgb[i+1],rgb[i+2])-Math.min(rgb[i],rgb[i+1],rgb[i+2]);
+        if(w<28)continue;
+        sum+=w;r+=w*rgb[i];g+=w*rgb[i+1];b+=w*rgb[i+2];
+      }
+      if(sum>0)root.style.setProperty('--cover127','rgb('+[r,g,b].map(n=>Math.round(n/sum)).join(',')+')');
+    }catch{}
+  }
+  function percent127(game){
+    const n=game?.percent127;
+    return Number.isInteger(n)&&n>=0&&n<=100?' · '+n+' %':'';
+  }
+  function details127(game){
+    return [game.source,game.size>0?(game.size/1073741824).toLocaleString('es',{maximumFractionDigits:1})+' GB':'',
+      playtime71(game.seconds),achievements100(game)?game.unlocked+'/'+game.total+' logros':''].filter(Boolean).join(' · ');
+  }
+  // The server rechecks the exact game key. Only a review is requested here.
+  // Store, disk, destination and any agreements remain subject to local approval.
+  function review127(game){
+    if(!can(2)||paused)return;
+    const d=consoleSheet100(game.downloading?'Descarga':'Instalación');
+    const hero=node(d,'div','','hero100');mark55(hero,9);
+    const box=node(hero,'div');node(box,'strong',game.name);node(box,'small',details127(game));
+    const detail=node(d,'p');
+    const meter=node(d,'progress','','meter127');meter.max=100;meter.setAttribute('aria-label','Progreso de descarga');
+    const note=node(d,'small');note.setAttribute('role','status');
+    const review=button(d,'',async()=>{
+      if(!can(2)||paused)return;
+      if(game.review127===true){
+        const result=await api('review127',game.id);
+        note.textContent=result.note||'Revisa el juego en Playnite.';
+      }else await run('open','console');
+    },'primary review127');
+    function draw(){
+      const percent=percent127(game);
+      detail.textContent=game.downloading?'Descarga en curso'+percent+(percent?'':'. La tienda aún no informa del porcentaje.'):
+        'Elige el destino y confirma en tu PC. Algunas tiendas necesitan una aprobación en su propio cliente.';
+      meter.hidden=!game.downloading;
+      if(percent)meter.value=game.percent127;else meter.removeAttribute('value');
+      review.textContent=game.review127?(game.downloading?'Ver en Playnite':'Revisar en Playnite'):'Abrir '+actions.console[0];
+    }
+    d.addEventListener('transfers127',e=>{
+      const item=e.detail.find(x=>x.id===game.id||x.session127&&x.session127===game.session127);
+      if(item){game={...game,...item,downloading:true};draw();}
+      else if(game.downloading){detail.textContent='La PC ya no informa de esta descarga. Actualiza la biblioteca para comprobar la instalación.';meter.hidden=review.hidden=true;}
+    });
+    draw();
+  }
   function games(){
     const title=node(view,'div','','row wide');title.classList.add('library55');mark55(title,6);
     node(title,'h2','Juegos','heading42');
     button(title,actions.console[0],()=>run('open','console'),'primary');
+    const resume=node(view,'div','','wide resume127');resume.hidden=true;
+    const transfers=node(view,'div','','wide transfers127');transfers.hidden=true;
     const bar=node(view,'div','','wide consoleBar100');
     const card=node(view,'section','','wide games42');
     const row=node(card,'div','','row');
@@ -2352,6 +2428,94 @@ const Suite=(()=>{
     button(controller,'Buscar por vibración',()=>run('find'));
     if(!layout){loadLayout();return;}
     let fav=layout.favorites.slice(),sorting=false,source='Todos',apps=[],limit=36;
+    let playing='',queue=[],sessionStamp='',transferStamp='',reading127=0,from127='',to127='';
+    function queue127(items){
+      const text=JSON.stringify(items);
+      if(text===transferStamp)return;
+      transferStamp=text;
+      const removed=queue.some(x=>!items.some(y=>x.id===y.id||x.session127&&x.session127===y.session127));
+      queue=items;
+      transfers.hidden=!items.length;
+      transfers.replaceChildren();
+      for(const item of items){
+        const b=button(transfers,'',()=>review127({...item,downloading:true}));
+        const label=node(b,'span');node(label,'strong',item.name);
+        node(label,'small',item.source+' · Descargando'+percent127(item));
+        const meter=node(b,'progress','','meter127');meter.max=100;
+        if(percent127(item))meter.value=item.percent127;
+        meter.setAttribute('aria-label','Descarga de '+item.name);
+      }
+      document.querySelector('dialog.console100[open]')?.dispatchEvent(new CustomEvent('transfers127',{detail:items}));
+      for(const launch of list.querySelectorAll('.launch42')){
+        const item=items.find(x=>x.id===launch.dataset.game);
+        const info=launch.querySelector('.install71');
+        if(item&&info)info.textContent='En descarga'+percent127(item);
+      }
+      return removed;
+    }
+    const isRemote=x=>/^(Moonlight|Juegos en streaming|Streaming)$/i.test(x.source);
+    function session127(){
+      const active=playing&&apps.find(x=>x.session127===playing||x.id===playing);
+      const ready=apps.filter(x=>x.installed===true&&!x.downloading&&!queue.some(y=>y.id===x.id)&&case120(x));
+      const remote=incoming127&&ready.find(x=>isRemote(x)&&x.session127===incoming127);
+      const recent=active||remote||ready.filter(x=>Number.isFinite(Date.parse(x.last))).sort((a,b)=>Date.parse(b.last)-Date.parse(a.last))[0];
+      const stamp=JSON.stringify([playing,recent?.id,recent?.last,queue.map(x=>x.id),access]);
+      if(stamp===sessionStamp)return;
+      sessionStamp=stamp;
+      resume.replaceChildren();resume.hidden=!recent;
+      if(!recent)return;
+      resume.classList.toggle('active127',!!active);
+      const icon=node(resume,'div','','poster127');
+      if(recent.cover){icon.classList.add('art71');covers.track(icon,recent.id);}
+      const summary=node(resume,'div','','summary127');
+      node(summary,'small',active?'EN PARTIDA':'CONTINUAR JUGANDO','kicker127');
+      node(summary,'h3',recent.name);
+      node(summary,'small',details127(recent));
+      if(!active&&!remote){
+        const date=new Date(recent.last);
+        node(summary,'small','Última vez · '+date.toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}));
+      }
+      const buttons=node(resume,'div','','buttons127');
+      const action=(label,fn,path)=>{
+        const b=button(buttons,label,fn);
+        navigationIcon115(b,path);return b;
+      };
+      if(active){
+        if(can(1))action('Monitor',()=>go(1),paths[1]);
+        if(can(4))action('Audio',mixer,'M4 10v4h4l5 4V6l-5 4H4ZM17 8q4 4 0 8');
+        if(can(64))action('Control',()=>go(5),paths[5]);
+        action('Guardar clip',()=>run('clip'),'M5 6h10v12H5zM15 10l5-3v10l-5-3');
+      }else{
+        action(isRemote(recent)?'Jugar por Moonlight':'Jugar en PC',()=>launch127(recent),'M7 4l12 8-12 8Z').className='play127';
+        const other=ready.filter(x=>isRemote(x)!==isRemote(recent)&&x.name.trim().toLowerCase()===recent.name.trim().toLowerCase());
+        if(other.length===1)action(isRemote(other[0])?'Ver en streaming':'Ver copia local',()=>showGame(other[0]),paths[3]);
+        else action('Ver ficha',()=>showGame(recent),'M6 4h12v16H6ZM10 9h4M10 13h4');
+      }
+      const footer=node(resume,'div','','footer127');
+      const host=hostList71().find(x=>x.ip===location.hostname);
+      const target=button(footer,host?.label||location.host,()=>hostSheet71(!active&&recent.id===from127?to127:''));
+      target.setAttribute('aria-label','Cambiar de equipo');target.title='Cambiar de equipo';
+      navigationIcon115(target,'M3 5h18v12H3ZM12 17v3M8 20h8M9 9l3 3 3-3');
+      button(footer,'Avisos',openFeed71,'alertCount71');feedLabels71();
+      if(isRemote(recent))node(resume,'small','Moonlight se abre en el equipo seleccionado. Las partidas quedan en el anfitrión.','hostNote127');
+    }
+    async function launch127(x){
+      if(!can(2)||paused)return;
+      if(playing&&(playing===x.id||playing===x.session127)){resume.scrollIntoView({block:'center'});return;}
+      const downloading=queue.find(item=>item.id===x.id||item.session127&&item.session127===x.session127);
+      if(x.installed===false||x.downloading||downloading){
+        // Older hubs have no review operation.
+        if(x.review127===undefined&&!downloading?.review127)return run('open','console');
+        return review127(downloading?{...x,...downloading,downloading:true}:x);
+      }
+      await run('open',x.id);toast('Inicio solicitado · '+x.name);
+    }
+    resume.addEventListener('activity127',e=>{
+      const data=e.detail,prev=playing;
+      playing=data.playing127;
+      const removed=queue127(data.transfers);session127();
+      if((prev!==playing||removed)&&!sorting)reload().catch(()=>{});
+    });
     const emulator=x=>x.source==='Aplicaciones'&&/^(RetroArch|Dolphin|PCSX2|RPCS3|Cemu|Ryujinx|PPSSPP.*)$/i.test(x.name);
     platform.onchange=()=>{sorting=false;limit=36;drawGames();};
     function showGame(game){
@@ -2366,7 +2530,7 @@ const Suite=(()=>{
       await writeLayout({...layout,favorites:next});fav=layout.favorites.slice();
     }
     function drawGames(){
-      covers.reset();list.replaceChildren();
+      list.replaceChildren();covers.reset();
       const query=search.value.toLowerCase().trim();
       const ordered=fav.map(id=>apps.find(x=>x.id===id)).filter(Boolean);
       const matches=x=>(!platform.value||(platform.value==='emulators'?emulator(x):'p:'+x.platform===platform.value))&&[x.name,x.platform,x.source].some(text=>text&&text.toLowerCase().includes(query));
@@ -2399,8 +2563,8 @@ const Suite=(()=>{
             continue;
           }
           const blocked=x.installed===false||x.downloading===true;
-          const launch=button(pair,'',async()=>{await run('open',blocked?'console':x.id);toast('Abriendo '+(blocked?'Playnite':x.name));},'launch42');
-          if(blocked)launch.setAttribute('aria-label','Abrir Playnite · '+x.name);
+          const launch=button(pair,'',()=>launch127(x),'launch42');
+          if(blocked)launch.setAttribute('aria-label',(x.review127?x.downloading?'Ver descarga':'Ver instalación':'Abrir Playnite')+' · '+x.name);
           const icon=caseArt120(pair,launch,x);mark55(icon,x.source==='Aplicaciones'?8:x.source==='Epic'?1:6);
           launch.dataset.store=x.source;launch.dataset.game=x.id;
           if(x.icon102||['Aplicaciones','Mis accesos'].includes(x.source))includeArt102(icon,x.id);
@@ -2422,8 +2586,16 @@ const Suite=(()=>{
       if(!list.children.length)node(list,'p',source==='Favoritos'?'Toca la estrella de un juego para tenerlo aquí.':'Sin coincidencias. Prueba con otro nombre.');
     }
     async function reload(){
-      const data=await api('library');if(!card.isConnected||!can(2))return;
+      const reading=++reading127;
+      const data=await api('library');if(!card.isConnected||!can(2)||reading!==reading127)return;
       apps=data.apps;filter.replaceChildren();sorting=false;
+      from127=data.from127;to127=/^pn[0-9a-f]{32}$/.test(data.to127)?data.to127:'';
+      if(incoming127&&!apps.some(x=>isRemote(x)&&x.session127===incoming127)){
+        incoming127='';toast('Ese título aún no está en Moonlight. Actualiza la colección y revisa los juegos compartidos.');
+      }
+      playing=data.playing127||'';
+      queue=[];sessionStamp='';transferStamp='';
+      queue127(apps.filter(x=>x.downloading).slice(0,48));
       const enhanced=apps.some(x=>typeof x.installed==='boolean');
       const stores=['Todos',...(enhanced?['Instalados']:[]),...(apps.some(x=>Number.isFinite(Date.parse(x.last)))?['Recientes']:[]),'Favoritos',...(apps.some(x=>x.favorite)?['Favoritos de Playnite']:[]),...new Set(apps.map(x=>x.source))];
       const games=apps.filter(x=>x.source!=='Aplicaciones');
@@ -2451,6 +2623,7 @@ const Suite=(()=>{
         });b.setAttribute('aria-pressed',store===source);
       }
       search.oninput=()=>{limit=36;sorting=false;drawGames();};drawGames();windows.replaceChildren();
+      session127();
       data.windows.forEach(x=>button(windows,x.name,()=>run('switch',x.id)));
       if(!data.windows.length)node(windows,'p','Sin otras ventanas disponibles.');
     }
@@ -2473,7 +2646,7 @@ const Suite=(()=>{
     const saved=stored(hostKey71,[]);
     return Array.isArray(saved)?saved.filter(p=>p&&LinkHub.privateIp(p.ip)&&typeof p.label==='string').slice(0,12):[];
   }
-  function hostSheet71(){
+  function hostSheet71(handoff=''){
     const d=sheet('Mis equipos');d.classList.add('host71');
     const hero=node(d,'div','','status71');
     mark55(hero,11);
@@ -2496,7 +2669,7 @@ const Suite=(()=>{
         const launch=button(row,'',()=>{
           if(!LinkHub.privateIp(item.ip))return;
           if(item.ip===location.hostname){d.close();return refresh();}
-          confirmHost71(item.ip);
+          confirmHost71(item.ip,'',handoff);
         });
         node(launch,'strong',item.label);
         node(launch,'small',item.ip===location.hostname?'Esta dirección':item.ip+' · Abrir');
@@ -2524,13 +2697,17 @@ const Suite=(()=>{
     node(guide,'p','En la PC abre Conectar móvil. Si la dirección no coincide, vuelve a activar el acceso en la nueva IP y comprueba la regla del firewall. Verifica la huella del certificado en la PC antes de usar la nueva dirección. Si aparece una advertencia HTTPS, detente.');
     draw();
   }
-  function confirmHost71(ip,ticket=''){
+  function confirmHost71(ip,ticket='',handoff=''){
     if(!LinkHub.privateIp(ip)||ticket&&!/^[\w-]{43}$/.test(ticket))return;
     const d=sheet('Cambiar de equipo');d.classList.add('host71');
     const top=node(d,'div','','status71');mark55(top,5);
     const address=node(top,'div');node(address,'small','DIRECCIÓN NUEVA');node(address,'strong',ip+':8787');
     node(d,'p','Comprueba que la dirección coincide con Conectar móvil en la PC y que confías en su certificado. Si aparece un aviso de seguridad, detente. Guarda tus ediciones antes de continuar.');
     if(ticket)node(d,'small','El código de este QR se usará solo en la dirección que lo generó. Comprueba el código de vinculación en la PC.');
+    if(!ticket&&/^pn[0-9a-f]{32}$/.test(handoff)){
+      node(d,'small','En una portátil vinculada puedes buscar el último juego compartido. Solo se envía su referencia de catálogo y tú decides cuándo iniciar Moonlight.');
+      button(d,'Buscar en la portátil',()=>location.assign('https://'+ip+':8787/?tab=3#seguir-'+handoff),'primary');
+    }
     button(d,'Abrir esta dirección',()=>location.assign('https://'+ip+':8787/'+(ticket?'#'+ticket:'')),'primary');
     if(ticket)d.addEventListener('close',()=>{LinkHub.stop();refresh();},{once:true});
   }
@@ -2853,7 +3030,7 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 12.2 · '+online.backend);
+    node(info,'small','Luma Hub 13.0 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,3,4].includes(page))poll();},2500);
@@ -2913,7 +3090,7 @@ const Suite=(()=>{
     }
     // Refresh only the screens affected by the permission change. In particular,
     // revoking media access must not discard an unfinished keyboard preview.
-    const affected=[4|128,1,255,1|2,255,64,0,64,128][page];
+    const affected=[4|128,1,255,1|2|4|64,255,64,0,64,128][page];
     if(!first&&page===6&&(rgbChanged||(changed&(4|64))))
       view.querySelector(".hub52")?.dispatchEvent(new CustomEvent("permission71",{detail:{next:s,changed,rgbChanged}}));
     const rebuild=first||!!(changed&affected)||[2,4].includes(page)&&permissions66;

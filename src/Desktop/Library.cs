@@ -93,6 +93,13 @@ partial class Luz
         internal string manifest102;
         public bool icon102 {get{return target!=null&&(source=="Aplicaciones"||source=="Mis accesos");}}
         public bool web102 {get{return id=="spotify"&&target=="https://open.spotify.com/";}}
+        public string session127 {get{return game==null?"":ConsoleLibrary80.Key(game.id);}}
+        public bool review127 {get{return game!=null&&ConsoleName=="Playnite"&&(!installed||downloading);}}
+        internal int steam127=-1;
+        public int percent127 {get{
+            int n=steam127>=0?steam127:game==null?-1:game.percent127??-1;
+            return downloading&&n>=0&&n<=100?n:-1;
+        }}
         public string platform="",last="";
         public bool installed=true,favorite,downloading,cover;
         public long seconds;
@@ -166,6 +173,7 @@ partial class Luz
                 if(library.Count!=before){
                     var item=library[before];item.manifest102=file;
                     item.installed=SteamReady102(file,data,id,out item.downloading);
+                    if(item.downloading)item.steam127=SteamPercent127(data);
                 }
             }
         }catch(IOException){}catch(UnauthorizedAccessException){}
@@ -207,7 +215,7 @@ partial class Luz
             try{if(!SteamReady102(app.manifest102,File.ReadAllText(app.manifest102),VdfId102(app.target),out busy)||busy)return false;}
             catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}
         }
-        if(app.game!=null&&app.target==null)return Play80(app);
+        if(app.game!=null&&(app.target==null||ConsoleName=="Playnite"&&app.game.installed&&File.Exists(PlaynitePath)))return Play80(app);
         if(app.id=="console"&&app.target==PlaynitePath){
             if(!File.Exists(PlaynitePath))return false;
             Process.Start(new ProcessStartInfo(PlaynitePath,"--startfullscreen --hidesplashscreen"){
@@ -220,6 +228,56 @@ partial class Luz
         else
             Process.Start(new ProcessStartInfo(app.target) { UseShellExecute = true });
         return true;
+    }
+
+    internal static int SteamPercent127(string data){
+        long need,got;
+        return long.TryParse(Vdf(data,"BytesToDownload"),out need)&&long.TryParse(Vdf(data,"BytesDownloaded"),out got)&&
+            need>0&&got>=0&&got<need?(int)(100m*got/need):-1;
+    }
+    // Same deterministic identity as Playnite Module110.ManagedKey("stream",
+    // "s" + host id prefix). This reference cannot launch or authorize a game.
+    internal static string StreamIdentity127(string key){
+        if(key==null||!Regex.IsMatch(key,@"\Apn[0-9a-f]{32}\z"))return "";
+        using(var sha=System.Security.Cryptography.SHA256.Create()){
+            var identity="LumaCollections.60.Luma110.stream.s"+key.Substring(2,16);
+            return "pn"+new Guid(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(identity)).Take(16).ToArray()).ToString("N");
+        }
+    }
+
+    // The paired device passes an opaque catalog key, never a URI, destination
+    // or command. Playnite rechecks visibility/state and still needs local consent.
+    static bool Review127(Shortcut item){
+        if(item==null||!item.review127||!File.Exists(PlaynitePath)||Smart115.ConsoleGames(stream115).Length!=0)return false;
+        ConsoleLibrary80.Entry game;
+        if(!ConsoleLibrary80.Read().items.TryGetValue(item.session127,out game)||game.id!=item.game.id)return false;
+        var root=Path.GetDirectoryName(ConsoleLibrary80.FileName);
+        var path=Path.Combine(root,"review127.txt");
+        var temp=Path.Combine(root,Guid.NewGuid().ToString("N")+".tmp");
+        try{
+            for(var dir=new DirectoryInfo(root);dir!=null;dir=dir.Parent)
+                if((dir.Attributes&FileAttributes.ReparsePoint)!=0)return false;
+            using(var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            using(var writer=new StreamWriter(stream,System.Text.Encoding.ASCII))writer.Write(game.id);
+            if(File.Exists(path)){
+                if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)return false;
+                File.Replace(temp,path,null);
+            }else File.Move(temp,path);
+            var active=Process.GetProcessesByName("Playnite.FullscreenApp");
+            try{
+                foreach(var p in active){
+                    if(p.MainWindowHandle==IntPtr.Zero)continue;
+                    ShowWindowAsync(p.MainWindowHandle,9);
+                    SetForegroundWindow(p.MainWindowHandle);
+                    return true;
+                }
+            }finally{foreach(var p in active)p.Dispose();}
+            using(var started=Process.Start(new ProcessStartInfo(PlaynitePath,"--startfullscreen --hidesplashscreen"){
+                WorkingDirectory=Path.GetDirectoryName(PlaynitePath),UseShellExecute=true
+            }))return started!=null;
+        }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
+        finally{try{File.Delete(temp);}catch(IOException){}catch(UnauthorizedAccessException){}}
+        return false;
     }
 
     [DllImport("user32.dll")]

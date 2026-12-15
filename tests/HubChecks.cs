@@ -49,6 +49,7 @@ static class HubChecks
             "/wake120.js?v=1200", "/suite.js?v=1200", "/hub.js?v=1200", "/?tab=7", "/?tab=8", "/pad62.js?v=620", "/pad62.css?v=620", "/pad62.css?v=630", "/pad62.js?v=630", "/pad62.css?v=640","/pad62.js?v=640", "/pad62.js?v=650", "/pad62.css?v=650", "/devices.js?v=1170", "/suite.js?v=1170", "/ux.css?v=1170", "/devices.js?v=1160", "/suite.js?v=1160", "/ux.css?v=1160", "/devices.js?v=1150", "/suite.js?v=1150", "/ux.css?v=1150", "/devices.js?v=1130", "/suite.js?v=1130", "/ux.css?v=1130", "/devices.js?v=1120", "/suite.js?v=1120", "/ux.css?v=1120", "/devices.js?v=1110", "/suite.js?v=1110", "/ux.css?v=1110", "/devices.js?v=1100", "/suite.js?v=1100", "/ux.css?v=1100", "/devices.js?v=1020", "/suite.js?v=1020", "/ux.css?v=1020", "/devices.js?v=1010", "/suite.js?v=1010", "/ux.css?v=1010", "/devices.js?v=1000", "/suite.js?v=1000", "/devices.js?v=800", "/suite.js?v=800", "/devices.js?v=670", "/suite.js?v=670", "/devices.js?v=660", "/suite.js?v=660",
             "/devices.js?v=600",
             "/hub.css?v=511",
+            "/hub.css?v=1300","/suite.js?v=1300","/wake120.js?v=1300",
             "/deck.css?v=511",
             "/suite.js?v=511",
             "/connect.js?v=511",
@@ -115,6 +116,11 @@ static class HubChecks
                 check(Query(ip,pin,"/sound52",cookie).StartsWith("HTTP/1.1 403"),"Audio sin permiso");
                 check(Query(ip,pin,"/input52",cookie).StartsWith("HTTP/1.1 403"),"Entrada sin permiso");
                 check(Query(ip,pin,"/mouse",cookie,"1,1").StartsWith("HTTP/1.1 403"),"Mouse without permission denied");
+                check(Query(ip,pin,"/review127",cookie,"game").StartsWith("HTTP/1.1 403"),"No installation review without game permission");
+                check(HubServer.Permission("review127")==2,"Review uses the library grant");
+                check(Luz.SteamPercent127("\"BytesDownloaded\" \"50\" \"BytesToDownload\" \"125\"")==40&&
+                    Luz.SteamPercent127("\"BytesDownloaded\" \"900\" \"BytesToDownload\" \"125\"")==-1,"Exact Steam progress");
+                check(Luz.StreamIdentity127("pninvalid")==""&&Luz.StreamIdentity127("pn"+new string('a',32))=="pn3d3f7c4798756a46c7fc536b0d0d3aae","Exact stream reference");
                 string prefix121, key121=new string('a',43), target121="https://192.168.1.9:8790/luma/wake/";
                 check(HubServer.Receiver121("192.168.1.8",target121+key121,out prefix121)&&prefix121==target121,"Local receiver without token in CSP");
                 check(HubServer.Receiver121("192.168.1.8","https://192.168.1.9:8123/api/webhook/"+key121,out prefix121),"HA local");

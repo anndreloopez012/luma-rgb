@@ -37,12 +37,15 @@ public sealed partial class LumaCollections {
             Hint62="Actualizando en segundo plano. Usa Y para ver los cambios.";
         }
         void ClientPage110(){
+            owner.AutoCatalog127(true);
             var games=owner.shelf70==null?new List<Game70>():Filter90(owner.shelf70.games,6);
             bool ready=Has110(Module110.Stream);
             Info("MOONLIGHT",Number70(games.Count,"juego","juegos"),
                 "Juega en la portátil con la potencia del escritorio. El juego se ejecuta y se guarda en la PC anfitriona.","\uEC15");
-            Note("La lista refleja la última actualización. Conecta ambas PC a la misma red para iniciar la transmisión.");
+            Note(owner.refreshing110?"Actualizando desde el escritorio. Pulsa Y para volver a leer la lista.":"Sincronización automática fuera de partida. Si pierdes la red se conserva tu biblioteca.");
             ClearList(Module110.Remote,"PC → Portátil");
+            var recent=games.Where(x=>x.installed&&!x.downloading&&!String.IsNullOrEmpty(x.last)).OrderByDescending(x=>x.last,StringComparer.Ordinal).FirstOrDefault();
+            if(recent!=null)Item("\uE768","Continuar jugando",recent.name,"Moonlight",()=>OpenShelf90(recent),Mint);
             if(games.Count>0){
                 Item("\uE768","Explorar juegos",games.Count==1?games[0].name:"Abre una ficha y pulsa Jugar con Moonlight.",
                     "Colección",()=>{selected90=null;libraryFilter90=6;libraryPage90=0;Load(14);},Mint);

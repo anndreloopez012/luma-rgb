@@ -253,11 +253,51 @@ function Get-StreamOptions110($Profile){
     }
     return $opts -join ' '
 }
+function Resolve-StreamQuality127($Profile,[int]$Battery,[bool]$OnBattery,[long]$LinkMbps){
+    # Keep the saved profile as a ceiling. Reduce only for this session and
+    # never infer internet throughput from an adapter's advertised link rate.
+    $null=Get-StreamOptions110 $Profile
+    if($Profile.adaptive -isnot [bool] -or !$Profile.adaptive){return $Profile}
+    $session=$Profile.PSObject.Copy()
+    $limited=($OnBattery -and $Battery -ge 0 -and $Battery -le 25) -or ($LinkMbps -gt 0 -and $LinkMbps -lt 100)
+    $ceiling=if($limited){8}elseif($OnBattery){15}else{[int]$Profile.mbps}
+    if($limited -or $OnBattery){
+        $session.mbps=[math]::Min([int]$Profile.mbps,$ceiling)
+        $session.fps=[math]::Min([int]$Profile.fps,60)
+        if($limited){$session.resolution='1280x720'}
+        elseif($Profile.resolution -notin @('1280x720','1280x800')){$session.resolution='1280x800'}
+    }
+    return $session
+}
+function Get-StreamQuality127($Profile){
+    if($Profile.adaptive -isnot [bool] -or !$Profile.adaptive){return $Profile}
+    $battery=-1;$offline=$false;$link=0
+    try{
+        Add-Type -AssemblyName System.Windows.Forms
+        $state=[Windows.Forms.SystemInformation]::PowerStatus
+        $offline=$state.PowerLineStatus -eq 'Offline'
+        if($state.BatteryLifePercent -ge 0 -and $state.BatteryLifePercent -le 1){$battery=[math]::Round(100*$state.BatteryLifePercent)}
+    }catch{}
+    try{
+        # Select the route of the already configured private host. UDP Connect
+        # just chooses a local endpoint. No packet, ping or discovery broadcast.
+        $target=(ConvertTo-StreamHost110 $Profile.address).Split(':')[0]
+        $socket=[Net.Sockets.UdpClient]::new()
+        try{$socket.Connect([Net.IPAddress]::Parse($target),47989);$ip=$socket.Client.LocalEndPoint.Address}
+        finally{$socket.Dispose()}
+        foreach($nic in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()){
+            if($nic.OperationalStatus -eq 'Up' -and $nic.GetIPProperties().UnicastAddresses.Address -contains $ip){
+                $link=[math]::Floor($nic.Speed/1000000);break
+            }
+        }
+    }catch{}
+    return Resolve-StreamQuality127 $Profile $battery $offline $link
+}
 function Get-StreamArguments110($Profile,$Game,[string]$Token){
     $entry=Get-StreamMatch110 $Game.app
     if(!$entry -or $Token -cnotmatch '\As[a-f0-9]{16}\z' -or $entry.id -cne $Token -or $Game.id -cne $Token){throw 'Juego de streaming no válido.'}
     $ip=ConvertTo-StreamHost110 $Profile.address
-    return 'stream '+$ip+' "'+$entry.app+'" '+(Get-StreamOptions110 $Profile)
+    return 'stream '+$ip+' "'+$entry.app+'" '+(Get-StreamOptions110 (Get-StreamQuality127 $Profile))
 }
 function Start-StreamClient110([string]$Parameters,[switch]$Wait){
     $exe=Get-StreamMoonlight110
@@ -333,7 +373,12 @@ function Sync-Stream110 {
     $games=@(ConvertTo-StreamGames110 $raw (Get-StreamMoonlight110))
     if((Get-StreamProfile110).address -cne $address){throw 'El escritorio cambió mientras se consultaba la lista.'}
     $file=Join-Path $LumaStreamRoot 'stream.json'
-    Write-StreamJson110 $file ([ordered]@{version=1;address=$address;games=$games})
+    $next=[ordered]@{version=1;address=$address;games=$games}
+    if([IO.File]::Exists($file)){
+        $old=Read-StreamJson110 $file
+        if(($old|ConvertTo-Json -Depth 8 -Compress) -ceq ($next|ConvertTo-Json -Depth 8 -Compress)){return $games.Count}
+    }
+    Write-StreamJson110 $file $next
     return $games.Count
 }
 function Start-StreamGame110([string]$Token){

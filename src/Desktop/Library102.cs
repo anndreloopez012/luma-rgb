@@ -44,7 +44,19 @@ partial class Luz {
     }
     string LibraryResponse102(){
         var batch=Acquire102(false);
-        return batch==null?null:"{\"apps\":"+batch.json+",\"windows\":"+Windows4("")+"}";
+        if(batch==null)return null;
+        var latest=batch.items.Where(x=>x.game!=null&&x.installed&&!x.downloading&&!String.IsNullOrEmpty(x.last)&&x.source!="Moonlight")
+            .OrderByDescending(x=>x.last,StringComparer.Ordinal).FirstOrDefault();
+        return "{\"apps\":"+batch.json+",\"windows\":"+Windows4("")+
+            ",\"playing127\":"+Json4(Smart115.ConsoleGames(stream115).FirstOrDefault()??"")+
+            ",\"from127\":"+Json4(latest==null?"":latest.id)+",\"to127\":"+Json4(latest==null?"":StreamIdentity127(latest.session127))+"}";
+    }
+    string Activity127(bool games){
+        var batch=games?Acquire102(false):null;
+        var transfers=batch==null?null:batch.items.Where(x=>x.downloading).Take(48)
+            .Select(x=>new{x.id,x.session127,x.percent127,x.name,x.source,x.review127}).ToArray();
+        return Json4(new{events=ConsoleLibrary80.Read().events,stream=Streaming100.Read(),
+            playing127=games?Smart115.ConsoleGames(stream115).FirstOrDefault()??"":null,transfers});
     }
     static IEnumerable<string> Files102(string root,string mask,bool recursive){
         if(!Directory.Exists(root))yield break;

@@ -83,6 +83,18 @@ try{
     $line=Get-StreamArguments110 $profile $rows[0] $token
     Assert-Stream110 ($line.StartsWith('stream 192.168.1.2:50489 "Luma - Demo 2, carreras [cf3fb5ed7c664c4f]" --resolution 1280x800 --fps 60 --bitrate 15000')) 'Typed launch command'
     Assert-Stream110 ($line.Contains(' --performance-overlay') -and $line.Contains(' --no-hdr')) 'Statistics and HDR'
+    $auto=$profile.PSObject.Copy()
+    $auto|Add-Member -NotePropertyName adaptive -NotePropertyValue $true
+    $auto.resolution='1920x1080';$auto.fps=120;$auto.mbps=30
+    $low=Resolve-StreamQuality127 $auto 20 $true 300
+    Assert-Stream110 ($low.resolution -eq '1280x720' -and $low.mbps -eq 8 -and $low.fps -eq 60) 'Low battery'
+    $medium=Resolve-StreamQuality127 $auto 90 $true 400
+    Assert-Stream110 ($medium.resolution -eq '1280x800' -and $medium.mbps -eq 15) 'Unplugged'
+    Assert-Stream110 ((Resolve-StreamQuality127 $auto -1 $false 54).mbps -eq 8) 'Low link speed'
+    Assert-Stream110 ((Resolve-StreamQuality127 $auto -1 $false 0).mbps -eq 30 -and $auto.fps -eq 120) 'Unmodified on AC with no link data'
+    $auto.mbps=3;$auto.fps=30;$auto.resolution='1280x720'
+    $tiny=Resolve-StreamQuality127 $auto 80 $true 300
+    Assert-Stream110 ($tiny.mbps -eq 3 -and $tiny.fps -eq 30 -and $tiny.resolution -eq '1280x720') 'Never increase a user limit'
     Deny-Stream110 {Get-StreamArguments110 $profile $rows[0] 'x1234'} 'Reject mismatched game ID'
     $bad=$profile.PSObject.Copy()
     $bad.codec='auto --bitrate 70000'
@@ -96,6 +108,8 @@ try{
     function Get-StreamList110 {param($Address) return $csv}
     function Start-StreamClient110 {param([string]$Parameters,[switch]$Wait) $script:StreamTestLine=$Parameters;$script:StreamTestWait=$Wait.IsPresent}
     Assert-Stream110 ((Sync-Stream110) -eq 1) 'Save remote games manifest'
+    $stamp=[IO.File]::GetLastWriteTimeUtc($Manifest)
+    Assert-Stream110 ((Sync-Stream110) -eq 1 -and [IO.File]::GetLastWriteTimeUtc($Manifest) -eq $stamp) 'Skip identical catalog'
     Start-StreamGame110 $token
     Assert-Stream110 ($script:StreamTestLine -ceq $line -and $script:StreamTestWait) 'Wait for Moonlight when launched from Playnite'
     $before=(Get-FileHash -LiteralPath $Manifest).Hash

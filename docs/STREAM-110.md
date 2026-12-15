@@ -24,7 +24,7 @@ En caso de error de permisos o si usas un `file_apps` personalizado, Luma evita 
 2. Introduce la dirección del escritorio. Si ya vinculaste esa PC con ese mismo cliente, ve al paso 4.
 3. Pulsa **Vincular**. En el escritorio usa **Abrir servidor y PIN** para confirmar el código mostrado por Moonlight. Nunca compartas el código, tus credenciales o el material criptográfico del cliente. Si se muestra una advertencia inesperada, verifica el servidor antes de continuar.
 4. Pulsa **Guardar y sincronizar**. Al terminar, abre o actualiza Playnite y selecciona **Juegos en streaming**. Elige un juego con el mando. El comando de lanzamiento espera el cierre de la sesión de Moonlight.
-5. Cuando publiques cambios en el escritorio, vuelve a sincronizar. Si cambias de escritorio, guarda la dirección y completa una sincronización nueva antes de iniciar juegos.
+5. Con el cliente ya configurado, Playnite consulta la lista al abrirse y cada cinco minutos fuera de una partida. Al entrar en **Juegos en streaming** puede actualizarse antes si ha pasado un minuto desde la última consulta. Si el escritorio sigue fuera de línea, Luma conserva el último catálogo y reintenta a partir de 75 segundos. Si cambias de escritorio, guarda la dirección y completa una sincronización nueva antes de iniciar juegos.
 
 La lista autorizada se obtiene con `Moonlight list` después de vincular. No hace falta compartir carpetas ni abrir un puerto adicional para sincronizar. En la aplicación original los títulos gestionados por Luma llevan una referencia al final. La categoría de Playnite recupera el nombre de presentación y omite otras aplicaciones como Escritorio. Algunos caracteres especiales se codifican en la lista del servidor para conservarlos entre distintas configuraciones regionales de Windows.
 
@@ -35,6 +35,10 @@ La lista autorizada se obtiene con `Moonlight list` después de vincular. No hac
 | Ahorro | 1280 × 720 | 60 FPS | 8 Mbps |
 | Equilibrado | 1280 × 800 | 60 FPS | 15 Mbps |
 | Nítido | 1920 × 1080 | 60 FPS | 25 Mbps |
+
+La opción **Calidad automática** conserva tu perfil como límite superior. Al iniciar una transmisión con batería limita la salida a 800p, 60 FPS y 15 Mbps. Con 25 % de batería o menos en modo portátil, o una interfaz de enlace inferior a 100 Mbps, usa hasta 720p, 60 FPS y 8 Mbps. Se evalúan la fuente de energía y la velocidad de enlace informada por Windows. La congestión y el ancho de banda real pueden variar. Desactiva la opción para mantener siempre tu configuración manual.
+
+Consulta [Continuar jugando](CONTINUIDAD-127.md) para abrir la ficha del último juego desde el teléfono y elegir una copia local o en streaming.
 
 Puedes cambiar resolución, FPS, Mbps, códec, sonido, HDR, audio local, varios mandos y estadísticas. Empieza con códec automático. Si notas tirones, activa las estadísticas de Moonlight y compara la pérdida de paquetes y el tiempo de decodificación. Reduce los Mbps si hay pérdida, o baja resolución y frecuencia si el receptor no mantiene el ritmo. Un perfil no asegura que el monitor, el anfitrión o el cliente admitan todas sus combinaciones. En clientes 5.x se omiten opciones nuevas de estadísticas y HDR, y AV1 se sustituye por automático.
 

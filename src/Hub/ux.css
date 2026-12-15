@@ -1067,7 +1067,7 @@ body #gate:has(#pin:not(:empty)) .gateHosts71{display:none}
 #suite .games42 .library .pair[data-brand] .launch42 .case120>i{
   display:grid;place-items:center;position:absolute;inset:var(--band) 0 0;width:100%;height:calc(100% - var(--band));align-self:stretch;
   aspect-ratio:auto;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;
-  background:#070722 url('/icon5-192.png?v=1220') center/contain no-repeat
+  background:#070722 url('/icon5-192.png?v=1300') center/contain no-repeat
 }
 #suite .games42 .library .pair[data-brand] .launch42 .case120>i svg{display:none}
 #suite .games42 .library .pair[data-brand] .launch42 .case120>i img{
@@ -1086,7 +1086,7 @@ body #gate:has(#pin:not(:empty)) .gateHosts71{display:none}
   #suite .games42 .library .pair[data-brand] .launch42{padding:8px;gap:9px}
   #suite .games42 .library .pair[data-brand] .ribbon120.long120{letter-spacing:0;font-size:8px}
 }
-body main header .logo{background:#070722 url('/icon5-192.png?v=1220') center/cover no-repeat}
+body main header .logo{background:#070722 url('/icon5-192.png?v=1300') center/cover no-repeat}
 body main header .logo:before{display:none}
 
 .wake55 .relayPanel121{position:relative;overflow:hidden;border-radius:18px;padding:16px;margin:10px 0;background:linear-gradient(118deg,#4667ba30,#5af0ce0d);border:1px solid #a6ceff28;overflow-wrap:anywhere}
@@ -1095,3 +1095,73 @@ body main header .logo:before{display:none}
 .wake55 .relayPanel121 :is(button,a){margin:12px 0 0;width:100%}
 .wake55 .relayPanel121.waiting121:after{content:'';display:block;height:3px;position:absolute;inset:auto 0 0;background:linear-gradient(90deg,transparent,#83eece,transparent)}
 @media(prefers-reduced-motion:no-preference){.wake55 .waiting121:after{animation:lumaWake121 2s ease-in-out infinite}@keyframes lumaWake121{from{transform:translateX(-100%)}to{transform:translateX(100%)}}}
+
+/* The selected cover supplies the soft reflection. Text, controls and focus
+   remain on the chosen Luma palette even for pure white or black artwork. */
+#suite .resume127:not([hidden]){
+  --reflection127:color-mix(in srgb,var(--cover127,var(--a62)) 72%,var(--a62));
+  position:relative;isolation:isolate;overflow:hidden;display:grid;min-width:0;
+  grid-template-columns:clamp(74px,22vw,106px) minmax(0,1fr);gap:13px 17px;
+  align-items:center;border:1px solid color-mix(in srgb,var(--reflection127) 38%,var(--edge62));
+  border-radius:24px;padding:17px 17px 7px;background:
+  radial-gradient(125% 180% at -15% 22%,color-mix(in srgb,var(--reflection127) 49%,transparent),transparent 74%),
+  linear-gradient(122deg,var(--panel62),var(--base62));overflow-wrap:anywhere;
+}
+#suite .resume127:before,#suite .resume127:after{
+  content:"";z-index:-1;pointer-events:none;position:absolute;border-radius:50%;width:240px;height:240px;
+  border:1px solid color-mix(in srgb,var(--reflection127) 19%,transparent);right:-125px;top:-125px
+}
+#suite .resume127:after{width:285px;height:285px;box-shadow:0 0 70px color-mix(in srgb,var(--reflection127) 18%,transparent)}
+#suite .resume127 .poster127{
+  aspect-ratio:2/3;position:relative;overflow:hidden;border-radius:10px;
+  box-shadow:0 11px 20px -6px #0009,0 0 0 1px #ffffff28;
+  background:#070722 url('/icon5-192.png?v=1300') center/contain no-repeat
+}
+#suite .resume127 .poster127 img{display:block;width:100%;height:100%;margin:0;border-radius:0;object-fit:cover;position:absolute;inset:0}
+#suite .resume127 .poster127:after{position:absolute;content:"";inset:0;background:linear-gradient(121deg,#fff2,transparent 42%);box-shadow:inset 2px 0 2px #fff2}
+#suite .resume127 .summary127{display:grid;gap:5px;min-width:0}
+#suite .resume127 h3{letter-spacing:-.6px;margin:0;font-size:clamp(18px,5vw,24px);line-height:1.15;text-wrap:balance}
+#suite .resume127 small{font-size:12px;line-height:1.35;color:#dadbe9}
+#suite .resume127 .kicker127{color:var(--pop62);font-size:10px;letter-spacing:1.2px;font-weight:800}
+#suite .active127 .kicker127:before{content:"";display:inline-block;background:currentColor;vertical-align:1px;width:6px;height:6px;border-radius:50%;margin-right:7px;box-shadow:0 0 10px currentColor}
+#suite .resume127 .buttons127{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#suite .resume127 .buttons127 button,#suite .resume127 .footer127 button{
+  padding:8px 5px;min-width:0;min-height:45px;line-height:1.25;white-space:normal;
+  display:flex;justify-content:center;align-items:center;gap:6px;border-radius:14px;
+  background:#ffffff0d;color:white;border:1px solid #ffffff1f;font-size:14px;overflow-wrap:anywhere
+}
+#suite .resume127 .buttons127 button:only-child{grid-column:1/-1}
+#suite .resume127 .buttons127 .play127{background:var(--pop62);border-color:transparent;color:#101520;font-weight:750}
+#suite .resume127 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;width:18px;height:18px;flex:none}
+#suite .resume127 .play127 svg{fill:currentColor;stroke-width:.6}
+#suite .resume127 .footer127{grid-column:1/-1;min-width:0;display:flex;justify-content:space-between;gap:7px;margin-top:-6px}
+#suite .resume127 .footer127 button{background:none;border:0;font-size:13px;color:#e1e3ef;text-align:left}
+#suite .resume127 .footer127 .alertCount71{flex:none;color:var(--pop62)}
+#suite .resume127 .hostNote127{grid-column:1/-1;padding-bottom:7px}
+#suite .transfers127:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:9px}
+#suite .transfers127 button{display:grid;gap:9px;text-align:left;background:var(--panel62);border:1px solid var(--edge62);padding:13px 16px;overflow-wrap:anywhere;white-space:normal}
+#suite .transfers127 button span{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;line-height:1.4}
+#suite .transfers127 button small{font-weight:600;color:var(--pop62)}
+progress.meter127{width:100%;height:7px;accent-color:var(--b62);border:none;border-radius:8px;background:#ffffff21;overflow:hidden}
+progress.meter127::-webkit-progress-bar{background:#ffffff16}
+progress.meter127::-webkit-progress-value{background:linear-gradient(90deg,var(--a62),var(--b62));border-radius:8px}
+.console100:has(.review127)>small,.console100:has(.review127) .hero100 strong{display:block;line-height:1.45;overflow-wrap:anywhere}
+.console100 .review127{margin-bottom:6px}
+@media(min-width:665px){
+  #suite .resume127:not([hidden]){padding:22px 25px;grid-template-columns:110px minmax(0,1fr) minmax(158px,26%);gap:12px 24px}
+  #suite .resume127 .poster127{grid-row:1/3}
+  #suite .resume127 .summary127{align-self:end}
+  #suite .resume127 .buttons127{grid-column:3;grid-row:1/3;grid-template-columns:1fr}
+  #suite .resume127 .footer127{grid-column:2;align-self:start;justify-content:flex-start;flex-wrap:wrap}
+}
+@media(max-width:360px){
+  #suite .resume127:not([hidden]){padding:13px 12px 5px;gap:12px}
+  #suite .resume127 .buttons127 button{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #suite .resume127 .poster127 img{animation:reveal127 .35s ease-out both}
+  #suite .resume127 .buttons127 button{transition:transform .18s,filter .18s}
+  #suite .resume127 .buttons127 button:active{transform:scale(.965)}
+  #suite .resume127 .buttons127 button:is(:hover,:focus-visible){filter:brightness(1.12)}
+  @keyframes reveal127{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:none}}
+}

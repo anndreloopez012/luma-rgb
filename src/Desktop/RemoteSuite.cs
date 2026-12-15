@@ -284,7 +284,7 @@ partial class Luz
         if(action=="events"||action=="cover"||action=="library"||action=="icon"){
             var source=hub;
             if(source==null||!source.Granted(id,2))return null;
-            var payload=action=="icon"?IconResponse102(encoded):action=="library"?LibraryResponse102():action=="events"?Json4(new{events=ConsoleLibrary80.Read().events,stream=Streaming100.Read()}):Art80(encoded);
+            var payload=action=="icon"?IconResponse102(encoded):action=="library"?LibraryResponse102():action=="events"?Activity127(encoded=="games"):Art80(encoded);
             return source==hub&&source.Granted(id,2)?payload:null;
         }
         if (action == "inventory"){
@@ -335,6 +335,12 @@ partial class Luz
                     return Mouse4(id, value);
                 if (action == "open")
                     return OpenApp(value) ? "{}" : null;
+                if (action == "review127"){
+                    var shelf=currentShelf102;
+                    Shortcut entry;
+                    if(shelf==null||!shelf.byId.TryGetValue(value,out entry)||!Review127(entry))return null;
+                    return Json4(new{note="Solicitud enviada a Playnite. Revisa el destino y confirma en la PC."});
+                }
                 if (action == "switch")
                     return Windows4(value);
                 if (action == "microphone")

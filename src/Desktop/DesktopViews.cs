@@ -447,7 +447,7 @@ partial class Luz
         {
             int x = 26 + 292 * (i % 3), y = 187 + 99 * (i / 3);
             var app = list[i + 9 * libraryPage];
-            bool hot = Hit(x, y, 281, 87, () => Launch42(app.installed&&!app.downloading?app.id:"console"));
+            bool hot = Hit(x, y, 281, 87, () => Launch42(app.installed&&!app.downloading?app.id:"console",app.review127?app:null));
             bool fav = favOrder.Contains(app.id)||app.favorite;
             Surface53(x,y,281,87,app.source=="Steam"?C(0x87c5ff):app.source=="Epic"?mint:lav,hot);
             Color ink = app.source == "Steam" ? C(0x87c5ff) : app.source == "Epic" ? mint : lav;
@@ -469,11 +469,11 @@ partial class Luz
             }, true);
     }
 
-    void Launch42(string id)
+    void Launch42(string id,Shortcut review=null)
     {
         try
         {
-            if (!OpenApp(id))
+            if (review!=null?!Review127(review):!OpenApp(id))
                 throw new InvalidOperationException();
         }
         catch

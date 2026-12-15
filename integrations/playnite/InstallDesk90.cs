@@ -124,7 +124,7 @@ public sealed partial class LumaCollections {
                 if(!r.Current(game)){receipts90.Remove(r);revision90++;Queue70();continue;}
                 r.Observe(game.IsInstalled,game.IsInstalling,false,probe,DateTime.UtcNow);
                 if(prior!=r.stage){revision90++;Queue70();}
-                else if(percent!=r.percent)revision90++;
+                else if(percent!=r.percent){revision90++;Queue70();}
             }
             if(deskClock90!=null&&receipts90.All(r=>r.done))deskClock90.Stop();
         }catch(Exception ex){if(logger!=null)logger.Warn("Luma · seguimiento de instalación "+ex.GetType().Name);}

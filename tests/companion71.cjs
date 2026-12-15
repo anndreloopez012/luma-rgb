@@ -30,7 +30,9 @@ async function test(browser,width,height){
     apps[3].platform='Nintendo Switch';
     apps.push({id:'sw',source:'Nintendo Switch',platform:'Nintendo Switch',installed:true,name:'Viaje a un planeta lejano',cover:false});
     apps.push({id:'discord',name:'Discord',source:'Aplicaciones'},{id:'mock-emu',name:'Dolphin',source:'Aplicaciones'});
-    let sample=0,legacy=false,network=true,covers=[];
+    apps[0].session127='pn123';apps[1].review127=true;apps[1].size=6442450944;
+    apps[2].review127=true;apps[2].percent127=33;
+    let sample=0,legacy=false,network=true,covers=[],playing127='';
     await page.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url()),name=url.pathname.slice(1)||'index.html';
       if(url.origin!==origin){errors.push('foreign origin request');return route.abort();}
@@ -40,10 +42,10 @@ async function test(browser,width,height){
       }
       const v=decodeURIComponent(req.headers()['x-value']||'');calls.push([name,v]);
       if(!network||legacy&&['events','health'].includes(name))return route.fulfill({status:network?404:503,json:{}});
-      const data={state,layout,events:{events,stream},health:{version:'8.0',checks},pad62:pad,
-        stats:{sampleUtc:Date.now(),title:'El arco de Orión',time:'00:24:17',gpu:62+sample++%8,cpu:24+sample%6,ram:16.3,ramMax:32,fps:120,low:89,gpuTemp:65,pad:'1 mando'},
+      const data={state,layout,events:{events,stream,...(v==='games'?{playing127,transfers:apps.filter(x=>x.downloading)}:{})},health:{version:'8.0',checks},pad62:pad,
+        stats:{sampleUtc:Date.now(),title:'El arco de Orión',time:'00:24:17',gpu:62+sample++%8,cpu:24+sample%6,ram:16.3,ramMax:32,fps:120,frameMs:8.3,batteryPc:67,acPc:false,minutesPc:52,low:89,gpuTemp:65,pad:'1 mando'},
         wake:{ready:true,state:'Ethernet disponible',address:'192.168.1.8',mac:'02:01:02:03:04:05',broadcast:'192.168.1.255'},
-        library:{apps:legacy?[{id:'arc',source:'Demo',name:'Juego de prueba'}]:apps,windows:[]},
+        library:{apps:legacy?[{id:'arc',source:'Demo',name:'Juego de prueba'}]:apps,windows:[],playing127},
         cover:{image:covers[apps.findIndex(x=>x.id===v)]||''}};
       return route.fulfill({json:data[name]||{}});
     });
@@ -85,9 +87,25 @@ async function test(browser,width,height){
     }
     assert.equal(await page.locator('.launch42[data-store=Aplicaciones] .ribbon120').count(),0);
     if(report)await page.locator('.library .keys').first().screenshot({path:path.join(report,'cintas-'+width+'.png')});
-    await press('Abrir Playnite · La ciudad tras la lluvia');
-    await press('Abrir Playnite · Sin gravedad');
-    assert.deepEqual(calls.filter(([r])=>r==='open').map(([,v])=>v),['console','console']);
+    await see('.resume127:has-text("El arco de Orión")');await see('.poster127 img');
+    assert.equal(await page.locator('.poster127 img').evaluate(el=>el.clientHeight===el.parentElement.clientHeight&&el.getBoundingClientRect().top===el.parentElement.getBoundingClientRect().top),true);
+    await press('Jugar en PC');
+    await press('Ver instalación · La ciudad tras la lluvia');
+    await see('.console100:has-text("6 GB")');assert.equal(count('review127'),0);
+    await shot('review127');await press('Revisar en Playnite');await press('Cerrar');
+    await press('Ver descarga · Sin gravedad');await see('.console100:has-text("33 %")');
+    await press('Ver en Playnite');await press('Cerrar');
+    assert.deepEqual(calls.filter(([r])=>r==='review127').map(([,v])=>v),['c','f']);
+    assert.deepEqual(calls.filter(([r])=>r==='open').map(([,v])=>v),['arc']);
+    playing127='pn123';apps[2].percent127=71;
+    const advance127=()=>page.evaluate(()=>{const now=Date.now();Date.now=()=>now+8000;return refresh();});
+    await advance127();await see('.resume127:has-text("EN PARTIDA")');await see('.transfers127:has-text("71 %")');
+    await page.evaluate(()=>window.scrollTo(0,0));await shot('playing127');await press('Guardar clip');assert.equal(count('clip'),1);
+    await page.locator('.launch42[data-game=arc]').click();assert.equal(count('open'),1);
+    playing127='';apps[2].downloading=false;
+    await advance127();await see('.resume127:has-text("CONTINUAR JUGANDO")');
+    await page.locator('.transfers127').waitFor({state:'hidden'});
+    await press('Cambiar de equipo');await see('dialog.host71');await press('Cerrar');
     await press('Logros');await see('.progress100:has-text("37 %")');
     await shot('logros');
     await press('Completos');await see('.pulses100:has-text("No hay juegos")');
@@ -115,6 +133,7 @@ async function test(browser,width,height){
     await page.locator('.platform100 .pick52').click();await press('Todas las plataformas');
     await press('Recientes');await see('.launch42:has-text("12/32 logros")');
     await press('Monitor');await see('#metric-cpu');await see('.healthBtn71');
+    await see('#metric-frameMs:has-text("8.3 ms")');await see('#padLine:has-text("67 %")');
     await shot('monitor');
     await press('Diagnóstico');await see('.healthRow71');
     assert.equal(await page.locator('.healthRow71').first().getAttribute('data-state'),'attention');
@@ -143,6 +162,14 @@ async function test(browser,width,height){
     assert.deepEqual(scan,[true,false,false,false,false,false,false]);
     assert.deepEqual(errors,[]);
     if(width===390){
+      const link='pn'+'b'.repeat(32);
+      network=true;
+      apps.push({id:'handheld',session127:link,name:'Origen estelar',source:'Moonlight',installed:true});
+      const launched=count('open');
+      await page.goto(origin+'/?tab=3#seguir-'+link);await see('.resume127:has-text("Origen estelar")');
+      assert.equal(new URL(page.url()).hash,'');
+      assert.equal(count('open'),launched);await press('Jugar por Moonlight');
+      assert.deepEqual(calls.filter(([r])=>r==='open').at(-1),['open','handheld']);
       legacy=true;network=true;
       await page.goto(origin+'/?tab=3');await see('.launch42:has-text("Juego de prueba")');
       await press('Streaming');await see('.hero100:has-text("Actualiza Luma")');await press('Cerrar');

@@ -22,6 +22,11 @@ public sealed partial class LumaCollections {
         var c=new Game70{name="Aurora",total=8,unlocked=8};
         var d=new Game70{name="Islas",total=4,unlocked=-1};
         var list=new[]{a,b,c,d};
+        var alternate=new Game70{name=" horizonte ",remote110=true,installed=true,source="Moonlight"};
+        Expect90(GameCenter.Alternate127(list,alternate)==a&&GameCenter.Alternate127(list,a)==null,"review only exact remote alternate");
+        Expect90(GameCenter.Alternate127(new[]{a,a},alternate)==null,"ambiguous alternate hidden");
+        alternate.downloading=true;
+        Expect90(GameCenter.Alternate127(new[]{alternate},a)==null,"do not show unfinished copy");
         Expect90(GameCenter.Filter90(list,0).SequenceEqual(new[]{b,a}),"installed");
         Expect90(GameCenter.Filter90(list,1).SequenceEqual(new[]{b,a}),"recent");
         Expect90(GameCenter.Filter90(list,2).Single()==a,"favorite");

@@ -133,6 +133,14 @@ public sealed partial class LumaCollections {
                 Convert.ToString(ThemeData(f,"state"))=="ingame"&&
                 String.Equals(Convert.ToString(ThemeData(f,"game")).Trim(),title.Trim(),StringComparison.OrdinalIgnoreCase));
         }
+        // A title match suggests a second copy. It never links saves or authorizes
+        // a launch. Require a single match and let the player review its own card.
+        internal static Game70 Alternate127(IEnumerable<Game70> games,Game70 row){
+            if(row==null||String.IsNullOrWhiteSpace(row.name))return null;
+            var matches=games.Where(x=>x!=null&&!String.IsNullOrWhiteSpace(x.name)&&x.installed&&!x.downloading&&x.remote110!=row.remote110&&
+                String.Equals(x.name.Trim(),row.name.Trim(),StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+            return matches.Length==1?matches[0]:null;
+        }
         void GamePage90(Game70 row){
             pageTitle.Text=row.name;
             ClearList("Tu juego",row.source);
@@ -142,6 +150,9 @@ public sealed partial class LumaCollections {
                 Item("\uE768",row.remote110?"Jugar con Moonlight":"Jugar",row.remote110?"Usar la PC de escritorio.":row.emulation??"Abrir con la acción de juego de Playnite.",row.remote110?"Transmitir":"Iniciar",()=>Play90(row),Mint);
             else if(!row.installed&&!String.IsNullOrEmpty(row.storeId))
                 Item("\uE896","Opciones de instalación","Consulta el destino antes de solicitar la descarga.","Ver",()=>OpenContext90(row,6),Mint);
+            var other=Client110&&displayed70!=null?Alternate127(displayed70.games,row):null;
+            if(other!=null)Item(other.remote110?"\uEC15":"\uE7F4",other.remote110?"Ver copia en el escritorio":"Ver copia local",
+                "Mismo título. Verifica la edición y tus partidas antes de jugar.",other.source,()=>OpenShelf90(other),Blue);
             if(row.remote110){
                 Item("\uEC15","Transmisión","Consulta la colección disponible y ajusta Moonlight.","Conexión",()=>OpenContext90(row,13),Blue);
                 Item("\uE720","Discord","Ajusta el audio en esta portátil.","Abrir panel",()=>OpenContext90(row,8),"#B5B8FF");

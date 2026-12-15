@@ -247,7 +247,12 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
        <StackPanel Margin="0"><TextBlock Text="Audio" Style="{StaticResource Sub}" Margin="0,0,0,5"/><ComboBox Name="Audio" AutomationProperties.Name="Audio"/></StackPanel>
       </UniformGrid>
       <UniformGrid Columns="2" Margin="0,0,0,6"><CheckBox Name="Multi">Varios mandos</CheckBox><CheckBox Name="Overlay">Estadísticas</CheckBox><CheckBox Name="LocalSound">Audio en la PC</CheckBox><CheckBox Name="Hdr">HDR</CheckBox></UniformGrid>
-      <TextBlock Style="{StaticResource Sub}" Text="Usa el códec automático si tienes dudas. Activa las estadísticas para consultar la latencia y la pérdida de paquetes."/>
+      <Border Background="#192D35" BorderBrush="#325058" BorderThickness="1" CornerRadius="12" Padding="12,8,12,10">
+       <StackPanel>
+        <CheckBox Name="Adaptive">Calidad automática</CheckBox>
+        <TextBlock Style="{StaticResource Sub}" Text="Con batería, hasta 800p y 15 Mbps. Con poca carga o un enlace lento, hasta 720p y 8 Mbps. Se ajusta al iniciar cada partida y conserva tus valores como máximo."/>
+       </StackPanel>
+      </Border>
      </StackPanel>
     </ScrollViewer>
    </Border>
@@ -299,7 +304,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
     function Save-StreamProfile110 {
         $item=[ordered]@{address=(ConvertTo-StreamHost110 $ui.Address.Text.Trim());resolution=$ui.Resolution.SelectedItem;fps=[int]$ui.Rate.SelectedItem
             mbps=[int]$ui.Bits.Text;codec=$ui.Codec.SelectedItem;audio=$ui.Audio.SelectedItem;hdr=[bool]$ui.Hdr.IsChecked;overlay=[bool]$ui.Overlay.IsChecked
-            multi=[bool]$ui.Multi.IsChecked;localAudio=[bool]$ui.LocalSound.IsChecked}
+            multi=[bool]$ui.Multi.IsChecked;localAudio=[bool]$ui.LocalSound.IsChecked;adaptive=[bool]$ui.Adaptive.IsChecked}
         $null=Get-StreamOptions110 $item
         Write-StreamJson110 (Join-Path $LumaStreamRoot 'stream-client.json') $item
         $ui.Address.Text=$item.address
@@ -435,6 +440,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
                 $ui.Codec.SelectedItem=if($p.codec -eq 'AV1'){'auto'}else{$p.codec}
             }
             $ui.LocalSound.IsChecked=$p.localAudio
+            $ui.Adaptive.IsChecked=($p.adaptive -is [bool] -and $p.adaptive)
             Set-StreamNote110 'Vincula Moonlight y sincroniza para ver los títulos en Playnite.'
         }
     }

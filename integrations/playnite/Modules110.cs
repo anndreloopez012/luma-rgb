@@ -169,6 +169,55 @@ public sealed partial class LumaCollections {
     string metadata111;
     DispatcherTimer scan110;
     bool busy110,refreshing110;
+    DateTime nextCatalog127;
+    int lastEpic127=-1;
+    // The mobile and desktop apps can request the *review* of one existing
+    // game. There is no launch, install, account or file argument in this IPC.
+    internal static Guid ConsumeReview127(string directory,DateTime now){
+        try{
+            if(String.IsNullOrEmpty(directory))return Guid.Empty;
+            string path=Path.Combine(directory,"review127.txt");
+            if(!File.Exists(path)||!Stream70.ApplicationFile(path))return Guid.Empty;
+            DateTime written=File.GetLastWriteTimeUtc(path);
+            using(var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.None,64,FileOptions.DeleteOnClose)){
+                if(file.Length!=36||written>now.AddSeconds(2)||now-written>TimeSpan.FromSeconds(90))return Guid.Empty;
+                Guid id;
+                using(var read=new StreamReader(file,Encoding.ASCII,false))
+                    return Guid.TryParseExact(read.ReadToEnd(),"D",out id)?id:Guid.Empty;
+            }
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+        return Guid.Empty;
+    }
+    void CheckReview127(){
+        if(!running||!api.Database.IsOpen||center!=null||string.IsNullOrEmpty(libraryDir70))return;
+        try{
+            var id=ConsumeReview127(libraryDir70,DateTime.UtcNow);
+            if(id==Guid.Empty)return;
+            var game=api.Database.Games.Get(id);
+            if(game==null||game.Hidden||game.IsRunning||game.IsLaunching||game.IsUninstalling)return;
+            // Keep a live session in front even if a phone was using an old snapshot.
+            if(api.Database.Games.Any(g=>g.IsRunning||g.IsLaunching))return;
+            try{api.MainView.SelectGame(id);}catch(NotSupportedException){}
+            if(artActive&&ConsoleRoot()!=null){
+                var job=TrackingTransfer90(id)||game.IsInstalling||epicJob!=null&&!epicJob.Done&&epicJob.Id==game.GameId;
+                if(job||CanOfferInstall(game))OpenCenter(game,job?11:6);
+            }
+        }catch(Exception ex){logger.Warn("Luma · revisión de instalación "+ex.GetType().Name);}
+    }
+    internal static bool ShouldSync127(Module110.Options role,bool inGame,bool configured,DateTime now,DateTime next){
+        return role!=null&&role.Imports(Module110.Stream)&&!inGame&&configured&&now>=next;
+    }
+    void AutoCatalog127(bool entering=false){
+        if(!running||refreshing110||modules110==null||!modules110.Imports(Module110.Stream))return;
+        var now=DateTime.UtcNow;
+        DateTime due=entering?lastSync127.AddMinutes(1):nextCatalog127;
+        if(now<due)return;
+        lastSync127=now;nextCatalog127=now.AddSeconds(60);
+        if(!ShouldSync127(modules110,!api.Database.IsOpen||api.Database.Games.Any(g=>g.IsRunning||g.IsLaunching),
+            Stream70.ApplicationFile(Path.Combine(Module110.Root,"stream-client.json")),now,due))return;
+        Refresh110(Module110.Stream,false);
+    }
+    DateTime lastSync127;
     readonly Dictionary<string,string> versions110=new Dictionary<string,string>();
     readonly HashSet<string> errors110=new HashSet<string>();
 
@@ -194,8 +243,12 @@ public sealed partial class LumaCollections {
         Poll110();
         if(!modules110.emulators&&!modules110.stream&&!modules110.playnite)return;
         scan110=new DispatcherTimer(DispatcherPriority.Background,dispatcher){Interval=TimeSpan.FromSeconds(6)};
-        scan110.Tick+=delegate{Poll110();};scan110.Start();
-        if(modules110.Imports(Module110.Stream)&&Available110(Module110.Stream))Refresh110(Module110.Stream,false);
+        scan110.Tick+=delegate{
+            Poll110();CheckReview127();AutoCatalog127();
+            if(epicJob!=null&&!epicJob.Done&&lastEpic127!=epicJob.Percent){lastEpic127=epicJob.Percent;Queue70();}
+        };
+        scan110.Start();
+        CheckReview127();AutoCatalog127();
     }
     async void Refresh110(string kind,bool manual){
         if(refreshing110||!running||!Available110(kind))return;
@@ -203,7 +256,8 @@ public sealed partial class LumaCollections {
         try{
             bool ok=await Task.Run(()=>Module110.Invoke(kind,modules110.handheld,"Refresh"));
             if(!running)return;
-            if(ok){versions110.Remove(kind);Poll110();}
+            if(kind==Module110.Stream){lastSync127=DateTime.UtcNow;nextCatalog127=lastSync127.AddSeconds(ok?300:75);}
+            if(ok){if(manual||kind!=Module110.Stream)versions110.Remove(kind);Poll110();}
             else if(manual)Notify110(kind,"Luma · No se pudo actualizar. Revisa el módulo y la conexión. Se mantiene la colección anterior.",true,
                 ()=>Module110.Invoke(kind,modules110.handheld,"Configure"));
         }finally{refreshing110=false;}
