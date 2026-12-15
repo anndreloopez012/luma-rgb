@@ -102,7 +102,10 @@ partial class Luz {
         return data;
     }
     static string Snapshot80(){
-        var bytes=Protect80(Capture80());Unseal80(bytes);
+        return StoreSnapshot125(Capture80());
+    }
+    static string StoreSnapshot125(Backup80 snapshot){
+        var bytes=Protect80(snapshot);Unseal80(bytes);
         CheckPath119(Vault80);
         Directory.CreateDirectory(Vault80);
         string file=Path.Combine(Vault80,"Luma-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff",System.Globalization.CultureInfo.InvariantCulture)+"-"+Guid.NewGuid().ToString("N").Substring(0,5)+".luma");

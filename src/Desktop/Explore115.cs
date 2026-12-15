@@ -59,6 +59,7 @@ partial class Luz {
         add(3,0xe895,"Mantenimiento","Actualizaciones y copias","actualizar update version ayuda restaurar respaldo seguridad",Maintenance80);
         add(3,0xe713,"Tu primera partida","Asistente del equipo","configurar instalar bienvenida inicio configuracion inicial",Tour80);
         add(3,0xe74c,"Centro de módulos","Elegir, añadir o reparar","instalar desactivar quitar complementos",Modules123);
+        add(3,0xe8b7,"Cambiar de PC","Exportar e importar tu espacio","migrar copiar portatil respaldo transferir",Transfer125);
         add(3,0xe8a5,"Guía de Luma","Manual local sin conexión","documentacion instrucciones",Guide116);
         return all.ToArray();
     }

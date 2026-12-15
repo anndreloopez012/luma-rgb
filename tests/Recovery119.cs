@@ -24,6 +24,16 @@ partial class Luz {
             Atomic60(rules,games);
             var target=new Backup80{desktop=desktop};
             CaptureProfiles119(root,target);
+            var trip=Json4(Pack125(target,"palette:aurora","auto"));
+            check(!trip.Contains("output1")&&!trip.Contains("output2")&&!trip.Contains("example"),"No audio endpoints or app bindings in portable file");
+            var sealedTrip=TripBytes125(Encoding.UTF8.GetBytes(trip),"fixture para 125",true);
+            check(!Encoding.UTF8.GetString(sealedTrip).Contains("palette:"),"Portable encryption");
+            var plan=Read125(Encoding.UTF8.GetString(TripBytes125(sealedTrip,"fixture para 125",false)));
+            var local=new Backup80{version=2,desktop=desktop};
+            Merge125(plan,local,new ConsoleLibrary80.Catalog());
+            check(local.audio.Contains("Sala")&&local.games.Contains("all-games")&&local.values.Single().name=="Look62","Import deck and profiles");
+            sealedTrip[42]^=1;
+            try{TripBytes125(sealedTrip,"fixture para 125",false);throw new Exception("MAC");}catch(InvalidDataException){check(true,"Reject altered portable file");}
             var protectedData=Protect80(target);
             check(!Encoding.UTF8.GetString(protectedData).Contains("output2"),"Audio data protected");
             target=Unseal80(protectedData);

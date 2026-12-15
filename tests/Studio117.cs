@@ -42,6 +42,7 @@ partial class Luz {
             };
             using(var app=new Luz(new Size(920,625))){
                 app.edition110=new Edition110("handheld","lighting,controllers,emulators,stream,playnite,mobile,saves");
+                using(var transfer=app.TransferView125())scan(transfer,"transfer125");
                 using(var modules=app.ModulesPage123())scan(modules,"modules123");
                 check(Tasks123(new[]{true,false,true,false,true,false,true,false})=="mobile,!rgb,mando,!playnite,stream,!saves,emulators,!widgets","Conservar selección sin activar controladores");
                 check(!app.Steps123().Any(x=>x.id=="steam"||x.id=="discord"),"Asistente sin servicios secundarios");
