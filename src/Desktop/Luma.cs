@@ -1161,7 +1161,7 @@ partial class Luz : Form
             RulesTick115();
             if(edition110.Has("controllers"))PadTick61();
             NetworkTick();
-            if (Visible && Front57==null) Update42();
+            if (Visible && Front57==null) {Update42();if(setup80&&(DateTime.UtcNow-sampled80).TotalSeconds>=3)Render();}
             Quick();
             if (identify >= 0 && DateTime.Now >= until)
             {

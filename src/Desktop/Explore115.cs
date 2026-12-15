@@ -57,7 +57,8 @@ partial class Luz {
         add(3,0xe9d9,"Diagnóstico","Estado y recomendaciones","fallos reparar logs salud",ShowHealth80);
         add(3,0xe9d5,"Pruebas de equipo","Mando, widget y emulación","verificar compatibilidad game bar generar informe",OpenVerify115);
         add(3,0xe895,"Mantenimiento","Actualizaciones y copias","actualizar update version ayuda restaurar respaldo seguridad",Maintenance80);
-        add(3,0xe713,"Configuración inicial","Asistente del equipo","configurar instalar bienvenida inicio",Tour80);
+        add(3,0xe713,"Tu primera partida","Asistente del equipo","configurar instalar bienvenida inicio configuracion inicial",Tour80);
+        add(3,0xe74c,"Centro de módulos","Elegir, añadir o reparar","instalar desactivar quitar complementos",Modules123);
         add(3,0xe8a5,"Guía de Luma","Manual local sin conexión","documentacion instrucciones",Guide116);
         return all.ToArray();
     }

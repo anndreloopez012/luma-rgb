@@ -42,6 +42,12 @@ partial class Luz {
             };
             using(var app=new Luz(new Size(920,625))){
                 app.edition110=new Edition110("handheld","lighting,controllers,emulators,stream,playnite,mobile,saves");
+                using(var modules=app.ModulesPage123())scan(modules,"modules123");
+                check(Tasks123(new[]{true,false,true,false,true,false,true,false})=="mobile,!rgb,mando,!playnite,stream,!saves,emulators,!widgets","Conservar selección sin activar controladores");
+                check(!app.Steps123().Any(x=>x.id=="steam"||x.id=="discord"),"Asistente sin servicios secundarios");
+                app.edition110=new Edition110("desktop","mobile");
+                check(String.Join(",",app.Steps123().Select(x=>x.id))=="audio,mobile","Asistente adaptado a móvil");
+                app.edition110=new Edition110("handheld","lighting,controllers,emulators,stream,playnite,mobile,saves");
                 for(int i=0;i<4;i++)using(var menu=new ExplorePage115(app.Sections115(),i)){
                     scan(menu,"menu117-"+i);
                     if(i==0){

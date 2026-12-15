@@ -76,7 +76,7 @@ partial class Luz {
     }
     bool Require110(string name){
         if(edition110.Has(name))return true;
-        MessageBox.Show("Este módulo está desactivado. Vuelve a ejecutar el instalador y marca la opción que quieres añadir. Se conservan los perfiles.","Luma · Módulos");
+        Modules123();
         return false;
     }
     void Go110(string uri){
