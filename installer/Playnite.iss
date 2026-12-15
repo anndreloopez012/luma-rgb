@@ -81,46 +81,45 @@ begin
   end;
 end;
 
+function DeckOptions122(Param: String): String;
+begin
+  Result := '';
+  if WizardSilent then Exit;
+  if WizardIsTaskSelected('playnite\addons') then Result := Result + ' -Social';
+  if WizardIsTaskSelected('playnite\extras') then Result := Result + ' -ConsoleExtras';
+end;
+
 function ConfigureDeck(): String;
 var
   Code: Integer;
-  Params, Folder: String;
+  Params, Folder, Details: String;
 begin
   Result := 'Luma Deck pendiente. Vuelve a intentarlo desde Inicio → Configurar Luma Deck.';
   if not PlayniteAvailable() then begin
     if DirExists(ExpandConstant('{localappdata}\Playnite')) then
-      Result := 'Se conservó tu instalación anterior. Repara Playnite 10.67 por usuario y elige Inicio → Configurar Luma Deck.'
-    else Result := 'Instala Playnite 10.67 por usuario. Luego elige Inicio → Configurar Luma Deck.';
+      Result := 'Se conservó tu instalación anterior. Revisa Playnite 10.67 por usuario y elige Inicio → Configurar Luma Deck.'
+    else Result := 'Falta Playnite 10.67. Repite el asistente con la descarga de Playnite activada.';
     Exit;
   end;
   Folder := ExpandConstant('{app}\Integraciones\Playnite');
-  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + Folder + '\deploy.ps1" -Apply';
-  WizardForm.StatusLabel.Caption := 'Configurando Luma Deck en Playnite…';
-  if ExecAsOriginalUser(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), Params,
-    Folder, SW_HIDE, ewWaitUntilTerminated, Code) then begin
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + Folder + '\FinishDeck122.ps1"' + DeckOptions122('');
+  repeat
+    WizardForm.StatusLabel.Caption := 'Preparando Luma Deck y comprobando los complementos elegidos…';
+    if not ExecAsOriginalUser(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), Params,
+        Folder, SW_HIDE, ewWaitUntilTerminated, Code) then Exit;
     Log('Resultado de Luma Deck ' + IntToStr(Code));
     case Code of
-      0: Result := 'Luma Deck listo. Elige Jugar con Luma Deck desde Inicio.';
-      2: Result := 'Cierra Playnite y elige Inicio → Configurar Luma Deck.';
-      3: Result := 'Abre Playnite en ambos modos, ciérralo y elige Inicio → Configurar Luma Deck.';
-      4: Result := 'Se necesita Playnite 10.67 por usuario. Consulta la guía de Luma Deck en Inicio.';
+      0: begin
+        Result := 'Luma Deck listo. Abre Jugar con Luma Deck desde Inicio.';
+        if DeckOptions122('')<>'' then Result := Result + ' Vincula tus cuentas en Playnite.';
+        Exit;
+      end;
+      2: Details := 'Termina las actualizaciones o el asistente de Playnite y ciérralo también desde la bandeja.';
+      3: Details := 'Abre Playnite en pantalla completa una vez y ciérralo.';
+      4: Details := 'Se necesita Playnite 10.67 instalado para tu usuario.';
+      5: Details := 'Luma Deck listo. Quedaron complementos pendientes. Revisa Internet y cierra Playnite.';
+    else Details := 'No se pudo aplicar el tema. Revisa los archivos de Playnite y los permisos de tu perfil.';
     end;
-  end;
-end;
-
-function ConfigurePlayniteAddons(): String;
-var
-  Code: Integer;
-  Params: String;
-begin
-  Result := 'Amigos y logros pendientes. Cierra Playnite y repite la instalación con conexión.';
-  if not PlayniteAvailable() then Exit;
-  WizardForm.StatusLabel.Caption := 'Comprobando Steam Friends Fullscreen y SuccessStory…';
-  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' +
-    ExpandConstant('{tmp}\PlayniteAddons.ps1') + '" -Apply';
-  if ExecAsOriginalUser(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), Params,
-    ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, Code) then begin
-    Log('Resultado de amigos y logros ' + IntToStr(Code));
-    if Code = 0 then Result := 'Amigos y logros disponibles. Vincula tus cuentas en Playnite.';
-  end;
+    Result := Details + ' Puedes continuar desde Inicio → Configurar Luma Deck.';
+  until not Retry120('Playnite',Details);
 end;
