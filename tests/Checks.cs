@@ -165,6 +165,7 @@ static class Checks
         HubChecks.Run(Check);
         Luz.CheckViews(Check);
         Luz.CheckStudio117(Check);
+        Luz.CheckPerformance128(Check);
         Luz.CheckFind102(Check);
         Luz.TestEdition110(Check);
         Luz.TestIcons102(Check);

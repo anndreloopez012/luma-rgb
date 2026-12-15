@@ -18,7 +18,9 @@ partial class Luz {
         readonly Label headline,sub,status,summary,heading;
         string posterId="";
         Bitmap poster;
-        readonly Button byGame,byPlug,toggle,apply,remove,enable,audioSettings;
+        readonly Button byGame,byPlug,toggle,apply,remove,enable,audioSettings,session;
+        string sessionId="";
+        int template128;
         readonly Timer timer=new Timer{Interval=850};
         static Color Ink {get{return MixView117.Ink;}}
         static Color Mint {get{return MixView117.Sea;}}
@@ -76,6 +78,8 @@ partial class Luz {
             status=Text115(this,"",237,467,641,23,13,true,Mint);
             remove=Btn(this,"Eliminar",236,499,113,37,Delete);
             Btn(this,"Descartar",358,499,139,37,()=>LoadRule(app.book115.rules.FirstOrDefault(r=>r.key==draft.key),device),0xe7a7);
+            session=Btn(this,"Solo esta vez",506,499,142,37,()=>TestDraft128());
+            Info57(session,()=>"Prueba el borrador durante la partida activa. Se descarta al salir del juego.");
             apply=Btn(this,"Guardar perfil",657,499,223,37,Commit,0xe74e);
             apply.BackColor=MixView117.Main;
             timer.Tick+=delegate{if(Visible&&Enabled&&!Controls.ContainsKey(alert115))RefreshState();};
@@ -155,11 +159,18 @@ partial class Luz {
             else flash="";
             RefreshState();
         }
+        void TestDraft128(){
+            if(app.temporary128.rule!=null){
+                app.Undo128();flash="Vuelven tus perfiles habituales. Se conserva el borrador.";
+            }else flash=app.Test128(draft,"Borrador",sessionId)?"Solo esta partida. Puedes deshacer la prueba sin guardar.":"Abre el juego elegido y vuelve a probar.";
+            PaintState();
+        }
         void Commit(){
             if(!draft.Valid()||device&&draft.audio==""){flash="Elige el origen y el perfil de audio.";PaintState();return;}
             if(!app.SaveRules115(app.book115.With(draft,false))){
                 flash="No se pudo guardar. Revisa los permisos y el límite de 512 perfiles.";PaintState();return;
             }
+            if(app.temporary128.rule!=null&&app.temporary128.rule.key==draft.key)app.Undo128();
             LoadRule(draft,device);flash="Guardado · "+app.RulesStatus115();PaintState();
         }
         void Delete(){
@@ -272,9 +283,7 @@ partial class Luz {
             return combo;
         }
         void Template(int style){
-            draft.light=app.edition110.Has("lighting")?app.MakeLights115(style==0?1:style==1?2:3):"";
-            draft.ac=powerAC>=0?(style==0?1:style==1?2:0):-1;
-            draft.dc=powerDC>=0?(style==1?1:0):-1;
+            ModeSettings128(draft,style,app.edition110.Has("lighting")?app.MakeLights115(2):"",powerAC>=0,powerDC>=0);
             Dirty();Rebuild();
         }
         void Rebuild(){
@@ -308,10 +317,12 @@ partial class Luz {
                 Mark(energy,0xe945,5,0,C(0xffbe87));
                 Text115(energy,"Energía de Windows",43,3,264,30,14,true,Ink);
                 PowerChooser(energy,false,10);PowerChooser(energy,true,162);
-                Text115(studio,"Ajustes rápidos",1,176,135,43,14,true,Pink);
-                Btn(studio,"Inmersión",141,179,150,38,()=>Template(0));
-                Btn(studio,"Competitivo",300,179,161,38,()=>Template(1));
-                Btn(studio,"Ahorro",470,179,174,38,()=>Template(2));
+                Text115(studio,"Plantilla",1,176,86,43,14,true,Pink);
+                var options=new ComboBox{Bounds=new Rectangle(90,181,394,30),DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName="Plantilla del perfil"};
+                options.Items.AddRange(modes128.Select(m=>m.name+"   ·   "+m.detail).ToArray());options.SelectedIndex=template128;
+                studio.Controls.Add(options);MixView117.Picker(studio,options);
+                options.SelectedIndexChanged+=delegate{if(!ignore&&options.SelectedIndex>=0)template128=options.SelectedIndex;};
+                Btn(studio,"Usar plantilla",494,179,150,38,()=>Template(template128),0xe790).Enabled=lights||powerAC>=0||powerDC>=0;
             }
             studio.ResumeLayout();ignore=false;PaintState();
         }
@@ -365,8 +376,12 @@ partial class Luz {
             remove.Visible=has;remove.Text=confirm?"Confirmar":"Eliminar";
             apply.Enabled=draft.Valid()&&n>0&&app.loadError115=="";
             apply.Text=has?"Guardar cambios":"Crear perfil";
+            sessionId=app.scope128;
+            session.Visible=!device;
+            session.Text=app.temporary128.rule!=null?"Quitar prueba":"Solo esta vez";
+            session.Enabled=app.temporary128.rule!=null||n>0&&app.CanTest128(draft);
             summary.Text=device?"Si hay varias salidas conectadas, se aplica la última regla guardada.":
-                "CA = enchufado   ·   BAT = batería   ·   Los ajustes rápidos cambian solo luz y energía.";
+                "CA = enchufado   ·   BAT = batería   ·   Las plantillas solo cambian luz y energía.";
             status.Text=flash!=""?flash:dirty?draft.key==""?"Selecciona el origen del perfil.":n==0?"Selecciona al menos un ajuste.":"Cambios sin guardar.":app.RulesStatus115();
             status.ForeColor=dirty||confirm?C(0xffc792):Mint;
             hero.Invalidate();

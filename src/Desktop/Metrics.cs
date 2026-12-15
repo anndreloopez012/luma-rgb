@@ -56,36 +56,39 @@ partial class Luz
         {
             using (var map = MemoryMappedFile.OpenExisting("RTSSSharedMemoryV2", MemoryMappedFileRights.Read))
             using (var r = map.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read))
-            {
-                if (r.ReadUInt32(0) != 0x52545353 || r.ReadUInt32(4) < 0x20000)
-                    return;
-                long size = r.ReadUInt32(8), offset = r.ReadUInt32(12);
-                if (size < 284)
-                    return;
-                for (int i = 0; i < Math.Min(1024, r.ReadUInt32(16)); i++)
-                {
-                    long pos = offset + i * size;
-                    if (pos + size > r.Capacity || r.ReadInt32(pos) != pid)
-                        continue;
-                    uint time = r.ReadUInt32(pos + 272), elapsed = unchecked(time - r.ReadUInt32(pos + 268));
-                    if (elapsed == 0 || unchecked((uint)Environment.TickCount - time) > 6000)
-                        return;
-                    v["fps"] = Round(1000.0 * r.ReadUInt32(pos + 276) / elapsed);
-                    if (size >= 5016)
-                    {
-                        var data = new uint[1024];
-                        r.ReadArray(pos + 920, data, 0, data.Length);
-                        double low = Low(data);
-                        if (low > 0)
-                            v["low"] = low;
-                    }
-
-                    break;
-                }
-            }
+                ReadFrames128(r,pid,unchecked((uint)Environment.TickCount),v);
         }
         catch
         {
+        }
+    }
+
+    static void ReadFrames128(MemoryMappedViewAccessor r,int pid,uint now,Dictionary<string,object> values){
+        if(r.Capacity<20||pid<=0||r.ReadUInt32(0)!=0x52545353)return;
+        uint version=r.ReadUInt32(4);
+        long size=r.ReadUInt32(8),offset=r.ReadUInt32(12);
+        if(version>>16!=2||size<284||offset<20)return;
+        for(int i=0;i<Math.Min(1024,r.ReadUInt32(16));i++){
+            long pos=offset+i*size;
+            if(pos+size>r.Capacity||r.ReadInt32(pos)!=pid)continue;
+            uint start=r.ReadUInt32(pos+268),end=r.ReadUInt32(pos+272),elapsed=unchecked(end-start);
+            if(start==0||elapsed==0||elapsed>60000||unchecked(now-end)>6000)return;
+            var fps=Round(1000.0*r.ReadUInt32(pos+276)/elapsed);
+            if(fps<=0||fps>10000)return;
+            double low=-1;
+            // RTSS v2.5+ has a DWORD sample count followed by the ring of
+            // 1024 frame intervals in microseconds. The count is not a frame.
+            if(version>=0x20005&&size>=5020){
+                int count=(int)Math.Min(1024u,r.ReadUInt32(pos+920));
+                if(count>=100){
+                    var data=new uint[count];
+                    if(r.ReadArray(pos+924,data,0,count)==count)low=Low(data);
+                }
+            }
+            if(r.ReadInt32(pos)!=pid||r.ReadUInt32(pos+272)!=end)return;
+            values["fps"]=fps;
+            if(low>0&&low<=10000)values["low"]=low;
+            return;
         }
     }
 
@@ -103,6 +106,39 @@ partial class Luz
     int samples;
     double fpsSum, peak;
     static readonly string DataDir = Path.Combine(HubIdentity.Folder, "Local");
+    readonly Performance128 performance128=new Performance128(DataDir);
+    [StructLayout(LayoutKind.Sequential)]
+    struct Battery128 {
+        public byte ac,flags,percent,saver;
+        public uint remaining,total;
+    }
+    [DllImport("kernel32.dll")]
+    static extern bool GetSystemPowerStatus(out Battery128 state);
+    static void BatterySample128(Dictionary<string,object> values,Battery128 state){
+        if(state.ac<=1)values["acPc"]=state.ac==1;
+        if(state.flags==255||(state.flags&128)!=0)return;
+        if(state.percent<=100)values["batteryPc"]=(int)state.percent;
+        if(state.ac==0&&state.remaining<=604800)values["minutesPc"]=(int)(state.remaining/60);
+    }
+    static bool GameWindow128(int pid,string name){
+        if(pid<=0||String.IsNullOrEmpty(name))return false;
+        try{using(var p=Process.GetProcessById(pid))
+            return String.Equals(p.ProcessName,name,StringComparison.OrdinalIgnoreCase);
+        }catch{return false;}
+    }
+    void Record128(Dictionary<string,object> values,string foreground){
+        Battery128 state;
+        if(GetSystemPowerStatus(out state))BatterySample128(values,state);
+        var point=Performance128.Point.Read(Utc60(),values);
+        if(point.frame>0)values["frameMs"]=point.frame;
+        string id=scope128,path=sessionPath128,title=PadName61(path);
+        ConsoleLibrary80.Entry entry;
+        if(id.StartsWith("pn")&&ConsoleLibrary80.Read().items.TryGetValue(id,out entry))title=entry.name;
+        if(id!=""&&title!="")values["gameLabel"]=title;
+        bool active=foreground!=""&&String.Equals(foreground,PadName61(path),StringComparison.OrdinalIgnoreCase);
+        if(active&&title=="")title=foreground;
+        performance128.Add(point,id,title,active);
+    }
     readonly List<string> history = new List<string>();
     bool historyRead;
     internal static volatile int Mic60=-1,Sound60=-1;
@@ -240,9 +276,11 @@ partial class Luz
         int pid;
         GetWindowThreadProcessId(h, out pid);
         string name = gameTitle;
+        if (!GameWindow128(pid,name)) name="";
         if (name.Length > 0)
             Frames(pid, v);
         Plugin(v, name);
+        Record128(v,name);
         string file = Path.Combine(DataDir, "sessions.txt");
         if (!historyRead)
         {
@@ -301,7 +339,7 @@ partial class Luz
     void MetricsTick()
     {
         var now = DateTime.UtcNow;
-        if (now < nextMeasure || hub == null && pcPanel == null && smart == "off" && !(Visible && (desktopTab==1||Current57==2)))
+        if (now < nextMeasure || hub == null && pcPanel == null && smart == "off" && scope128=="" && !performance128.Pending && session=="" && !(Visible && (desktopTab==1||Current57==2||Current57==128)))
             return;
         nextMeasure = now.AddSeconds(2);
         if (Interlocked.CompareExchange(ref measuring, 1, 0) != 0)

@@ -20,6 +20,9 @@ partial class Luz {
     string[] games115=new string[0];
     string liveExe115="",previousAudio115="";
     bool started115;
+    readonly Smart115.Temporary temporary128=new Smart115.Temporary();
+    Smart115.Rule baseRule128;
+    volatile string scope128="",sessionPath128="";
     static string ExeKey115(string path){
         if(String.IsNullOrEmpty(path)||!path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))return "";
         try{return "exe-"+GameCode62(Path.GetFullPath(path));}catch{return "";}
@@ -65,6 +68,9 @@ partial class Luz {
     static bool PowerBattery115(){
         return SystemInformation.PowerStatus.PowerLineStatus==PowerLineStatus.Offline;
     }
+    bool Recognized128(string path){
+        return path!=""&&(Game(PadName61(path),path,false)||profiles.ContainsKey(path)||more.Contains(path,StringComparer.OrdinalIgnoreCase));
+    }
     void RulesTick115(){
         if(!started115||rhythm.ElapsedMilliseconds<next115)return;
         next115=rhythm.ElapsedMilliseconds+850;
@@ -73,19 +79,23 @@ partial class Luz {
             var rules=book.rules;
             bool any=book.enabled&&rules.Length!=0;
             string path=currentPath;
-            var key=any?ExeKey115(path):"";
+            var key=any||gameTitle!=""?ExeKey115(path):"";
             bool general=any&&rules.Any(r=>r.enabled&&r.key=="all-games");
-            if(key!=""&&(rules.Any(r=>r.enabled&&r.key==key)||general&&gameTitle!=""&&String.Equals(gameTitle,PadName61(path),StringComparison.OrdinalIgnoreCase)&&Game(gameTitle,path,false)))heldExe115=path;
-            if(!any)heldExe115="";
+            if(key!=""&&(any&&rules.Any(r=>r.enabled&&r.key==key)||gameTitle!=""&&String.Equals(gameTitle,PadName61(path),StringComparison.OrdinalIgnoreCase)&&Recognized128(path)))heldExe115=path;
             if(rhythm.ElapsedMilliseconds>=scan115){
                 scan115=rhythm.ElapsedMilliseconds+1600;
-                games115=any&&(general||rules.Any(r=>r.enabled&&r.key.StartsWith("pn")))?Smart115.ConsoleGames(stream115):new string[0];
+                games115=edition110.Has("playnite")||any&&(general||rules.Any(r=>r.enabled&&r.key.StartsWith("pn")))?Smart115.ConsoleGames(stream115):new string[0];
                 if(heldExe115!=""&&!String.Equals(path,heldExe115,StringComparison.OrdinalIgnoreCase)&&!Running115(heldExe115))heldExe115="";
             }
             // An explicit Playnite rule distinguishes two titles in the same emulator.
             liveExe115=ExeKey115(heldExe115);
             var game=Smart115.Resolve(book,games115.Concat(new[]{liveExe115}));
-            if(game==null&&general&&(games115.Length>0||liveExe115!=""&&Game(PadName61(heldExe115),heldExe115,false)))game=Smart115.Resolve(book,new[]{"all-games"});
+            bool recognized=liveExe115!=""&&Recognized128(heldExe115);
+            if(game==null&&general&&(games115.Length>0||recognized))game=Smart115.Resolve(book,new[]{"all-games"});
+            sessionPath128=recognized?heldExe115:"";
+            scope128=games115.FirstOrDefault()??(recognized?liveExe115:"");
+            baseRule128=game;
+            game=temporary128.Pick(scope128,book.enabled,game);
             currentRule115=game==null?"":game.key;
             smartPad115=game==null?"":game.face;
             foregroundExe115=game!=null&&game.key==liveExe115?heldExe115:"";
@@ -120,6 +130,8 @@ partial class Luz {
         }catch{issue115="No se pudo aplicar una de las preferencias.";}
     }
     void StopRules115(){
+        performance128.Stop();
+        temporary128.Clear();
         if(!started115)return;
         started115=false;
         ac115.Step("",-1);dc115.Step("",-1);
@@ -142,6 +154,7 @@ partial class Luz {
         if(book115==null||!book115.enabled)return "En pausa · Se conservan tus perfiles.";
         if(powerHint115!="")return powerHint115;
         if(issue115!="")return issue115;
+        if(temporary128.rule!=null)return "Solo esta partida · "+temporary128.label+(deviceRule115==""?"":" · Audio por dispositivo");
         var game=book115.rules.FirstOrDefault(r=>r.key==currentRule115);
         var device=book115.rules.FirstOrDefault(r=>r.key==deviceRule115);
         if(device!=null)return "Audio por dispositivo · "+device.title;

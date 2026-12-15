@@ -87,6 +87,24 @@ internal static class Smart115 {
         }
         return null;
     }
+    // Never serialize an override. Its identity belongs to the active Playnite
+    // title (even for a shared emulator), falling back to the executable hash.
+    internal sealed class Temporary {
+        string identity="";
+        internal Rule rule;
+        internal string label="";
+        internal void Clear(){identity=label="";rule=null;}
+        internal bool Set(string game,Rule value,string name){
+            if(!ValidKey(game)||game=="all-games"||game.StartsWith("out-")||
+                value==null||!value.Valid()||value.Device||!value.enabled)return false;
+            identity=game;rule=value.Copy();label=name;
+            return true;
+        }
+        internal Rule Pick(string game,bool enabled,Rule standard){
+            if(!enabled||identity!=game)Clear();
+            return enabled?rule??standard:null;
+        }
+    }
     // Only acquire a supported energy mode, separately for AC and battery.
     // The journal is flushed before a write. A later manual choice wins.
     internal sealed class Lease {

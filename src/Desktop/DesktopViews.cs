@@ -243,9 +243,8 @@ partial class Luz
     void Monitor42()
     {
         Heading56("Rendimiento",0,254,62,mint);
-        string stamp=stamp60<1?"Esperando señal":DateTimeOffset.FromUnixTimeMilliseconds(stamp60).LocalDateTime.ToString("HH:mm:ss");
-        Dot(334,96,4,stale60?C(0xffaf65):stamp60>0?mint:muted);
-        Txt((stale60?"En pausa   ·   ":stamp60>0?"Muestra   ·   ":"")+stamp,348,95,14,stale60?C(0xffaf65):muted,true);
+        Dot(333,96,4,stale60?C(0xffaf65):stamp60>0?mint:muted);
+        Chip("Análisis",347,78,155,OpenPerformance128,false,0xe9d9,37);
         string[] tabs =
         {
             "Resumen",

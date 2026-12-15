@@ -35,6 +35,7 @@ partial class Luz {
         add(0,0xe839,"Streaming",edition110.handheld?"Recibir juegos en esta PC":"Compartir con Moonlight","transmision sunshine winpollo",()=>RunModule110("Stream110"));
         add(0,0xe74e,"Partidas","Carpetas y copias portátiles","saves usb guardadas disco",()=>RunModule110("Saves110"));
         add(0,0xeda2,"Almacenamiento","Discos, juegos y versiones","espacio mover duplicados copias conflictos partidas memoria usb",OpenStorage125);
+        add(0,0xe9d9,"Rendimiento","Sesiones, batería y consejos","analisis fps tiempos de fotograma historial",OpenPerformance128);
         add(0,0xe9d9,"Monitor","Rendimiento en tiempo real","fps memoria cpu gpu temperaturas temperatura monitor",()=>Navigate57(1));
         add(1,0xe790,"Apariencia","Paletas e iconos del mando","tema colores interfaz",Appearance62);
         add(1,0xe8a7,"Modos rápidos","Juego, cine, trabajo y más","herramientas presets programacion nocturno competitivo",()=>Navigate57(4));
