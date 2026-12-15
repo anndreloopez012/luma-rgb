@@ -1,4 +1,7 @@
-﻿#ifdef SignedWidget
+﻿#ifdef OnlineWidget
+#define IncludeWidget 1
+#endif
+#ifdef SignedWidget
 #define IncludeWidget 1
 #endif
 #ifdef DevelopmentWidget
@@ -63,19 +66,20 @@ Name: "widgets"; Description: "Widget opcional   ·   Xbox Game Bar"; Check: Wid
 #endif
 Name: "mobile"; Description: "Teléfono   ·   Luma Hub, Deck y control móvil por HTTPS"
 Name: "stream"; Description: "Transmisión   ·   Vincular otro equipo en red local"; Flags: unchecked
-Name: "saves"; Description: "Partidas portátiles   ·   Emuladores y juegos compatibles de Epic y GOG"; Flags: unchecked
+Name: "saves"; Description: "Partidas portátiles   ·   Emuladores y juegos compatibles de Epic y GOG"; Flags: unchecked checkablealone
 Name: "saves\local"; Description: "Preparar carpetas locales si aún no elegiste dónde guardar"; Flags: unchecked dontinheritcheck
 Name: "emulators"; Description: "Emuladores   ·   Elegir consolas y configurar al terminar"; Flags: unchecked
 Name: "rgb"; Description: "Iluminación del gabinete y periféricos   ·   OpenRGB"; Flags: unchecked
-Name: "mando"; Description: "Mandos   ·   Perfiles, calibración y salidas virtuales"; Flags: unchecked
+Name: "mando"; Description: "Mandos   ·   Perfiles, calibración y salidas virtuales"; Flags: unchecked checkablealone
 Name: "mando\vigembus"; Description: "Descargar ViGEmBus 1.22 para mandos virtuales (6 MB, sin mantenimiento)"; Check: MissingBus; Flags: unchecked dontinheritcheck checkedonce
+Name: "mando\nintendo"; Description: "Switch 2 Pro virtual   ·   VIIPER y USBip (experimental, reinicia puertos USB)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "mando\hidhide"; Description: "Evitar entradas duplicadas con HidHide (instalar el controlador si falta, requiere administrador)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "startup"; Description: "Iniciar Luma en la bandeja al entrar en Windows"
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 #ifdef PlaynitePath
-Name: "playnite"; GroupDescription: "Modo consola opcional"; Description: "Añadir Luma Deck a Playnite 10.67 en pantalla completa"; Flags: unchecked
-Name: "playnite\download"; GroupDescription: "Modo consola opcional"; Description: "Descargar Playnite 10.67 de GitHub y abrir su instalador oficial (159 MB)"; Check: PlayniteMissing
-Name: "playnite\frontend"; GroupDescription: "Modo consola opcional"; Description: "Usar Playnite al pulsar Consola en Luma Hub si está instalado"
+Name: "playnite"; GroupDescription: "Modo consola opcional"; Description: "Añadir Luma Deck a Playnite 10.67 en pantalla completa"; Flags: unchecked checkablealone
+Name: "playnite\download"; GroupDescription: "Modo consola opcional"; Description: "Descargar Playnite 10.67 de GitHub y abrir su instalador oficial (159 MB)"; Check: PlayniteMissing; Flags: unchecked
+Name: "playnite\frontend"; GroupDescription: "Modo consola opcional"; Description: "Usar Playnite al pulsar Consola en Luma Hub si está instalado"; Flags: unchecked
 Name: "playnite\startup"; GroupDescription: "Modo consola opcional"; Description: "Iniciar Playnite en pantalla completa al entrar en Windows"; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\legendary"; GroupDescription: "Modo consola opcional"; Description: "Descargar Legendary para instalar juegos de Epic (18 MB)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\extras"; GroupDescription: "Modo consola opcional"; Description: "Steam, Epic, GOG, Xbox, IGDB, metadatos y Controller Manager"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
@@ -121,6 +125,7 @@ Source: "..\build\Controller\ViGEmClient.dll"; DestDir: "{app}\Controller"; Flag
 Source: "..\build\Controller\*LICENSE.txt"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 ; {tmp} is removed at exit. Keep these files available through ssPostInstall.
 Source: "..\.cache\HidHide_1.5.230_x64.exe"; DestDir: "{tmp}"; Tasks: mando\hidhide
+Source: "Nintendo122.ps1"; DestDir: "{tmp}"; Tasks: mando\nintendo
 Source: "Deps65.ps1"; DestDir: "{tmp}"
 Source: "Rgb120.ps1"; DestDir: "{tmp}"
 Source: "OpenRGB120.txt"; DestDir: "{tmp}"
@@ -153,6 +158,9 @@ Source: "{#PlaynitePath}\Guia-Playnite.md"; DestDir: "{app}\Integraciones\Playni
 Source: "{#PlaynitePath}\Playnite-license.txt"; DestDir: "{app}\Licencias"; Tasks: playnite; Flags: ignoreversion
 #endif
 #ifdef IncludeWidget
+#ifdef OnlineWidget
+#include "Widget122.iss"
+#else
 Source: "GameBar.ps1"; DestDir: "{app}\GameBar\6.7"; Flags: ignoreversion; Tasks: widgets
 Source: "..\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx"; DestDir: "{app}\GameBar\6.7"; Flags: ignoreversion; Tasks: widgets
 Source: "..\.cache\sdk\license.txt"; DestDir: "{app}\Licencias"; DestName: "GameBar-SDK.txt"; Flags: ignoreversion
@@ -164,6 +172,7 @@ Source: "..\.cache\runtime\THIRD-PARTY-NOTICES.TXT"; DestDir: "{app}\Licencias";
 Source: "{#SignedWidget}"; DestDir: "{app}\GameBar\6.7"; DestName: "LumaWidget.msix"; Flags: ignoreversion; Tasks: widgets
 #else
 Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.7\Widget"; Flags: ignoreversion recursesubdirs createallsubdirs; Tasks: widgets
+#endif
 #endif
 #endif
 #ifdef SignedCore
@@ -197,7 +206,11 @@ Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; IconFilename: "{app}
 [UninstallRun]
 Filename: "{app}\Controller\LumaFilter.exe"; Parameters: "--disable"; WorkingDir: "{app}\Controller"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "LumaFilter65"
 #ifdef IncludeWidget
+#ifdef OnlineWidget
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\Web-6.7\Widget122.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit skipifdoesntexist; RunOnceId: "GameBar122"; Tasks: widgets
+#else
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.7\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"; Tasks: widgets
+#endif
 #endif
 [Run]
 Filename: "{localappdata}\ManbaConsola\ManbaConsola.exe"; WorkingDir: "{localappdata}\ManbaConsola"; Tasks: mando; Flags: nowait skipifsilent; Check: ExistingManba
@@ -341,6 +354,33 @@ begin
     Result := 'HidHide configurado. Consulta cada mando en Luma.';
 end;
 
+function ConfigureNintendo122(): String;
+var Params, Shell: String; Code: Integer;
+begin
+  Result := 'Nintendo virtual pendiente. Se conserva la salida física.';
+  if WizardSilent then Exit;
+  Shell := ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe');
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{tmp}\Nintendo122.ps1') + '" -Install';
+  WizardForm.StatusLabel.Caption := 'Comprobando Nintendo virtual y el controlador de USB…';
+  if not ExecAsOriginalUser(Shell,Params,ExpandConstant('{tmp}'),SW_HIDE,ewWaitUntilTerminated,Code) then Exit;
+  if Code = 15 then begin
+    if MsgBox('Nintendo virtual necesita el controlador USBip. Su asistente reinicia los concentradores USB. Guarda tu trabajo y termina las transferencias a discos USB antes de continuar.' + #13#10#13#10 +
+      '¿Abrir el instalador oficial ahora? Si dices No, los mandos físicos siguen disponibles.',
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then Exit;
+    if not ExecAsOriginalUser(Shell,Params+' -AllowUsbSetup',ExpandConstant('{tmp}'),SW_HIDE,ewWaitUntilTerminated,Code) then Exit;
+  end;
+  Log('Nintendo virtual · ' + IntToStr(Code));
+  case Code of
+    0: Result := 'Nintendo virtual listo. Activa Switch 2 Pro virtual en Mando solo cuando lo necesites.';
+    11: Result := 'Reinicia Windows antes de probar Nintendo virtual.';
+    12: Result := 'Cancelaste el asistente de USBip. Se conserva el mando físico.';
+    13: Result := 'No se pudo descargar o verificar VIIPER o USBip. Reintenta con conexión.';
+    14: Result := 'No se pudo verificar la compatibilidad o la firma del controlador USBip.';
+    16: Result := 'Se conservó una instalación previa de VIIPER o USBip. Revisa su versión.';
+    17: Result := 'USBip no está listo. Comprueba el resultado del asistente y reinicia si lo solicita.';
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Code: Integer;
@@ -355,6 +395,15 @@ begin
 #ifdef IncludeWidget
   if WizardIsTaskSelected('widgets') then begin
   Note := 'No se pudo iniciar la integración de Xbox Game Bar.';
+#ifdef OnlineWidget
+  Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\Web-6.7\Widget122.ps1') + '"';
+  WizardForm.StatusLabel.Caption := 'Comprobando Game Bar y las dependencias de Microsoft…';
+  if ExecAsOriginalUser(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'),Params,'',SW_HIDE,ewWaitUntilTerminated,Code) then begin
+    Log('Resultado de Game Bar ' + IntToStr(Code));
+    if LoadStringsFromFile(ExpandConstant('{app}\GameBar\Web-6.7\estado.txt'),Lines) then
+      if GetArrayLength(Lines)>0 then Note := Lines[0];
+  end;
+#else
   Params := '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + ExpandConstant('{app}\GameBar\6.7\GameBar.ps1') + '"';
   WizardForm.StatusLabel.Caption := 'Configurando Luma RGB en Xbox Game Bar…';
   if Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'),Params,'',SW_HIDE,ewWaitUntilTerminated,Code) then begin
@@ -362,6 +411,7 @@ begin
     if LoadStringsFromFile(ExpandConstant('{app}\GameBar\6.7\estado.txt'),Lines) then
       if GetArrayLength(Lines)>0 then Note := Lines[0];
   end;
+#endif
   end;
 #endif
   Log(Note);
@@ -371,6 +421,8 @@ begin
     Note := Note + #13#10 + ConfigureBus();
   if (not WizardSilent) and WizardIsTaskSelected('mando') and WizardIsTaskSelected('mando\hidhide') then
     Note := Note + #13#10 + ConfigureFilter();
+  if (not WizardSilent) and WizardIsTaskSelected('mando') and WizardIsTaskSelected('mando\nintendo') then
+    Note := Note + #13#10 + ConfigureNintendo122();
 #ifdef PlaynitePath
   if WizardIsTaskSelected('playnite') then begin
     if (not WizardSilent) and WizardIsTaskSelected('playnite\legendary') then begin
@@ -445,6 +497,14 @@ begin
     'Windows x64   ·   .NET Framework 4.8+   ·   PowerShell 5.1 comprobado' + NewLine +
     'Wake-on-LAN   ·   ' + WakeNote + NewLine + NewLine +
     'Se conservan perfiles y teléfonos vinculados. Cierra Luma desde la bandeja antes de actualizar.' + NewLine + NewLine + MemoDirInfo + NewLine + MemoTasksInfo;
+#ifdef OnlineWidget
+  if WizardIsTaskSelected('widgets') then
+    Result := Result + NewLine + 'Game Bar   ·   Widget de prueba. Se conservará una instalación previa o se descargarán dependencias de Microsoft desde NuGet.'
+  else if not WidgetReady120() then
+    Result := Result + NewLine + 'Game Bar   ·   El widget de prueba necesita Game Bar, VCLibs x64 y el modo desarrollador ya habilitado. Luma funciona sin él.';
+#endif
+  if WizardIsTaskSelected('mando\nintendo') then
+    Result := Result + NewLine + 'Nintendo virtual   ·   Requiere VIIPER y USBip. Te pediremos confirmación antes de abrir el asistente que reinicia los puertos USB.';
   if WizardIsTaskSelected('mobile') then
     Result := Result + NewLine + NewLine + 'Móvil   ·   Usa una red de confianza. El vínculo requiere un certificado local y autorización desde la PC. Revisa Licencias\PRIVACIDAD.md.';
   if WizardIsTaskSelected('rgb') then

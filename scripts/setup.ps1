@@ -1,10 +1,12 @@
 ﻿[CmdletBinding()]
-param([string]$Compiler = 'ISCC.exe', [string]$WidgetMsix, [switch]$WithPlaynite, [switch]$SplitMedia, [switch]$SignedCore, [switch]$DevelopmentWidget,
+param([string]$Compiler = 'ISCC.exe', [string]$WidgetMsix, [switch]$WithPlaynite, [switch]$SplitMedia, [switch]$SignedCore, [switch]$DevelopmentWidget, [switch]$OnlineWidget,
     [string]$CertificateThumbprint, [string]$TimestampUrl, [string]$ExpectedSha256)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $extra=@()
+    if($OnlineWidget -and ($DevelopmentWidget -or $WidgetMsix -or $SignedCore)){throw "Elige una sola modalidad de Game Bar."}
+    if($OnlineWidget){$extra+="/DOnlineWidget=1"}
     if($DevelopmentWidget -and ($WidgetMsix -or $SignedCore)){throw 'Usa una compilación de desarrollo separada.'}
     if($DevelopmentWidget){$extra+='/DDevelopmentWidget=1'}
     if($SignedCore){
@@ -19,7 +21,7 @@ try {
         if(!$plan.Argument -or !$plan.Tool -or !$plan.Publisher){throw 'Falta la configuración de firma de Inno.'}
         $extra+=@('/DSignedCore=1',$plan.Argument)
     }
-    $includeWidget=[bool]($DevelopmentWidget -or $WidgetMsix)
+    $includeWidget=[bool]($OnlineWidget -or $DevelopmentWidget -or $WidgetMsix)
     if(!(Test-Path -LiteralPath 'docs\licencias\HidHide-1.5.230.0-MIT.txt' -PathType Leaf)){throw 'Falta la licencia de HidHide'}
     & "$PWD\installer\Deps65.ps1" -Component Prepare
     $output='build\Luma-Setup-122.exe'

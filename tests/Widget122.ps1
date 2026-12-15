@@ -1,0 +1,100 @@
+﻿#requires -Version 5.1
+# No AppX registration, network, PowerShell policy or registry writes. Optional full test uses verified build inputs.
+[CmdletBinding()]param([switch]$CheckBuild)
+$ErrorActionPreference='Stop'
+$repo=Split-Path -Parent $PSScriptRoot
+. (Join-Path $repo 'installer\Widget122.ps1')
+$checked=0
+function Confirm-Widget122([bool]$Value,[string]$Label){
+    if(!$Value){throw "FAIL $Label"}
+    $script:checked++
+}
+function Assert-Rejected122([scriptblock]$Operation,[string]$Label){
+    $failed=$false
+    try{& $Operation|Out-Null}catch{$failed=$true}
+    Confirm-Widget122 $failed $Label
+}
+$manifest=[IO.File]::ReadAllText("$repo\installer\Widget122.iss")
+$source=@($manifest -split '\r?\n' | Where-Object {$_ -match '^Source:'})
+Confirm-Widget122 ($source.Count -eq 9) 'Only nine explicitly enumerated inputs'
+foreach($row in $source){
+    Confirm-Widget122 ($row -match 'Tasks: widgets$' -and $row -notmatch '\*|\.cache|\.dll|\.winmd|\.appx|\.pri|uwpshim') 'No Microsoft binary or wildcard'
+}
+Confirm-Widget122 ($manifest.Contains('..\build\Widget\entrypoint\LumaPanel.exe') -and !$manifest.Contains('..\build\Widget\LumaPanel.exe')) 'Only Luma code at the entry point'
+$pins=Get-Widget122Packages
+$lock=Get-Content "$repo\scripts\packages.json" -Raw|ConvertFrom-Json
+Confirm-Widget122 ($pins.Count -eq 3) 'Minimal package set'
+foreach($pin in $pins){
+    $dep=@($lock|Where-Object {$_.alias -ceq $pin.Alias})
+    Confirm-Widget122 ($dep.Count -eq 1 -and $dep[0].id -ceq $pin.Id -and $dep[0].version -ceq $pin.Version -and $dep[0].sha256 -ceq $pin.Sha256) 'Matches the build lock'
+}
+$base=Join-Path $repo 'build'
+[void][IO.Directory]::CreateDirectory($base)
+$folder=Join-Path $base ('widget-check-'+[guid]::NewGuid().ToString('N'))
+if(Test-Path -LiteralPath $folder){throw 'Fixture already exists'}
+[void][IO.Directory]::CreateDirectory($folder)
+$runtime=Join-Path $folder 'Runtime'
+$original=Join-Path $folder 'Original'
+$sample=[pscustomobject]@{Name='Luma.RGB.Widget';InstallLocation='other';Status='Ok';IsDevelopmentMode=$true}
+function Get-AppxPackage([string]$Name){if($Name -ne 'Luma.RGB.Widget'){throw 'Unexpected application lookup'};if($script:sample){return $script:sample}}
+function Add-AppxPackage {throw 'Unexpected installation'}
+function Remove-AppxPackage {throw 'Unexpected removal'}
+function Save-Widget122Package($Pin,[string]$Path){
+    if(!$CheckBuild){throw 'No packages available'}
+    $pathIn=Join-Path $repo ('.cache\'+$Pin.Id+'.'+$Pin.Version+'.zip')
+    [IO.File]::Copy($pathIn,$Path,$false)
+}
+try{
+    Confirm-Widget122 ((Get-Widget122State @()) -eq 1) 'No previous registration'
+    Confirm-Widget122 ((Get-Widget122State @($sample,$sample)) -eq 16) 'Do not supersede multiple registrations'
+    Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 0 -and ![IO.Directory]::Exists($runtime)) 'Existing registration stays untouched'
+    $report=Join-Path $folder 'estado.txt'
+    [IO.File]::WriteAllText($report,'fixture')
+    Confirm-Widget122 ((Invoke-Widget122 $folder $true) -eq 0 -and ![IO.File]::Exists($report)) 'Remove status without touching the existing package'
+    [void][IO.Directory]::CreateDirectory($runtime)
+    Confirm-Widget122 ((Invoke-Widget122 $folder $true) -eq 0 -and [IO.Directory]::Exists($runtime)) 'No removal of an unrelated installation'
+    $sample.Status='Modified'
+    Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 16) 'Stop on damaged registration'
+    Assert-Rejected122 {Remove-Widget122Runtime $folder $runtime} 'Do not clear an unknown directory'
+    Assert-Rejected122 {Remove-Widget122Runtime $folder (Join-Path $folder '..\Runtime')} 'Do not escape the destination'
+    [IO.Directory]::Delete($runtime,$false)
+    $wrong=Join-Path $folder 'wrong.zip'
+    [IO.File]::WriteAllText($wrong,'not a signed package')
+    Assert-Rejected122 {Expand-Widget122Package $pins[0] $wrong $folder} 'Verify digest before use'
+    $sample=$null
+    function Get-Widget122Requirements {13}
+    Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 13 -and ![IO.Directory]::Exists($runtime)) 'Do not install on a standard PC'
+    if($CheckBuild){
+        foreach($row in $source){
+            if($row -notmatch '^Source: "([^"]+)"; DestDir: "\{app\}\\GameBar\\Web-6.7\\(Original[^"]*)"'){continue}
+            $inputPath=Join-Path "$repo\installer" $Matches[1]
+            $target=Join-Path $folder $Matches[2]
+            [void][IO.Directory]::CreateDirectory($target)
+            [IO.File]::Copy($inputPath,(Join-Path $target ([IO.Path]::GetFileName($inputPath))))
+        }
+        $sibling=Join-Path $folder ('stage-'+[guid]::NewGuid().ToString('N'))
+        [void][IO.Directory]::CreateDirectory($sibling)
+        New-Widget122Runtime $original $sibling
+        [IO.Directory]::Move($sibling,$runtime)
+        $files=@(Get-Widget122Files "$runtime\Widget")
+        Confirm-Widget122 ($files.Count -eq 179) 'All SDK, app and runtime files'
+        foreach($file in $files){
+            $reference=Join-Path "$repo\build\Widget" $file.FullName.Substring(("$runtime\Widget").Length+1)
+            Confirm-Widget122 ((Get-FileHash -LiteralPath $reference).Hash -ceq (Get-FileHash -LiteralPath $file.FullName).Hash) 'Runtime matches a local developer build'
+        }
+        Confirm-Widget122 (@(Get-ChildItem -LiteralPath "$runtime\Licencias" -File).Count -eq 5) 'Licenses and third-party notices retained'
+        Confirm-Widget122 ((Get-FileHash -LiteralPath "$runtime\Microsoft.NET.CoreRuntime.2.2.appx").Hash -ceq (Get-FileHash -LiteralPath "$repo\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx").Hash) 'Runtime AppX intact'
+        $unknown=Join-Path $runtime 'personal.txt'
+        [IO.File]::WriteAllText($unknown,'fixture')
+        Assert-Rejected122 {Remove-Widget122Runtime $folder $runtime} 'Unexpected files prevent removal'
+        Confirm-Widget122 ([IO.File]::ReadAllText($unknown) -ceq 'fixture') 'Unknown data retained'
+        [IO.File]::Delete($unknown)
+        Remove-Widget122Runtime $folder $runtime
+        Confirm-Widget122 (![IO.Directory]::Exists($runtime)) 'Remove generated files with matching inventory'
+    }
+}finally{
+    $resolved=(Resolve-Path -LiteralPath $folder).Path
+    if([IO.Path]::GetDirectoryName($resolved) -ne $base -or [IO.Path]::GetFileName($resolved) -notmatch '^widget-check-[0-9a-f]{32}$'){throw 'Unsafe fixture path'}
+    [IO.Directory]::Delete($resolved,$true)
+}
+"PASS Widget 12.2 · $checked assertions · cached packages=$CheckBuild"

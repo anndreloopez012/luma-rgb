@@ -188,6 +188,7 @@ if(Test-CleanDev100){Set-ItemProperty -LiteralPath $devKey -Name $devProperty -V
 Confirm-CleanOptional100
 [void](New-Item -ItemType Directory -Path $work)
 $compiler=Get-CleanCompiler100
+& "$repo\tests\Wizard122.ps1" -Compiler $compiler
 & "$repo\scripts\setup.ps1" -Compiler $compiler
 if($LASTEXITCODE){throw 'Build failed.'}
 Assert-Clean100 (!(Test-Path -LiteralPath "$repo\build\Widget")) 'No development widget compiled by the public package'

@@ -15,18 +15,16 @@ begin
 end;
 
 function ModulesList110(Param: String): String;
-#ifndef IncludeWidget
 var Previous: String;
-#endif
 begin
   Result := '';
 #ifdef IncludeWidget
-  if WizardIsTaskSelected('widgets') then AddToken110(Result, 'widgets');
-#else
+  if WizardIsTaskSelected('widgets') then AddToken110(Result, 'widgets')
+  else
+#endif
   { Do not turn off a separately installed widget during a core upgrade. }
   if RegQueryStringValue(HKCU, 'Software\LumaPC', 'Modules', Previous) and
     (Pos(',widgets,', ','+Previous+',')>0) then AddToken110(Result,'widgets');
-#endif
   if WizardIsTaskSelected('mobile') then AddToken110(Result, 'mobile');
   if WizardIsTaskSelected('rgb') then AddToken110(Result, 'lighting');
   if WizardIsTaskSelected('mando') then AddToken110(Result, 'controllers');

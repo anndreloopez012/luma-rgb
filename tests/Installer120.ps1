@@ -14,7 +14,7 @@ function Confirm-Installer120([bool]$Test,[string]$Title){
     Write-Output "PASS $Title"
 }
 Confirm-Installer120 ($source.Contains('ArchitecturesAllowed=x64os') -and $ready.Contains('Release >= 528040') -and $ready.Contains('PSVersionTable.PSVersion') -and $ready.Contains('Is64BitProcess')) 'Native x64, .NET 4.8 and Windows PowerShell 5.1 preflight'
-Confirm-Installer120 ($source -match '(?m)^#ifdef IncludeWidget\r?\nName: "widgets".*WidgetReady120.*unchecked' -and $source -match '(?m)^#ifdef IncludeWidget\r?\nSource: "GameBar.ps1"' -and $modules.Contains('if RegQueryStringValue(HKCU,')) 'Separate Game Bar opt-in'
+Confirm-Installer120 ($source -match '(?m)^#ifdef IncludeWidget\r?\nName: "widgets".*WidgetReady120.*unchecked' -and $source -match '(?m)^#ifdef IncludeWidget\r?\n#ifdef OnlineWidget\r?\n#include "Widget122.iss"\r?\n#else\r?\nSource: "GameBar.ps1"' -and $modules.Contains('if RegQueryStringValue(HKCU,')) 'Separate Game Bar opt-in'
 Confirm-Installer120 ($playnite.Contains('IntegratedLibrary120()') -and $playnite.Contains('WizardSelectTasks(') -and $modules.Contains('Retry120(') -and $source.Contains('ConfigureRgb120()')) 'Library choices and optional retries'
 . "$installer\Rgb120.ps1"
 Confirm-Installer120 ($LumaRgb120.Count -eq 22 -and $LumaRgb120['OpenRGB.exe'] -ceq 'E26AE71162795A8ABCFB90C05C1572A00BA06CA63B886ACA57392A0138963B1E') 'OpenRGB 1.1 inventory'
