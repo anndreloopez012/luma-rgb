@@ -2,14 +2,15 @@
 
 **14 de diciembre de 2026 · Windows x64 · Distribución gratuita internacional en GitHub**
 
-**12.2 RC es una candidata de prueba sin firma de editor de Luma.** El objetivo es una descarga gratuita internacional en GitHub. La recomendación de lanzamiento estable queda pendiente de probar la entrega final en otros equipos, verificar la firma y cerrar la revisión de derechos y privacidad por módulo y por mercado.
+**13.0 RC es una candidata de prueba sin firma de editor de Luma.** El objetivo es una descarga gratuita internacional en GitHub. La recomendación de lanzamiento estable queda pendiente de probar la entrega final en otros equipos, verificar la firma y cerrar la revisión de derechos y privacidad por módulo y por mercado.
 
-[Resultados de 12.2 RC](VALIDACION-122.md) · [12.1 RC](VALIDACION-121.md) · [12.0 RC](VALIDACION-120.md) · [Recuperación](RECUPERACION-119.md) · [Privacidad](PRIVACIDAD.md) · [Terceros](TERCEROS.md) · [Contacto privado provisional](../SECURITY.md) · [Auditoría de 11.7](AUDITORIA-INSTALACION-117.md) · [Resultados de 11.7](VALIDACION-117.md)
+[Resultados de 13.0 RC](VALIDACION-130.md) · [Resultados de 12.2 RC](VALIDACION-122.md) · [12.1 RC](VALIDACION-121.md) · [12.0 RC](VALIDACION-120.md) · [Recuperación](RECUPERACION-119.md) · [Privacidad](PRIVACIDAD.md) · [Terceros](TERCEROS.md) · [Contacto privado provisional](../SECURITY.md) · [Auditoría de 11.7](AUDITORIA-INSTALACION-117.md) · [Resultados de 11.7](VALIDACION-117.md)
 
 ## Qué cambia en esta candidata
 
 | Etapa | Cambios que puedes revisar |
 | --- | --- |
+| 12.3 a 13.0 RC · Experiencia | Guía por módulos, traslado de perfiles, discos y partidas, continuidad, métricas por sesión, inicio personalizable y recuperación del actualizador. [Pruebas y limitaciones](VALIDACION-130.md). |
 | 11.8 · Instalación | El asistente comprueba arquitectura y [dependencias](../installer/Readiness120.iss), permite elegir los módulos y ofrece reintentos para descargas opcionales. La biblioteca compartida necesita Playnite. En la edición 11.8 no se ofrecía el widget. OpenRGB contrasta [22 archivos](../installer/OpenRGB120.txt) con huellas SHA-256. |
 | 11.9 · Recuperación | La [copia protegida](RECUPERACION-119.md) incluye perfiles de audio y reglas por juego cuando existen. Se guarda el estado previo antes de restaurar. El actualizador intenta retirar archivos incompletos y mantiene la instalación automática restringida al mismo certificado válido. Para pasar de la prueba sin firma a la primera entrega firmada se requiere el instalador completo. |
 | 12.2 RC · Instalador | Una descarga y dos modos de configuración. Las descargas externas se comprueban antes de usarlas. Los controladores requieren selección explícita. Las cuentas no se copian. |

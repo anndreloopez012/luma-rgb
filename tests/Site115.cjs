@@ -10,7 +10,7 @@ const {chromium} = require(process.env.LUMA_TEST_PLAYWRIGHT || 'playwright-core'
 const root = path.resolve(__dirname, '..');
 const site = process.env.LUMA_WEBSITE || pathToFileURL(path.join(root, 'site/index.html')).href;
 const report = process.env.LUMA_TEST_OUTPUT;
-const count = 24;
+const count = 30;
 if (report) fs.mkdirSync(report, {recursive:true});
 
 async function review(browser, width, height) {
@@ -270,7 +270,7 @@ async function review(browser, width, height) {
     }
     await $('.hub-tour button[data-guide]').click();
     await $('#atlas[open]').waitFor();
-    assert.equal(await $('#topics optgroup').count(), 6);
+    assert.equal(await $('#topics optgroup').count(), 7);
     const titles = new Set();
     for (let i = 0; i < count; i++) {
       await $('#topics').selectOption({index:i});
