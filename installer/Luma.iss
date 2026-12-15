@@ -385,6 +385,37 @@ begin
   end;
 end;
 
+{ Archive only an obsolete transaction after a complete verified core install.
+  The backup itself and the user's other update attempts are never modified. }
+function Attributes130(Path: String): LongWord;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
+function Plain130(Path: String): Boolean;
+begin
+  Result := (Attributes130(Path) and $400) = 0;
+end;
+procedure CompleteRepair130();
+var Root, Folder, Pending, Archived, Panel, Worker: String;
+begin
+  Root := ExpandConstant('{app}');
+  Folder := Root + '\Updates\Core';
+  Pending := Folder + '\pending130.txt';
+  Panel := Root + '\Luma.exe';
+  Worker := Root + '\LumaUpdate.exe';
+  if not FileExists(Pending) then Exit;
+  if not (Plain130(Root) and Plain130(Root + '\Updates') and Plain130(Folder) and
+    Plain130(Pending) and Plain130(Panel) and Plain130(Worker)) then Exit;
+#ifdef SignedCore
+  if CompareText(GetSHA256OfFile(Panel), '{#GetSHA256OfFile("..\build\signed\Luma.exe")}') <> 0 then Exit;
+  if CompareText(GetSHA256OfFile(Worker), '{#GetSHA256OfFile("..\build\signed\LumaUpdate.exe")}') <> 0 then Exit;
+#else
+  if CompareText(GetSHA256OfFile(Panel), '{#GetSHA256OfFile("..\build\Luma.exe")}') <> 0 then Exit;
+  if CompareText(GetSHA256OfFile(Worker), '{#GetSHA256OfFile("..\build\LumaUpdate.exe")}') <> 0 then Exit;
+#endif
+  Archived := Folder + '\repair-' + GetDateTimeString('yyyymmdd-hhnnss-zzz', '-', '-') + '.txt';
+  if not FileExists(Archived) and RenameFile(Pending, Archived) then
+    Log('Luma 13.0 · Transacción anterior archivada tras verificar la instalación.');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Code: Integer;
@@ -395,6 +426,7 @@ begin
   if CurStep = ssInstall then PrepareToInstallPlaynite();
 #endif
   if CurStep <> ssPostInstall then Exit;
+  CompleteRepair130();
   Note := 'Luma instalado. Abre Menú → Mi equipo para configurar los módulos.';
 #ifdef IncludeWidget
   if WizardIsTaskSelected('widgets') then begin
