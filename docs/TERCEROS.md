@@ -1,4 +1,4 @@
-# Componentes de terceros · Luma 12.1 RC para Windows x64
+# Componentes de terceros · Luma 12.2 RC para Windows x64
 
 El instalador de prueba separa los archivos que entrega Luma de las descargas que el usuario selecciona. Los módulos opcionales se eligen durante la instalación. Si actualizas, revisa las opciones que se hayan conservado. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
 
@@ -40,9 +40,18 @@ En las obras MIT se conserva el texto íntegro de la licencia, incluida la autor
 
 HidHide es compartido por otras aplicaciones. La [guía del proyecto](https://github.com/nefarius/HidHide/blob/v1.5.230.0/README.md) recomienda ampliar la configuración existente y respetar las demás entradas. El instalador de Luma conserva el ejecutable firmado de Nefarius, comprueba su huella y firma y evita reiniciar el PC por su cuenta. Desinstalar Luma conserva el controlador compartido.
 
+## Descargas opcionales de la instalación completa
+
+El asistente obtiene paquetes desde los proyectos originales y conserva las instalaciones existentes. El [inventario de complementos](../installer/PlayniteAddons.ps1) fija la versión, el tamaño y la huella de cada archivo. Las tiendas, sus nombres y sus servicios pertenecen a sus respectivos titulares.
+
+- [Playnite](https://playnite.link/addons.html) de Josef Nemec y colaboradores. Incluye como opciones los importadores Steam 2.52, Epic 2.35, GOG 2.26 y Xbox 2.17, junto con IGDB 2.15 y Universal Steam Metadata 2.26. Se descargan del catálogo. El usuario elige las prioridades de metadatos.
+- [Controller Manager 1.0.43](https://github.com/Naerian/playnite-nx-session-controller-manager/releases/tag/v1.0.43) de Naerian. Las preferencias previas se conservan.
+- [Steam Friends Fullscreen 2.0](https://github.com/Mike-Aniki/Steam_Friends_Fullscreen/releases/tag/v2.0) de Mike-Aniki y [SuccessStory 3.7.1](https://github.com/Lacro59/playnite-successstory-plugin/releases/tag/v3.7.1) de Lacro59. Sus funciones privadas se vinculan individualmente.
+- El controlador de [Nintendo virtual](../installer/Nintendo122.ps1) y su servidor se obtienen solo a petición del usuario. El instalador oficial de [USBip](https://github.com/vadimgrn/usbip-win2) reinicia los concentradores USB. Su asistente exige confirmación separada.
+
 ## Widget y bibliotecas de Microsoft
 
-El widget 6.7 es una prueba de desarrollo excluida del instalador público 12.1 RC. Conservamos estas referencias para quienes revisen el código o mantengan una instalación anterior. Para el público general, Microsoft indica [publicar el widget en Microsoft Store](https://learn.microsoft.com/en-us/xbox/game-bar/guide/distribution). La aplicación de escritorio puede enlazar a la ficha cuando se publique. Queda revisar las [políticas de la tienda](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Consulta el [estado del lanzamiento](LANZAMIENTO.md) y el [aviso de privacidad de la prueba](PRIVACIDAD.md).
+El widget 6.7 es una prueba opcional. El asistente en línea entrega los recursos propios y obtiene las dependencias de Microsoft desde NuGet tras la selección del usuario en sistemas compatibles. Se comprueban identificadores y SHA-256. Los avisos originales quedan en GameBar\Web-6.7\Runtime\Licencias. La distribución general de un paquete firmado sigue pendiente.
 
 | Paquete de Microsoft Corporation | Referencia y versión | Documentos que acompañan al widget |
 | --- | --- | --- |

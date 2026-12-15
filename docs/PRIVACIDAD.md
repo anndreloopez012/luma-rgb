@@ -1,4 +1,4 @@
-# Privacidad de Luma Hub 12.1 RC
+# Privacidad de Luma Hub 12.2 RC
 
 **Versión candidata de prueba para Windows, 13 de diciembre de 2026.** Este aviso describe los flujos revisados en esta versión y las opciones que tienes para controlarlos. La distribución gratuita internacional está en revisión. Quedan decisiones pendientes al final del documento.
 

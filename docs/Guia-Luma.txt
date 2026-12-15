@@ -1,4 +1,4 @@
-LUMA HUB 12.1 RC  ·  Guía rápida
+LUMA HUB 12.2 RC  ·  Guía rápida
 
 Menú  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando
 
@@ -17,9 +17,11 @@ Los accesos dependen de la edición y los módulos elegidos. En Menú → Dispos
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 12.1 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-121.exe. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 12.2 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-122.exe. Abre el asistente y elige PC de escritorio o PC de mano.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.15.2. Comprueba que la cabecera del teléfono indique 12.1. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
+
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.15.2. Comprueba que la cabecera del teléfono indique 12.2. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 Al iniciar sesión, Luma queda en el área de notificaciones, junto al reloj. Si Windows oculta el icono circular, abre la flecha de iconos ocultos. Un clic abre los controles y el botón derecho permite cambiar de modo. También puedes buscar Luma RGB en Inicio.
 Minimizar o pulsar la X oculta los controles. Elige Salir de Luma en el menú del icono para cerrar la aplicación.
@@ -53,7 +55,7 @@ En Menú → Sistema → Pruebas de equipo comprueba cada jugador por separado. 
 
 WIDGET DE XBOX GAME BAR 6.7
 
-El paquete público no registra el widget. Las instalaciones anteriores lo conservan. La variante de desarrollo necesita Xbox Game Bar, Windows desde la compilación 19041 y un equipo que permita registrar el paquete de desarrollo. Si no aparece, consulta GameBar\6.7\estado.txt en la carpeta de instalación.
+La edición en línea ofrece el widget de prueba si ya tienes Game Bar, VCLibs x64 y modo desarrollador en Windows 10 2004 o posterior. Conserva un widget existente. Si lo eliges, descarga sus dependencias desde NuGet. Comprueba GameBar\Web-6.7\estado.txt si falla la instalación.
 
 Pulsa Windows + G → Widgets → Luma RGB. Puedes marcarlo como favorito. Usa la cruceta y el botón de aceptar o haz clic en el control.
 
