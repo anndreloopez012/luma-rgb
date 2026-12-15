@@ -39,7 +39,7 @@ const pages=[
     'Usa la zona táctil para mover el puntero y los botones para hacer clic.',
     'Cambia al teclado para escribir o enviar combinaciones con modificadores.',
     'Revoca el permiso en la PC si dejas de utilizar el dispositivo. Los avisos protegidos de Windows se atienden localmente.'],'docs/HUB-100.md'],
-  ['Game Bar','Cambia sin salir del juego','widget','Widget de Game Bar 6.7 con paleta, modos y distribución del mando','El widget se distribuye por separado. Necesita Xbox Game Bar y un equipo ya habilitado para registrar paquetes de desarrollo. Si Windows lo rechaza, puedes seguir usando el panel de Luma.',[
+  ['Game Bar','Cambia sin salir del juego','widget','Widget de Game Bar 6.7 con paleta, modos y distribución del mando','El instalador ofrece el widget de prueba si tu equipo ya permite registrar paquetes de desarrollo y tiene Xbox Game Bar y VCLibs x64. Si Windows lo rechaza, puedes seguir usando el panel de Luma.',[
     'Una vez registrado, pulsa Win + G → Widgets → Luma RGB. Fíjalo para tenerlo a mano.',
     'Elige un color o un modo. La fila inferior cambia la distribución del mando. Auto recupera tu perfil.',
     'En Audio recorre los perfiles con LB y RB y confirma la selección. Pulsa B para volver.'],'docs/AUDIO-113.md'],
@@ -79,7 +79,7 @@ const pages=[
     'Vincula Steam Friends por separado para consultar amigos y avisos. Otras plataformas pueden abrir su cliente.',
     'Logros sin datos indica que el proveedor aún no ha enviado información. Confirma las ofertas y el precio final en la tienda.',
     'En Discord tienes el mezclador y los atajos de voz. Para conversar o elegir un canal, usa el cliente oficial.'],'integrations/playnite/Guia-Playnite.md'],
-  ['Diagnóstico','Encuentra qué falta','diagnose','Diagnóstico de Luma 8.0 con tres de ocho servicios activos','En 12.1 abre Menú → Sistema → Diagnóstico. El panel reúne los servicios que Luma reconoce. Un programa cerrado o un accesorio desconectado puede aparecer inactivo.',[
+  ['Diagnóstico','Encuentra qué falta','diagnose','Diagnóstico de Luma 8.0 con tres de ocho servicios activos','En 12.2 abre Menú → Sistema → Diagnóstico. El panel reúne los servicios que Luma reconoce. Un programa cerrado o un accesorio desconectado puede aparecer inactivo.',[
     'Pulsa Analizar y revisa las recomendaciones del componente que esperabas encontrar.',
     'Después de conectar el dispositivo, prueba Reconectar servicios y vuelve a comprobar su estado.',
     'En Pruebas de equipo puedes verificar la respuesta del mando, los motores de emulación y el widget.'],'docs/COMPATIBILIDAD-115.md'],
@@ -91,7 +91,7 @@ const pages=[
     'En Resumen compara la actividad de CPU y GPU mientras juegas. Toca una lectura para revisar su evolución.',
     'En Sensores consulta temperaturas y consumo cuando el equipo los proporcione. Los FPS también requieren una fuente compatible.',
     'Abre Sesiones para revisar las partidas registradas. Las cifras de la imagen son de ejemplo.'],'docs/HUB-71.md'],
-  ['Mantenimiento','Antes de actualizar','care','Mantenimiento de Luma 8.0 con copias, compatibilidad y versiones','En 12.1 abre Menú → Sistema → Mantenimiento. La edición de prueba descarga y verifica el paquete para que tú inicies la instalación.',[
+  ['Mantenimiento','Antes de actualizar','care','Mantenimiento de Luma 8.0 con copias, compatibilidad y versiones','En 12.2 abre Menú → Sistema → Mantenimiento. La edición de prueba descarga y verifica el paquete para que tú inicies la instalación.',[
     'Guardar perfiles incluye las reglas por juego, el audio y el Deck local. Exporta los paneles del móvil y conserva una copia de tus partidas por separado.',
     'Pulsa Buscar actualización y espera a que se abra la carpeta. Cierra Luma desde la bandeja antes de ejecutar el instalador.',
     'Versión anterior prepara el paquete previo. Para recuperar los ajustes guardados usa Restaurar copia.'],'docs/AUDITORIA-INSTALACION-117.md'],
@@ -140,9 +140,9 @@ const editions=$$('#edition button');
 function setup(i){
   press(editions,i);
   const steps=[
-    ['Extrae el ZIP completo','Verifica la huella de Luma-Bundle-121.exe. Es un solo instalador. Ábrelo desde tu cuenta habitual de Windows.'],
-    [i?'Elige PC de mano':'Elige PC de escritorio',i?'Selecciona los módulos compatibles con tu portátil. Para ver juegos del escritorio en la biblioteca, marca Transmisión y Playnite con Luma Deck.':'Elige solo los módulos que usarás. Para compartir tu catálogo, marca Playnite con Luma Deck y Transmisión. Algunas opciones requieren Internet o permisos adicionales.'],
-    ['Revisa el informe final',i?'Si elegiste Transmisión, vincula Moonlight al escritorio en la misma red. Comprueba los mandos y los modos de energía disponibles.':'Si instalaste Playnite, vincula tus tiendas. El widget de prueba requiere Game Bar y registro de desarrollo habilitado. Si falta, sigue con el panel de Luma.'],
+    ['Extrae el ZIP completo','Verifica la huella de Luma-Bundle-122.exe. Es un solo instalador. Ábrelo desde tu cuenta habitual de Windows.'],
+    [i?'Elige PC de mano':'Elige PC de escritorio',i?'Elige Completa para preparar Moonlight y Playnite. Puedes revisar los módulos antes de la descarga.':'Elige Completa para añadir Playnite y tus tiendas. Revisa mandos y controladores, elige las consolas y pulsa Instalar. Personalizada te deja elegir cada módulo.'],
+    ['Revisa el informe final',i?'Si elegiste Transmisión, vincula Moonlight al escritorio en la misma red. Comprueba los mandos y los modos de energía disponibles.':'Vincula tus tiendas. Si Playnite seguía abierto, ciérralo y pulsa Reintentar. También puedes usar Inicio → Configurar Luma Deck.'],
     ['Prueba antes de jugar','Abre Luma junto al reloj. En Menú → Sistema → Pruebas de equipo verifica los dispositivos y después crea tu primer perfil.']
   ];
   $('#directions').replaceChildren(...steps.map(([h,p])=>{const li=document.createElement('li');li.append(text('h3',h),text('p',p));return li}));
