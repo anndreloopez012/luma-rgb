@@ -9,6 +9,7 @@
     document.documentElement.classList.toggle('touch52',!v);
   }
   setZoom(zoom);
+  document.addEventListener('zoom129',e=>setZoom(e.detail===true));
 
   // One vector for the entire Hub. Color follows Luma, not a frame timer.
   const ns='http://www.w3.org/2000/svg';
@@ -30,9 +31,8 @@
     });
     shape(wave,'polyline',{points:points.join(' '),fill:'none',stroke:'url(#spectrum56)','stroke-width':i===3?1.7:1,'vector-effect':'non-scaling-stroke',opacity:.95-Math.abs(i-3)*.21});
   }
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const pulse=()=>{
-    if(!reduced.matches&&!document.hidden&&wave.animate)
+    if(!document.documentElement.classList.contains('still129')&&!document.hidden&&wave.animate)
       wave.animate([{opacity:.36,transform:'scaleY(.3)'},{opacity:1,transform:'scaleY(1)'}],{duration:320,easing:'cubic-bezier(.15,.8,.2,1)'});
   };
   new MutationObserver(pulse).observe(document.body,{attributes:true,attributeFilter:['data-page']});
@@ -217,14 +217,6 @@
     if(n.nodeType!==1)return;
     if(n.matches('select'))upgrade(n);
     n.querySelectorAll('select').forEach(upgrade);
-    for(const a of n.querySelectorAll('a[href="/jsQR-license.txt"]')){
-      if(a.dataset.enhanced)continue;
-      a.dataset.enhanced='1';
-      const b=document.createElement('button');
-      const sync=()=>b.textContent=zoom?'Bloquear zoom táctil':'Permitir zoom táctil';
-      b.onclick=()=>{setZoom(!zoom);try{localStorage.setItem('luma.zoom',zoom?'yes':'no');}catch{}sync();};
-      sync();a.before(b);
-    }
   }
   scan(document.body);
   new MutationObserver(records=>{

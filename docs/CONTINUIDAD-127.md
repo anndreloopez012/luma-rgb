@@ -24,6 +24,20 @@ En Playnite, **Juegos en streaming** permite retomar el último título remoto d
 - La solicitud abre la vista de instalación o de seguimiento cuando está disponible. La tienda puede exigir una licencia, inicio de sesión o confirmación propia. No se aceptan condiciones ni se instalan programas mediante esta solicitud.
 - La calidad automática ajusta límites al inicio de cada sesión. Si el escritorio está apagado, sigue siendo necesario un mecanismo de encendido compatible. Consulta la [guía de encendido](../companions/wake/README.md).
 
+## Lectura y movimiento
+
+En el teléfono abre **Más → Luma → Lectura y movimiento** o entra desde **Apariencia**. También puedes buscar «accesibilidad» en **Más**. La vista previa muestra el efecto al cambiar el tamaño del texto. Los ajustes se guardan por navegador y dirección de Luma. Funcionan incluso cuando el teléfono no tiene permiso para modificar la PC.
+
+| Preferencia | Qué cambia |
+| --- | --- |
+| Normal, Grande o Extra | Ajusta los textos de lectura de la biblioteca, los ajustes, los avisos y las ayudas. Los botones del Deck y el teclado conservan sus tamaños para mantener la pantalla fija. |
+| Reducir movimiento | Elimina transiciones y animaciones decorativas. Si el sistema del teléfono ya lo solicita, la opción se mantiene activa. |
+| Más contraste | Resalta textos, bordes y el foco de navegación. |
+| Reflejo de portada | Activa el color de la carátula en **Continuar jugando**. Si lo desactivas, se mantiene la paleta de Luma. |
+| Zoom táctil | Solicita al navegador que admita la ampliación con dos dedos. La compatibilidad depende del navegador. |
+
+**Restablecer** recupera estos ajustes locales y conserva los perfiles, el Deck y los colores de Windows. Si el almacenamiento del navegador está desactivado, la vista muestra un aviso y los cambios permanecen durante la sesión.
+
 ## Comprobaciones reproducibles
 
 Las pruebas de [teléfono](../tests/companion71.cjs), [permisos](../tests/HubChecks.cs), [Playnite](../integrations/playnite/Modules110Tests.cs) y [streaming](../tests/Stream110.ps1) usan datos aislados. Para certificar un equipo real, termina una instalación con sus aprobaciones, inicia el juego y comprueba los controles. Después verifica vídeo, sonido, mando, reconexión y guardado en el equipo anfitrión con Moonlight.

@@ -29,7 +29,8 @@ async function review(browser,width,height,access=255){
         return route.fulfill({path:path.join(dir,name)});
       }
       const data={state,layout,events:{events:[]},stats:{title:'Demo',sampleUtc:Date.now(),gpu:60,cpu:30,ram:7.5},
-        wake:{ready:false},mix:[],mixer:[]};
+        wake:{ready:false},mix:[],mixer:[],theme62:{...theme,icons:'auto',effective:'xbox',palettes:[]}};
+      if(name==='theme62'&&req.headers()['x-value'])writes.push('theme write');
       if(name==='icon')return route.fulfill({status:404,body:''});
       if(!(name in data))writes.push(name);
       return route.fulfill({json:data[name]||{}});
@@ -61,7 +62,10 @@ async function review(browser,width,height,access=255){
     if(access===0){
       assert.equal(await page.locator('.filters115').isVisible(),false);
       assert.equal(await page.locator('.jumps62 [data-art=sound]').count(),0);
-      assert.equal(await group.locator('summary strong').textContent(),'Este dispositivo');
+      assert.deepEqual(await group.locator('summary strong').allTextContents(),['Lectura y movimiento','Este dispositivo']);
+      await group.locator('summary:has-text("Lectura y movimiento")').click();
+      await page.getByRole('button',{name:'Grande',exact:true}).click();
+      await check('local reading without Windows permissions');
       await search.fill('archivos');await page.locator('.empty115').waitFor();
       assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);return;
     }
@@ -88,6 +92,30 @@ async function review(browser,width,height,access=255){
     assert.equal(await page.locator('.jumps62 button:visible').count(),1);
     await search.press('Escape');
     assert.equal(await search.inputValue(),'');
+    await search.fill('accesibilidad');
+    const reading=page.locator('.reading129');
+    await group.locator('summary:has-text("Lectura y movimiento")').click();
+    await reading.waitFor();
+    const motion=page.getByRole('switch',{name:'Reducir movimiento'});
+    assert.equal(await motion.isDisabled(),true);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.waitForFunction(()=>!document.documentElement.classList.contains('still129'));
+    await motion.click();
+    await page.getByRole('switch',{name:'Más contraste'}).click();
+    await page.getByRole('switch',{name:'Reflejo de portada'}).click();
+    await page.getByRole('switch',{name:'Zoom táctil'}).click();
+    await page.getByRole('button',{name:'Extra',exact:true}).click();
+    assert.equal(await reading.locator('.preview129 p').evaluate(el=>getComputedStyle(el).fontSize),'18px');
+    assert.equal(await page.locator('meta[name=viewport]').evaluate(el=>el.content.includes('user-scalable=no')),false);
+    await check('local reading');
+    await reading.evaluate(el=>el.scrollIntoView({block:'start'}));
+    await shot('lectura');
+    await page.reload();await search.waitFor();
+    assert.equal(await page.locator('html.still129.contrast129.fixedArt129[data-reading129="extra"]:not(.touch52)').count(),1);
+    await go(5);
+    await page.waitForTimeout(170);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),true);
+    assert.equal(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length),0);
     await go(0);
     await page.locator('#lightActions button:has-text("Luz reactiva")').click();
     await page.locator('details[open] summary:has-text("Luz reactiva")').waitFor();
@@ -98,6 +126,16 @@ async function review(browser,width,height,access=255){
     assert.equal(await page.locator('#lightActions').isVisible(),false);
     await shot('deck');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),true);
+    await go(4);
+    await page.locator('.jumps62 [data-art=theme]').click();
+    await page.locator('.readingLink129').click();
+    await reading.waitFor();
+    await group.locator('summary:has-text("Lectura y movimiento")').click();
+    await search.fill('lectura');
+    await group.locator('summary:has-text("Lectura y movimiento")').click();
+    await page.getByRole('button',{name:'Restablecer',exact:true}).click();
+    assert.equal(await page.locator('html.touch52[data-reading129="normal"]:not(.still129,.contrast129,.fixedArt129)').count(),1);
+    await check('restore');
     assert.deepEqual(errors,[]);
     assert.deepEqual(writes,[]);
     console.log('PASS navigation '+width+'x'+height+' · groups, permissions, search, links, Deck');

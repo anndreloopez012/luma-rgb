@@ -124,7 +124,7 @@ window.Pad62=(()=>{
     jump.setAttribute('aria-controls',box.id);
     jump.onclick=()=>{
       box.focus({preventScroll:true});
-      box.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      box.scrollIntoView({block:'center',behavior:document.documentElement.classList.contains('still129')?'instant':'smooth'});
     };
     const top=tag(box,'div','','outputTop63');
     tag(top,'h3','Salida en Windows');
@@ -331,6 +331,8 @@ window.Pad62=(()=>{
   }
   function makeTheme(p,go,write){
     top(p,'Apariencia',go,7,'Mando');
+    const local=tag(p,'button','Lectura y movimiento','readingLink129');
+    local.onclick=()=>go(4,false,'Lectura y movimiento');
     const grid=tag(p,'div','','layout62');
     const box=tag(grid,'article','','glass62');
     tag(box,'h3','Paleta del sistema');
@@ -405,7 +407,11 @@ window.Pad62=(()=>{
     stop();pressed(toggle,i===7);
     if(i!==7&&i!==8)return;
     const pad=i===7;
-    if(!can(pad?64:128))return locked('Activa '+(pad?'Control remoto':'Automatizaciones'));
+    if(!can(pad?64:128)){
+      locked('Activa '+(pad?'Control remoto':'Automatizaciones'));
+      if(!pad)tag(view,'button','Lectura y movimiento','readingLink129 wide').onclick=()=>go(4,false,'Lectura y movimiento');
+      return;
+    }
     const card=tag(view,'section','','wide space62');
     const feedback=tag(card,'p','Consultando Windows…','error62');
     feedback.setAttribute('role','status');

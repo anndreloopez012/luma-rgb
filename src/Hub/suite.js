@@ -17,6 +17,30 @@ const Suite=(()=>{
     history.replaceState(null,'',location.pathname+location.search);
   }
   const can=bit=>access>=0&&(access&bit)===bit;
+  // Local presentation only. Never attach these choices to a paired identity,
+  // a Deck export, an automation or a Windows colour profile.
+  const readingKey129='luma.reading.129',motion129=matchMedia('(prefers-reduced-motion: reduce)');
+  const defaults129=()=>({size:'normal',still:false,contrast:false,art:true,zoom:false});
+  const reading129=defaults129();
+  try{
+    const saved=JSON.parse(localStorage.getItem(readingKey129));
+    if(['normal','large','extra'].includes(saved?.size))reading129.size=saved.size;
+    for(const k of ['still','contrast','art'])if(typeof saved?.[k]==='boolean')reading129[k]=saved[k];
+  }catch{}
+  try{reading129.zoom=localStorage.getItem('luma.zoom')==='yes';}catch{}
+  function applyReading129(){
+    const root=document.documentElement;
+    root.dataset.reading129=reading129.size;
+    root.classList.toggle('contrast129',reading129.contrast);
+    root.classList.toggle('still129',reading129.still||motion129.matches);
+    root.classList.toggle('fixedArt129',!reading129.art);
+    if(root.classList.contains('still129'))document.getAnimations?.().forEach(a=>a.cancel());
+  }
+  applyReading129();
+  motion129.addEventListener?.('change',()=>{
+    applyReading129();
+    view.querySelector('.reading129')?.dispatchEvent(new Event('motion129'));
+  });
   const node=(parent,tag,text='',cls='')=>{
     const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n;
   };
@@ -111,7 +135,7 @@ const Suite=(()=>{
     if(i===6)window.Studio52({view,api,button,node,select,online,can,inventory:inventory511,toast,go,mixer});
     if(i===3){if(can(2))games();else locked('Activa Juegos y ventanas');}
     if(i===4)equipment115(expand);
-    if(!view.hidden&&view.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    if(!view.hidden&&view.animate&&!document.documentElement.classList.contains('still129')){
       view.animate([{opacity:.58,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});
     }
     window.scrollTo(0,0);
@@ -159,7 +183,8 @@ const Suite=(()=>{
       'Monitor principal':[2,11,'Resolución, frecuencia y brillo','pantalla refresco hz'],
       'Energía':[2,12,'Encender, suspender y apagar','encendido remoto wake wol reiniciar apagado temporizador'],
       'Configuración':[3,7,'Guarda tus ajustes y perfiles','copia respaldo backup','Copia de seguridad'],
-      'Este dispositivo':[3,5,'Permisos, instalación y sesión','zoom actualizar salir teléfono desconectar']
+      'Lectura y movimiento':[3,2,'Texto, animaciones y contraste','letra fuente tamaño zoom accesibilidad colores portada carátula reflejo animación'],
+      'Este dispositivo':[3,5,'Permisos, instalación y sesión','actualizar salir teléfono desconectar']
     };
     const controls=new Map(),tools115=[];
     for(const g of groups){
@@ -1101,9 +1126,8 @@ const Suite=(()=>{
     }else return s[key];
     return valid102(n)?Math.round(n*10)/10:null;
   }
-  const reduce102=matchMedia('(prefers-reduced-motion: reduce)');
   function tween102(element,frames,duration){
-    if(!element?.animate||!element.isConnected||reduce102.matches||document.hidden||paused)return;
+    if(!element?.animate||!element.isConnected||document.documentElement.classList.contains('still129')||document.hidden||paused)return;
     element.animate(frames,{duration,easing:'cubic-bezier(.18,.85,.35,1)'});
   }
   const traces102=[...Object.keys(metrics),...Object.keys(units102)];
@@ -2353,6 +2377,7 @@ const Suite=(()=>{
   }
   // One small sample of the same in-memory thumbnail. Never store or upload pixels.
   function tint127(root,img){
+    if(!reading129.art)return;
     try{
       const c=document.createElement('canvas');c.width=c.height=12;
       const ctx=c.getContext('2d');ctx.drawImage(img,0,0,12,12);
@@ -2980,6 +3005,62 @@ const Suite=(()=>{
     ['Shift','Ctrl','Alt','Win','Mayús'].forEach((name,i)=>button(mods,name,()=>{if(i===4)caps=!caps;else flags^=1<<i;draw();}));
     draw();
   }
+  function readingPanel129(){
+    const area=section('Lectura y movimiento');area.classList.add('reading129');
+    const example=node(area,'div','','preview129');
+    const landscape=node(example,'i');landscape.setAttribute('aria-hidden','true');
+    const caption=node(example,'div');
+    node(caption,'small','VISTA PREVIA');node(caption,'strong','Luz de montaña');
+    node(caption,'p','Tu biblioteca, a tu ritmo.');
+    const sizes=node(area,'div','','sizes129');
+    sizes.setAttribute('role','group');sizes.setAttribute('aria-label','Tamaño de lectura');
+    for(const [value,label] of [['normal','Normal'],['large','Grande'],['extra','Extra']]){
+      const b=button(sizes,'',()=>update('size',value));b.dataset.size129=value;
+      node(b,'b','Aa').setAttribute('aria-hidden','true');node(b,'span',label);
+    }
+    const options=node(area,'div','','options129');
+    const settings=[
+      ['still','Reducir movimiento','Evita efectos de entrada y transiciones.'],
+      ['contrast','Más contraste','Resalta textos, bordes y foco.'],
+      ['art','Reflejo de portada','Colorea la tarjeta de la última partida.'],
+      ['zoom','Zoom táctil','Permite ampliar la página con dos dedos.']
+    ];
+    const toggles=settings.map(([key,label,hint])=>{
+      const b=button(options,'',()=>update(key,!reading129[key]));
+      b.setAttribute('role','switch');b.setAttribute('aria-label',label);
+      const info=node(b,'span');node(info,'strong',label);
+      const detail=node(info,'small',hint);detail.id='hint129-'+key;b.setAttribute('aria-describedby',detail.id);
+      node(b,'i').setAttribute('aria-hidden','true');
+      return {b,key,detail,hint};
+    });
+    const end=node(area,'div','','note129');
+    const status=node(end,'small','');status.setAttribute('role','status');
+    button(end,'Restablecer',()=>update());
+    function sync(){
+      for(const b of sizes.children)b.setAttribute('aria-pressed',String(b.dataset.size129===reading129.size));
+      for(const {b,key,detail,hint} of toggles){
+        const system=key==='still'&&motion129.matches;
+        b.disabled=system;
+        b.setAttribute('aria-checked',String(system||reading129[key]));
+        detail.textContent=system?'Activado por tu sistema.':hint;
+      }
+    }
+    function update(key,value){
+      if(key)reading129[key]=value;else Object.assign(reading129,defaults129());
+      applyReading129();
+      document.dispatchEvent(new CustomEvent('zoom129',{detail:reading129.zoom}));
+      let saved=true;
+      try{
+        const {zoom,...prefs}=reading129;
+        localStorage.setItem(readingKey129,JSON.stringify(prefs));
+        localStorage.setItem('luma.zoom',zoom?'yes':'no');
+      }catch{saved=false;}
+      status.textContent=saved?(key?'Guardado en este navegador.':'Preferencias locales restablecidas.'):'Solo para esta sesión. El navegador no permite guardar.';
+      sync();
+    }
+    status.textContent='Solo en este navegador. Deck y Control conservan su distribución.';
+    area.addEventListener('motion129',sync);sync();
+  }
   function tools(){
     if(can(8)){
       const files=section('Archivos y capturas','Hasta 16 MiB por archivo. Elige el destino en Windows. Los archivos recibidos en PC se guardan como .bin.');
@@ -3023,6 +3104,7 @@ const Suite=(()=>{
       button(power,'Programar apagado',async()=>{await run('energy',minutes.value);toast('Apagado programado');});
       button(power,'Cancelar apagado',async()=>{await run('energy','cancel');toast('Temporizador cancelado');});
     }
+    readingPanel129();
     const info=section('Este dispositivo','Permisos asignados desde Luma en Windows.');
     const all=['Estadísticas','Juegos','Audio avanzado','Transferencias','Pantalla','Energía','Control remoto','Automatizaciones'];
     node(info,'p',[online.rgb?'Luces':'',online.media?'Multimedia':'',...all.filter((x,i)=>can(1<<i))].filter(Boolean).join(' · '));

@@ -600,7 +600,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
       if(mode===1){
         const jump=node(stage,'div','','jump58');
         for(const [name,where] of [['Izquierda',0],['Centro',.5],['Derecha',1]]){
-          button(jump,name,()=>board.scrollTo({left:(board.scrollWidth-board.clientWidth)*where,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
+          button(jump,name,()=>board.scrollTo({left:(board.scrollWidth-board.clientWidth)*where,behavior:document.documentElement.classList.contains('still129')?'instant':'smooth'}));
         }
         requestAnimationFrame(()=>jump.hidden=board.scrollWidth<=board.clientWidth);
       }

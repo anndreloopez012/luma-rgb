@@ -106,6 +106,10 @@ async function test(browser,width,height){
     await advance127();await see('.resume127:has-text("CONTINUAR JUGANDO")');
     await page.locator('.transfers127').waitFor({state:'hidden'});
     await press('Cambiar de equipo');await see('dialog.host71');await press('Cerrar');
+    await page.evaluate(()=>localStorage.setItem('luma.reading.129',JSON.stringify({size:'extra',still:true,contrast:true,art:false})));
+    await page.reload();await see('.poster127 img');
+    assert.equal(await page.locator('.resume127').evaluate(el=>el.style.getPropertyValue('--cover127')),'');
+    await shot('juegos-lectura');
     await press('Logros');await see('.progress100:has-text("37 %")');
     await shot('logros');
     await press('Completos');await see('.pulses100:has-text("No hay juegos")');
