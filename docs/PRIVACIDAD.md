@@ -1,4 +1,8 @@
-# Privacidad de Luma Hub 12.2 RC
+# Privacidad de Luma Hub 13.0 RC
+
+**Cambiar de PC.** Al exportar, Luma escribe un archivo .lumax en el lugar que eliges. Incluye los textos y acciones de tu Deck de escritorio, títulos de las reglas de Playnite, colores, botones y perfiles de ecualización. Evita incluir información privada en los nombres del Deck. No compartas el archivo ni su frase en un informe público. No existe servicio de recuperación de frases. Al importar se guarda una copia local en el equipo de destino.
+
+**Continuar jugando.** Las direcciones y etiquetas de las PC agregadas se guardan en el navegador. Al solicitar un cambio de equipo, la referencia del juego se transmite en el fragmento del enlace a la otra interfaz de Luma. Cada equipo solicita su propio vínculo. Las alertas de descargas requieren permiso del navegador y el panel activo. El widget de rendimiento recibe únicamente valores numéricos mientras solicita lecturas.
 
 **Versión candidata de prueba para Windows, 13 de diciembre de 2026.** Este aviso describe los flujos revisados en esta versión y las opciones que tienes para controlarlos. La distribución gratuita internacional está en revisión. Quedan decisiones pendientes al final del documento.
 
@@ -49,7 +53,7 @@ Al retirar **Energía** o revocar el teléfono, una PWA sin conexión desconoce 
 | Datos de encendido | En la PWA usa **Olvidar estos datos** para quitar el destino e impedir que se guarde automáticamente hasta que vuelvas a elegir **Guardar para usar sin conexión**. Al recibir una revocación o la retirada de Energía, la PWA olvida el destino. En la versión nativa usa **Olvidar equipo guardado** por separado. |
 | Datos del teléfono | Ante un fallo de conexión, conserva los datos del sitio. Revisa la red, la dirección y el certificado, y prueba con un QR nuevo. Si quieres retirar Luma, revoca primero el vínculo y conserva lo que necesites. Borrar los datos del sitio puede cerrar la sesión y perder preferencias y acceso sin conexión. Revisa también la PWA instalada, los archivos recibidos y la raíz de confianza de Luma si dejas de usarla. |
 | Copias de recuperación | Las nuevas copias locales incluyen el Deck de la PC, ajustes admitidos y los perfiles de audio y reglas por juego guardados, con referencias a programas y dispositivos. Se protegen con DPAPI para la cuenta de Windows. Las exportaciones del Deck en JSON son legibles y se guardan aparte. Consulta [cómo gestionarlas](RECUPERACION-119.md). |
-| Perfiles y diagnóstico | Los ajustes, informes, copias y registros locales pueden persistir hasta que los sustituyas o elimines. El historial del monitor mantiene hasta 20 sesiones en `Hub\Local\sessions.txt`. Los archivos de diagnóstico y copias pueden revelar rutas personales. |
+| Perfiles y diagnóstico | Los ajustes, informes, copias y registros locales pueden persistir hasta que los sustituyas o elimines. El historial del monitor mantiene hasta 20 sesiones en `Hub\Local\sessions.txt`. El análisis de rendimiento guarda hasta 120 resúmenes por equipo en `Hub\Local\rendimiento-128.json` con título, identificador, hora y métricas. Se pueden borrar desde Historial. Los archivos de diagnóstico y copias pueden revelar rutas personales. |
 | Juegos y actividad | `Console\library.json` resume hasta 20 000 juegos visibles de Playnite y hasta 48 eventos recientes. La actualización del catálogo puede volver a crear el archivo. Los índices de carátulas se reutilizan hasta 30 días y las imágenes descargadas pueden permanecer sin conexión. |
 | Servicios externos | Revoca las autorizaciones, cierra las sesiones y solicita el borrado al proveedor correspondiente. Revocar un móvil o desinstalar Luma no elimina las cuentas, mensajes, copias, registros ni datos de otras aplicaciones. |
 

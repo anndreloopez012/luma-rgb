@@ -1,4 +1,4 @@
-# Luma Hub 12.2 RC · Vinculación
+# Luma Hub 13.0 RC · Vinculación
 
 En la barra inferior encontrarás **Deck, Juegos, Control, Luces, Monitor y Más**. En **Más** puedes buscar una función o abrirla por categoría. La PC define qué puede usar cada dispositivo. Consulta también [las acciones del Deck](DECK-MOVIL-60.md) y [el control táctil](HUB-100.md).
 
