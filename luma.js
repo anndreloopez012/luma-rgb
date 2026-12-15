@@ -79,7 +79,7 @@ const pages=[
     'Vincula Steam Friends por separado para consultar amigos y avisos. Otras plataformas pueden abrir su cliente.',
     'Logros sin datos indica que el proveedor aún no ha enviado información. Confirma las ofertas y el precio final en la tienda.',
     'En Discord tienes el mezclador y los atajos de voz. Para conversar o elegir un canal, usa el cliente oficial.'],'integrations/playnite/Guia-Playnite.md'],
-  ['Diagnóstico','Encuentra qué falta','diagnose','Diagnóstico de Luma 8.0 con tres de ocho servicios activos','En 12.2 abre Menú → Sistema → Diagnóstico. El panel reúne los servicios que Luma reconoce. Un programa cerrado o un accesorio desconectado puede aparecer inactivo.',[
+  ['Diagnóstico','Encuentra qué falta','diagnose','Diagnóstico de Luma 8.0 con tres de ocho servicios activos','En 13.0 abre Menú → Sistema → Diagnóstico. El panel reúne los servicios que Luma reconoce. Un programa cerrado o un accesorio desconectado puede aparecer inactivo.',[
     'Pulsa Analizar y revisa las recomendaciones del componente que esperabas encontrar.',
     'Después de conectar el dispositivo, prueba Reconectar servicios y vuelve a comprobar su estado.',
     'En Pruebas de equipo puedes verificar la respuesta del mando, los motores de emulación y el widget.'],'docs/COMPATIBILIDAD-115.md'],
@@ -91,14 +91,38 @@ const pages=[
     'En Resumen compara la actividad de CPU y GPU mientras juegas. Toca una lectura para revisar su evolución.',
     'En Sensores consulta temperaturas y consumo cuando el equipo los proporcione. Los FPS también requieren una fuente compatible.',
     'Abre Sesiones para revisar las partidas registradas. Las cifras de la imagen son de ejemplo.'],'docs/HUB-71.md'],
-  ['Mantenimiento','Antes de actualizar','care','Mantenimiento de Luma 8.0 con copias, compatibilidad y versiones','En 12.2 abre Menú → Sistema → Mantenimiento. La edición de prueba descarga y verifica el paquete para que tú inicies la instalación.',[
+  ['Mantenimiento','Antes de actualizar','care','Mantenimiento de Luma 8.0 con copias, compatibilidad y versiones','En 13.0 abre Menú → Sistema → Mantenimiento. La edición de prueba descarga y verifica el paquete para que tú inicies la instalación.',[
     'Guardar perfiles incluye las reglas por juego, el audio y el Deck local. Exporta los paneles del móvil y conserva una copia de tus partidas por separado.',
     'Pulsa Buscar actualización y espera a que se abra la carpeta. Cierra Luma desde la bandeja antes de ejecutar el instalador.',
     'Versión anterior prepara el paquete previo. Para recuperar los ajustes guardados usa Restaurar copia.'],'docs/AUDITORIA-INSTALACION-117.md'],
   ['Apariencia','Una paleta para tus pantallas','palette','Apariencia del Hub con seis paletas y selección de símbolos del mando','En la PC abre Menú → Personalizar → Apariencia o elige Más → Apariencia en el móvil. Los colores se comparten con el Hub y el tema Luma Deck de Playnite.',[
     'Elige una paleta como Aurora o Abisal. Para afinarla, cambia los colores Principal y Detalle y pulsa Aplicar.',
     'En Iconos de los botones elige Xbox, PlayStation o Nintendo, o activa Sincronizar con el mando.',
-    'Cambiar los símbolos de Playnite conserva la asignación de botones. Los juegos pueden mostrar sus propios iconos.'],'docs/MANDO-63.md']
+    'Cambiar los símbolos de Playnite conserva la asignación de botones. Los juegos pueden mostrar sus propios iconos.'],'docs/MANDO-63.md'],
+  ['Mi inicio','Vuelve a tu última aventura','inicio129','Ejemplo del inicio con logros, tiempo jugado y cuatro accesos','Pulsa la casa de la cabecera. Cuando haya actividad en Playnite, elige entre tus juegos recientes.',[
+    'Las flechas recorren hasta ocho juegos que puedes abrir.',
+    'Pulsa Personalizar y cambia cada acceso con un toque.',
+    'Para ver esta pantalla al abrir Luma elige Personalizar → Experiencia.'],'docs/CONTINUIDAD-127.md'],
+  ['Módulos','Un equipo a tu medida','modules123','Centro de módulos en un equipo de mano de prueba','Abre Sistema → Centro de módulos. Las tarjetas muestran la selección de este equipo.',[
+    'Marca o desmarca las funciones que uses.',
+    'Para reparar sin cambiar la selección, pulsa Preparar instalador.',
+    'Revisa el resumen del asistente. Los controladores tienen confirmaciones propias.'],'docs/EMPIEZA-AQUI.txt'],
+  ['Cambiar de PC','Tu espacio viaja contigo','transfer125','Panel para exportar preferencias en un archivo cifrado','En Sistema → Cambiar de PC, protege el archivo con una frase que puedas recordar.',[
+    'Guarda la frase por separado y lleva el archivo a la otra PC.',
+    'Comprueba en la vista previa qué reglas puede reconocer.',
+    'Los teléfonos y las salidas físicas se vinculan en cada PC.'],'docs/VALIDACION-130.md'],
+  ['Almacenamiento','Encuentra espacio para jugar','storage125','Ejemplo de espacio disponible, discos y títulos de varias tiendas','En Jugar → Almacenamiento, elige la unidad y filtra por tienda. Verás tamaños cuando la plataforma los indique.',[
+    'Comprueba si otros discos disponen de espacio.',
+    'Posibles duplicados agrupa títulos similares para que los revises.',
+    'En Partidas puedes comparar las copias compatibles por fecha y tamaño.'],'docs/ALMACENAMIENTO-125.md'],
+  ['Rendimiento','Entiende lo que pasa al jugar','live128','Sesión simulada con uso de GPU, temperatura y autonomía','Consulta el historial local y compara una partida antes y después de ajustar gráficos.',[
+    'Revisa En vivo para entender las variaciones de la carga.',
+    'Los FPS requieren una fuente compatible.',
+    'En Perfiles prueba una plantilla temporal. Al cerrar el juego se recuperan los ajustes anteriores.'],'docs/RENDIMIENTO-128.md'],
+  ['Experiencia','Más comodidad en cada pantalla','personalizar129-True','Ajustes de lectura, colores y movimiento en Windows','En Personalizar → Experiencia elige una introducción de Playnite, cambia la lectura o reduce el movimiento.',[
+    'Elige la paleta fija o el color de la portada para Mi inicio.',
+    'En el teléfono busca Lectura y movimiento en Más → Luma.',
+    'Cada dispositivo conserva sus propios ajustes de lectura.'],'docs/CONTINUIDAD-127.md']
 ];
 function press(items,selected){items.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)))}
 function appear(node){if(!reduced.matches&&document.documentElement.dataset.motion!=='off')node.animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:330,easing:'ease-out'})}
@@ -140,7 +164,7 @@ const editions=$$('#edition button');
 function setup(i){
   press(editions,i);
   const steps=[
-    ['Extrae el ZIP completo','Verifica la huella de Luma-Bundle-122.exe. Es un solo instalador. Ábrelo desde tu cuenta habitual de Windows.'],
+    ['Extrae el ZIP completo','Verifica la huella de Luma-Bundle-130.exe. Es un solo instalador. Ábrelo desde tu cuenta habitual de Windows.'],
     [i?'Elige PC de mano':'Elige PC de escritorio',i?'Elige Completa para preparar Moonlight y Playnite. Puedes revisar los módulos antes de la descarga.':'Elige Completa para añadir Playnite y tus tiendas. Revisa mandos y controladores, elige las consolas y pulsa Instalar. Personalizada te deja elegir cada módulo.'],
     ['Revisa el informe final',i?'Si elegiste Transmisión, vincula Moonlight al escritorio en la misma red. Comprueba los mandos y los modos de energía disponibles.':'Vincula tus tiendas. Si Playnite seguía abierto, ciérralo y pulsa Reintentar. También puedes usar Inicio → Configurar Luma Deck.'],
     ['Prueba antes de jugar','Abre Luma junto al reloj. En Menú → Sistema → Pruebas de equipo verifica los dispositivos y después crea tu primer perfil.']

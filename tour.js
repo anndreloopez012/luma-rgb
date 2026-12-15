@@ -7,7 +7,8 @@
     ['Durante la partida', [6, 7, 8, 9, 10]],
     ['Más formas de jugar', [11, 12, 13]],
     ['Personalización y partidas', [14, 15, 16, 17, 18]],
-    ['Sistema y ajustes', [19, 20, 21, 22, 23]]
+    ['Sistema y ajustes', [19, 20, 21, 22, 23]],
+    ['Novedades de Luma 13', [24, 25, 26, 27, 28, 29]]
   ];
   for (const [title, indexes] of groups) {
     const group = document.createElement('optgroup');
