@@ -142,7 +142,7 @@ function Confirm-CleanRejections100 {
 }
 function Confirm-CleanInstall100 {
     $entry=Get-ItemProperty -LiteralPath $appsKey
-    Assert-Clean100 ($entry.DisplayVersion -eq '12.2' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 12.2'
+    Assert-Clean100 ($entry.DisplayVersion -eq '13.0' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 13.0'
     Assert-Clean100 (Test-Path -LiteralPath $programLink -PathType Leaf) 'Start menu shortcut'
     foreach($file in 'Luma.exe','LumaUpdate.exe','Modules\Emu110Language.ps1','Modules\Emu110Panel.xaml','Modules\Emulators110.ps1','Licencias\IDIOMAS-113.md','Licencias\AUDIO-113.md','Licencias\SONIDO-115.md','Licencias\PERFILES-115.md','Licencias\COMPATIBILIDAD-115.md','Licencias\PRIVACIDAD.md','QRCoder.dll','NAudio.dll','SharpDX.dll','SharpDX.DXGI.dll','SharpDX.Direct3D11.dll'){
         $source=Join-Path "$repo\build" $file
@@ -151,7 +151,7 @@ function Confirm-CleanInstall100 {
         Assert-Clean100 ((Get-FileHash -LiteralPath "$app\$file").Hash -ceq (Get-FileHash -LiteralPath $source).Hash) "Installed $file matches build"
     }
     foreach($file in 'Luma.exe','LumaUpdate.exe'){
-        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '12.2.0.0') "$file version 12.2.0.0"
+        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '13.0.0.0') "$file version 13.0.0.0"
     }
     foreach($file in "$app\Licencias\Luma-MIT.txt","$app\Licencias\TERCEROS.md","$app\Guia-Luma.txt","$app\unins000.exe"){
         if(!(Test-Path -LiteralPath $file -PathType Leaf)){throw "Missing payload $file"}
@@ -196,8 +196,8 @@ Assert-Clean100 (!(Test-Path -LiteralPath "$repo\build\Widget")) 'No development
 Push-Location $repo
 try{ & "$repo\scripts\widget.ps1" }finally{ Pop-Location }
 if($LASTEXITCODE){throw 'Widget fixture failed.'}
-$setup=Join-Path $repo 'build\Luma-Setup-122.exe'
-Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-122.exe")) 'Base installer without Playnite'
+$setup=Join-Path $repo 'build\Luma-Setup-130.exe'
+Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-130.exe")) 'Base installer without Playnite'
 Assert-Clean100 (!(Test-Path -LiteralPath "$app\Luma.exe") -and !(Test-Path -LiteralPath $appsKey)) 'No prior installation after compilation'
 $tasks='/TASKS=!mobile,!stream,!saves,!emulators,!rgb,!mando,!mando\vigembus,!mando\hidhide,!startup,!desktopicon'
 $uninstaller=Join-Path $app 'unins000.exe'
@@ -208,8 +208,16 @@ try{
     Assert-Clean100 ($profile110.Edition -eq "desktop" -and $profile110.Modules -eq "") "Desktop without optional modules"
     $marker=Join-Path $app 'profile-fixture.txt'
     [IO.File]::WriteAllText($marker,'retain')
+    $updateDir=Join-Path $app 'Updates\Core'
+    [void][IO.Directory]::CreateDirectory($updateDir)
+    [IO.File]::WriteAllText("$updateDir\pending130.txt",'interrupted')
     Invoke-CleanSetup100 $setup "$tasks /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS" "$work\repair.log"
     Assert-Clean100 ([IO.File]::ReadAllText($marker) -ceq 'retain') 'Repair preserves local data'
+    $archived=@(Get-ChildItem $updateDir -Filter 'repair-*.txt' -File)
+    Assert-Clean100 ($archived.Count -eq 1 -and [IO.File]::ReadAllText($archived[0].FullName) -eq 'interrupted' -and !(Test-Path "$updateDir\pending130.txt")) 'Repair preserves an interrupted journal outside the boot path'
+    [IO.File]::Delete($archived[0].FullName)
+    [IO.Directory]::Delete($updateDir)
+    [IO.Directory]::Delete((Split-Path $updateDir))
     [IO.File]::Delete($marker)
     Confirm-CleanOptional100
 }finally{
@@ -230,21 +238,21 @@ try{
     }
 }
 Confirm-CleanRemoval100
-Write-Host 'PASS Luma 12.2 clean installation, Game Bar rejection and silent uninstall'
+Write-Host 'PASS Luma 13.0 clean installation, Game Bar rejection and silent uninstall'
 
 # Run the bytes delivered to testers, independently of the base build above.
 # Fetch only from a pinned revision. Never run on a mismatch or follow a moving channel.
-$published120=Join-Path $work 'Luma-Bundle-122.exe'
-& curl.exe -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 180 -o $published120 'https://raw.githubusercontent.com/anndreloopez012/luma-rgb/277a60381631a0d5536cfb6f8ccca23aeb07872b/Luma-Bundle-122.exe'
-if($LASTEXITCODE){throw 'Cannot verify the published 12.2 trial.'}
-$expected120='F425B5717DDAA3ECFF84ED094CE6AFBF1911AE8C5C41504F7C5A37F6BCFB6BFF'
+$published120=Join-Path $work 'Luma-Bundle-130.exe'
+& curl.exe -fsSL --proto '=https' --proto-redir '=https' --retry 3 --max-time 180 -o $published120 'https://raw.githubusercontent.com/anndreloopez012/luma-rgb/5610dbb19be46b94ea6e1aa5d73ae2585cf82109/Luma-Bundle-130.exe'
+if($LASTEXITCODE){throw 'Cannot verify the published 13.0 trial.'}
+$expected120='E33E8780F1396C8F09CBE3D2C5662B4FF5B1D43C64AB92AB2902F18F4C1A0E70'
 Assert-Clean100 ((Get-FileHash -LiteralPath $published120).Hash -ceq $expected120) 'Exact public bundle SHA256'
 $profile120=Join-Path $app 'Profiles\smart115.json'
 try{
     $flags120='/EDITION=desktop /TASKS=mobile,!playnite,!mando,!stream,!rgb,!emulators,!saves,!startup,!desktopicon /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS'
     Invoke-CleanSetup100 $published120 $flags120 "$work\public120.log"
-    Assert-Clean100 ((Get-FileHash "$app\Luma.exe").Hash -ceq '50B95B29014B898DCF310387F493925E38C752DA03EABC21B1850BB6F3B7AED7') 'Public panel and mobile assets'
-    Assert-Clean100 ((Get-FileHash "$app\LumaUpdate.exe").Hash -ceq '9313901B0ED3A79246F1B5534DC58CDBAF9DFF70143B88171A9E6A503A2746F7') 'Public update worker'
+    Assert-Clean100 ((Get-FileHash "$app\Luma.exe").Hash -ceq 'ADE275C2DD1482EA4D0FD182E27E57E492AA3F9293302E8DE25FE6D38692BB7B') 'Public panel and mobile assets'
+    Assert-Clean100 ((Get-FileHash "$app\LumaUpdate.exe").Hash -ceq '3D7315C3A6F5D663BC4D2D655C5E5BA45E5C1EF3E86539D16A04FF3AE6C2D3CD') 'Public update worker'
     Assert-Clean100 ((Get-FileHash "$app\Luma-120.ico").Hash -ceq 'F3320055CBEFBED04EA8AE4434D18BAA6EFF91AD9F1B5B8CB077E46FECBB959E') 'Public shortcut artwork'
     Assert-Clean100 ((Get-ItemProperty 'HKCU:\Software\LumaPC').Modules -eq 'mobile') 'Public mobile-only module selection'
     Assert-Clean100 (!(Test-Path "$app\GameBar") -and !(Test-Path "$app\Controller") -and !(Test-Path "$app\Integraciones\Playnite")) 'Optional modules stay out'
@@ -257,7 +265,7 @@ try{
     if(Test-Path -LiteralPath $uninstaller -PathType Leaf){Invoke-CleanSetup100 $uninstaller '' "$work\public-uninstall120.log"}
 }
 Confirm-CleanRemoval100
-Write-Host 'PASS Luma 12.2 public candidate, phone only, repair and removal'
+Write-Host 'PASS Luma 13.0 public candidate, phone only, repair and removal'
 
 
 # Exercise the same public installer with the game modules selected, without
@@ -287,4 +295,4 @@ Assert-Clean100 ((Test-Path -LiteralPath $marker122) -and (Test-Path -LiteralPat
 [IO.File]::Delete($saveFile122)
 [IO.File]::Delete($marker122)
 Confirm-CleanRemoval100
-Write-Host 'PASS Luma 12.2 game modules, prepared saves, repair and uninstall'
+Write-Host 'PASS Luma 13.0 game modules, prepared saves, repair and uninstall'
