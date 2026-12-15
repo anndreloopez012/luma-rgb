@@ -63,7 +63,7 @@ partial class Luz {
                 }
             }
             check(captions>=110,"Títulos y controles visibles");
-            Console.WriteLine("Studio 12.1 | "+captions+" mediciones de texto");
+            Console.WriteLine("Studio 12.2 | "+captions+" mediciones de texto");
         }finally{Studio117.Measure=null;}
     }
 }

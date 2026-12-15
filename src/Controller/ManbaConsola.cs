@@ -128,8 +128,10 @@ public static int Map61(int bits,string map){
 static HashSet<string> LoadTitles(){
  var set=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
  try{
-  var file=new FileInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"juegos-locales.txt"));
+  foreach(var folder in new[]{@"ManbaConsola",@"LumaPC\Controller"}){
+  var file=new FileInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),folder,"juegos-locales.txt"));
   if(file.Exists&&file.Length<65536)foreach(string line in File.ReadAllLines(file.FullName))if(line.Length>0)set.Add(line);
+  }
  }catch{}
  return set;
 }

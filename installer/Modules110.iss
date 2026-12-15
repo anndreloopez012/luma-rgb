@@ -121,6 +121,12 @@ end;
 procedure InstallModules110(var Note: String);
 var Installed: Boolean;
 begin
+  if WizardIsTaskSelected('saves') and WizardIsTaskSelected('saves\local') then begin
+    WizardForm.StatusLabel.Caption := 'Preparando carpetas de partidas…';
+    if RunModule110('PrepareSaves122.ps1','-Selection "'+SystemSelection110()+'"') then
+      Note := Note + #13#10 + 'Partidas preparadas. Se conserva tu destino si ya lo habías configurado.'
+    else Note := Note + #13#10 + 'Revisa el destino de las partidas en Mi equipo.';
+  end;
   if WizardIsTaskSelected('stream') then begin
     WizardForm.StatusLabel.Caption := 'Comprobando la transmisión…';
     repeat
@@ -128,7 +134,7 @@ begin
       if Installed then Break;
     until not Retry120('Transmisión', 'Revisa la conexión y los permisos. El servidor de escritorio puede pedir autorización de Windows.');
     if Installed then begin
-      Note := Note + #13#10 + 'Transmisión instalada. Configura la conexión en Mi equipo.';
+      Note := Note + #13#10 + 'Transmisión preparada. Comprueba el servidor y vincula tus equipos en Mi equipo.';
       if not IntegratedLibrary120() then
         Note := Note + #13#10 + 'Para la biblioteca integrada, abre Playnite 10.67 con Luma Deck en el escritorio. El uso independiente sigue disponible.';
     end else Note := Note + #13#10 + 'Transmisión pendiente. Reintenta desde Mi equipo con conexión a Internet.';
@@ -143,6 +149,6 @@ begin
       Note := Note + #13#10 + 'Emuladores preparados. Elige tus juegos y firmware desde Mi equipo.'
     else Note := Note + #13#10 + 'Revisa los emuladores pendientes en Mi equipo. Se conservan los que ya funcionan.';
   end;
-  if WizardIsTaskSelected('saves') then
+  if WizardIsTaskSelected('saves') and not WizardIsTaskSelected('saves\local') then
     Note := Note + #13#10 + 'Elige una carpeta en Mi equipo → Partidas portátiles antes de jugar.';
 end;

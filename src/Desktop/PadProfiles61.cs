@@ -110,9 +110,11 @@ partial class Luz
             if(name.StartsWith("g:")||name.StartsWith("v:"))games.Add(name.Substring(2));
         }
         try{
-            var path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"ManbaConsola\juegos-locales.txt");
+            foreach(var folder in new[]{@"ManbaConsola",@"LumaPC\Controller"}){
+            var path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),folder,"juegos-locales.txt");
             if(File.Exists(path)&&new FileInfo(path).Length<65536)
                 foreach(var name in File.ReadAllLines(path))if(name.Length>0&&name.Length<240)games.Add(name);
+            }
         }catch(IOException){}catch(UnauthorizedAccessException){}
         foreach(var title in Games62())games.Add(title);
         foreach(var name in Prefs62.names68.Keys)games.Add(name);

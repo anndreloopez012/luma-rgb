@@ -1067,7 +1067,7 @@ body #gate:has(#pin:not(:empty)) .gateHosts71{display:none}
 #suite .games42 .library .pair[data-brand] .launch42 .case120>i{
   display:grid;place-items:center;position:absolute;inset:var(--band) 0 0;width:100%;height:calc(100% - var(--band));align-self:stretch;
   aspect-ratio:auto;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;
-  background:#070722 url('/icon5-192.png?v=1210') center/contain no-repeat
+  background:#070722 url('/icon5-192.png?v=1220') center/contain no-repeat
 }
 #suite .games42 .library .pair[data-brand] .launch42 .case120>i svg{display:none}
 #suite .games42 .library .pair[data-brand] .launch42 .case120>i img{
@@ -1086,7 +1086,7 @@ body #gate:has(#pin:not(:empty)) .gateHosts71{display:none}
   #suite .games42 .library .pair[data-brand] .launch42{padding:8px;gap:9px}
   #suite .games42 .library .pair[data-brand] .ribbon120.long120{letter-spacing:0;font-size:8px}
 }
-body main header .logo{background:#070722 url('/icon5-192.png?v=1210') center/cover no-repeat}
+body main header .logo{background:#070722 url('/icon5-192.png?v=1220') center/cover no-repeat}
 body main header .logo:before{display:none}
 
 .wake55 .relayPanel121{position:relative;overflow:hidden;border-radius:18px;padding:16px;margin:10px 0;background:linear-gradient(118deg,#4667ba30,#5af0ce0d);border:1px solid #a6ceff28;overflow-wrap:anywhere}

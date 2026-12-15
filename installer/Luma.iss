@@ -22,7 +22,7 @@ SignedUninstaller=yes
 #endif
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=12.1
+AppVersion=12.2
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -44,9 +44,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-121
+OutputBaseFilename=Luma-Bundle-122
 #else
-OutputBaseFilename=Luma-Setup-121
+OutputBaseFilename=Luma-Setup-122
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -64,6 +64,7 @@ Name: "widgets"; Description: "Widget opcional   ·   Xbox Game Bar"; Check: Wid
 Name: "mobile"; Description: "Teléfono   ·   Luma Hub, Deck y control móvil por HTTPS"
 Name: "stream"; Description: "Transmisión   ·   Vincular otro equipo en red local"; Flags: unchecked
 Name: "saves"; Description: "Partidas portátiles   ·   Emuladores y juegos compatibles de Epic y GOG"; Flags: unchecked
+Name: "saves\local"; Description: "Preparar carpetas locales si aún no elegiste dónde guardar"; Flags: unchecked dontinheritcheck
 Name: "emulators"; Description: "Emuladores   ·   Elegir consolas y configurar al terminar"; Flags: unchecked
 Name: "rgb"; Description: "Iluminación del gabinete y periféricos   ·   OpenRGB"; Flags: unchecked
 Name: "mando"; Description: "Mandos   ·   Perfiles, calibración y salidas virtuales"; Flags: unchecked
@@ -90,6 +91,7 @@ Source: "..\src\Desktop\Luma.ico"; DestDir: "{app}"; DestName: "Luma-120.ico"; F
 Source: "Panel110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 ; Shared visual controls for portable saves and console lighting.
 Source: "Route116.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
+Source: "PrepareSaves122.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion; Tasks: saves
 Source: "Saves110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "SaveVolume110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion
 Source: "{#EmuPath}\LumaEmuPads.exe"; DestDir: "{app}\Modules\EmuPads"; Flags: ignoreversion
@@ -108,6 +110,10 @@ Source: "..\LICENSE"; DestDir: "{app}\Licencias"; DestName: "Luma-MIT.txt"; Flag
 Source: "{#WakePath}\WakeScan.exe"; Flags: dontcopy
 Source: "{#PadPath}\ManbaConsola.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "{#PadPath}\ManbaConsola.exe"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall onlyifdestfileexists; Tasks: mando; Check: ExistingManba
+Source: "{#PadPath}\LumaFilter.exe"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall; Tasks: mando; Check: ExistingManba
+Source: "..\build\Controller\SDL3.dll"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall; Tasks: mando; Check: ExistingManba
+Source: "..\build\Controller\ViGEmClient.dll"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall; Tasks: mando; Check: ExistingManba
+Source: "..\build\Controller\*LICENSE.txt"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall; Tasks: mando; Check: ExistingManba
 Source: "{#PadPath}\LumaFilter.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "..\build\Controller\SDL3.dll"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "..\build\Controller\ViGEmClient.dll"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
@@ -192,7 +198,8 @@ Filename: "{app}\Controller\LumaFilter.exe"; Parameters: "--disable"; WorkingDir
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File ""{app}\GameBar\6.7\GameBar.ps1"" -Uninstall"; Flags: runhidden waituntilterminated 64bit; RunOnceId: "GameBar57"; Tasks: widgets
 #endif
 [Run]
-Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait; Check: not ExistingManba
+Filename: "{localappdata}\ManbaConsola\ManbaConsola.exe"; WorkingDir: "{localappdata}\ManbaConsola"; Tasks: mando; Flags: nowait skipifsilent; Check: ExistingManba
+Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait skipifsilent; Check: not ExistingManba
 Filename: "{app}\Luma.exe"; Parameters: "--bienvenida"; Description: "Abrir Luma y configurar el equipo"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Luma.exe"; Parameters: "--emuladores"; Description: "Configurar emuladores, idioma y carpetas"; Tasks: emulators; Flags: nowait postinstall skipifsilent
 [Code]
@@ -230,6 +237,8 @@ begin
   Result := PlayniteAvailable() and not FileExists(ExpandConstant('{userstartup}\Playnite Consola.lnk'));
 end;
 #endif
+
+#include "Presets122.iss"
 
 function Dependency(Name: String): Integer;
 var
@@ -384,7 +393,11 @@ var
   Summary: TNewMemo;
   Y: Integer;
 begin
-  if CurPageID = wpSelectTasks then DescribeModules110();
+  if CurPageID = wpSelectTasks then begin
+    ApplyPreset122();
+    DescribeModules110();
+    WizardForm.PageDescriptionLabel.Caption := 'Revisa los módulos. Los controladores del sistema requieren tu selección y permisos de Windows.';
+  end;
   if (CurPageID <> wpFinished) or (FinalStatus = '') then Exit;
   { Keep the launch checkbox below the report even with large text. }
   WizardForm.FinishedLabel.Visible := False;
@@ -413,6 +426,7 @@ begin
   PlayniteDownload := CreateDownloadPage('Descargando Playnite 10.67', 'Se comprobará el SHA-256 antes de abrir el asistente.', nil);
 #endif
   InitModules110();
+  InitPreset122();
   WakeNote := 'No se pudo comprobar el adaptador.';
   try
     ExtractTemporaryFile('WakeScan.exe');

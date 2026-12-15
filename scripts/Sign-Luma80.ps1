@@ -139,7 +139,7 @@ function Assert-LumaProgram120($File,[string]$Name){
     $info=$File.VersionInfo
     if($File.Name -cne $Name -or $info.OriginalFilename -cne $Name){throw 'Unexpected filename.'}
     if($Name -in 'Luma.exe','LumaUpdate.exe'){
-        if($info.CompanyName -cne 'Luma RGB' -or $info.ProductName -cne 'Luma Hub' -or $info.ProductVersion -cne $info.FileVersion -or $info.FileVersion -ne '12.1.0.0'){throw 'Unexpected core identity.'}
+        if($info.CompanyName -cne 'Luma RGB' -or $info.ProductName -cne 'Luma Hub' -or $info.ProductVersion -cne $info.FileVersion -or $info.FileVersion -ne '12.2.0.0'){throw 'Unexpected core identity.'}
     }else{
         # The four legacy helpers have no product metadata. Read the assembly
         # identity without loading code. A reviewed digest is still mandatory.
@@ -154,7 +154,7 @@ function Get-LumaInnoInputs120([string]$CompilerFile){
     $compiler120=Assert-LumaLocalFile80 $CompilerFile
     if($compiler120.Name -ine 'ISCC.exe'){throw 'Use the full path of the reviewed ISCC.exe.'}
     $files=[ordered]@{'compiler\ISCC.exe'=$compiler120.FullName}
-    foreach($file in 'Luma.iss','Modules110.iss','Playnite.iss','Readiness120.iss'){
+    foreach($file in 'Luma.iss','Modules110.iss','Playnite.iss','Readiness120.iss','Presets122.iss'){
         $files["installer\$file"]=Join-Path $repo "installer\$file"
     }
     foreach($file in $programs120.Keys){
@@ -187,10 +187,10 @@ if($InnoCompiler){
     $exe=Assert-LumaLocalFile80 $Bundle
     $name=$exe.Name
     $info=$exe.VersionInfo
-    if($name -cne 'Luma-Bundle-121.exe' -or $info.ProductName.Trim() -cne 'Luma Hub' -or
+    if($name -cne 'Luma-Bundle-122.exe' -or $info.ProductName.Trim() -cne 'Luma Hub' -or
        $info.CompanyName.Trim() -cne 'Luma RGB' -or $info.FileDescription.Trim() -cne 'Luma Hub Setup' -or
-       $info.ProductVersion.Trim() -notmatch '^12\.1(?:\.0){0,2}$'){
-        throw 'Expected the Luma Hub 12.1 Inno Setup executable Luma-Bundle-121.exe.'
+       $info.ProductVersion.Trim() -notmatch '^12\.2(?:\.0){0,2}$'){
+        throw 'Expected the Luma Hub 12.2 Inno Setup executable Luma-Bundle-122.exe.'
     }
     if((Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status -ne 'NotSigned'){throw 'Expected an unsigned Inno Setup executable.'}
     $digest=(Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash
