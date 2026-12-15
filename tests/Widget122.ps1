@@ -84,6 +84,40 @@ try{
         }
         Confirm-Widget122 (@(Get-ChildItem -LiteralPath "$runtime\Licencias" -File).Count -eq 5) 'Licenses and third-party notices retained'
         Confirm-Widget122 ((Get-FileHash -LiteralPath "$runtime\Microsoft.NET.CoreRuntime.2.2.appx").Hash -ceq (Get-FileHash -LiteralPath "$repo\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx").Hash) 'Runtime AppX intact'
+        # Simulate a previous release solely in this temporary folder. The
+        # registration and all package operations are fakes defined above.
+        $sample=[pscustomobject]@{Name='Luma.RGB.Widget';InstallLocation="$runtime\Widget";Status='Ok';IsDevelopmentMode=$true;Version='6.7.0.0';PackageFullName='Luma.RGB.Widget_test'}
+        function Get-Widget122Requirements {0}
+        function Get-Widget129Owner {$script:owner129}
+        $owner129='other'
+        $receipt=Join-Path $runtime 'owned122.txt'
+        $entry='Widget\entrypoint\LumaPanel.exe'
+        $binary=Join-Path $runtime $entry
+        $releaseHash=(Get-FileHash -LiteralPath $binary).Hash
+        $lines=[IO.File]::ReadAllLines($receipt)
+        $index=[Array]::IndexOf($lines,($releaseHash+'  '+$entry))
+        Confirm-Widget122 ($index -ge 0) 'Release entrypoint in receipt'
+        [IO.File]::WriteAllText($binary,'previous release fixture')
+        $oldHash=(Get-FileHash -LiteralPath $binary).Hash
+        $lines[$index]=$oldHash+'  '+$entry
+        [IO.File]::WriteAllLines($receipt,$lines)
+        Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 0 -and (Get-FileHash -LiteralPath $binary).Hash -eq $oldHash) 'Foreign owner preserved'
+        $owner129=$sample.PackageFullName
+        $sample.IsDevelopmentMode=$false
+        Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 0 -and (Get-FileHash -LiteralPath $binary).Hash -eq $oldHash) 'Signed installation preserved'
+        $sample.IsDevelopmentMode=$true
+        [IO.File]::Delete($receipt)
+        Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 0 -and (Get-FileHash -LiteralPath $binary).Hash -eq $oldHash) 'Missing receipt preserved'
+        [IO.File]::WriteAllText($receipt,'bad')
+        Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 16 -and (Get-FileHash -LiteralPath $binary).Hash -eq $oldHash) 'Invalid receipt preserved'
+        [IO.File]::WriteAllLines($receipt,$lines)
+        $lease=[IO.File]::Open($receipt,'Open','Read','Read')
+        try{
+            Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 16 -and (Get-FileHash -LiteralPath $binary).Hash -eq $oldHash) 'Rollback on locked receipt'
+        }finally{$lease.Dispose()}
+        Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 3 -and (Get-FileHash -LiteralPath $binary).Hash -eq $releaseHash) 'Owned runtime updated'
+        Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 0) 'Second update unnecessary'
+        Confirm-Widget122 (@(Get-ChildItem $folder -Filter refresh-*).Count -eq 0) 'No leftover refresh stages'
         $unknown=Join-Path $runtime 'personal.txt'
         [IO.File]::WriteAllText($unknown,'fixture')
         Assert-Rejected122 {Remove-Widget122Runtime $folder $runtime} 'Unexpected files prevent removal'

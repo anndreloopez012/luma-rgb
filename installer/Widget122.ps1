@@ -146,6 +146,83 @@ function Get-Widget122Requirements {
     if(!(Get-AppxPackage Microsoft.VCLibs.140.00|Where-Object {$_.Architecture -eq 'X64' -and $_.Status -eq 'Ok'})){return 17}
     return 0
 }
+function Get-Widget129Owner {
+    Get-ItemPropertyValue -LiteralPath 'HKCU:\Software\LumaPC' -Name WidgetOwner57 -ErrorAction SilentlyContinue
+}
+function Update-Widget129Runtime([string]$Base,$Package){
+    # The web installer owns only its registered development package. Never
+    # move, unregister, or replace an MSIX, manual setup, or a modified copy.
+    $runtime=Join-Path $Base 'Runtime'
+    $original=Join-Path $Base 'Original'
+    $receipt=Join-Path $runtime 'owned122.txt'
+    $entry='Widget\entrypoint\LumaPanel.exe'
+    if(!$Package.IsDevelopmentMode -or $Package.Name -cne 'Luma.RGB.Widget' -or
+        $Package.InstallLocation -ine (Join-Path $runtime 'Widget') -or
+        "$($Package.Version)" -cne '6.7.0.0' -or !$Package.PackageFullName -or
+        (Get-Widget129Owner) -cne $Package.PackageFullName -or ![IO.File]::Exists($receipt)){return 0}
+    $stage=Join-Path $Base ('refresh-'+[guid]::NewGuid().ToString('N'))
+    $target=Join-Path $runtime $entry
+    $source=Join-Path $original $entry
+    $pending=Join-Path $stage 'new.exe'
+    $backup=Join-Path $stage 'previous.exe'
+    $next=Join-Path $stage 'next.txt'
+    $keep=$false
+    $created=$false
+    try{
+        foreach($path in @($Base,$runtime,$receipt,$original,(Join-Path $original 'Widget'),
+            (Join-Path $original 'Widget\entrypoint'),(Join-Path $original 'Widget\AppxManifest.xml'),$source)){
+            Assert-Widget122Plain $path
+        }
+        if((Get-Item -LiteralPath $receipt).Length -gt 131072){return 16}
+        $lines=[IO.File]::ReadAllLines($receipt)
+        if($lines.Length -ne 186){return 16}
+        $files=@(Get-Widget122Files $runtime|Where-Object {$_.FullName.Substring($runtime.Length+1) -notin 'owned122.txt','estado.txt','registro.log'})
+        if($files.Count -ne $lines.Length){return 16}
+        $index=-1
+        foreach($file in $files){
+            $relative=$file.FullName.Substring($runtime.Length+1)
+            $hash=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+            $i=[Array]::IndexOf($lines,($hash+'  '+$relative))
+            if($i -lt 0){return 16}
+            if($relative -ceq $entry){$index=$i;$old=$hash}
+            if($relative -ceq 'Widget\AppxManifest.xml' -and $hash -cne (Get-FileHash -LiteralPath (Join-Path $original $relative)).Hash){return 16}
+        }
+        if($index -lt 0){return 16}
+        $updated=(Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+        if($updated -ceq $old){return 0}
+        $prereq=Get-Widget122Requirements
+        if($prereq){return $prereq}
+        if(Test-Path -LiteralPath $stage){return 16}
+        [void][IO.Directory]::CreateDirectory($stage)
+        Assert-Widget122Plain $stage
+        $created=$true
+        [IO.File]::Copy($source,$pending,$false)
+        if((Get-FileHash -LiteralPath $pending).Hash -cne $updated){return 16}
+        $lines[$index]=$updated+'  '+$entry
+        [IO.File]::WriteAllLines($next,$lines)
+        $now=@(Get-AppxPackage Luma.RGB.Widget -ErrorAction Stop)
+        if($now.Count -ne 1 -or !$now[0].IsDevelopmentMode -or $now[0].PackageFullName -cne $Package.PackageFullName -or
+            $now[0].InstallLocation -ine $Package.InstallLocation -or $now[0].Status -ne 'Ok' -or
+            (Get-FileHash -LiteralPath $target).Hash -cne $old){return 16}
+        [IO.File]::Replace($pending,$target,$backup)
+        try{
+            if((Get-FileHash -LiteralPath $target).Hash -cne $updated){throw 'El archivo cambió durante la actualización.'}
+            [IO.File]::Replace($next,$receipt,(Join-Path $stage 'old.txt'))
+        }catch{
+            $keep=$true
+            [IO.File]::Replace($backup,$target,(Join-Path $stage 'failed.exe'))
+            $keep=$false
+            return 16
+        }
+        return 3
+    }catch{return 16}
+    finally{
+        if($created -and !$keep){
+            foreach($name in 'new.exe','previous.exe','next.txt','old.txt','failed.exe'){[IO.File]::Delete((Join-Path $stage $name))}
+            [IO.Directory]::Delete($stage,$false)
+        }
+    }
+}
 function Invoke-Widget122([string]$Base,[bool]$Remove){
     $original=Join-Path $Base 'Original'
     $runtime=Join-Path $Base 'Runtime'
@@ -170,6 +247,7 @@ function Invoke-Widget122([string]$Base,[bool]$Remove){
         return 0
     }
     $existing=Get-Widget122State $packages
+    if($existing -eq 0){return Update-Widget129Runtime $Base $packages[0]}
     if($existing -ne 1){return $existing}
     $prereq=Get-Widget122Requirements
     if($prereq){return $prereq}
@@ -207,6 +285,7 @@ if(!$Uninstall){
     $message=switch($result){
         0 {'Se conservó el widget registrado. Abre Windows + G para usarlo.'}
         2 {'Widget de prueba registrado. Abre Windows + G y selecciona Luma RGB en Widgets.'}
+        3 {'Widget actualizado. Vuelve a abrir Luma RGB desde Windows + G para ver el rendimiento.'}
         10 {'El widget requiere Windows 10 2004 o posterior y PowerShell de 64 bits.'}
         11 {'Game Bar no está disponible. Comprueba Xbox Game Bar en Microsoft Store.'}
         13 {'El widget de prueba solo está disponible en equipos de desarrollo ya habilitados.'}
@@ -222,5 +301,5 @@ if(!$Uninstall){
     [IO.File]::WriteAllText($report,$message,[Text.Encoding]::UTF8)
     Write-Output $message
 }
-if($result -eq 2){exit 0}
+if($result -in 2,3){exit 0}
 exit $result

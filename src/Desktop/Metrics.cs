@@ -130,6 +130,7 @@ partial class Luz
         Battery128 state;
         if(GetSystemPowerStatus(out state))BatterySample128(values,state);
         var point=Performance128.Point.Read(Utc60(),values);
+        PublishWidget129(point);
         if(point.frame>0)values["frameMs"]=point.frame;
         string id=scope128,path=sessionPath128,title=PadName61(path);
         ConsoleLibrary80.Entry entry;
@@ -339,7 +340,7 @@ partial class Luz
     void MetricsTick()
     {
         var now = DateTime.UtcNow;
-        if (now < nextMeasure || hub == null && pcPanel == null && smart == "off" && scope128=="" && !performance128.Pending && session=="" && !(Visible && (desktopTab==1||Current57==2||Current57==128)))
+        if (now < nextMeasure || hub == null && pcPanel == null && smart == "off" && scope128=="" && !performance128.Pending && session=="" && !(Visible && (desktopTab==1||Current57==2||Current57==128)) && !WidgetWants129())
             return;
         nextMeasure = now.AddSeconds(2);
         if (Interlocked.CompareExchange(ref measuring, 1, 0) != 0)

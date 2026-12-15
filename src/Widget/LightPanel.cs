@@ -55,6 +55,13 @@ namespace LumaPanel
         readonly LinearGradientBrush light = Blend(0x63eddb,0xb997ff);
         readonly UISettings settings = new UISettings();
         readonly string state, command, padState, padCommand, lookFile,device63;
+        readonly string pulseFile129,ready129;
+        readonly Canvas center129=new Canvas();
+        readonly TextBlock stats129=Text("",12);
+        readonly Border metrics129=new Border{CornerRadius=new CornerRadius(11),Padding=new Thickness(5,1,5,1),Visibility=Visibility.Collapsed};
+        FrameworkElement wave129;
+        DateTime heartbeat129,read129;
+        string[] data129;
         string current63="";
         DateTime lookStamp;
         int panelAccent=0xbdaaff,panelSecond=0x81f4e1,panelBase=0x121423;
@@ -114,6 +121,7 @@ namespace LumaPanel
         }
 
         internal LightPanel(string dir,Action<string> report) {
+            pulseFile129=Path.Combine(dir,"pulse129.txt");ready129=Path.Combine(dir,"pulse-ready129.txt");
             lookFile=Path.Combine(dir,"look62.txt");device63=Path.Combine(dir,"device63.txt");
             state=Path.Combine(dir,"state.txt");command=Path.Combine(dir,"click.txt");log=report;
             padState=Path.Combine(dir,"pad61.txt");padCommand=Path.Combine(dir,"padclick61.txt");
@@ -121,6 +129,9 @@ namespace LumaPanel
             Root.XYFocusKeyboardNavigation=Windows.UI.Xaml.Input.XYFocusKeyboardNavigationMode.Enabled;
             Row(Root,0.85);Row(Root,1);Row(Root,1);Row(Root,0);
             Header();Base67();
+            metrics129.Child=stats129;center129.Children.Add(metrics129);
+            center129.SizeChanged+=delegate{Draw129();};
+            Add(header,center129,1);
             Add(Root,header,0);Add(Root,palette,0,1);Add(Root,modes,0,2);
             for(int i=0;i<13;i++) {
                 int index=i;
@@ -406,6 +417,7 @@ namespace LumaPanel
             ReadLook62();
             try{var info=new FileInfo(device63);if(info.Exists&&info.Length<=16){var next=File.ReadAllText(device63).Trim();if(next!=current63){current63=next;if(hasPad)PaintPad();}}}catch(IOException){}catch(UnauthorizedAccessException){}
             PollPad();
+            if(!audioOpen)Poll129();
             if(audioOpen)PollAudio113();
             try {
                 var modified=File.GetLastWriteTimeUtc(state);
@@ -427,10 +439,69 @@ namespace LumaPanel
             } catch(IOException) { if((DateTime.UtcNow-pending).TotalSeconds>=2.5)Unavailable(); }
               catch(UnauthorizedAccessException) { Unavailable(); }
         }
+        internal static string[] Summary129(string text){
+            if(String.IsNullOrEmpty(text)||text.Length>32)return null;
+            var parts=text.Split(' ');
+            if(parts.Length!=6||parts[0]!="1")return null;
+            int[] maximum={10000,100,175,100,100};
+            var result=new System.Collections.Generic.List<string>();
+            for(int i=0;i<5;i++){
+                var field=parts[i+1];
+                int n;
+                if(field=="-")continue;
+                if(!Int32.TryParse(field,NumberStyles.None,CultureInfo.InvariantCulture,out n)||n<0||n>maximum[i]||
+                    n.ToString(CultureInfo.InvariantCulture)!=field)return null;
+                if(i==0&&n>0)result.Add(n+" FPS");
+                if(i==1)result.Add("GPU "+n+" %");
+                if(i==2)result.Add(n+" °C");
+                if(i==3)result.Add("CPU "+n+" %");
+                if(i==4)result.Add("BAT "+n+" %");
+            }
+            return result.Count==0?null:result.ToArray();
+        }
+        void Poll129(){
+            var now=DateTime.UtcNow;
+            try{
+                if(now>=heartbeat129||heartbeat129>now.AddSeconds(10)){
+                    heartbeat129=now.AddSeconds(9);
+                    File.WriteAllText(ready129,"1");
+                }
+                var info=new FileInfo(pulseFile129);
+                if(info.Exists&&info.Length>0&&info.Length<=32&&
+                   (now-info.LastWriteTimeUtc).TotalSeconds>=-2&&(now-info.LastWriteTimeUtc).TotalSeconds<8){
+                    if(read129==info.LastWriteTimeUtc)return;
+                    data129=Summary129(File.ReadAllText(pulseFile129));
+                    read129=info.LastWriteTimeUtc;Draw129();return;
+                }
+            }catch(IOException){}catch(UnauthorizedAccessException){}
+            if(data129!=null){data129=null;read129=default(DateTime);Draw129();}
+        }
+        internal string Display129 {get{return metrics129.Visibility==Visibility.Visible?stats129.Text:"";}}
+        void Draw129(){
+            if(wave129==null)return;
+            double w=center129.ActualWidth,h=center129.ActualHeight;
+            wave129.Opacity=1;metrics129.Visibility=Visibility.Collapsed;
+            if(data129==null||w<39||h<16)return;
+            stats129.FontSize=h<24?11:12;
+            for(int n=Math.Min(3,data129.Length);n>=1;n--){
+                stats129.Text=String.Join("  ·  ",data129,0,n);
+                stats129.Measure(new Size(1000,100));
+                double width=stats129.DesiredSize.Width+11,height=stats129.DesiredSize.Height+2;
+                if(width>w-4||height>h)continue;
+                stats129.Foreground=Ink(Tint62(panelSecond,0xffffff,75));
+                metrics129.Background=Ink(Tint62(panelSecond,panelBase,13));
+                metrics129.Width=width;metrics129.Height=height;
+                string detail=String.Join("   ·   ",data129);
+                AutomationProperties.SetName(stats129,detail);ToolTipService.SetToolTip(metrics129,detail);
+                Canvas.SetLeft(metrics129,Math.Floor((w-width)/2));
+                Canvas.SetTop(metrics129,Math.Floor((h-height)/2));
+                metrics129.Visibility=Visibility.Visible;wave129.Opacity=.28;return;
+            }
+        }
         void Paint() {
             bool confirmed=!offline&&pending==default(DateTime);
             string status=pending!=default(DateTime)?"Aplicando…":offline?"Abre Luma":"#"+hue.ToString("X6");
-            chip.Text=status;Palette67();
+            chip.Text=status;Palette67();Draw129();
             dot.Fill=Ink(offline?0xffc483:hue);
             light.GradientStops[0].Color=ColorOf(hue);
             light.GradientStops[1].Color=ColorOf(mode==2?panelSecond:mode==1?Tint62(panelAccent,panelSecond,50):panelAccent);

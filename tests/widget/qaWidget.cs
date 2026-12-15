@@ -117,6 +117,7 @@ class Review {
             }
             await CheckAudio(ui,root,dir,cmd,padCommand);
             await Gallery67(ui,root,dir,state,pad);
+            await CheckPulse129(ui,root,dir);
             var padAgain=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(ui.PadKeys[1]);
             ((Windows.UI.Xaml.Automation.Provider.IInvokeProvider)padAgain.GetPattern(Windows.UI.Xaml.Automation.Peers.PatternInterface.Invoke)).Invoke();
             var again=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(ui.Keys[2]);
@@ -133,7 +134,7 @@ class Review {
             ui.Poll();await Task.Delay(2600);ui.Poll();root.UpdateLayout();
             if(ui.Keys[12].XYFocusDown!=null||ui.PadKeys[1].Parent==null||((Grid)ui.PadKeys[1].Parent).Visibility!=Visibility.Collapsed)
               throw new Exception("Return to lighting-only layout");
-            File.Delete(cmd);File.Delete(state);Directory.Delete(dir);
+            File.Delete(Path.Combine(dir,"pulse-ready129.txt"));File.Delete(cmd);File.Delete(state);Directory.Delete(dir);
             Console.WriteLine("Recovery/timeout OK");
             result=0;
           }catch(Exception ex){Console.WriteLine(ex);}
@@ -280,6 +281,31 @@ class Review {
         File.WriteAllText(pad,previousPad);
         root.Width=442;root.Height=176;ui.Poll();
     }
+  }
+  static async Task CheckPulse129(LumaPanel.LightPanel ui,Grid root,string dir){
+    var state=Path.Combine(dir,"pulse129.txt");
+    var ready=Path.Combine(dir,"pulse-ready129.txt");
+    if(File.ReadAllText(ready)!="1")throw new Exception("Widget heartbeat missing");
+    foreach(var bad in new[]{"","1 - - - - -","1 - - - - 110","1 30 90 / 20 10","2 30 90 70 20 10","1 05 90 70 20 10","1 - 9 1 1 1\n","1 test 70 63 13 85"})
+      if(LumaPanel.LightPanel.Summary129(bad)!=null)throw new Exception("Invalid widget payload accepted");
+    try{
+      int n=0;
+      foreach(var size in new[]{new[]{442,176},new[]{540,204},new[]{352,112}}){
+        root.Width=size[0];root.Height=size[1];root.UpdateLayout();
+        File.WriteAllText(state,"1 126 80 65 32 78");ui.Poll();
+        await Shot(root,"widget-pulse129-"+n,2);
+        if(n<2&&!ui.Display129.Contains("126 FPS"))throw new Exception("FPS summary not drawn");
+        foreach(var button in ui.Keys)CheckBox(root,button);
+        foreach(var button in ui.PadKeys)CheckBox(root,button);
+        CheckBox(root,ui.AudioOpen);n++;
+      }
+      File.SetLastWriteTimeUtc(state,DateTime.UtcNow.AddSeconds(-10));ui.Poll();
+      if(ui.Display129!="")throw new Exception("Stale stats retained");
+      root.Width=540;root.Height=204;root.UpdateLayout();
+      File.WriteAllText(state,"1 - 64 60 30 -");ui.Poll();
+      if(!ui.Display129.Contains("GPU 64 %")||ui.Display129.Contains("FPS"))throw new Exception("Invalid fallback");
+      Console.WriteLine("12.9 · passive metrics, compact layout, invalid/stale data and fallback OK");
+    }finally{File.Delete(state);root.Width=442;root.Height=176;ui.Poll();}
   }
   static async Task Shot(FrameworkElement root,string name,int scale=1){
     sheet.Width=root.Width*scale;sheet.Height=root.Height*scale;
