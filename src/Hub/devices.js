@@ -472,7 +472,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
     const period=devices.some(d=>d.primary&&Number.isFinite(d.peak))?1400:3500;
     setTimeout(poll54,period);
   }
-  let trigger=11;
+  let trigger=-1;
   function inputs(data,macro){
     const [hero,form]=form52();
     const msg=note(form,'Al aplicar, confirma el cambio en la PC.');
@@ -519,10 +519,14 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
     }
     const g604=data.mouseProfile==='g604'||(!data.mouseProfile&&data.receiver);
     const specific=k=>k.index>=20&&k.index<=25;
+    const ready=g604&&data.specialReady===true;
+    const available=k=>specific(k)?ready&&k.available===true:k.row===-2?k.available===true:k.available!==false;
+    const gameKey=k=>ready&&available(k)&&k.index>=20&&k.index<=22&&!k.steps.length?'F'+(k.index-7):'';
     const isMouse=screen===5;
-    const visible=data.bindings.filter(k=>(k.row<0)===isMouse&&(g604||!specific(k)||k.steps?.length));
+    const visible=data.bindings.filter(k=>(k.row<0)===isMouse&&
+      (k.steps?.length||(k.row===-2?available(k):g604||!specific(k))));
     if(!visible.length){note(hero,'No hay controles configurables.');return;}
-    if(!visible.some(k=>k.index===trigger))trigger=visible[0].index;
+    if(!visible.some(k=>k.index===trigger))trigger=isMouse&&g604&&visible.some(k=>k.index===22)?22:visible[0].index;
     const active=visible.find(k=>k.index===trigger);
     if(!active||!active.label){note(hero,'Actualiza Luma en Windows para editar las asignaciones.');return;}
     const group=x=>x.row<0?0:x.row<6?1:x.row<9?2:3;
@@ -541,9 +545,12 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
     function key53(p,k){
       const b=button(p,k.label,()=>choose(k.index));
       b.setAttribute('aria-pressed',k.index===trigger);
-      b.setAttribute('aria-label',k.title+(k.active?', asignado':''));
+      const game=gameKey(k);
+      b.setAttribute('aria-label',k.title+(!available(k)?', no disponible':k.active?', asignado':game?', envía '+game:''));
       b.title=k.title;
-      b.classList.toggle('assigned53',k.active);
+      b.classList.toggle('assigned53',available(k)&&k.active);
+      b.classList.toggle('paused53',!available(k));
+      if(game)node(b,'span',game,'gameKey53');
       return b;
     }
     const profile=node(hero,'div','','legend52');
@@ -572,12 +579,34 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
       <path d="M51 106Q166 35 289 70 M33 142l19-27M41 143l19-27M49 144l19-27M291 142l19-27M299 143l19-27" stroke="#7d8daa" opacity=".5" fill="none"/>`);
       const thumb=node(side,'div','','thumb58');
       if(!g604)thumb.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
-      for(const id of (g604?[20,21,22,25,11,12]:[11,12]))key53(thumb,data.bindings[id]);
-      node(stage,'small',g604?'Vista superior y botones del pulgar':'X1 y X2 requieren un ratón con controles laterales.');
+      for(const id of (g604?[22,21,20,12,11,25]:[12,11]))key53(thumb,data.bindings[id]);
+      node(stage,'small',g604?'← Frente del ratón · Botones del pulgar':'X1 y X2 requieren un ratón con controles laterales.');
       if(!g604&&visible.some(specific)){
         const archived=node(stage,'div','','quick58');
         visible.filter(specific).forEach(k=>key53(archived,k));
         node(stage,'small','Asignaciones guardadas de tu G604');
+      }
+      const extra=visible.filter(k=>k.row===-2);
+      if(extra.length){
+        node(stage,'small','Botones adicionales vinculados en la PC');
+        const slots=node(stage,'div','','extraButtons53');
+        for(const k of extra)key53(slots,k);
+      }
+      if(g604||data.receiver||visible.some(specific)){
+        const status=node(hero,'div','','mouseStatus53');
+        status.dataset.ready=String(ready);
+        status.setAttribute('role','status');
+        const modern=typeof data.specialReady==='boolean';
+        node(status,'strong',modern&&(g604||data.receiver)&&data.specialStatus||'Botones G · Logitech G604');
+        node(status,'p',!modern?'Actualiza Luma en Windows para usar los botones G sin escribir números.':
+          ready?'Sin macro, G7 envía F13, G8 envía F14 y G9 envía F15. El teclado conserva sus números.':
+          !data.receiver?'En la PC, abre Periféricos → Botones y teclas → Identificar y pulsa la rueda del G604 por LIGHTSPEED.':
+          !data.specialEnabled?'En la PC, abre Periféricos → Botones y teclas → Activar G.':
+          'Comprueba la conexión LIGHTSPEED en la PC y pulsa Actualizar dispositivos.');
+      }else if(data.bindings.some(k=>k.row===-2)){
+        const help=node(hero,'details','','mouseStatus53');
+        node(help,'summary','¿Faltan botones de tu ratón?');
+        node(help,'p','En la PC abre Periféricos → Botones y teclas. Para un G604, pulsa Identificar y haz clic con la rueda por LIGHTSPEED. Para otros ratones, pulsa Detectar botón. Solo se reconocen botones que Windows recibe por separado.');
       }
     }else{
       const board=node(stage,'div','','board53');
@@ -612,15 +641,23 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
     }
     const recap=node(hero,'div','','recap53');
     node(recap,'strong',active.title);
-    node(recap,'span',active.active?'Activa':active.steps.length?'Revisar':'Libre');
-    note(hero,active.hint);
-    const archived=!g604&&specific(active);
-    const needs=!archived&&trigger>=20&&trigger<=22&&!data.receiver;
-    if(archived)note(hero,'G604 sin detectar. Vuelve a conectarlo para editar o elimina la asignación guardada.');
-    if(needs)note(hero,'En Windows abre Periféricos → Botones y teclas → Identificar y pulsa la rueda del G604.');
+    const editable=available(active);
+    node(recap,'span',!editable?(active.steps.length?'En pausa':'No disponible'):
+      active.active?'Activa':active.steps.length?'Revisar':gameKey(active)||'Libre');
+    if(!editable)recap.classList.add('paused53');
+    if(active.hint&&(editable||typeof data.specialReady==='boolean'))note(hero,active.hint);
     const flow=node(hero,'div','','flow52');
     node(form,'label',isMouse?'Buscar botón':'Buscar tecla');
     picker(form,Object.fromEntries(visible.map(b=>[b.index,b.title])),trigger,'Activador',v=>{trigger=Number(v);inputs(data,true);});
+    if(!editable){
+      for(const [i,step] of active.steps.entries())node(flow,'span',(i+1)+'  ·  '+data.actions[step]);
+      if(active.steps.length){
+        button(form,'Eliminar macro',()=>commit('macro:'+trigger+':remove'),'danger');
+        form.append(msg);
+      }
+      button(form,'Volver a consultar la PC',()=>load(screen),'secondary52');
+      return;
+    }
     const picks=node(form,'div','','steps62'),buttons=[];
     const quick=node(form,'div','','quick58');
     for(const [id,label] of [['mic','Micrófono'],['play','Play / pausa'],['switch','Cambiar app'],['shot','Captura']]){
@@ -632,7 +669,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
       const chosen=actions();
       chosen.forEach((s,i)=>node(flow,'span',(i+1)+'  ·  '+data.actions[s]));
       quick.hidden=!!chosen.length;
-      save.disabled=archived||needs||!chosen.some(s=>!s.startsWith('wait'))||JSON.stringify(chosen)===JSON.stringify(active.steps);
+      save.disabled=!chosen.some(s=>!s.startsWith('wait'))||JSON.stringify(chosen)===JSON.stringify(active.steps);
       add.hidden=buttons.length>=6;
     };
     const step=s=>{

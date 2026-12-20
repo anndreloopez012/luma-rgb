@@ -54,6 +54,12 @@ static class Checks
         Check(Luz.Signal53(1,0,false)==-1 && Luz.Signal53(1,0,true)==13,"Clic protegido");
         Check(Luz.Signal53(2048,-120,true)==18 && Luz.Signal53(1024,120,true)==16,"Rueda e inclinación");
         Check(Luz.Map53.Count(t=>t.row==-1)==15 && Luz.Map53[20].label=="G7","G604");
+        Check(Enumerable.Range(20,6).All(i=>Luz.Mouse53(i)&&Luz.Map53[i].vk==0),"Los botones de ratón nunca reservan teclas globales");
+        Check(Luz.IdentifyReceiver53(0xc539)&&!Luz.IdentifyReceiver53(0xc545),"LIGHTSPEED de teclado excluido");
+        Check(Luz.Map53[Luz.ExtraFirst53].label=="B6"&&Luz.Map53.Last().label=="B17"&&Luz.Extra53(Luz.Map53.Length-1),"Los botones extra no desplazan los atajos guardados");
+        Check(Luz.ExtraDown53(0,0x1ffff,5)==0&&Luz.ExtraDown53(0,0x1ffff,6)==32&&Luz.ExtraDown53(0,0x1ffff,17)==0x1ffe0,"Solo botones extra anunciados por el ratón");
+        Check(Luz.ExtraDown53(32,96,7)==64&&Luz.ExtraDown53(96,96,7)==0&&Luz.ExtraDown53(96,0,7)==0,"Una activación por flanco de botón");
+        LogitechButtonsTests.Test(Check);
         Check(Luz.Map53.Where(t=>t.vk>0).Select(t=>t.vk+"-"+t.direct).Distinct().Count()==Luz.Map53.Count(t=>t.vk>0),"Atajos únicos");
         Check(!Luz.ValidMacro51(999,new[]{"play"}),"Activador inválido");
         Check(!Luz.ValidMacro51(1,new[]{"wait500"}),"Solo pausas");

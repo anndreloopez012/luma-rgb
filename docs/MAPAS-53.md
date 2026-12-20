@@ -1,28 +1,45 @@
-# Luma 5.3 · Botones y teclas
+# Botones y teclas
 
-En Windows abre **Periféricos → Botones y teclas** o el acceso en Accesorios RGB. En el Hub abre **Periféricos → Botones** desde un teléfono con Control remoto. La vinculación RGB es independiente de las asignaciones.
+En Windows abre **Periféricos → Botones y teclas**. En un teléfono con permiso de **Control remoto**, abre **Periféricos → Mouse** o **Teclado**. Para usar los botones físicos, identifica primero el ratón en la PC. Las asignaciones funcionan mientras Luma está abierta y son independientes de las luces RGB.
 
-1. Selecciona Ratón, Teclado, Extras o F directa. Pulsa el control en el dibujo. En móvil puedes desplazar las filas o buscar por nombre.
-2. Configura de uno a seis pasos. La vista previa muestra su orden. Usa pausas para separar acciones. Las asignaciones están activas mientras Luma se ejecuta.
-3. Guarda en Windows. Si lo haces desde el móvil, revisa y confirma la solicitud en la PC. No se permiten comandos ni scripts arbitrarios.
-4. Para recuperar la configuración normal selecciona la tecla y pulsa Quitar o Eliminar macro. Detener interrumpe la secuencia en curso.
+## Logitech G604 LIGHTSPEED
 
-## G604 y compatibilidad
+Los seis botones del pulgar son G4–G9. Con la punta del ratón hacia la izquierda, la fila superior es **G9, G8, G7** y la inferior es **G6, G5, G4**. Puedes comprobarlo en la [guía oficial de Logitech, página 20](https://www.logitech.com/assets/65839/g604-lightspeed-wireless-gaming-mouse-qsg.pdf#page=20).
 
-El dibujo sigue la [guía de Logitech, página 6](https://www.logitech.com/assets/65839/3/g604-lightspeed-wireless-gaming-mouse-qsg.pdf#page=6). No se escribe el firmware. La detección RGB y los botones son interfaces diferentes. Un LED informado por un controlador puede representar un indicador de estado.
+1. Conecta el receptor USB LIGHTSPEED y enciende el G604 con el perfil de fábrica. Luma funciona sin instalar G HUB. Si todavía está abierto y controla el ratón, ciérralo.
+2. En **Ratón**, pulsa **Identificar** y haz clic con la rueda del G604 antes de que pasen 12 segundos. Si ya lo identificaste, pulsa **Activar G**.
+3. Espera a que aparezca **G604 activo**. Los tres botones que escribían números ya se pueden asignar dentro de un juego que acepte F13–F15. Abre los controles del juego, elige una acción y pulsa el botón físico. Deja ese botón sin macro en Luma si quieres que el juego reciba la tecla.
+4. Para comprobarlo, escribe **123** con el teclado en un documento de prueba. Con el modo activo, G9, G8 y G7 deben dejar de escribir esos dígitos. Si el juego ignora F13–F15, puedes asignar una de las acciones de Luma al botón.
 
-| Controles | Señal que debe recibir Windows |
-| --- | --- |
-| G5 y G6 | Atrás y adelante de un ratón estándar. Mantienen su acción original. |
-| Clic izquierdo, derecho, central, giro e inclinación | Mantén Ctrl y Alt al realizar el gesto. La aplicación activa también puede recibirlo. |
-| G7, G8, G9 | Con LIGHTSPEED pulsa Identificar, después la rueda del G604 en 12 segundos. Se comprueban 3, 2 y 1 de la fila superior, respectivamente, solo en el producto Logitech identificado. El número sigue llegando al programa activo. |
-| DPI+, DPI−, G4 | El perfil debe emitir F13, F14 o F15 respectivamente. La configuración de fábrica puede gestionar DPI internamente. Estos botones necesitan configuración del fabricante si no generan esas señales. |
+| Botón | De fábrica | Botones G activos, sin macro | Con macro en Luma |
+| --- | --- | --- | --- |
+| G9 | 1 | F15 | Solo la macro |
+| G8 | 2 | F14 | Solo la macro |
+| G7 | 3 | F13 | Solo la macro |
+| G6 y G5 | Adelante y atrás | Conservan la navegación | Solo la macro |
+| G4, DPI+ y DPI− | Cambio temporal, aumento y reducción de DPI | Conservan el control de DPI | Solo la macro |
+| Clics, rueda e inclinación | Función habitual | Función habitual | Mantén Ctrl y Alt para añadir la macro al gesto |
 
-La identificación guarda el identificador de producto del receptor. Dos receptores con el mismo identificador pueden compartir asignación. Solo se habilita la detección numérica al asignar G7–G9. No se conserva historial de pulsaciones. Las señales de dispositivos virtuales o Bluetooth pueden diferir.
+**Desactivar G** o cerrar Luma devuelve el control al perfil del ratón. Luma utiliza un mapa temporal y no reescribe la memoria de perfiles. Si aparece **Perfil no compatible**, comprueba si el ratón sigue usando un perfil personalizado. Con Bluetooth o un receptor no compatible, los botones que escriben números pueden seguir haciéndolo. Luma no bloquea los números en Windows.
+
+Para el diagnóstico local, Luma mantiene en memoria el estado del perfil, el último botón G7–G9 pulsado, los botones de ese grupo que siguen presionados y sus contadores. Estos datos se descartan al cerrar la aplicación. El diagnóstico no registra lo que escribes con el teclado.
+
+## Otros ratones
+
+- Los laterales **X1** y **X2** conservan la navegación y añaden la macro en los ratones que envían esos controles estándar. Para los clics y la rueda, mantén **Ctrl + Alt** al realizar el gesto.
+- Para un botón adicional, pulsa **Detectar botón** en la PC y presiónalo una sola vez en los siguientes 12 segundos. Luma muestra **B6** a **B17** según la señal que comunique Windows. Cada botón vinculado conserva su función y añade la macro.
+- Si no se detecta, puede que el controlador no publique un botón independiente o que el ratón emita una tecla. Luma no convierte las teclas del teclado en botones de ratón. Los nombres impresos por el fabricante pueden diferir de la numeración de Windows.
+- Cada número B se vincula a un ratón. Para cambiarlo, selecciona el botón, pulsa **Quitar** si tiene una macro y después **Olvidar**. Vuelve a detectarlo con el otro ratón.
+
+## Crear y quitar una macro
+
+1. Selecciona el botón o la tecla en el dibujo. En el móvil también puedes buscar por nombre. Si acabas de vincular un botón, pulsa **Actualizar dispositivos**.
+2. Elige entre uno y seis pasos. Puedes intercalar pausas. Pulsa **Guardar asignación** o **Guardar macro**. Confirma en la PC los cambios solicitados desde el teléfono.
+3. Pulsa **Quitar** o **Eliminar macro** para recuperar la función sin macro. Puedes quitar una asignación en pausa aunque el G604 esté desconectado. **Detener** interrumpe la secuencia en curso.
 
 ## Teclado
 
-Teclado y Extras ofrecen atajos globales Ctrl + Alt + tecla mediante RegisterHotKey. F directa sustituye F1 a F11 durante la ejecución de Luma. F12 está reservada por Windows. Algunos atajos pueden estar ocupados o coincidir con AltGr. Las leyendas de puntuación pueden variar según la distribución. Los modificadores, Fn y teclas internas no son activadores independientes. No se reemplazan las letras normales ni se ofrecen asignaciones separadas para dos teclados. El editor de colores por LED sigue en Accesorios.
+Teclado y Num y más ofrecen atajos globales Ctrl + Alt + tecla mediante RegisterHotKey. F directa sustituye F1 a F11 durante la ejecución de Luma. F12 está reservada por Windows. Algunos atajos pueden estar ocupados o coincidir con AltGr. Las leyendas de puntuación pueden variar según la distribución. Los modificadores, Fn y teclas internas no son activadores independientes. No se reemplazan las letras normales ni se ofrecen asignaciones separadas para dos teclados. El editor de colores por LED sigue en Accesorios.
 
 ## Revisión
 

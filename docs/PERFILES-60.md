@@ -4,15 +4,15 @@
 
 - **Luces** muestra la gráfica, refrigeración, gabinete y memoria que expone el motor RGB. En Windows, las zonas desconectadas quedan atenuadas. En el móvil aparece un selector de zonas presentes y el dibujo ajusta el número de memorias.
 - **Periféricos → Iluminación** en Windows y **Accesorios** en el teléfono permiten vincular controles adicionales y editar sus LED. El vínculo individual conserva el mapa de colores previo. Un dispositivo con modo manual pide confirmación en Windows antes de guardar cambios en su memoria.
-- **Periféricos → Botones y teclas** en Windows y **Botones** en el móvil adaptan la vista a los datos del motor. La identificación de un receptor Logitech se hace en la PC, al pulsar la rueda durante la espera de identificación.
+- **Periféricos → Botones y teclas** en Windows y **Periféricos → Mouse** en el móvil muestran los controles de tu ratón. Consulta [Botones y teclas](MAPAS-53.md) para identificar el G604 o detectar un botón adicional en la PC.
 - Al cambiar hardware, espera a que termine la detección y pulsa **Actualizar**. El teclado toma los símbolos de las teclas OEM de la distribución activa de Windows al abrir Luma. Si cambias de idioma mientras usas la aplicación, reiníciala para volver a leer los símbolos.
 
 ## Comportamiento por capacidad
 
 | Detección | Experiencia |
 | --- | --- |
-| G604 identificado por tipo y nombre | Gráfico superior y lateral, seis botones de pulgar y botones DPI. G7–G9 requieren identificar el receptor y recibir los números correspondientes. Los controles DPI necesitan que el ratón emita F13–F15. |
-| Otro ratón o modelo sin identificar | Vista HID con X1, X2, clics y desplazamientos. Solo se activan las señales que Windows recibe. Las asignaciones guardadas del G604 pueden eliminarse aunque esté desconectado. |
+| G604 LIGHTSPEED | Con el receptor y el perfil de fábrica verificados, Botones G convierte G7, G8 y G9 en F13, F14 y F15 para juegos. Una macro sustituye la función del botón asignado. El teclado conserva sus números. |
+| Otro ratón o modelo sin identificar | Vista HID con X1, X2, clics y desplazamientos. Detectar botón reconoce B6–B17 si Windows informa una señal de ratón independiente. Las asignaciones guardadas del G604 pueden eliminarse aunque esté desconectado. |
 | Teclado | Atajos de Windows para todos los teclados, filas de navegación, teclado numérico y teclas de función. El mapa RGB de cada teclado se genera aparte con las etiquetas de cada LED. |
 | Gráfica, refrigeración y gabinete en modo Direct | Primera unidad compatible por categoría. Hasta cinco segmentos de refrigeración y dos de gabinete, ajustados al número de LED. Se conserva la distribución de Kraken X3 de 33 LED y Smart Device V2 de 16 LED. |
 | Memoria RGB | Hasta cuatro zonas de memoria, ordenadas por la ubicación que informa el motor. Sin direcciones de bus fijas. En instalaciones con servidor de RAM separado se toma la memoria de ese servidor. |

@@ -24,7 +24,7 @@ partial class Luz {
     static readonly byte[] purpose80=Encoding.UTF8.GetBytes("Luma.ProfileBackup.1");
     internal static bool Setting80(string n){
         return !String.IsNullOrEmpty(n)&&System.Text.RegularExpressions.Regex.IsMatch(n,
-            @"\A(?:Accessories51|Brightness|Color|ControllerProfiles61|DXGI|Effect|ExternalSDK|Games|Hotkeys51|HubRules|LinkedRGB|Look62|Mode|MouseReceiver53|Pads62|Power|ProfilesV2|Spatial|Speed|FollowOutput63|(?:Gain|Tint|Map)(?:[0-9]|1[01])|Group[0-3])\z");
+            @"\A(?:Accessories51|Brightness|Color|ControllerProfiles61|DXGI|Effect|ExternalSDK|Games|Hotkeys51|HubRules|LinkedRGB|Look62|Mode|MouseReceiver53|SpecialMouse53|Pads62|Power|ProfilesV2|Spatial|Speed|FollowOutput63|(?:Gain|Tint|Map)(?:[0-9]|1[01])|Group[0-3])\z");
     }
     static void CheckPath119(string path){
         for(string current=Path.GetFullPath(path);!String.IsNullOrEmpty(current);current=Path.GetDirectoryName(current)){

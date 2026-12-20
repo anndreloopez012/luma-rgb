@@ -44,7 +44,12 @@ partial class Luz
     }
     void StartMacros51()
     {
-        using(var r=Registry.CurrentUser.OpenSubKey(key))if(r!=null)receiver53=(uint)(int)r.GetValue("MouseReceiver53",0);
+        StartMouseLive53();
+        using(var r=Registry.CurrentUser.OpenSubKey(key))if(r!=null){
+            receiver53=(uint)(int)r.GetValue("MouseReceiver53",0);
+            SpecialEnabled53=Equals(1,r.GetValue("SpecialMouse53",0));
+            LoadExtras53(r);
+        }
         using(var k=Registry.CurrentUser.CreateSubKey(key))
         foreach(var row in k.GetValue("Hotkeys51") as string[] ?? new string[0]){
             var parts=row.Split('|');int id;
@@ -55,29 +60,38 @@ partial class Luz
     }
     void StopMacros51()
     {
+        ClearExtraTimer53();
+        StopSpecial53();
+        CloseMouseLive53();
+        Unbind51();
+    }
+    void Unbind51()
+    {
         generation51++;
         foreach(int i in armed51.Where(i=>!Mouse53(i)))UnregisterHotKey(Handle,5100+i);
         if(mouseBound51)Register53(2,false);
-        if(keys53)Register53(6,false);
-        keys53=false;
         mouseBound51=false;armed51.Clear();
     }
     void Bind51()
     {
-        StopMacros51();
-        if(bindings51.Keys.Any(i=>i>=11&&i<20))mouseBound51=Register53(2,true);
-        if(receiver53!=0&&bindings51.Keys.Any(i=>i>=20&&i<=22))keys53=Register53(6,true);
+        Unbind51();
+        BindSpecial53();
+        extraBound53=bindings51.Keys.Any(i=>Extra53(i)&&SpecialAvailable53(i));
+        if(detected53!=null||detectedExtra53!=null||extraBound53||bindings51.Keys.Any(i=>i>=(WantsSpecial53?13:11)&&i<20))
+            mouseBound51=Register53(2,true);
         foreach(int i in bindings51.Keys){
             var spec=Map53[i];
-            bool ok=Mouse53(i)?(i>=20?keys53:mouseBound51):RegisterHotKey(Handle,5100+i,spec.direct?0x4000u:0x4003u,(uint)spec.vk);
+            bool byDevice=i>=20&&i<=25||i>=11&&i<=12&&WantsSpecial53;
+            bool ok=Mouse53(i)?(byDevice?SpecialReady53:mouseBound51&&SpecialAvailable53(i)):RegisterHotKey(Handle,5100+i,spec.direct?0x4000u:0x4003u,(uint)spec.vk);
             if(ok)armed51.Add(i);
         }
     }
     protected override void WndProc(ref Message m)
     {
         InventoryMessage66(ref m);
+        if(m.Msg==0xFE)extraDevices53.Remove(m.LParam);
         if(m.Msg==0x312)Run51(m.WParam.ToInt32()-5100);
-        if(m.Msg==255&&(mouseBound51||keys53))Listen53(m.LParam);
+        if(m.Msg==255&&mouseBound51)Listen53(m.LParam);
         base.WndProc(ref m);
     }
     async void Run51(int id)

@@ -21,13 +21,12 @@ partial class Luz
             hint="Atajo de Windows para todos los teclados. La tecla sola conserva su función."});
         for(int i=1;i<=11;i++)key53("F"+i,0,111+i);
         string[] labels={"G5","G6","Izq","Der","Clic","↑","↓","←","→","G7","G8","G9","DPI+","DPI−","G4"};
-        string[] names={"Atrás","Adelante","Principal","Secundario","Clic de rueda","Subir","Bajar","Inclinar izquierda","Inclinar derecha","3","2","1","Aumentar DPI","Reducir DPI","Cambio de DPI"};
+        string[] names={"Atrás","Adelante","Principal","Secundario","Clic de rueda","Subir","Bajar","Inclinar izquierda","Inclinar derecha","Botón lateral","Botón lateral","Botón lateral","Aumentar DPI","Reducir DPI","Cambio de DPI"};
         for(int i=0;i<labels.Length;i++){
             bool guard=i>=2&&i<=8;
-            string hint=i>=12?"Requiere que el perfil del ratón envíe F"+(i+1)+". El cambio interno de DPI no llega a Windows.":
-                i>=9?"Pulsa Identificar en la PC. Solo para el receptor elegido si envía "+names[i]+". Se mantiene el número.":
+            string hint=i>=9?"Activa Botones G en la PC para usar el control físico del G604.":
                 guard?"Mantén Ctrl y Alt al usar este control. El gesto original se conserva en Windows.":"Se mantiene la función original. Se aplica a los ratones que envían este botón.";
-            a.Add(new Trigger53{row=-1,label=labels[i],title=(guard?"Ctrl + Alt + ":"Ratón · ")+labels[i]+" · "+names[i],hint=hint,direct=i>=12,vk=i>=12?112+i:0});
+            a.Add(new Trigger53{row=-1,label=labels[i],title=(guard?"Ctrl + Alt + ":"Ratón · ")+labels[i]+" · "+names[i],hint=hint});
         }
         key53("Esc",0,27);key53("F12",0,123);
         Action<int,string,string> row53=(row,labels53,values)=>{
@@ -48,11 +47,14 @@ partial class Luz
             item.title="Ctrl + Alt + "+item.label;
         }
         for(int i=1;i<=11;i++)a.Add(new Trigger53{row=9,label="F"+i,vk=111+i,direct=true,title="F"+i+" · directa",hint="Reemplaza la función normal mientras Luma esté abierta. Elimina la asignación para recuperarla."});
+        // Append rather than insert to keep all saved shortcut IDs stable.
+        for(int i=6;i<=17;i++)a.Add(new Trigger53{row=-2,label="B"+i,title="Ratón · B"+i+" · botón extra",
+            hint="Solo para el ratón vinculado. Conserva la acción original y añade la macro cuando Windows comunica el botón."});
         return a.ToArray();
     }
     internal static readonly Trigger53[] Map53=Build53();
     static readonly string[] Triggers51=Map53.Select(t=>t.title).ToArray();
-    internal static bool Mouse53(int i){return i>=11&&i<=22;}
+    internal static bool Mouse53(int i){return i>=11&&i<=25||Extra53(i);}
     internal static int Signal53(ushort flags,short delta,bool guard){
         if((flags&64)!=0)return 11;
         if((flags&256)!=0)return 12;
@@ -66,21 +68,24 @@ partial class Luz
     }
     [DllImport("user32.dll",EntryPoint="GetRawInputDeviceInfoW")]
     static extern uint DeviceInfo53(IntPtr handle,uint command,byte[] data,ref uint length);
-    static uint Product53(byte[] input){
-        IntPtr device=IntPtr.Size==8?new IntPtr(BitConverter.ToInt64(input,8)):new IntPtr(BitConverter.ToInt32(input,8));
+    static IntPtr MouseHandle53(byte[] input){
+        return IntPtr.Size==8?new IntPtr(BitConverter.ToInt64(input,8)):new IntPtr(BitConverter.ToInt32(input,8));
+    }
+    static string MousePath53(IntPtr device){
         uint len=512;
         byte[] buf=new byte[len*2];
         uint result=DeviceInfo53(device,0x20000007,buf,ref len);
-        if(result==0||result>512)return 0;
-        var match=System.Text.RegularExpressions.Regex.Match(System.Text.Encoding.Unicode.GetString(buf),@"VID_046D&PID_([0-9A-F]{4})",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return result==0||result>512?"":System.Text.Encoding.Unicode.GetString(buf).TrimEnd('\0');
+    }
+    static uint Product53(byte[] input){
+        var match=System.Text.RegularExpressions.Regex.Match(MousePath53(MouseHandle53(input)),@"VID_046D&PID_([0-9A-F]{4})",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         return match.Success?Convert.ToUInt32(match.Groups[1].Value,16):0;
     }
     uint receiver53;
-    bool keys53;
     DateTime identify53;
     Action<int> detected53;
     bool Register53(ushort usage,bool on){
-        return RegisterRawInputDevices(new[]{new MouseUsage51{page=1,usage=usage,flags=on?256u:1u,handle=on?Handle:IntPtr.Zero}},1,(uint)Marshal.SizeOf(typeof(MouseUsage51)));
+        return RegisterRawInputDevices(new[]{new MouseUsage51{page=1,usage=usage,flags=on?0x2100u:1u,handle=on?Handle:IntPtr.Zero}},1,(uint)Marshal.SizeOf(typeof(MouseUsage51)));
     }
     void Listen53(IntPtr packet53){
         uint size=64,header=IntPtr.Size==8?24u:16u;
@@ -88,15 +93,12 @@ partial class Luz
         uint count=GetRawInputData(packet53,0x10000003,input,ref size,header);
         if(count>64||count<header+12)return;
         uint type=BitConverter.ToUInt32(input,0);
-        if(type==1&&keys53){
-            // Only the three factory side-button usages from the chosen mouse receiver.
-            int vk=BitConverter.ToUInt16(input,(int)header+6);
-            if(vk<49||vk>51||(BitConverter.ToUInt16(input,(int)header+2)&1)!=0)return;
-            int id=71-vk;
-            if(armed51.Contains(id)&&Product53(input)==receiver53)Run51(id);
-            return;
-        }
         if(type!=0)return;
+        if(detectedExtra53!=null||extraBound53){
+            bool learning=detectedExtra53!=null;
+            ListenExtra53(MouseHandle53(input),BitConverter.ToUInt32(input,(int)header+8));
+            if(learning)return;
+        }
         ushort flags=BitConverter.ToUInt16(input,(int)header+4);
         if(flags==0)return;
         if(detected53!=null&&DateTime.UtcNow<identify53){
@@ -104,6 +106,6 @@ partial class Luz
             return;
         }
         int code=Signal53(flags,BitConverter.ToInt16(input,(int)header+6),(GetAsyncKeyState(17)&GetAsyncKeyState(18)&0x8000)!=0);
-        if(code>=0)Run51(code);
+        if(code>=0&&(!SpecialReady53||code>12))Run51(code);
     }
 }

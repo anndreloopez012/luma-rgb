@@ -19,8 +19,9 @@ partial class Luz
                 return new {id=i,title=fields52[i],min=lo52[i],max=hi52[i],available=ReadSetting51(get52[i],0,out n,0),value=n};
             }).ToArray();
             bool g604=G60460;
-            return Json4(new {receiver=receiver53!=0,mouseProfile=g604?"g604":"hid",keyboard=Keyboard60(),settings=values,actions=Steps51,bindings=Triggers51.Select((title,index)=>new{
-                title=MouseTitle60(index,g604),label=MouseLabel60(index,g604),row=Map53[index].row,hint=Map53[index].hint,index=index,active=armed51.Contains(index),
+            return Json4(new {receiver=IdentifyReceiver53((int)receiver53),mouseProfile=g604?"g604":"hid",specialEnabled=SpecialEnabled53,specialReady=SpecialReady53,
+                specialStatus=SpecialStatus53,keyboard=Keyboard60(),settings=values,actions=Steps51,bindings=Triggers51.Select((title,index)=>new{
+                title=MouseTitle60(index,g604),label=MouseLabel60(index,g604),row=Map53[index].row,hint=SpecialHint53(index),available=SpecialAvailable53(index),index=index,active=armed51.Contains(index),
                 steps=bindings51.ContainsKey(index)?bindings51[index]:new string[0]
             }).ToArray()});
         }
@@ -38,12 +39,13 @@ partial class Luz
         bool remove=fields[2]=="remove";
         string[] steps=fields[2].Split(',');
         if(!remove&&!ValidMacro51(id,steps))return null;
-        if(!remove&&id>=20&&id<=25&&(!G60460||id<=22&&receiver53==0))return null;
-        string prompt=remove?"¿Eliminar la macro de "+MouseTitle60(id,G60460)+"?":"¿Guardar esta macro global en "+MouseTitle60(id,G60460)+"?\n"+string.Join(" → ",steps.Select(s=>Steps51[s]));
-        if(!remove)prompt+="\n"+Map53[id].hint;
+        if(!remove&&!SpecialAvailable53(id))return null;
+        string prompt=remove?"¿Eliminar la macro de "+MouseTitle60(id,G60460)+"?":"¿Guardar esta macro en "+MouseTitle60(id,G60460)+"?\n"+string.Join(" → ",steps.Select(s=>Steps51[s]));
+        if(!remove)prompt+="\n"+SpecialHint53(id);
         if(!Confirm4(prompt)||hub==null||!hub.Granted(owner,64))return null;
         string[] old;
         bool had=bindings51.TryGetValue(id,out old);
+        if(!remove&&!SpecialAvailable53(id))return null;
         if(remove)bindings51.Remove(id);else bindings51[id]=steps;
         try{
             Bind51();
