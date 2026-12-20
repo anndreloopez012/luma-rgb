@@ -6,6 +6,7 @@ function Build-LumaModule {
     $sources=@('LumaCollections.cs','Social.cs','SteamArt.cs','Launch.cs','BootScene.cs','ManbaMapping.cs','Achievements.cs','AwardArt.cs','SteamProgress.cs','StoreData.cs','Deals.cs','CenterDeals.cs','GameCenter.cs','CenterInstall.cs','InstallBackend.cs','Destinations.cs','Legendary.cs','InstallPointer.cs','InstallControls.cs','CenterSocial.cs','CenterDiscord.cs','Presence.cs','Music.cs','CenterMusic.cs','CenterShop.cs','CenterAwards.cs','DetailsInput.cs')
     $sources+=@('Pages62.cs','Browser62.cs')
     $sources+=@('Look62.cs','Categories.cs','Library70.cs','CenterConsole70.cs','InstallDesk90.cs','Console90.cs','Modules110.cs','ModuleCenter110.cs','Session115.cs')
+    $sources+='Gallery131.cs'
     $target='library'
     if($Fixture){$target='exe';$sources+=$Fixture}
     $refs=@("$pn\CefSharp.dll","$pn\CefSharp.Core.dll","$pn\CefSharp.Wpf.dll","$pn\Playnite.SDK.dll","$net\WPF\WindowsBase.dll","$net\WPF\PresentationFramework.dll","$net\WPF\PresentationCore.dll",

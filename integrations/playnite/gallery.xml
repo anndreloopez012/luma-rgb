@@ -1,0 +1,74 @@
+<Grid x:Name="LumaGallery131" Grid.RowSpan="3" Visibility="Collapsed" Focusable="True" FocusVisualStyle="{x:Null}" ClipToBounds="True" Background="#080E18" KeyboardNavigation.DirectionalNavigation="None" KeyboardNavigation.TabNavigation="None">
+ <Viewbox Stretch="Uniform">
+  <Grid Width="1920" Height="1080" ClipToBounds="True" Background="{DynamicResource LumaGround62}">
+   <Border Background="#AC050D18"/>
+   <Ellipse Width="1720" Height="1150" Margin="-700,-590,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Opacity=".19">
+    <Ellipse.Fill><RadialGradientBrush><GradientStop Color="{DynamicResource LumaGlow62}"/><GradientStop Offset="1" Color="#00050D18"/></RadialGradientBrush></Ellipse.Fill>
+   </Ellipse>
+   <Ellipse Width="1760" Height="1380" Margin="0,0,-500,-720" HorizontalAlignment="Right" VerticalAlignment="Bottom" Opacity=".21">
+    <Ellipse.Fill><RadialGradientBrush><GradientStop Color="{DynamicResource LumaShine62}"/><GradientStop Offset="1" Color="#00050D18"/></RadialGradientBrush></Ellipse.Fill>
+   </Ellipse>
+   <Grid Margin="64,0">
+    <Grid.RowDefinitions><RowDefinition Height="122"/><RowDefinition Height="842"/><RowDefinition Height="116"/></Grid.RowDefinitions>
+    <Grid Margin="10,0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="475"/><ColumnDefinition Width="215"/></Grid.ColumnDefinitions>
+     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+      <Path Data="M0,37 L16,0 28,0 12,37 Z M18,37 L34,0 46,0 30,37 Z M36,37 L52,0 64,0 48,37 Z" Fill="{DynamicResource LumaSecondary62}"/>
+      <TextBlock Text="Biblioteca" Foreground="White" FontWeight="Bold" FontSize="47" Margin="21,0,19,3"/>
+      <Border Padding="16,5" Background="#22BFF8FF" VerticalAlignment="Center" CornerRadius="14">
+       <TextBlock x:Name="LumaTotal131" Foreground="#DAFDF8" FontSize="23" FontWeight="SemiBold"/>
+      </Border>
+     </StackPanel>
+     <Viewbox Grid.Column="1" Margin="36,0" StretchDirection="DownOnly" HorizontalAlignment="Left">
+      <TextBlock x:Name="LumaScope131" FontSize="29" Foreground="#BBD2E2" FontWeight="SemiBold"/>
+     </Viewbox>
+     <Border Grid.Column="2" x:Name="LumaSearch131" VerticalAlignment="Center" BorderBrush="#48578C9A" BorderThickness="2" Background="#B4213145" CornerRadius="34" Padding="22,12" Cursor="Hand">
+      <DockPanel>
+       <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="25" VerticalAlignment="Center" Foreground="White" Margin="0,0,16,0"/>
+       <ContentControl DockPanel.Dock="Right" Height="34" Focusable="False" ContentTemplate="{DynamicResource ButtonPromptY}"/>
+       <TextBlock x:Name="LumaQuery131" Text="Buscar por título" FontSize="25" VerticalAlignment="Center" Foreground="#DBEDF9" TextTrimming="CharacterEllipsis" Margin="0,0,14,0"/>
+      </DockPanel>
+     </Border>
+     <Border Grid.Column="3" x:Name="LumaExit131" Margin="28,0,0,0" VerticalAlignment="Center" Background="#302E4B65" CornerRadius="33" Padding="20,14" Cursor="Hand">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+       <ContentControl x:Name="LumaBack131" Height="34" Focusable="False"/>
+       <TextBlock Text="Volver" FontWeight="SemiBold" FontSize="25" VerticalAlignment="Center" Foreground="White" Margin="14,0,0,0"/>
+      </StackPanel>
+     </Border>
+     <Border Grid.ColumnSpan="4" Height="1" Background="#34389FB3" VerticalAlignment="Bottom"/>
+    </Grid>
+    <UniformGrid x:Name="LumaTiles131" Grid.Row="1" Columns="8" Rows="3"/>
+    <TextBlock x:Name="LumaEmpty131" Grid.Row="1" FontSize="34" Foreground="#C6DEEA" VerticalAlignment="Center" HorizontalAlignment="Center" Text="Sin coincidencias. Prueba con otro título." Visibility="Collapsed"/>
+    <Grid Grid.Row="2" Margin="12,0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Border Height="3" Grid.ColumnSpan="3" Background="#243C637E" VerticalAlignment="Top" CornerRadius="2"/>
+     <Border x:Name="LumaProgress131" Height="3" Grid.ColumnSpan="3" HorizontalAlignment="Left" Background="{DynamicResource LumaSecondary62}" VerticalAlignment="Top" CornerRadius="2"/>
+     <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+      <TextBlock x:Name="LumaPosition131" Foreground="{DynamicResource LumaSecondary62}" FontSize="20" FontWeight="Bold"/>
+      <Viewbox Height="52" StretchDirection="DownOnly" HorizontalAlignment="Left">
+       <TextBlock x:Name="LumaTitle131" FontWeight="SemiBold" FontSize="36" Foreground="White"/>
+      </Viewbox>
+     </StackPanel>
+     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+      <ContentControl x:Name="LumaAccept131" Height="36" Focusable="False"/>
+      <TextBlock Text="Ver ficha" FontSize="26" Foreground="White" Margin="14,0,41,0" VerticalAlignment="Center"/>
+     </StackPanel>
+     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+      <Border x:Name="LumaPrevious131" Padding="16,14" CornerRadius="17" Background="#33395266" Cursor="Hand"><ContentControl Height="31" Focusable="False" ContentTemplate="{DynamicResource ButtonPromptLB}"/></Border>
+      <TextBlock x:Name="LumaPage131" Margin="22,0" VerticalAlignment="Center" FontSize="25" FontWeight="SemiBold" Foreground="#DAEAF7"/>
+      <Border x:Name="LumaNext131" Padding="16,14" CornerRadius="17" Background="#33395266" Cursor="Hand"><ContentControl Height="31" Focusable="False" ContentTemplate="{DynamicResource ButtonPromptRB}"/></Border>
+     </StackPanel>
+    </Grid>
+   </Grid>
+   <Border x:Name="LumaKeyboard131" Background="#AC020810" Visibility="Collapsed">
+    <Border CornerRadius="34" Background="#FA102336" BorderBrush="#786FBFCE" BorderThickness="2" Padding="32" HorizontalAlignment="Center" VerticalAlignment="Center">
+     <StackPanel>
+      <TextBlock x:Name="LumaTyped131" Foreground="White" FontSize="34" FontWeight="SemiBold" Margin="9,0,9,24" TextTrimming="CharacterEllipsis" Width="982"/>
+      <UniformGrid x:Name="LumaKeys131" Width="1000" Height="400" Columns="10" Rows="4"/>
+      <Viewbox StretchDirection="DownOnly" Width="980" Height="44" Margin="0,21,0,0"><TextBlock x:Name="LumaTypingHint131" Foreground="#BFE4F2" FontSize="25"/></Viewbox>
+     </StackPanel>
+    </Border>
+   </Border>
+  </Grid>
+ </Viewbox>
+</Grid>

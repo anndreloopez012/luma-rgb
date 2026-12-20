@@ -76,6 +76,7 @@ public sealed partial class LumaCollections {
     void WireLibrary(ListBox list){
         if(list==null)return;
         ConnectLibrary(list);
+        ConnectGallery131(list);
         list.KeyDown-=CenterShortcut;
         list.KeyDown+=CenterShortcut;
     }

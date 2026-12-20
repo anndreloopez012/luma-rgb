@@ -365,13 +365,14 @@ public sealed partial class LumaCollections
                 cards.SizeChanged += CardResized;
                 cards.Unloaded += CardsUnloaded;
             }
-            var view = new Rect(cards.RenderSize);
+            var surface = gallery131 == null ? cards : gallery131.VisibleCards;
+            var view = new Rect(surface.RenderSize);
             int batch = cardGeneration;
             var pending = new Dictionary<Guid, TextBlock>();
             var keys = new List<AchievementSelection>();
-            foreach (var tile in RenderedCards(cards))
+            foreach (var tile in RenderedCards(surface))
             {
-                if (!tile.IsVisible || !view.IntersectsWith(tile.TransformToAncestor(cards).TransformBounds(new Rect(tile.RenderSize)))) continue;
+                if (!tile.IsVisible || !view.IntersectsWith(tile.TransformToAncestor(surface).TransformBounds(new Rect(tile.RenderSize)))) continue;
                 var label = FindElement(tile, "LumaCardAwards") as TextBlock;
                 var game = label == null ? null : label.Tag as Game;
                 if (game == null) continue;

@@ -39,7 +39,7 @@
   </Path>
   <TextBlock Text="L U M A" Margin="15,0,0,0" FontFamily="Segoe UI" Foreground="#F7FFFF" FontWeight="Bold" FontSize="31" VerticalAlignment="Center"/>
   <Border Width="1.5" Height="33" Background="#50E8FFFF" Margin="33,0"/>
-  <TextBlock Text="Biblioteca" Foreground="#EDF4FA" FontSize="27" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  <TextBlock x:Name="LumaBrowse131" Text="Biblioteca" Foreground="#EDF4FA" FontSize="27" FontWeight="SemiBold" VerticalAlignment="Center"/>
   <Border Background="#26D4FAFF" CornerRadius="10" Margin="15,0,0,0" Padding="12,3" VerticalAlignment="Center">
    <TextBlock Text="{Binding Items.Count, ElementName=PART_ListGameItems}" Foreground="#BDFEF7" FontSize="20" FontWeight="SemiBold"/>
   </Border>
@@ -187,6 +187,14 @@
    <Border Grid.ColumnSpan="3" Height="1" Background="#25D4F6FF" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
   </Grid>
   <ListBoxEx Grid.Row="2" x:Name="PART_ListGameItems" Margin="0" Background="Transparent" BorderThickness="0" KeyboardNavigation.DirectionalNavigation="Once"/>
+  <Grid x:Name="LumaShelf131" Grid.Row="2" Visibility="Collapsed" Background="Transparent" Margin="24,0"/>
+  <Grid x:Name="LumaMoreHero131" Visibility="Collapsed" Margin="76,0">
+   <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
+    <TextBlock Text="B I B L I O T E C A    /    C O L E C C I Ó N" Foreground="{DynamicResource LumaSecondary62}" FontSize="23" FontWeight="Bold"/>
+    <TextBlock Text="Ver todos" Foreground="White" FontSize="98" FontWeight="Bold"/>
+    <TextBlock x:Name="LumaMoreCount131" Foreground="#E4F1FF" FontSize="32"/>
+   </StackPanel>
+  </Grid>
   <StackPanel Grid.RowSpan="3" HorizontalAlignment="Center" VerticalAlignment="Center">
    <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
     <DataTrigger Binding="{Binding Items.Count,ElementName=PART_ListGameItems}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
@@ -217,3 +225,4 @@
  </Viewbox>
 </Grid>
 </Grid>
+@gallery

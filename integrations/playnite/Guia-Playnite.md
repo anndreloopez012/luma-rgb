@@ -1,5 +1,15 @@
 # Luma Deck para Playnite
 
+## Ver todos
+
+En una colección de más de diez juegos verás diez portadas y una tarjeta **Ver todos**. Entra con el botón de confirmar del mando o haz clic en la tarjeta. También puedes hacer clic en **Biblioteca** para abrir la cuadrícula de cualquier colección, incluso si solo tiene un juego.
+
+* **Cruceta o palanca izquierda** para recorrer las portadas. **LB / RB**, los gatillos o la rueda cambian de página. Cada página admite 24 juegos.
+* **Y** abre el teclado en pantalla. Escribe con la cruceta y el botón de confirmar, borra con **X** y vuelve a los resultados con **Y**. También puedes empezar a escribir en un teclado físico. Las tildes y las mayúsculas son opcionales.
+* **Confirmar** abre la ficha del juego elegido. Al volver recuperas el mismo lugar. **Volver** cierra el teclado, borra la búsqueda si la hay y regresa a la fila.
+
+La cuadrícula sigue el filtro y el orden de Playnite. Para recorrer la biblioteca entera selecciona la categoría **Todos** y quita los filtros de búsqueda previos.
+
 ## Mi consola
 
 En pantalla completa abre **Menú → Extensiones → Mi consola**. También puedes entrar desde **Amigos → Configuración → Mi consola** y desde el final de la lista de logros. Cambia de sección con **LB / RB**, recorre la lista con la cruceta y pulsa el botón que indique la barra inferior para elegir o volver. **Y** vuelve a consultar el estado.
@@ -81,13 +91,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.16.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.17.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.16.0
+## Aspecto y controles de la versión 1.17.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
