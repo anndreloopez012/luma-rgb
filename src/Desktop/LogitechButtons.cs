@@ -10,7 +10,7 @@ using System.Diagnostics;
 internal sealed class LogitechButtons
 {
     readonly ILogitechHid hid;
-    readonly Action<int,bool> change;
+    readonly Action<int,bool> change,observeNative;
     readonly Func<int,bool> assigned;
     readonly Action<bool> ready;
     byte profile,buttons,sensor,report;
@@ -25,8 +25,9 @@ internal sealed class LogitechButtons
     internal static byte[] Mapping(bool back,bool forward){
         return new byte[]{1,2,3,0,(byte)(back?0:4),(byte)(forward?0:5),0,0,0,0,0,0,0,14,15,16};
     }
-    internal LogitechButtons(ILogitechHid hid,Func<int,bool> assigned,Action<int,bool> change,Action<bool> ready){
+    internal LogitechButtons(ILogitechHid hid,Func<int,bool> assigned,Action<int,bool> change,Action<bool> ready,Action<int,bool> observeNative=null){
         this.hid=hid;this.assigned=assigned;this.change=change;this.ready=ready;
+        this.observeNative=observeNative;
     }
     static void Require(bool condition){
         if(!condition)throw new InvalidDataException("Perfil incompatible");
@@ -91,9 +92,9 @@ internal sealed class LogitechButtons
             if((diff&(1<<i))==0)continue;
             bool down=(next&(1<<i))!=0;
             int id=slots[i];
-            if(id==25&&!down&&shifting){shifting=false;Dpi(current);}
-            else if(id>=23&&!assigned(id)){
-                if(!down)continue;
+            bool native=(id>=23||id==11||id==12)&&!assigned(id);
+            if(id==25&&!down&&shifting){shifting=false;Dpi(current);native=true;}
+            else if(native&&id>=23&&down){
                 if(id==25){shifting=true;Dpi(shift);}
                 else{
                     int target=id==23?dpi.Where(n=>n>current).DefaultIfEmpty(current).Min()
@@ -101,7 +102,11 @@ internal sealed class LogitechButtons
                     if(target!=current&&!shifting)Dpi(target);
                     current=target;
                 }
-            }else if(id!=11&&id!=12||assigned(id))change(id,down);
+            }
+            // Watching a native button never makes it an assignment. G4
+            // keeps its temporary shift and G5/G6 retain their Windows map.
+            if(!native)change(id,down);
+            else if(observeNative!=null)observeNative(id,down);
         }
     }
     static bool Restore(Action action){

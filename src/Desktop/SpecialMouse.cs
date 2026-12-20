@@ -58,8 +58,8 @@ partial class Luz
                 if(!IdentifyReceiver53((int)receiver53))return "Identifica la rueda del G604 en la PC para vincular el receptor LIGHTSPEED.";
                 return SpecialEnabled53?SpecialStatus53+" · Revisa el receptor y el perfil de fábrica del G604.":"Activa Botones G en la PC para usar el control físico.";
             }
-            if(id>=20&&id<=22)return "Sin macro envía F"+(id-7)+" para juegos. Si asignas una macro, solo se ejecuta esa acción.";
-            return "La macro sustituye la función del G604. Quita la asignación para recuperar "+(id<=12?"la navegación.":"el control de DPI.");
+            if(id>=20&&id<=22)return "Mantén pulsado el botón para mantener la tecla asignada. Sin asignación envía F"+(id-7)+".";
+            return "La asignación sustituye la función del G604. Quítala para recuperar "+(id<=12?"la navegación.":"el control de DPI.");
         }
         return Map53[id].hint;
     }
@@ -72,12 +72,11 @@ partial class Luz
     Thread specialWorker53;
     ManualResetEvent specialEnd53;
     volatile int specialAssignments53;
-    readonly bool[] specialHeld53=new bool[3];
     void BindSpecial53(){
         int mask=0;
         // Only G604 slots belong to this 32-bit mask. Extended HID IDs
         // would otherwise wrap modulo 32 and shadow unrelated G buttons.
-        foreach(int id in bindings51.Keys)if(id>=11&&id<=25)mask|=1<<id;
+        foreach(int id in bindings51.Keys)if(id>=11&&id<=25&&ValidMacro51(id,bindings51[id]))mask|=1<<id;
         specialAssignments53=mask;
         if(!WantsSpecial53){
             StopSpecial53();
@@ -104,21 +103,16 @@ partial class Luz
         specialWorker53=null;
     }
     void ReleaseSpecial53(){
-        for(int i=0;i<3;i++)if(specialHeld53[i])GameKey53(i,false);
-    }
-    void GameKey53(int i,bool down){
-        if(specialHeld53[i]==down)return;
-        byte keyCode=(byte)(124+i); // VK_F13 to VK_F15
-        if(down&&(GetAsyncKeyState(keyCode)&0x8000)!=0)return;
-        keybd_event(keyCode,(byte)Legend60(keyCode,0),down?0u:2u,UIntPtr.Zero);
-        specialHeld53[i]=down;
+        heldKeys131.Clear();
+        ClearSpecialPulses131();
     }
     void PressSpecial53(int id,bool down){
         if(!SpecialReady53)return;
         bool side=id>=20&&id<=22;
         if(side)MouseLive53(2,id,down);
-        if(!down){if(side)GameKey53(id-20,false);return;}
-        if(detected53!=null||detectedExtra53!=null)return;
+        bool testing=SignalAssignment131(id,down);
+        if(!down){if(side)heldKeys131.Release(id-20);return;}
+        if(testing||detected53!=null||detectedExtra53!=null)return;
         if(id==18||id==19){
             // Mouse tilt stays native in function. Only Ctrl+Alt adds a macro.
             int size=IntPtr.Size==8?40:28;
@@ -128,8 +122,12 @@ partial class Luz
             SendInput(1,bytes,size);
             if((GetAsyncKeyState(17)&GetAsyncKeyState(18)&0x8000)==0)return;
         }
+        byte code;
+        if(side&&!stop&&!inDialog&&hubDialog==null&&SideKey131(id,armed51.Contains(id)?bindings51[id]:null,out code)){
+            if(!WouldTrigger131(code))heldKeys131.Press(id-20,code);
+            return;
+        }
         if(armed51.Contains(id))Run51(id);
-        else if(side&&!inDialog&&hubDialog==null)GameKey53(id-20,true);
     }
     void SpecialLoop53(ManualResetEvent end){
         // All WinForms state and key-down/key-up tracking lives on the UI
@@ -153,7 +151,8 @@ partial class Luz
                     using(var transport=new LogitechTransport(0xc539)){
                         var buttons=new LogitechButtons(transport,id=>(specialAssignments53&(1<<id))!=0,
                             (id,down)=>post(()=>PressSpecial53(id,down)),
-                            on=>state(on,on?"G604 activo":"Reconectando"));
+                            on=>state(on,on?"G604 activo":"Reconectando"),
+                            (id,down)=>{if(PulseListening131)post(()=>SignalAssignment131(id,down));});
                         buttons.Run(()=>end.WaitOne(0));
                     }
                 }catch(InvalidDataException){state(false,"Perfil no compatible");}

@@ -59,6 +59,7 @@ static class LogitechButtonsTests
     public static void Test(Action<bool,string> check){
         var d=new Device();
         var changes=new List<int>();
+        var native=new List<int>();
         d.pending.Enqueue(new byte[]{0x11,2,10,0,0,64,0}); // other wireless endpoint
         d.pending.Enqueue(new byte[]{0x11,1,10,7,0,64,0}); // command, not event
         d.pending.Enqueue(new byte[]{0x11,1,9,0,0,64,0});  // another feature
@@ -70,10 +71,12 @@ static class LogitechButtonsTests
             active=true;
             check(d.watching&&d.mode==2&&d.map.SequenceEqual(new byte[]{1,2,3,0,0,5,0,0,0,0,0,0,0,14,15,16}),
                 "G604 conserva clics y Adelante, sustituye Atrás y los botones especiales");
-        });
+        },(id,down)=>native.Add(down?id:-id));
         session.Run(()=>d.pending.Count==0);
         check(active&&changes.SequenceEqual(new[]{20,21,-20,22,-21,-22,11,-11,18,-18,19,-19}),
             "G604 distingue pulsación, liberación, botones simultáneos y receptor");
+        check(native.SequenceEqual(new[]{12,-12,25,-25,24,-24,23,-23}),
+            "G604 muestra G6, G4 y DPI sin lanzar asignaciones ni cambiar la función nativa");
         check(d.dpi.SequenceEqual(new[]{400,3200,1600,3200}),"G604 permite alternar DPI y mantener G4");
         check(!d.watching&&d.mode==1&&d.map.SequenceEqual(Device.Identity()),"G604 restaura al salir");
         foreach(var unsafeDevice in new[]{new Device{model="G915 TKL"},new Device{custom=true},new Device{mode=2}}){

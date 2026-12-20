@@ -94,7 +94,7 @@ partial class Luz
         if(count>64||count<header+12)return;
         uint type=BitConverter.ToUInt32(input,0);
         if(type!=0)return;
-        if(detectedExtra53!=null||extraBound53){
+        if(detectedExtra53!=null||extraBound53||PulseListening131){
             bool learning=detectedExtra53!=null;
             ListenExtra53(MouseHandle53(input),BitConverter.ToUInt32(input,(int)header+8));
             if(learning)return;
@@ -105,7 +105,12 @@ partial class Luz
             if((flags&16)!=0)detected53((int)Product53(input));
             return;
         }
-        int code=Signal53(flags,BitConverter.ToInt16(input,(int)header+6),(GetAsyncKeyState(17)&GetAsyncKeyState(18)&0x8000)!=0);
+        short delta=BitConverter.ToInt16(input,(int)header+6);
+        if(PulseListening131){
+            pulses131.Raw(MouseHandle53(input),flags,delta);
+            return;
+        }
+        int code=Signal53(flags,delta,(GetAsyncKeyState(17)&GetAsyncKeyState(18)&0x8000)!=0);
         if(code>=0&&(!SpecialReady53||code>12))Run51(code);
     }
 }

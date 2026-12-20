@@ -3173,7 +3173,7 @@ const Suite=(()=>{
     // Refresh only the screens affected by the permission change. In particular,
     // revoking media access must not discard an unfinished keyboard preview.
     const affected=[4|128,1,255,1|2|4|64,255,64,0,64,128][page];
-    if(!first&&page===6&&(rgbChanged||(changed&(4|64))))
+    if(!first&&page===6&&(rgbChanged||(changed&(2|4|64))))
       view.querySelector(".hub52")?.dispatchEvent(new CustomEvent("permission71",{detail:{next:s,changed,rgbChanged}}));
     const rebuild=first||!!(changed&affected)||[2,4].includes(page)&&permissions66;
     if(rebuild){

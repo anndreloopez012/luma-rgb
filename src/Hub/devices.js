@@ -76,6 +76,10 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
     const sound=(screen===2||screen===3), lights=screen===0||pane==="rgb";
     const relevant=sound?!!(changed&4):lights?rgbChanged:!!(changed&64);
     const input=screen===1||screen===5;
+    if(input&&!lights&&(changed&2)){
+      area.querySelector('.assign132')?.dispatchEvent(new Event('library132'));
+      if(!relevant)return;
+    }
     const allowed=sound?can(4):lights?online.rgb:can(64);
     if(!relevant&&(!input||dirty||writing))return;
     if(relevant&&!allowed){
@@ -472,16 +476,74 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
     const period=devices.some(d=>d.primary&&Number.isFinite(d.peak))?1400:3500;
     setTimeout(poll54,period);
   }
+  // These controls edit only a local preview. Keep focus while their pressed state changes.
+  function option132(parent,label,choose,icon){
+    const b=node(parent,'button',label);b.type='button';b.onclick=choose;
+    if(icon){
+      const ns='http://www.w3.org/2000/svg';
+      const mark=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+      mark.setAttribute('aria-hidden','true');mark.setAttribute('viewBox','0 0 24 24');
+      path.setAttribute('d',icon);mark.append(path);b.prepend(mark);
+    }
+    return b;
+  }
+  function keyboard132(parent,keys,keyRows,selected,changed){
+    // Use Windows' legends, including the user's punctuation and keypad layout.
+    const ids=Object.keys(keys);
+    const available=new Set(ids);
+    const take=codes=>codes.map(code=>'k'+code).filter(id=>available.delete(id));
+    const letters=s=>take([...s].map(c=>c.charCodeAt(0)));
+    const functions=take(Array.from({length:24},(_,i)=>112+i));
+    const numeric=take([144,111,106,109,103,104,105,107,100,101,102,97,98,99,96,110]);
+    const main=[letters('1234567890'),letters('QWERTYUIOP'),letters('ASDFGHJKL').concat(/^ñ$/i.test(keys.k192)?take([192]):[]),
+      letters('ZXCVBNM').concat(take([188,190,189])),take([17,16,18,32,13])].filter(row=>row.length);
+    const rest=[...available].sort((a,b)=>keyRows[a]-keyRows[b]);
+    const tabs=node(parent,'div','','keySets132'),surface=node(parent,'div','','keySurface132');
+    const sets=[['ABC',main.flat()],['F1–F24',functions],['Num',numeric],['Más',rest]].filter(([,list])=>list.length);
+    let active=sets.find(([,list])=>list.includes(selected))||sets[0];
+    function display([name,list]){
+      [...tabs.children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===name));
+      surface.replaceChildren();
+      const board=node(surface,'div','','keys132');
+      const key=(p,id)=>{
+        const b=option132(p,keys[id],()=>{
+          board.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed',false);
+          selected=id;b.setAttribute('aria-pressed',true);changed(id);
+        });
+        b.setAttribute('aria-pressed',id===selected);
+        b.dataset.code=id;
+        if(name==='Num'&&id!=='k144')b.setAttribute('aria-label','Num · '+keys[id]);
+      };
+      if(name==='ABC'){
+        for(const row of main){
+          const line=node(board,'div','','keyLine132');
+          row.forEach(id=>key(line,id));
+        }
+      }else{
+        board.classList.add(name==='Num'?'num132':name==='Más'?'more132':'fn132');
+        list.forEach(id=>key(board,id));
+      }
+    }
+    for(const group of sets)option132(tabs,group[0],()=>{if(active!==group)display(active=group);});
+    if(active)display(active);
+  }
   let trigger=-1;
-  function inputs(data,macro){
+  function inputs(data,macro,focus=false){
     const [hero,form]=form52();
-    const msg=note(form,'Al aplicar, confirma el cambio en la PC.');
+    const confirmation='Confirma el cambio en la PC.';
+    const msg=note(form,confirmation);
     async function commit(value){
-      if(writing||!root.isConnected)return;
+      if(writing||!form.isConnected||!can(64))return;
       writing=true;area.inert=true;msg.textContent='Esperando confirmación en la PC…';
       try{await api('input52',value);dirty=false;await load(screen,true);toast('Ajustes guardados en Windows');}
       catch{msg.textContent='No se guardó. Revisa la confirmación y si el atajo está disponible.';}
-      finally{writing=false;area.inert=false;}
+      finally{
+        writing=false;area.inert=false;
+        if(macro&&root.isConnected)requestAnimationFrame(()=>{
+          const target=area.querySelector('.types132 [aria-pressed=true]');
+          if(target&&document.activeElement===document.body)target.focus({preventScroll:true});
+        });
+      }
     }
     if(!macro){
       let choice=data.settings.find(x=>x.available);
@@ -532,14 +594,25 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
     const group=x=>x.row<0?0:x.row<6?1:x.row<9?2:3;
     const mode=group(active);
     const menu=node(hero,'div','','group53');
+    const focusEditor=()=>{
+      const current=form.querySelector('.types132 [aria-pressed=true],.steps62 .pick52')||form.querySelector('.pick52');
+      current?.focus({preventScroll:true});
+      form.scrollIntoView({block:matchMedia('(max-width:799px)').matches?'start':'nearest',
+        behavior:document.documentElement.classList.contains('still129')?'instant':'smooth'});
+    };
     const choose=i=>{
-      if(i===trigger||!leave())return;
-      dirty=false;trigger=i;inputs(data,true);
+      if(i===trigger){focusEditor();return;}
+      if(!leave())return;
+      dirty=false;trigger=i;inputs(data,true,true);
     };
     menu.hidden=isMouse;
     ['','Principal','Num y más','F directa'].forEach((title,i)=>{
       if(!title||isMouse||!visible.some(k=>group(k)===i))return;
-      const b=button(menu,title,()=>{if(mode!==i){const first=data.bindings.find(v=>group(v)===i);if(first)choose(first.index);}});
+      const b=button(menu,title,()=>{
+        if(mode===i||!leave())return;
+        dirty=false;trigger=visible.find(v=>group(v)===i).index;inputs(data,true);
+        area.querySelector('.group53 [aria-pressed=true]')?.focus({preventScroll:true});
+      });
       b.setAttribute('aria-pressed',i===mode);
     });
     function key53(p,k){
@@ -599,7 +672,7 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
         const modern=typeof data.specialReady==='boolean';
         node(status,'strong',modern&&(g604||data.receiver)&&data.specialStatus||'Botones G · Logitech G604');
         node(status,'p',!modern?'Actualiza Luma en Windows para usar los botones G sin escribir números.':
-          ready?'Sin macro, G7 envía F13, G8 envía F14 y G9 envía F15. El teclado conserva sus números.':
+          ready?'Por defecto, G7 envía F13, G8 envía F14 y G9 envía F15. El teclado conserva sus números.':
           !data.receiver?'En la PC, abre Periféricos → Botones y teclas → Identificar y pulsa la rueda del G604 por LIGHTSPEED.':
           !data.specialEnabled?'En la PC, abre Periféricos → Botones y teclas → Activar G.':
           'Comprueba la conexión LIGHTSPEED en la PC y pulsa Actualizar dispositivos.');
@@ -646,47 +719,227 @@ window.Studio52=({view,api,button,node,select,online,can,inventory,toast,go,mixe
       active.active?'Activa':active.steps.length?'Revisar':gameKey(active)||'Libre');
     if(!editable)recap.classList.add('paused53');
     if(active.hint&&(editable||typeof data.specialReady==='boolean'))note(hero,active.hint);
+    const keys=data.keys||{},keyRows=data.keyRows||{},modern=Object.keys(keys).length>0;
+    const isProgram=id=>id==='program'||/^p[0-9A-F]{32}$/.test(id);
+    const labelOf=id=>isProgram(id)?(can(2)&&data.programsAllowed&&id!=='program'?data.programs?.[id]||'Programa no disponible':'Programa de la PC'):
+      keys[id]?(keyRows[id]===7&&id!=='k144'?'Num · ':'')+keys[id]:data.actions[id]||'No disponible';
+    const removeName=modern?'Eliminar asignación':'Eliminar macro';
+    const remove=()=>button(form,removeName,()=>commit('macro:'+trigger+':remove'),'danger');
     const flow=node(hero,'div','','flow52');
-    node(form,'label',isMouse?'Buscar botón':'Buscar tecla');
-    picker(form,Object.fromEntries(visible.map(b=>[b.index,b.title])),trigger,'Activador',v=>{trigger=Number(v);inputs(data,true);});
+    if(modern){
+      form.classList.add('assign132');
+      form.addEventListener('library132',()=>{
+        if(can(2))return;
+        data.programs={};data.programsAllowed=false;
+        for(const k of data.bindings)if(isProgram(k.steps[0]))k.steps=['program'];
+      });
+      const lead=node(form,'div','','assignLead132');
+      node(lead,'strong','Asignar a');
+      option132(lead,'Ver mapa',()=>{
+        const current=stage.querySelector('[aria-pressed=true]');
+        current?.focus({preventScroll:true});current?.scrollIntoView({block:'center',inline:'nearest'});
+      },'M5 14l7-7 7 7');
+    }else node(form,'label',isMouse?'Buscar botón':'Buscar tecla');
+    picker(form,Object.fromEntries(visible.map(b=>[b.index,b.title])),trigger,'Activador',v=>{trigger=Number(v);inputs(data,true,true);});
+    msg.setAttribute('role','status');
+    if(focus)requestAnimationFrame(()=>{if(form.isConnected)focusEditor();});
     if(!editable){
-      for(const [i,step] of active.steps.entries())node(flow,'span',(i+1)+'  ·  '+data.actions[step]);
-      if(active.steps.length){
-        button(form,'Eliminar macro',()=>commit('macro:'+trigger+':remove'),'danger');
-        form.append(msg);
-      }
+      const showSaved=()=>{
+        flow.replaceChildren();
+        active.steps.forEach((step,i)=>node(flow,'span',(i+1)+'  ·  '+labelOf(step)));
+      };
+      showSaved();form.addEventListener('library132',showSaved);
+      if(active.steps.length){remove();form.append(msg);}
       button(form,'Volver a consultar la PC',()=>load(screen),'secondary52');
       return;
     }
-    const picks=node(form,'div','','steps62'),buttons=[];
-    const quick=node(form,'div','','quick58');
-    for(const [id,label] of [['mic','Micrófono'],['play','Play / pausa'],['switch','Cambiar app'],['shot','Captura']]){
-      if(data.actions[id])button(quick,label,()=>{buttons[0].value=id;buttons[0].dispatchEvent(new Event('change',{bubbles:true}));});
+    const initial=active.steps[0];
+    let type=!modern||active.steps.length>1?'macro':!initial||keys[initial]?'key':isProgram(initial)?'program':'action';
+    const drafts={key:[],action:[],program:[],macro:[]};
+    drafts[type]=active.steps.slice();
+    const types=node(form,'div','','types132');
+    types.hidden=!modern;
+    if(modern){
+      types.setAttribute('role','group');types.setAttribute('aria-label','Tipo de asignación');
+      for(const [id,name,path] of [
+        ['key','Tecla','M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.2m3.7 0h.2m3.7 0h.2m3.7 0h.2M6 12h.2m3.7 0h.2m3.7 0h.2m3.7 0h.2M8 15h8'],
+        ['action','Acción','M14 2 4 14h7l-1 8L20 10h-7Z'],
+        ['program','Programa','M3 4h18v16H3zm0 5h18M7 6.5h.2m4 6 4 2-4 2z'],
+        ['macro','Macro','M3 4h6v6H3zM15 14h6v6h-6zM12 7h3a3 3 0 0 1 3 3v1M6 13v1a3 3 0 0 0 3 3h3']
+      ]){
+        const b=option132(types,name,()=>{
+          if(id===type)return;
+          if(id==='macro'&&!drafts.macro.length&&type!=='program')drafts.macro=drafts[type].slice();
+          type=id;display();
+        },path);
+        b.dataset.type=id;
+      }
     }
-    const actions=()=>buttons.map(b=>b.value).filter(Boolean);
-    const render=()=>{
+    const panel=node(form,'div','','assignmentPanel132');
+    const preview=node(form,'div','','assignmentPreview132');preview.hidden=!modern;
+    preview.setAttribute('role','status');preview.setAttribute('aria-atomic','true');
+    const save=button(form,modern?'Guardar asignación':'Guardar macro',()=>{
+      if(type==='program'&&(!can(2)||!data.programsAllowed))return;
+      return commit('macro:'+trigger+':'+drafts[type].join(','));
+    },'primary');
+    if(active.steps.length)remove();
+    form.append(msg);
+    function conflict(chosen){
+      const direct=data.bindings.find(k=>k.direct&&(k===active||k.steps.length)&&chosen.includes('k'+k.vk));
+      if(direct)return direct.label+' ya es una tecla directa. Elige otra tecla.';
+      const source=active.direct&&data.bindings.find(k=>k!==active&&k.steps.includes('k'+active.vk));
+      if(source)return source.title+' ya envía '+active.label+'. Cambia esa asignación primero.';
+      return '';
+    }
+    function refresh(){
+      const chosen=drafts[type],same=chosen.join(',')===active.steps.join(',');
+      dirty=Object.values(drafts).some(steps=>steps.some(Boolean)&&steps.filter(Boolean).join(',')!==active.steps.join(','));
+      const valid=id=>id&&(type==='program'?can(2)&&data.programsAllowed&&data.programs?.[id]:keys[id]||data.actions[id]);
+      const warning=chosen.some(Boolean)&&conflict(chosen);
+      msg.textContent=warning||confirmation;
+      msg.classList.toggle('warning132',!!warning);
+      save.disabled=!!warning||same||!chosen.every(valid)||!chosen.some(id=>!id.startsWith('wait'));
+      const label=chosen.filter(Boolean).map(labelOf).join(' → ');
       flow.replaceChildren();
-      const chosen=actions();
-      chosen.forEach((s,i)=>node(flow,'span',(i+1)+'  ·  '+data.actions[s]));
-      quick.hidden=!!chosen.length;
-      save.disabled=!chosen.some(s=>!s.startsWith('wait'))||JSON.stringify(chosen)===JSON.stringify(active.steps);
-      add.hidden=buttons.length>=6;
-    };
-    const step=s=>{
-      const label='Paso '+(buttons.length+1);
-      const row=node(picks,'div','','step62');
-      node(row,'label',label);
-      const b=select(row,data.actions,label);buttons.push(b);b.value=s;
-      const remove=button(row,'×',()=>{
-        const next=buttons.filter(btn=>btn!==b).map(btn=>btn.value);
-        buttons.length=0;picks.replaceChildren();(next.length?next:['']).forEach(step);changed();render();
-      },'delete62');remove.setAttribute('aria-label','Quitar '+label.toLowerCase());
-      b.onchange=()=>{changed();render();};
-    };
-    const add=button(form,'＋ Añadir paso',()=>{if(buttons.length<6)step('');render();});
-    const save=button(form,'Guardar macro',()=>commit('macro:'+trigger+':'+actions().join(',')),'primary');
-    if(active.steps.length)button(form,'Eliminar macro',()=>commit('macro:'+trigger+':remove'),'danger');
-    (active.steps.length?active.steps:['']).forEach(step);form.append(msg);render();
+      if(!modern){
+        chosen.forEach((s,i)=>{if(s)node(flow,'span',(i+1)+'  ·  '+labelOf(s));});
+        return;
+      }
+      preview.replaceChildren();
+      node(preview,'b',active.row>=0?active.title:active.label);node(preview,'span','→');
+      node(preview,'strong',label||({key:'Elige una tecla',action:'Elige una acción',program:'Elige un programa',macro:'Añade un paso'})[type]);
+      preview.classList.toggle('chosen132',!!label);
+    }
+    function chooseOne(id){
+      drafts[type]=id?[id]:[];
+      refresh();
+    }
+    function shortcuts(parent,selectId){
+      const quick=node(parent,'div','','quick58');
+      for(const [id,label] of [['mic','Micrófono'],['play','Play / pausa'],['switch','Cambiar app'],['shot','Captura']]){
+        if(data.actions[id])option132(quick,label,()=>selectId(id)).dataset.action=id;
+      }
+      return quick;
+    }
+    function actionPanel(){
+      const options=Object.fromEntries(Object.entries(data.actions).filter(([id])=>id&&!id.startsWith('wait')));
+      const list=select(panel,{'':'Elegir acción',...options},'Acción');
+      list.value=drafts.action[0]||'';
+      const quick=shortcuts(panel,id=>{list.value=id;list.onchange();});
+      const mark=()=>[...quick.children].forEach(b=>b.setAttribute('aria-pressed',list.value===b.dataset.action));
+      list.onchange=()=>{chooseOne(list.value);mark();};
+      mark();
+    }
+    let waitedForPrograms=false;
+    function programPanel(){
+      if(!can(2)){
+        note(panel,'Activa el permiso Juegos en la PC para elegir un programa.');return;
+      }
+      const choices=data.programsAllowed?Object.entries(data.programs||{}).filter(([id])=>isProgram(id)&&id!=='program'):[];
+      if(!choices.length){
+        const info=note(panel,data.programsLoading?'La PC está preparando la lista de programas.':'No hay programas disponibles. Revisa la biblioteca en la PC.');
+        const retry=button(panel,'Actualizar programas',async()=>{
+          const latest=await api('input52','',undefined,6500);
+          if(!info.isConnected||!can(2)||!can(64))return;
+          data.programs=latest.programs;data.programsAllowed=latest.programsAllowed;data.programsLoading=latest.programsLoading;
+          display();types.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+        },'secondary52');
+        // The PC builds its first local catalog asynchronously. Retry only once
+        // and only while this picker is still visible to an authorized phone.
+        if(data.programsLoading&&!waitedForPrograms){
+          waitedForPrograms=true;
+          setTimeout(()=>{
+            if(info.isConnected&&!document.hidden&&!view.closest('[hidden]')&&can(66))retry.click();
+          },1000);
+        }
+        return;
+      }
+      const search=node(panel,'input','','filter132');
+      search.type='search';search.autocomplete='off';search.placeholder='Buscar programa en la PC';
+      search.setAttribute('aria-label','Buscar programa');
+      const list=node(panel,'div','','programs132');
+      const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      choices.sort(([a,x],[b,y])=>Number(b===drafts.program[0])-Number(a===drafts.program[0])||x.localeCompare(y,'es'));
+      const filter=()=>{
+        const q=clean(search.value.trim());
+        list.replaceChildren();list.scrollTop=0;
+        const rows=choices.filter(([,name])=>clean(name).includes(q));
+        if(!rows.length)note(list,'Sin coincidencias. Prueba con otro nombre.');
+        function batch(start){
+          for(const [id,name] of rows.slice(start,start+40)){
+            const b=option132(list,'',()=>{
+              if(!can(2))return;
+              list.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed',false);
+              b.setAttribute('aria-pressed',true);chooseOne(id);
+            });
+            b.setAttribute('aria-pressed',id===drafts.program[0]);
+            node(b,'b',Array.from(name)[0]?.toUpperCase()).setAttribute('aria-hidden','true');
+            node(b,'span',name);
+          }
+          if(rows.length>start+40){
+            const more=option132(list,'Ver más programas',()=>{
+              more.remove();batch(start+40);list.children[start+40]?.focus();
+            });
+          }
+        }
+        batch(0);
+      };
+      search.oninput=filter;filter();
+    }
+    function macroPanel(){
+      const picks=node(panel,'div','','steps62');
+      const quick=shortcuts(panel,id=>{drafts.macro[0]=id;steps();focusStep(0);});
+      const add=option132(panel,'＋ Añadir paso',()=>{
+        if(drafts.macro.length>=6)return;
+        drafts.macro.push('');steps();focusStep(drafts.macro.length-1);
+      });
+      add.className='add132';
+      if(modern)note(panel,'Combina hasta 6 teclas, acciones o pausas. Se ejecutan en orden.');
+      function focusStep(index){
+        requestAnimationFrame(()=>picks.children[index]?.querySelector('.pick52')?.focus());
+      }
+      function steps(){
+        picks.replaceChildren();
+        if(!drafts.macro.length)drafts.macro.push('');
+        drafts.macro.forEach((id,i)=>{
+          const label='Paso '+(i+1),row=node(picks,'div','','step62');
+          node(row,'label',label);
+          const list=select(row,{'':'Elegir paso',...data.actions},label);
+          if(modern){
+            const group=node(list,'optgroup');group.label='Teclas';
+            for(const key of Object.keys(keys))group.append(new Option('Tecla · '+labelOf(key),key));
+          }
+          list.value=id;
+          const remove=option132(row,'×',()=>{
+            drafts.macro.splice(i,1);steps();focusStep(Math.min(i,drafts.macro.length-1));
+          });
+          remove.className='delete62';remove.setAttribute('aria-label','Quitar '+label.toLowerCase());
+          list.onchange=()=>{drafts.macro[i]=list.value;mark();};
+        });
+        mark();
+      }
+      function mark(){
+        quick.hidden=drafts.macro.some(Boolean)||drafts.macro.length>1;
+        add.hidden=drafts.macro.length>=6;
+        refresh();
+      }
+      steps();
+    }
+    function display(){
+      [...types.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===type));
+      panel.replaceChildren();
+      panel.dataset.type=type;
+      if(type==='key')keyboard132(panel,keys,keyRows,drafts.key[0],chooseOne);
+      else if(type==='action')actionPanel();
+      else if(type==='program')programPanel();
+      else macroPanel();
+      refresh();
+    }
+    form.addEventListener('library132',()=>{
+      if(!can(2))drafts.program=isProgram(active.steps[0])?['program']:[];
+      if(type==='program')display();else refresh();
+    });
+    display();
   }
 
   // Light zones and shortcuts belong to their device. Non-input RGB stays under Gabinete.

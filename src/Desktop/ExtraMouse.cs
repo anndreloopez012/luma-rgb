@@ -62,6 +62,7 @@ partial class Luz
         if(onButton==null||detected53!=null||detectedExtra53!=null)return false;
         if(!mouseBound51)mouseBound51=Register53(2,true);
         if(!mouseBound51)return false;
+        if(PulseListening131)foreach(var device in extraDevices53.Keys)ClearRawPulses131(device);
         extraDevices53.Clear();
         detectedExtra53=onButton;
         extraTimer53=new Timer{Interval=12000};
@@ -98,16 +99,21 @@ partial class Luz
         if(!extraDevices53.TryGetValue(handle,out source)){
             if((bitmap&0x1ffe0)==0)return;
             try{source=ProbeExtra53(handle);}catch{return;}
-            if(extraDevices53.Count>64)extraDevices53.Clear();
+            if(extraDevices53.Count>64){
+                if(PulseListening131)foreach(var device in extraDevices53.Keys)ClearRawPulses131(device);
+                extraDevices53.Clear();
+            }
             extraDevices53[handle]=source;
         }
         if(source.device==null)return;
+        bool preview=PulseListening131&&detectedExtra53==null;
         uint down=ExtraDown53(source.held,bitmap,source.count);
+        uint changed=preview?down|ExtraDown53(bitmap,source.held,source.count):down;
         source.held=bitmap;
-        if(down==0||detected53!=null)return;
+        if(changed==0||detected53!=null)return;
         if(detectedExtra53!=null&&(down&(down-1))!=0)return;
         for(int bit=5;bit<=16;bit++){
-            if((down&(1u<<bit))==0)continue;
+            if((changed&(1u<<bit))==0)continue;
             int id=ExtraFirst53+bit-5;
             string saved;
             bool linked=extraLinks53.TryGetValue(id,out saved);
@@ -116,7 +122,9 @@ partial class Luz
                 else FinishExtra53(ChangeExtra53(id,source.device)?id:-3);
                 return;
             }
-            if(linked&&saved==source.device)Run51(id);
+            if(preview){
+                if(!linked||saved==source.device)pulses131.Set(id,(down&(1u<<bit))!=0,handle);
+            }else if(linked&&saved==source.device)Run51(id);
         }
     }
 }

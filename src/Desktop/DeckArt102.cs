@@ -18,7 +18,8 @@ partial class Luz {
     interface IconLink102 {
         void GetPath([Out,MarshalAs(UnmanagedType.LPWStr)] StringBuilder path,int cap,IntPtr data,uint flags);
         void GetIDList();void SetIDList();void GetDescription();void SetDescription();
-        void GetWorkingDirectory();void SetWorkingDirectory();void GetArguments();void SetArguments();
+        void GetWorkingDirectory();void SetWorkingDirectory();
+        void GetArguments([Out,MarshalAs(UnmanagedType.LPWStr)] StringBuilder args,int cap);void SetArguments();
         void GetHotkey();void SetHotkey();void GetShowCmd();void SetShowCmd();
         void GetIconLocation([Out,MarshalAs(UnmanagedType.LPWStr)] StringBuilder path,int cap,out int index);
     }
@@ -167,7 +168,10 @@ partial class Luz {
         Shortcut app;
         var snapshot=currentShelf102;
         if(snapshot==null||!snapshot.byId.TryGetValue(id,out app)||(!app.icon102&&!app.cover))return null;
-        string key=CacheKey102(app,snapshot.stamp);Bitmap image;
+        return CachedArt102(app,snapshot.stamp);
+    }
+    Image CachedArt102(Shortcut app,long stamp){
+        string key=CacheKey102(app,stamp);Bitmap image;
         if(deckArt102.TryGetValue(key,out image))return image;
         if(IsHandleCreated&&waiting102.Count<48&&waiting102.Add(key)){
             jobs102.Enqueue(new KeyValuePair<string,Shortcut>(key,app));

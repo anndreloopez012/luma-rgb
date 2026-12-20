@@ -15,6 +15,7 @@ static class Checks
     [STAThread]
     public static void Main(string[] args)
     {
+        if(args.Length==1&&args[0]=="--review-assignments"){Luz.ReviewStudio132();return;}
         if(args.Length==1&&args[0]=="--review-workspace"){Luz.WorkspaceCheck116();return;}
         if(args.Length==1&&args[0]=="--review-shell"){
             string output=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"review55");
@@ -60,6 +61,8 @@ static class Checks
         Check(Luz.ExtraDown53(0,0x1ffff,5)==0&&Luz.ExtraDown53(0,0x1ffff,6)==32&&Luz.ExtraDown53(0,0x1ffff,17)==0x1ffe0,"Solo botones extra anunciados por el ratón");
         Check(Luz.ExtraDown53(32,96,7)==64&&Luz.ExtraDown53(96,96,7)==0&&Luz.ExtraDown53(96,0,7)==0,"Una activación por flanco de botón");
         LogitechButtonsTests.Test(Check);
+        Luz.TestMapPulse131(Check);
+        Luz.TestAssignments131(Check);
         Check(Luz.Map53.Where(t=>t.vk>0).Select(t=>t.vk+"-"+t.direct).Distinct().Count()==Luz.Map53.Count(t=>t.vk>0),"Atajos únicos");
         Check(!Luz.ValidMacro51(999,new[]{"play"}),"Activador inválido");
         Check(!Luz.ValidMacro51(1,new[]{"wait500"}),"Solo pausas");

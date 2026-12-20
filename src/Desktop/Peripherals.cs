@@ -105,7 +105,7 @@ partial class Luz
             while(body.Controls.Count>0)body.Controls[0].Dispose();
             for(int j=0;j<buttons.Count;j++)buttons[j].BackColor=j==i?C(0x443b70):menu.BackColor;
             title.Text=pages51[i];title.ForeColor=C(0xe1dbff);
-            caption.Text=new[]{"Elige qué luces siguen a Luma y ajusta el color de cada accesorio.","Ajusta cada salida. El medidor muestra la señal que recibe Windows.","Ajusta la entrada y comprueba su señal. Luma no graba el audio.","Ajustes de Windows compartidos por todos tus dispositivos.","Selecciona un control y combina hasta seis acciones. Verde indica una asignación.","Inventario local · la disponibilidad de controles depende de cada modelo."}[i];
+            caption.Text=new[]{"Elige qué luces siguen a Luma y ajusta el color de cada accesorio.","Ajusta cada salida. El medidor muestra la señal que recibe Windows.","Ajusta la entrada y comprueba su señal. Luma no graba el audio.","Ajustes de Windows compartidos por todos tus dispositivos.","Pulsa para probar. Haz clic en el dibujo para cambiar lo que hace cada botón.","Inventario local · la disponibilidad de controles depende de cada modelo."}[i];
             if(i==0)Lights51(body,()=>showPage(0),()=>showPage(4));
             else if(i==3)Pointer51(body);
             else if(i==4)MacroView51(body);
