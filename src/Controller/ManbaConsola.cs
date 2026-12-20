@@ -503,7 +503,7 @@ static void Scan(){
  int count;IntPtr list=SDL_GetGamepads(out count);
  try{for(int j=0;j<count;j++){
  uint k=(uint)Marshal.ReadInt32(list,j*4);
- if(pads.ContainsKey(k)||pads.Count>=16)continue;
+ if(pads.ContainsKey(k)||pads.Count>=MaxPlayers132)continue;
  var pad=OpenPad(k);
  if(pad!=null)pads[k]=pad;
  }}finally{SDL_free(list);}
@@ -624,7 +624,11 @@ public sealed class XboxPad : IDisposable {
  bool Call(uint op,byte[] input,byte[] reply=null){
   int got;return DeviceIoControl(handle,0x22e000u+4*op,input,input.Length,reply,reply==null?0:reply.Length,out got,IntPtr.Zero)&&(reply==null||reply.Length==got);
  }
- public string Connect(bool dualShock=false){
+ internal static int Slot132(int count,int player,int attempt){
+  int preferred=player>0&&player<=count?count-player:count-1;
+  return (preferred+count-attempt)%count;
+ }
+ public string Connect(bool dualShock=false,int player=0){
   sony=dualShock;
   Guid g=new Guid("27debbf5-1d1e-4e9c-906d-d104b1418b2b");uint n;
   if(CM_Get_Device_Interface_List_SizeW(out n,ref g,null,0)!=0||n<2)return "Sin interfaz";
@@ -639,7 +643,11 @@ public sealed class XboxPad : IDisposable {
   motionSupported=(info[16]&8)!=0;
   feedbackSupported=(info[16]&2)!=0;
   feedbackFault=false;
-  for(int i=Math.Min(16,BitConverter.ToInt32(info,20))-1;i>=0;i--){
+  int count=Math.Min(16,BitConverter.ToInt32(info,20));
+  // Prefer a distinct high slot per player, even when several workers
+  // attach in parallel. The driver still arbitrates slots used by others.
+  for(int attempt=0;attempt<count;attempt++){
+   int i=Slot132(count,player,attempt);
    var req=Request(16,i);req[12]=(byte)(sony?5:4);
    if(Call(1,req)){slot=i;report=Request(28,i);motion=Request(28,i);return sony?"DualShock 4":"Xbox Series";}
   }

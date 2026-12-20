@@ -6,24 +6,32 @@ En **Luma → Mando**, elige Xbox, PlayStation o Nintendo. La distribución y la
 
 1. Conecta los mandos. En **Mando → Salida en Windows**, elige **Seguir modo** para presentar al juego la familia elegida. Si prefieres que el juego use directamente los mandos, elige **Original**. **Automática** conserva la traducción anterior por aplicación.
 2. Selecciona **General** o el ejecutable del juego y elige la distribución. Para una excepción de salida, selecciona primero el juego. Puedes quitarla después con **Usar el perfil general**.
-3. Comprueba la salida en el PC. En el móvil, la misma sección muestra los jugadores, el estado de cada mando y sus posibles errores. Solo aparece el grupo cuando hay varios conectados. Su orden es el de la lista de Luma y puede diferir del que asigne el juego.
+3. Comprueba la salida en el PC. En el móvil, la misma sección muestra los jugadores, el estado de cada mando y sus posibles errores. Al seleccionar otro mando para editarlo se mantienen los números de todos los jugadores. Si se desconecta J2, J3 conserva su plaza. El juego decide su propio orden.
 4. Para cambiar durante la sesión usa el móvil o **Win + G → Luma RGB**. **Auto** devuelve el control de la distribución al perfil. Suelta los botones antes de cambiar de modo. Algunos títulos solo enumeran correctamente los mandos al iniciar.
 
 ## Qué recibe Windows
 
 | Distribución | Comportamiento en Seguir modo |
 | --- | --- |
-| Xbox | Se utiliza el mando Xbox físico si ya está disponible para ese jugador. Para otros mandos se solicita una salida XInput por dispositivo. |
+| Xbox | Se conserva cada Xbox físico. El puente solicita salidas Xbox hasta completar cuatro. Con aislamiento autorizado, los mandos adicionales pueden usar DualShock 4 virtual con la misma distribución. |
 | PlayStation | Se conserva el mando PlayStation físico de ese jugador o se solicita un DualShock 4 virtual. |
 | Nintendo | Se usa cada mando físico. Un dispositivo de otra familia mantiene su identidad de hardware aunque cambie la distribución en Luma. |
 
 Un mando totalmente físico puede ignorar las transformaciones que se aplican en la salida virtual. El equipo debe tener un bus compatible disponible, como VibeShine o ViGEmBus, para la emulación. El puente admite hasta 16 entradas identificadas. El número de salidas reales depende del proveedor, la API y el juego. No presupongas que un juego admite 16 jugadores.
+
+### Partidas de cinco a ocho personas
+
+[XInput clásico admite cuatro mandos](https://learn.microsoft.com/windows/win32/xinput/getting-started-with-xinput#multiple-controllers). Para ocho Manba en modo Switch, usa un juego con multijugador local para ocho jugadores y compatibilidad con mandos HID. Si acepta los Switch directamente, selecciona **Original**. Si acepta Xbox y DualShock 4 a la vez, **Seguir modo → Xbox** puede enviar cuatro de cada tipo. Las salidas adicionales conservan su distribución de botones. Un jugador que use DualShock 4 conserva esa salida cuando se desconecta otro jugador.
+
+Confirma en **Mando → Probar mandos** que cada cruceta responde por separado y añade cada jugador en el menú del juego. La aplicación Xbox y las sesiones de emulador que exigen una familia concreta tienen prioridad sobre la combinación de salidas.
 
 Al activar la aplicación Xbox, su juego en la nube o un juego identificado por su ruta en XboxGames, se solicita temporalmente Xbox para todos. Una aplicación minimizada no controla los demás juegos. Game Bar conserva la preferencia mientras tiene el foco. Al salir se restaura la selección que corresponda. En un navegador externo, selecciona Xbox manualmente.
 
 ## Dos entradas y compatibilidad
 
 Durante la emulación el dispositivo físico también puede estar visible. Los juegos que lean ambas rutas pueden responder dos veces. Un aviso de dos entradas indica exposición simultánea y no mide las acciones del juego. Cuando el título admite el mando físico, **Original** permite evitar ese segundo dispositivo. Guarda esta regla solo para ese título. Si existe un selector dentro del juego puedes elegir una única entrada. No actives otras capas de emulación al mismo tiempo.
+
+Si aparece **Excepción de Steam**, Steam tiene permiso para ver el mando físico además del virtual. Al usar la traducción de Luma, revisa **HidHide Configuration Client → Applications** y quita solo la excepción de `steam.exe` si no la necesitas para otra configuración. Conserva la del puente `ManbaConsola.exe`. Luma respeta las excepciones creadas por terceros. Si Steam ya había abierto los mandos, termina la partida antes de reconectarlos y volver a abrir Steam. Consulta la [guía de HidHide](https://docs.nefarius.at/projects/HidHide/CLI-Usage/).
 
 En Playnite y Game Bar se ponen en reposo las señales de los mandos virtuales de Luma para que los menús reciban el original. Luma Deck 1.10 aplica los mapas por modelo y espera a que sueltes los botones. Si dos mandos con el mismo identificador SDL tienen calibraciones incompatibles, Playnite conserva el mapa de fábrica de ese modelo. La traducción del puente mantiene los perfiles individuales.
 
@@ -35,4 +43,4 @@ Consulta la [guía de Playnite](../integrations/playnite/Guia-Playnite.md), la [
 
 ## Pruebas para desarrolladores
 
-Ejecuta `scripts/controller.ps1`, `tests/Engine62.ps1`, `scripts/build.ps1 -Test -Widget` y `scripts/review-widget.ps1`. Las pruebas del motor simulan cinco mandos SDL y cambios de selección y de aplicación. El navegador de prueba de `tests/mobile62.cjs` intercepta las peticiones y muestra casos con varios jugadores. En `integrations/playnite`, `build.ps1` y `test.ps1` comprueban el tema, el foco, la restauración de mapas, las cintas y ambas vistas. Para confirmar una entrada física prueba cada pareja de mando y juego en un menú. Una pulsación corta debe avanzar una sola opción.
+Ejecuta `scripts/controller.ps1`, `tests/Engine62.ps1`, `tests/Filter65.ps1`, `scripts/build.ps1 -Test -Widget` y `scripts/review-widget.ps1`. Las pruebas del motor simulan hasta ocho mandos SDL simultáneos, cambios de selección y reconexiones con salidas en memoria. El navegador de prueba de `tests/mobile62.cjs` intercepta las peticiones y muestra casos con varios jugadores. En `integrations/playnite`, `build.ps1` y `test.ps1` comprueban el tema, el foco, la restauración de mapas, las cintas y ambas vistas. Para confirmar una entrada física prueba cada pareja de mando y juego en un menú. Una pulsación corta debe avanzar una sola opción.

@@ -161,11 +161,38 @@ public partial class Pad
         var seed=model+"|"+(reliable?"s:"+serial:"p:"+path);
         string key=HashKey(seed);
         int n=0;
+        // Two receivers can advertise the same serial. Once a collision
+        // is seen, keep the secondary receiver's alias on a reverse-order
+        // reconnect instead of giving it the absent player's calibration.
+        if(reliable&&path!=""){
+            string alias=HashKey(seed+"|"+path+"|1");
+            if(collisions132.Contains(alias)){key=alias;reliable=false;n=1;}
+        }
         while(pads.Values.Any(p=>p.key==key)){
             reliable=false;
             key=HashKey(seed+"|"+path+"|"+(++n).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if(n==1&&path!=""&&collisions132.Count<128)collisions132.Add(key);
         }
         return key;
+    }
+    static readonly HashSet<string> collisions132=new HashSet<string>();
+    // Luma player numbers are local to this bridge session. XInput owns
+    // its own user indices. Never change another player's number when a
+    // controller sleeps, returns or becomes the one being edited.
+    const int MaxPlayers132=16;
+    static readonly string[] previousPlayers132=new string[MaxPlayers132];
+    int player132;
+    static int Player132(string key)
+    {
+        int vacant=-1;
+        for(int i=0;i<previousPlayers132.Length;i++){
+            if(pads.Values.Any(p=>p.player132==i+1))continue;
+            if(previousPlayers132[i]==key)return i+1;
+            if(vacant<0)vacant=i;
+        }
+        if(vacant<0)throw new InvalidOperationException("No hay una plaza de mando libre.");
+        previousPlayers132[vacant]=key;
+        return vacant+1;
     }
 
     static Pad OpenPad(uint index)
@@ -207,6 +234,7 @@ public partial class Pad
             pad.hasRt=SDL_GamepadHasAxis(dev,5)!=0;
             pad.hasFace=Enumerable.Range(0,4).All(i=>SDL_GamepadHasButton(dev,i)!=0);
             pad.hasDown81=SDL_GamepadHasButton(dev,12)!=0;
+            pad.player132=Player132(pad.key);
             return pad;
         }catch{SDL_CloseGamepad(dev);throw;}
     }
@@ -541,7 +569,7 @@ public partial class Pad
     object Snapshot()
     {
         return new{
-            session81,hasDown81,down81,downEdges81,edgeAt81,motion81,gz81,accel101,
+            player132,session81,hasDown81,down81,downEdges81,edgeAt81,motion81,gz81,accel101,
             feedback81,motor81,motorStops81,motorErrors81,rumbleLink81,
             route81=Live?worker.session81:0,
             sentEdges81=Live?worker.sentEdges81:0,
@@ -568,7 +596,7 @@ public partial class Pad
 
     static string StateJson()
     {
-        var list=pads.Values.OrderByDescending(p=>p==selected).ThenBy(p=>p.id).Take(16)
+        var list=pads.Values.OrderBy(p=>p.player132).Take(MaxPlayers132)
             .Select(p=>p.Snapshot()).ToArray();
         return serializer.Serialize(new{emulator112,id=selected==null?"":selected.key,pads=list,virtualAvailable=busPresent||vigemAvailable,
             pulseAck81,pulseAccepted81,

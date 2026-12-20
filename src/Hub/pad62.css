@@ -52,7 +52,7 @@ header button.toggle62[aria-pressed=true],header button.device511[aria-pressed=t
 .error62{padding:14px;border-radius:15px;color:var(--light);background:var(--panel62)}
 .padArt62{overflow:hidden;background:radial-gradient(ellipse 71% 57% at 50% 44%,color-mix(in srgb,var(--a62) 38%,transparent),transparent),var(--panel62);text-align:center}
 .padArt62:before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#ffffff2a .74px,transparent .88px);background-size:13px 13px;mask-image:linear-gradient(transparent 9%,#000 42%,transparent 85%)}
-.device62{display:block;font-size:15px;line-height:1.3}
+.device62{display:block;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
 .device62.ready62:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:2px;background:var(--pop62);box-shadow:0 0 12px var(--b62)}
 .padArt62>small{display:block;color:#b9c3df;font-size:12px;margin:4px auto}
 .illustration62{position:relative;max-width:374px;margin:0 auto 6px}
@@ -184,6 +184,9 @@ header button.toggle62[aria-pressed=true],header button.device511[aria-pressed=t
 .players64 li span{text-align:end;font-size:12px;font-weight:600;color:#ffd296}
 .players64 li[data-state=ready] span{color:var(--pop62)}
 .players64 li[data-state=waiting] span{color:var(--light)}
+.players64 li[aria-current=true] b{background:var(--pop62);color:#112228}
+#suite .output63.steam132{--signal63:#ffd296}
+#suite .glass62 .capacity132{margin:8px 0;padding:10px 12px;color:var(--light);border-radius:12px;background:color-mix(in srgb,var(--a62) 9%,transparent)}
 .policy63{display:grid;grid-template-columns: .73fr 1.4fr 1fr;gap:5px}
 #suite .policy63 button{min-height:45px;padding:7px 1px;border-radius:12px;background:#111524af;font-weight:600;font-size:clamp(12px,3.36vw,14px);border:1px solid #ffffff14;color:#e7ecfc}
 #suite .policy63 button[aria-pressed=true]{border-color:var(--light);background:linear-gradient(135deg,var(--fill62),var(--accent));color:#fff}

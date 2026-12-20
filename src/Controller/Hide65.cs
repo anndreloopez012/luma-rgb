@@ -24,7 +24,7 @@ public partial class Pad {
         public static bool Hidden(string id){lock(sync)return Fresh()&&blocked.Contains(id);}
         public static bool PlayniteAllowed{get{return permitted&&Fresh();}}
         public static bool LumaActive{get{return appActive;}}
-        public static string Status{get{return status=="ready"&&!Fresh()?"waiting":status;}}
+        public static string Status{get{return (status=="ready"||status=="steam")&&!Fresh()?"waiting":status;}}
         public static void Submit(string[] ids){
             if(stopping)return;
             lock(sync){

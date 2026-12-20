@@ -65,7 +65,7 @@ partial class Luz {
     static string Hint65(LivePad62 pad,string status){
         switch(Input65(pad)){
             case "Sin mando":return "Enciende el mando y comprueba la salida aquí.";
-            case "Única":return "HidHide oculta el mando físico a los juegos.";
+            case "Única":return status=="steam"?"Steam puede ver el físico y el virtual.":"HidHide oculta el mando físico a los juegos.";
             case "Física":return "Luma usa el mando físico sin crear otra entrada.";
             case "Solo físico":return pad.output=="ns2pro"?"Revisa VIIPER, USB/IP e HidHide.":"Revisa HidHide y vuelve a elegir el modo.";
             case "Suelta el mando":return "Suelta los botones y ambos gatillos.";
@@ -204,11 +204,13 @@ partial class Luz {
             Label62(g,owner.Actual63(),460,121,395,54,29,White);
             var entries=info.pads;
             int index=Array.FindIndex(entries,q=>p!=null&&q.id==p.id);
-            Label62(g,p==null?"Conecta un mando para empezar":(index<0||entries.Length<2?"":"J"+(index+1)+"   ·   ")+p.name,463,171,382,29,15,Muted);
+            Label62(g,p==null?"Conecta un mando para empezar":(index<0?"":"J"+Player132(p,index)+"   ·   ")+p.name,463,171,382,29,15,Muted);
             string input=Input65(p);
-            bool warn=input=="Compartida"||input=="Revisar"||input=="Sin verificar"||input=="Solo físico";
+            bool steam=info.hideStatus=="steam"&&entries.Any(q=>q.virtualOn&&q.hidden);
+            bool warn=steam&&input=="Única"||input=="Compartida"||input=="Revisar"||input=="Sin verificar"||input=="Solo físico";
             Color indicator=warn?C(0xffcb89):input=="Única"||input=="Física"?Sea:Muted;
             string heading=input=="Única"||input=="Física"||input=="Compartida"?"Entrada "+input.ToLowerInvariant():input;
+            if(steam&&input=="Única")heading="Excepción de Steam";
             int rows=entries.Length<=1?0:entries.Length<=2?1:2;
             int extra=rows*30;
             Box62(g,461,210,395,81+extra,13,Background62,Edge);
@@ -222,19 +224,24 @@ partial class Luz {
                 for(int i=0;i<entries.Length&&i<16;i++){
                     int x=475+(i%columns)*width,y=279+(i/columns)*30;
                     var item=entries[i];string mode=Input65(item);
-                    bool good=mode=="Única"||mode=="Física";
+                    bool good=mode=="Única"&&!steam||mode=="Física";
                     Color tone=good?Sea:mode=="Cambiando"?Muted:C(0xffcb89);
                     Box62(g,x,y,width-4,26,8,Surface,i==index?Accent62:Edge);
-                    string suffix=columns<=2?"   ·   "+mode:columns<=4?"  "+(mode=="Única"?"1":mode=="Física"?"Físico":mode=="Compartida"?"2":"…"):"";
-                    Label62(g,"J"+(i+1)+suffix,x+1,y,width-6,26,13,tone,true);
+                    string output=item.activeOutput=="ps"?"DS4":item.activeOutput=="xbox"?"Xbox":"HID";
+                    string suffix=columns>4?"":"  "+(mode=="Única"?output:mode=="Física"?"Físico":mode=="Compartida"?"Doble":"…");
+                    Label62(g,"J"+Player132(item,i)+suffix,x+1,y,width-6,26,13,tone,true);
                 }
             }
             int next=304+extra;
             int shared=entries.Count(q=>q.outputStatus=="shared");
-            Label62(g,shared>0?(shared==1?"Un mando puede dar dos entradas.":shared+" mandos pueden dar dos entradas."):"Xbox y juego en la nube",463,next,395,28,16,shared>0?C(0xffcb89):Sea);
-            Label62(g,shared>0?(info.xboxForced?"Xbox tiene prioridad. Revisa HidHide antes de jugar.":"Comprueba HidHide o elige Original antes de jugar."):"Xbox tiene prioridad. Al salir se recupera tu modo.",463,next+28,395,28,14,White);
+            bool many=entries.Length>4;
+            string title=steam?"Steam puede duplicar los mandos":shared>0?(shared==1?"Un mando puede dar dos entradas.":shared+" mandos pueden dar dos entradas."):many?"XInput admite cuatro mandos":"Xbox y juego en la nube";
+            string detail=steam?"Revisa steam.exe en las excepciones de HidHide.":shared>0?(info.xboxForced?"Xbox tiene prioridad. Revisa HidHide antes de jugar.":"Comprueba HidHide o elige Original antes de jugar."):many?"Para usar más, el juego debe aceptar otras entradas.":"Xbox tiene prioridad. Al salir se recupera tu modo.";
+            Label62(g,title,463,next,395,28,16,steam||shared>0?C(0xffcb89):Sea);
+            Label62(g,detail,463,next+28,395,28,14,White);
             if(rows==0)Label62(g,"La salida virtual requiere aislamiento con HidHide.",463,398,395,28,14,Muted);
-            Label62(g,feedback==""?(game==""?"VIIPER es opcional. Requiere servidor local, usbip-win2 e HidHide. Los Switch siguen siendo físicos.":"Un modo para todos los mandos. La calibración se guarda por separado."):feedback,6,474,869,49,15,Sea);
+            string help=many?"Los números indican la plaza en Luma. El juego decide el orden y cuántos mandos admite.":game==""?"VIIPER es opcional. Requiere servidor local, usbip-win2 e HidHide. Los Switch siguen siendo físicos.":"Un modo para todos los mandos. La calibración se guarda por separado.";
+            Label62(g,feedback==""?help:feedback,6,474,869,49,15,Sea);
         }
     }
 }

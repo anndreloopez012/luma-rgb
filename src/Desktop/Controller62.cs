@@ -12,6 +12,7 @@ partial class Luz {
     // Only normalized axis values and local, opaque identifiers cross this boundary.
     internal sealed class LivePad62 {
         public long session81=0,route81=0,edgeAt81=-1;
+        public int player132=0;
         public int downEdges81=0,sentEdges81=0,motion81=0,gz81=0;
         public int feedback81=0,motor81=0,motorErrors81=0,motorStops81=0,accel101=-1;
         public string rumbleLink81="";
@@ -60,6 +61,10 @@ partial class Luz {
     DateTime read62;
     Pads62 latest62;
     static bool GoodId62(string id){return id!=null&&Regex.IsMatch(id,@"\A[0-9a-f]{24}\z");}
+    // Bridges before 13.2 expose only the array order.
+    static int Player132(LivePad62 pad,int index){
+        return pad!=null&&pad.player132>=1&&pad.player132<=16?pad.player132:index+1;
+    }
     internal static Pads62 Decode62(byte[] data){
         if(data==null||data.Length<2||data.Length>32756)return null;
         try{
@@ -245,7 +250,7 @@ partial class Luz {
         var settings=Resolve62(Prefs62,Id62,loadout62!=""?loadout62:padGame61,pad);
         var frame=GetPads62();
         string policy=Policy63(loadout62!=""?loadout62:padGame61);
-        var players=frame.pads.Select((p,i)=>new{slot=i+1,selected=pad!=null&&p.id==pad.id,p.family,p.provider,p.outputStatus,p.activeOutput,p.outputNeutral,p.hidden,p.compatibleHide}).ToArray();
+        var players=frame.pads.Select((p,i)=>new{slot=Player132(p,i),selected=pad!=null&&p.id==pad.id,p.family,p.provider,p.outputStatus,p.activeOutput,p.outputNeutral,p.hidden,p.compatibleHide}).ToArray();
         return Json4(new{players,frame.hideStatus,hidden=pad!=null&&pad.hidden,compatibleHide=pad!=null&&pad.compatibleHide,
             identity=policy,canFollow=Allowed63,family=pad==null?"generic":pad.family,
             output=OutputFor63(policy,face62,pad==null?"":pad.family),frame.provider,frame.outputStatus,frame.activeOutput,frame.outputNeutral,frame.xboxForced,order=PadLayout61(face62),mode=PadOrder61(face62)?"custom":face62,@override=padTemporary61==""?"auto":padTemporary61,

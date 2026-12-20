@@ -14,7 +14,7 @@ partial class Luz {
         readonly Timer refresh=new Timer{Interval=90};
         readonly Button previous,next,pulse,yes,no,retry,copy;
         PadEvidence81 selected;
-        bool lease;
+        bool lease,steam;
         long copiedUntil;
         public PadCheck81(Luz owner){
             this.owner=owner;
@@ -68,6 +68,7 @@ partial class Luz {
             var ms=elapsed.ElapsedMilliseconds;long utc=DateTime.UtcNow.Ticks;
             foreach(var p in players)p.Read(frame,ms,utc,selected==p);
             bool valid=selected!=null&&selected.Supported;
+            steam=valid&&frame.hideStatus=="steam"&&selected.Emulator&&selected.live.hidden;
             if(activate){
                 if(valid){lease=true;owner.ProbeLease81(selected.live,0);}
                 else StopLease();
@@ -94,7 +95,8 @@ partial class Luz {
         void CopyReport(){
             if(players.Count==0)return;
             string text="Luma · Prueba local de mandos · "+DateTime.Now.ToString("s")+Environment.NewLine+
-                String.Join(Environment.NewLine,players.Select((p,i)=>p.Report(i+1)))+Environment.NewLine+
+                String.Join(Environment.NewLine,players.Select((p,i)=>p.Report(Player132(p.live,i))))+Environment.NewLine+
+                (steam?"Steam tiene permiso para acceder a los mandos físicos y virtuales. ":"")+
                 "El informe describe lo observado por Luma. Comprueba el menú del juego por separado.";
             Clipboard.SetText(text);
             feedback="Resumen copiado · sin identificadores";
@@ -122,15 +124,15 @@ partial class Luz {
             Label62(g,"Prueba de mandos",120,0,432,36,24,White);
             Label62(g,"Comprueba un jugador a la vez fuera de la partida.",121,35,457,24,14,Muted);
             Box62(g,3,71,877,60,15,Surface,Edge);
-            string number=q==null?"—":"J"+(players.IndexOf(q)+1);
+            string number=p==null?"—":"J"+Player132(p,players.IndexOf(q));
             Box62(g,17,80,49,42,12,Accent62,Accent62);
             Label62(g,number,17,81,49,39,16,C(0x101322),true);
             Label62(g,p==null?"Conecta o despierta el mando":Fit42(p.name,32),81,75,357,30,16,White);
             Label62(g,q==null?"Sin dispositivos":q.Mode,81,102,360,21,13,Muted);
             Label62(g,"JUGADORES",466,77,145,20,11,Ink);
             Label62(g,players.Count(x=>x.Supported)+" en línea",466,97,136,26,15,White);
-            Dot62(g,627,101,5,q!=null&&q.Reliable?Sea:warn);
-            Label62(g,Input65(p),641,81,218,39,16,White);
+            Dot62(g,627,101,5,!steam&&q!=null&&q.Reliable?Sea:warn);
+            Label62(g,steam?"Excepción de Steam":Input65(p),641,81,218,39,16,White);
 
             Box62(g,3,144,404,316,19,Surface,Edge);
             Label62(g,"01    /    CRUCETA",22,157,288,26,12,Ink);
@@ -157,7 +159,7 @@ partial class Luz {
             Label62(g,"04    /    RECONEXIÓN",446,383,220,25,12,Ink);
             Label62(g,q==null?"—":q.reconnects+" observadas",669,382,185,26,15,Sea,true);
             Label62(g,p==null?"Vuelve a conectar el mismo dispositivo.":"Opcional · desconecta y vuelve al mismo puerto.",446,412,415,32,14,White);
-            Label62(g,copiedUntil>elapsed.ElapsedMilliseconds?feedback:"Prueba local · el bus informa de los envíos. El juego puede procesarlos de otra manera.",5,474,870,25,14,Sea);
+            Label62(g,copiedUntil>elapsed.ElapsedMilliseconds?feedback:steam?"Steam puede recibir las dos entradas. Revisa sus excepciones en HidHide.":"Prueba local · el bus informa de los envíos. El juego puede procesarlos de otra manera.",5,474,870,25,14,steam?warn:Sea);
             Label62(g,valid?q.MotorPath:"En el menú del juego, un toque de la cruceta debe avanzar una sola opción.",5,503,870,26,14,Muted);
         }
     }

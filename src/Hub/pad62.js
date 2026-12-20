@@ -23,6 +23,8 @@ window.Pad62=(()=>{
   const hex=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
   const validId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,96}$/.test(s);
   const validTheme=s=>s&&hex(s.accent)&&hex(s.secondary)&&hex(s.background);
+  // Luma assigns these numbers on the PC. They may be sparse and are not XInput indices.
+  const playerRows=s=>Array.isArray(s.players)?s.players.filter(p=>Number.isSafeInteger(p?.slot)&&p.slot>0):[];
   function applyTheme(s){
     if(!validTheme(s))return;
     const doc=document.documentElement;
@@ -145,6 +147,7 @@ window.Pad62=(()=>{
       const count=tag(group,'strong');
       const players=tag(group,'ul');
       players.setAttribute('aria-label','Salida por jugador');
+      const capacity=tag(group,'p','','capacity132');capacity.hidden=true;
       tag(group,'small','El modo es común. Cada mando conserva su calibración.');
       let lineup='';
     const forced=tag(box,'p','','forced63');forced.setAttribute('role','status');
@@ -188,18 +191,23 @@ window.Pad62=(()=>{
       };
       function updateFilter(s,state){
         const single=hidden(s)&&s.connected;
+        const steam=single&&s.hideStatus==='steam';
+        box.classList.toggle('steam132',steam);
         const show=s.connected&&typeof s.hidden==='boolean'&&(single||state==='shared');
         filter.hidden=!show;
         if(!show)return;
-        filter.dataset.confirmed=single?'yes':'no';
-        label(filterTitle,single?'Entrada única':'Entrada compartida');
-        label(filterInfo,single?'HidHide oculta el mando físico a los juegos.':
+        filter.dataset.confirmed=single&&!steam?'yes':'no';
+        label(filterTitle,steam?'Excepción de Steam':single?'Entrada única':'Entrada compartida');
+        label(filterInfo,steam?'Steam puede detectar el mando físico y el virtual. Para evitar entradas dobles, quita steam.exe de las excepciones de HidHide.':
+          single?'HidHide oculta el mando físico a los juegos.':
           Object.hasOwn(filterMessages,s.hideStatus)?filterMessages[s.hideStatus]:
           s.compatibleHide?'El mando físico aún puede estar visible.':'No se pudo identificar una entrada física segura.');
       }
-      function updatePlayers(s){
-        const rows=Array.isArray(s.players)?s.players.filter(p=>Number.isSafeInteger(p?.slot)&&p.slot>0):[];
+      function updatePlayers(s,rows){
         group.hidden=rows.length<2;
+        capacity.hidden=rows.length<=4||!(s.xboxForced||s.output==='xbox'||s.activeOutput==='xbox');
+        if(!capacity.hidden)label(capacity,'Los juegos que solo usan XInput admiten hasta 4 mandos. '+
+          (s.xboxForced?'La app Xbox exige esta salida.':'Los mandos adicionales pueden usar DualShock 4 en juegos compatibles.'));
         if(group.hidden){
           if(lineup){players.replaceChildren();lineup='';}
           return;
@@ -211,9 +219,10 @@ window.Pad62=(()=>{
           const virtual=status!=='fallback'&&['ps','xbox'].includes(p.activeOutput)&&p.provider!=='none';
           const device=virtual?(p.activeOutput==='ps'?'DualShock 4':xboxModel(p)):family+' físico';
           const muted=virtual&&p.outputNeutral===true&&ready;
-          const safe=hidden(p);
-          const note=muted?'En pausa':safe?'Entrada única':status==='ready'&&!virtual?'Física':states[status][0];
-          return [p.slot,!!p.selected,ready?device:'Sin confirmar',status,note,safe&&muted];
+          const protectedOutput=hidden(p);
+          const steam=protectedOutput&&s.hideStatus==='steam',safe=protectedOutput&&!steam;
+          const note=muted?'En pausa':steam?'Revisa Steam':safe?'Entrada única':status==='ready'&&!virtual?'Física':states[status][0];
+          return [p.slot,!!p.selected,ready?device:'Sin confirmar',steam?'steam':status,note,safe&&muted];
         });
         const stamp=JSON.stringify(list);
         if(stamp===lineup)return;
@@ -224,20 +233,20 @@ window.Pad62=(()=>{
           const row=tag(items,'li');row.dataset.state=status;
           const index=tag(row,'b','J'+slot);index.setAttribute('aria-label','Jugador '+slot);
           const name=tag(row,'div');tag(name,'strong',device);
-          if(selected)tag(name,'small','Seleccionado');
+          if(selected){row.setAttribute('aria-current','true');tag(name,'small','Seleccionado');}
           if(protectedPause)tag(name,'small','Entrada única');
           tag(row,'span',detail);
         }
         players.replaceChildren(items);
       }
-      return (s,profile)=>{
+      return (s,profile,rows)=>{
       const available=Object.hasOwn(policies,s.identity);
       box.hidden=jump.hidden=!available;
       if(!available)return;
       const state=!s.connected?'disconnected':Object.hasOwn(states,s.outputStatus)?s.outputStatus:'unavailable';
       const [short,reason]=states[state];
         updateFilter(s,state);
-        updatePlayers(s);
+        updatePlayers(s,rows);
         const xboxName=xboxModel(s);
       const names={xbox:xboxName,ps:'DualShock 4',switch:'Mando físico',auto:'Automática'};
         const isPhysical=state==='fallback'||s.activeOutput==='switch'||(state==='ready'&&(s.activeOutput==='none'||s.provider==='none'));
@@ -250,7 +259,7 @@ window.Pad62=(()=>{
       const requested=xbox?names.xbox:Object.hasOwn(names,s.output)?names[s.output]:'Sin confirmar';
       forced.hidden=!xbox;
       label(forced,xbox?'La app Xbox solicita '+xboxName+' y pausa el modo y el perfil manuales. Puedes cambiarlos ahora. Se recuperarán al salir de Xbox.':'');
-      label(status,s.connected&&hidden(s)?'Entrada única':short);box.dataset.state=state;jump.dataset.state=state;
+      label(status,s.connected&&hidden(s)?(s.hideStatus==='steam'?'Revisa Steam':'Entrada única'):short);box.dataset.state=state;jump.dataset.state=state;
       label(context,'Perfil · '+profile);
       label(request,requested);label(current,real);
       label(badge,'Salida · '+(state==='ready'?real:short));
@@ -294,7 +303,8 @@ window.Pad62=(()=>{
     let catalog='',selected='auto';
     return s=>{
       if(!Array.isArray(s?.profiles)||typeof s.connected!=='boolean')throw Error('La PC no devolvió el estado del mando.');
-      label(name,s.connected?(s.device||'Mando conectado'):'Sin mando activo');
+      const lineup=playerRows(s),player=lineup.find(p=>p.selected);
+      label(name,s.connected?((player?'Jugador '+player.slot+' · ':'')+(s.device||'Mando conectado')):'Sin mando activo');
       name.classList.toggle('ready62',s.connected);
       const mode=Object.hasOwn(systems,s.mode)?s.mode:'custom';
       const target=s.profiles.find(row=>String(row.id)===String(s.profile))?.name||s.active||'Perfil general';
@@ -307,7 +317,7 @@ window.Pad62=(()=>{
         bar.value=Number(v)||0;label(out,pct(v));
       });
       pressure.hidden=!s.connected;
-      output63(s,target);
+      output63(s,target,lineup);
       [s.gyro,s.rumble,!s.identity&&s.virtualOn].forEach((yes,i)=>caps[i].hidden=!yes);
       chips.hidden=!s.connected||caps.every(v=>v.hidden);
       modes.paint(s.override||'auto');

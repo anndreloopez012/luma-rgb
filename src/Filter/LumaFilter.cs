@@ -141,12 +141,15 @@ internal static class LumaFilter {
             if(!FilterDevice.Attached(id)){pending=true;continue;}
             valid.Add(id);
         }
-        bool allowed=false;
+        bool allowed=false,steam=false;
         using(var d=new Driver()){
             var apps=d.List(0);var old=d.List(2);bool active=d.Flag(4);
             bool denied=d.Flag(6)||bridge==""||!apps.Contains(bridge,Equal)||
                 (!active&&old.Any(x=>!owned.Contains(Digest(x))));
             allowed=play!=""&&apps.Contains(play,Equal);
+            // The external probe cannot attest to what an exempt Steam
+            // process sees. Warn separately, preserving third-party entries.
+            steam=apps.Any(s=>s.EndsWith(@"\steam.exe",StringComparison.OrdinalIgnoreCase));
             var next=old.Where(x=>!owned.Contains(Digest(x))).ToList();
             if(!denied)foreach(string id in valid){
                 if(next.Contains(id,Equal))continue;
@@ -171,7 +174,7 @@ internal static class LumaFilter {
                 Change(d,old,old.Where(x=>!owned.Contains(Digest(x))||confirmed.Contains(x,Equal)).ToList(),d.Flag(4));
             }
         }
-        return (pending?"restart":failed?"error":"ready")+" "+(allowed?"1":"0")+" "+mask;
+        return (pending?"restart":failed?"error":steam&&mask!=0?"steam":"ready")+" "+(allowed?"1":"0")+" "+mask;
     }
     static string Process(string packet){
         if(packet.Length>32768)throw new InvalidDataException();

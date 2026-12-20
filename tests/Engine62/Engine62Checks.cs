@@ -116,6 +116,16 @@ public partial class Pad
         Assert(a.Length==24&&serial&&a==DeviceKey("vendor","m1234","path2",out serial),"serial remains stable after changing port");
         string pathKey=DeviceKey("vendor","00:00:00:00","path1",out serial);
         Assert(!serial&&pathKey!=DeviceKey("vendor","","path2",out serial),"distinct receiver ports");
+        pads.Add(17,new Pad{key=a});
+        string alias;
+        try{alias=DeviceKey("vendor","m1234","path2",out serial);}
+        finally{pads.Remove(17);}
+        Assert(!serial&&alias!=a&&DeviceKey("vendor","m1234","path2",out serial)==alias&&
+            DeviceKey("vendor","m1234","path1",out serial)==a,"duplicate serial keeps receiver aliases after reverse-order reconnect");
+        Assert(Enumerable.Range(1,8).Select(i=>XboxPad.Slot132(16,i,0)).Distinct().Count()==8,
+            "simultaneous VHF workers prefer distinct slots");
+        Assert(Enumerable.Range(0,16).Select(i=>XboxPad.Slot132(16,5,i)).Distinct().Count()==16,
+            "a busy VHF slot does not prevent another free slot");
         long stamp=DateTime.UtcNow.Ticks;
         Assert(Fresh(stamp,0,stamp)&&!Fresh(stamp,stamp,stamp)&&!Fresh(stamp,0,stamp+70000000),"replay and age");
     }
@@ -455,6 +465,98 @@ public partial class Pad
         public bool Send(InputFrame frame){return false;}
     }
 
+    // Same VID/PID, same mapping and simultaneous activity. Each real SDL
+    // instance talks to its own in-memory output. Never open a Windows bus.
+    static void EightPlayers132()
+    {
+        Assert(SDL_Init(0x2000)!=0,"eight-player SDL initialization");
+        var factory=makeBus;
+        var outputs=new System.Collections.Generic.List<TestSink>();
+        var players=new Pad[8];
+        var sticks=new IntPtr[8];
+        var requested=new string[0];
+        makeBus=()=>{var sink=new TestSink();outputs.Add(sink);return sink;};
+        Array.Clear(previousPlayers132,0,previousPlayers132.Length);
+        submitFilter65=ids=>requested=ids;
+        filterHidden65=id=>requested.Contains(id);
+        lumaActive65=()=>true;
+        busPresent=true;
+        try{
+            for(int i=0;i<8;i++){
+                uint id=Attach(0x057e,0x2009,false);
+                var p=players[i]=OpenPad(id);
+                pads.Add(id,p);
+                p.collection65="fixture"+i;
+                sticks[i]=SDL_GetGamepadJoystick(p.dev);
+                SDL_SetJoystickVirtualAxis(sticks[i],4,-32768);
+                SDL_SetJoystickVirtualAxis(sticks[i],5,-32768);
+            }
+            settings=new Tuning{exclusive=true,output="xbox",map="ABXY",
+                devices=players.Select(p=>new Tuning{id=p.key,output="xbox",map="ABXY"}).ToArray()};
+            SelectDevice(players[7]);
+            Until(()=>requested.Length==8&&players.All(p=>p.Live&&p.currentStatus=="ready"&&!p.isNeutral),
+                "eight active, isolated players with a common mapping");
+            Assert(players.Select(p=>p.key).Distinct().Count()==8&&players.Select(p=>p.worker.session81).Distinct().Count()==8,
+                "eight physical identities and separate virtual sessions");
+            Assert(players.Select(p=>p.player132).SequenceEqual(Enumerable.Range(1,8))&&
+                players.Take(4).All(p=>p.currentOutput=="xbox")&&players.Skip(4).All(p=>p.currentOutput=="ps"),
+                "first four Xbox, then four independent HID controllers");
+            string json=StateJson();
+            Assert(json.IndexOf("\"player132\":1",StringComparison.Ordinal)<json.IndexOf("\"player132\":8",StringComparison.Ordinal)&&
+                !json.Contains("fixture"),"selection does not reorder or expose HID identifiers");
+            var routes=players.Select(p=>p.worker).ToArray();
+            for(int i=0;i<8;i++){
+                SDL_SetJoystickVirtualAxis(sticks[i],0,(short)(2048*(i+1)));
+                for(int bit=0;bit<4;bit++)
+                    SDL_SetJoystickVirtualButton(sticks[i],bit,(byte)(((i+1)>>bit)&1));
+            }
+            Until(()=>outputs.Count==8&&Enumerable.Range(0,8).All(i=>outputs[i].keys==ButtonMask(i+1)&&
+                outputs[i].axis==2048*(i+1)),"eight distinct simultaneous button and axis reports");
+            SelectDevice(players[2]);
+            SDL_SetJoystickVirtualButton(sticks[5],12,1);
+            Until(()=>players[5].worker.sentEdges81==1,"one D-pad transition reaches its own sink");
+            Assert(players.Select(p=>p.worker).SequenceEqual(routes)&&players.Sum(p=>p.worker.sentEdges81)==1&&
+                players.All(p=>p.buttonMap=="ABXY"),"changing editor keeps eight independent routes and mappings");
+            SDL_SetJoystickVirtualButton(sticks[5],12,0);
+            for(int i=0;i<8;i++)for(int bit=0;bit<4;bit++)SDL_SetJoystickVirtualButton(sticks[i],bit,0);
+            Until(()=>outputs.All(s=>s.keys==0),"independent releases");
+            faceMap=settings.map="BAYX";
+            foreach(var row in settings.devices)row.map="";
+            settings.devices[2].map="ABXY";
+            Until(()=>players.All(p=>p.buttonMap==(p==players[2]?"ABXY":"BAYX")),
+                "common fallback layout on all eight seats except the explicitly calibrated row");
+            SelectDevice(players[6]);
+            for(int i=0;i<8;i++)SDL_SetJoystickVirtualButton(sticks[i],0,1);
+            Until(()=>Enumerable.Range(0,8).All(i=>outputs[i].keys==(i==2?4096:8192)),
+                "selecting another player preserves common mapping on Xbox and HID reports");
+            for(int i=0;i<8;i++)SDL_SetJoystickVirtualButton(sticks[i],0,0);
+            Until(()=>outputs.All(s=>s.keys==0),"release after team profile test");
+            players[0].ReleaseTarget();
+            pads.Remove(players[0].id);
+            try{
+                Until(()=>TestSink.active==7&&retiring.Count==0&&requested.Length==7,"single player sleep");
+                Assert(players.Skip(1).Select(p=>p.worker).SequenceEqual(routes.Skip(1))&&
+                    Player132(players[0].key)==1,"sleep preserves seven live slots and reserves the returning player's number");
+            }finally{pads.Add(players[0].id,players[0]);}
+            Until(()=>TestSink.active==8&&players[0].currentStatus=="ready"&&players[0].Live,"one player rejoins");
+            xboxForced=true;
+            Until(()=>players.All(p=>p.Live&&p.currentOutput=="xbox"),"forced Xbox keeps XInput family");
+            xboxForced=false;
+            Until(()=>players.Skip(4).All(p=>p.Live&&p.currentOutput=="ps"),"HID extras after leaving Xbox");
+            foreach(var row in settings.devices)row.output="switch";
+            Until(()=>!AnyVirtual()&&requested.Length==0&&players.All(p=>p.currentOutput=="switch"),
+                "eight native Switch controllers with zero synthetic duplicates");
+        }finally{
+            SelectDevice(null);
+            CloseFilter65();
+            CloseVirtual();
+            makeBus=factory;settings=defaults;busPresent=xboxForced=false;faceMap="ABXY";
+            foreach(var p in pads.Values){SDL_CloseGamepad(p.dev);SDL_DetachVirtualJoystick(p.id);}
+            pads.Clear();
+            SDL_Quit();
+        }
+    }
+
     static void VirtualSDL()
     {
         SDL_SetHint("SDL_JOYSTICK_HIDAPI","0");
@@ -601,7 +703,8 @@ public partial class Pad
             Algorithms();
             OutputRoutes();
             VirtualSDL();
-            Console.WriteLine("PASS Engine 8.1 | {0} checks, 32768 trigger values, 5 process-local SDL devices, XUSB + DS4 + strict isolation and guided taps",count);
+            EightPlayers132();
+            Console.WriteLine("PASS Engine 13.2 | {0} checks, 32768 trigger values, 8 simultaneous process-local SDL devices, XUSB + DS4 + strict isolation and guided taps",count);
             return 0;
         }catch(Exception error){Console.WriteLine("FAIL #{0}: {1}",count,error);return 1;}
     }

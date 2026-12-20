@@ -167,6 +167,7 @@ public partial class Pad
         int motor=-1;
         public int Feedback(){return Interlocked.Exchange(ref motor,-1);}
         XboxPad vhf;
+        internal int player132;
         public string Provider{get{return vhf!=null?"vibeshine":attached?"vigem":"none";}}
         public bool MotionSupported{get{var output=vhf;return ps&&(output==null?attached:output.MotionSupported);}}
         IntPtr client,target;
@@ -202,7 +203,7 @@ public partial class Pad
                 // Winpollo's inbox VHF driver presents an Xbox Series
                 // (XInput) or a DS4. It cannot expose an XUSB 360 pad.
                 if(!XboxPad.Available())return false;
-                vhf=new XboxPad();vhf.Connect(sony);
+                vhf=new XboxPad();vhf.Connect(sony,player132);
                 return vhf.Connected;
             }
             client=vigem_alloc();
@@ -285,10 +286,12 @@ public partial class Pad
         public bool stopping{get{return stop;}}
         InputFrame frame;
         long last;
-        public VirtualWorker(string kind,string key)
+        public VirtualWorker(string kind,string key,int player)
         {
             this.kind=kind;this.key=key;
             bus=kind=="ns2pro"?makeNintendo81(()=>stop):makeBus();
+            var native=bus as NativeBus;
+            if(native!=null)native.player132=player;
             thread=new Thread(Run){IsBackground=true,Name="Luma gamepad output"};
             thread.Start();
         }
@@ -481,36 +484,63 @@ public partial class Pad
         return true;
     }
 
-    // All paths, including pre-6.4 automatic profiles, share this single
-    // lifecycle. A change of the editing selection cannot reconnect a pad.
+    // XInput has four user indices. Count native Xbox devices first. In a
+    // mixed SDL game a fifth Switch can use HID with the same button map.
+    // Keep that route for this session if another player goes to sleep.
+    // Xbox and explicit emulator overrides retain their requested family.
+    static readonly Pad[] lineup132=new Pad[MaxPlayers132];
+    bool extraHid132,gameProfile132;
+    string requested132;
+    static void PlanPlayers132(bool profile,bool active)
+    {
+        Array.Clear(lineup132,0,lineup132.Length);
+        int remaining=4;
+        bool mixed=active&&settings.exclusive&&!xboxForced&&emulator112=="";
+        foreach(var p in pads.Values){
+            lineup132[p.player132-1]=p;
+            var tuning=p.TuningFor();
+            p.gameProfile132=profile&&tuning!=defaults&&tuning.output=="auto";
+            string desired=active?DesiredOutput(tuning,xboxForced,p.family=="xbox",p.gameProfile132):"switch";
+            p.requested132=EmulatedFamily112(emulator112,p.family,desired,active,xboxForced,settings.exclusive);
+            if(p.family=="xbox"&&p.requested132!="ps"&&p.requested132!="ns2pro")remaining--;
+        }
+        foreach(var p in lineup132){
+            if(p==null)continue;
+            if(!mixed||p.requested132!="xbox"||p.family=="xbox"||!p.SafeCollection68()){
+                p.extraHid132=false;
+                continue;
+            }
+            if(!p.extraHid132&&remaining>0){remaining--;continue;}
+            p.extraHid132=true;
+            p.requested132="ps";
+        }
+    }
+
+    // Selection controls editing and the desktop mouse, never player order.
     static void OutputTick(long now)
     {
         PollEmulator112(now);
         CollectTargets(now);
         bool profile=xboxWindow&&autoXbox!=null&&autoXbox.Checked;
         bool active=lumaActive65();
-        if(selected!=null)selected.Route(now,profile,active);
-        foreach(var p in pads.Values)if(p!=selected)p.Route(now,profile,active);
+        PlanPlayers132(profile,active);
+        foreach(var p in lineup132)if(p!=null)p.Route(now,active);
         UpdateFilter65(now);
         xboxState=activeOutput=="xbox"?"Activo":outputStatus=="unavailable"?"Reconectando":"En espera";
     }
-    void Route(long now,bool profile,bool active)
+    void Route(long now,bool active)
     {
-        RouteOutput81(now,profile,active);
+        RouteOutput81(now,active);
         bool live=Live;
         int signal=live?worker.Feedback():-1;
         RouteMotor81(now,live?worker.session81:0,signal,live&&worker.FeedbackAvailable,
             live&&!isNeutral&&hidden65&&currentStatus=="ready",TuningFor().rumble);
     }
-    void RouteOutput81(long now,bool profile,bool active)
+    void RouteOutput81(long now,bool active)
     {
         var t=TuningFor();
         hidden65=collection65!=""&&filterHidden65(collection65);
-        bool gameProfile=profile&&t!=defaults&&t.output=="auto";
-        // Closing Luma leaves its last saved profile on disk. Once isolation
-        // is enabled that stale file must not keep a second input alive.
-        string desired=active?DesiredOutput(t,xboxForced,family=="xbox",gameProfile):"switch";
-        desired=EmulatedFamily112(emulator112,family,desired,active,xboxForced,settings.exclusive);
+        string desired=requested132;
         // Switch and Joy-Con stay native. "switch" always means passthrough
         // in legacy files. Only an explicit "ns2pro" can start the client.
         if(desired=="ns2pro"&&family=="switch")desired="switch";
@@ -524,8 +554,10 @@ public partial class Pad
         }
         if(emulate&&!SafeCollection68())fallback68=true;
         if(nintendo&&!settings.exclusive)fallback68=true;
-        bool permitted=settings.exclusive||settings.allowShared||xboxForced||gameProfile;
-        if(bits==0)buttonMap=t.map!=""?t.map:this==selected?faceMap:"ABXY";
+        bool permitted=settings.exclusive||settings.allowShared||xboxForced||gameProfile132;
+        // Use the team layout for every seat, including new receivers not yet
+        // in the desktop snapshot. An explicit calibrated row takes priority.
+        if(bits==0)buttonMap=t.map!=""?t.map:faceMap;
         bool motion=emulate&&!fallback68&&permitted&&(desired=="ps"||nintendo);
         SetAccelerometer(motion||this==probing81);
         if(this!=selected){
@@ -558,7 +590,7 @@ public partial class Pad
             if(now<retryVirtual){currentStatus="unavailable";return;}
             foreach(var old in retiring)if(old.key==key){currentStatus="waiting";return;}
             armed68=false;verificationStarted68=-1;
-            worker=new VirtualWorker(desired,key);
+            worker=new VirtualWorker(desired,key,player132);
         }
         if(!Live){currentStatus="waiting";return;}
         currentOutput=desired;

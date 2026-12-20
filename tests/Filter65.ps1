@@ -36,6 +36,11 @@ $cases=@'
         bridge="Luma";play="Library";Driver.apps.AddRange(new[]{"Luma","Library"});
         Test(Sync(new[]{"p1","p2"})=="ready 1 3");
         Test(Driver.active&&owned.Count==2&&Driver.dev.Count==2);
+        Driver.apps.Add(@"D:\Steam\STEAM.EXE");
+        Test(Sync(new[]{"p1","p2"})=="steam 1 3"&&Driver.apps.Contains(@"D:\Steam\STEAM.EXE"));
+        Driver.apps.Remove(@"D:\Steam\STEAM.EXE");
+        Driver.apps.Add(@"D:\Steam\notsteam.exe");
+        Test(Sync(new[]{"p1","p2"})=="ready 1 3");
         Test(Sync(new[]{"p2"})=="ready 1 1"&&Driver.dev.Single()=="p2");
         Test(Sync(new string[0])=="ready 0 0"&&!Driver.active&&Driver.dev.Count==0);
         Test(Sync(new[]{"pending"})=="restart 1 0"&&!Driver.active);

@@ -12,6 +12,11 @@ partial class Luz {
         check(Input65(virtualNintendo)=="Sin verificar","Unverified Nintendo route");
         virtualNintendo.hidden=true;
         check(Input65(virtualNintendo)=="Única","Confirmed Nintendo isolation");
+        check(Player132(virtualNintendo,1)==2,"Los puentes anteriores conservan la numeración de la lista");
+        virtualNintendo.player132=7;
+        check(Player132(virtualNintendo,0)==7&&Player132(virtualNintendo,2)==7,"La selección no cambia la plaza asignada");
+        check(Hint65(virtualNintendo,"steam").Contains("Steam")&&!Hint65(virtualNintendo,"ready").Contains("Steam"),
+            "La excepción de Steam se muestra sin falsear la verificación de otras aplicaciones");
         var p=new LivePad62{id="private-player-a",name="private-player-name",family="switch",session81=1,
             route81=3,hasDown81=true,gyro=true,rumble=true,outputStatus="ready",provider="vigem",virtualOn=true,
             activeOutput="ps",hidden=true,downEdges81=8,sentEdges81=6,gx=23,motion81=30};
