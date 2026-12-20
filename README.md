@@ -28,6 +28,14 @@
 
 **Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [30 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
 
+## En desarrollo · 13.1
+
+La descarga pública de arriba corresponde a **13.0 RC**. El código de 13.1 incluye estos cambios para quienes compilan el proyecto.
+
+* [Galería de Playnite 1.17](integrations/playnite/Guia-Playnite.md#ver-todos). Recorre diez portadas, entra en **Ver todos** y busca con el mando. Las fichas conservan el punto de regreso dentro de la colección.
+* [Botones físicos](docs/MAPAS-53.md). Activa los botones G del Logitech G604 por LIGHTSPEED en la PC y configura sus acciones en Luma o el Hub. Otros ratones pueden vincular B6–B17 si Windows distingue la pulsación. Los botones propietarios que solo emiten números necesitan un adaptador compatible.
+* [Validación y compilación](docs/VALIDACION-131.md). El instalador de prueba para la integración con Playnite se genera en `build/Luma-Bundle-131.exe`.
+
 ## Novedades de 13.0 RC
 
 - **[Mi inicio](site/images/inicio129.png)** reúne la última partida y cuatro accesos que puedes cambiar. Busca **Experiencia** para personalizar la introducción, la lectura y el movimiento.

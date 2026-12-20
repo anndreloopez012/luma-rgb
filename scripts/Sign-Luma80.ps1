@@ -139,7 +139,7 @@ function Assert-LumaProgram120($File,[string]$Name){
     $info=$File.VersionInfo
     if($File.Name -cne $Name -or $info.OriginalFilename -cne $Name){throw 'Unexpected filename.'}
     if($Name -in 'Luma.exe','LumaUpdate.exe'){
-        if($info.CompanyName -cne 'Luma RGB' -or $info.ProductName -cne 'Luma Hub' -or $info.ProductVersion -cne $info.FileVersion -or $info.FileVersion -ne '13.0.0.0'){throw 'Unexpected core identity.'}
+        if($info.CompanyName -cne 'Luma RGB' -or $info.ProductName -cne 'Luma Hub' -or $info.ProductVersion -cne $info.FileVersion -or $info.FileVersion -ne '13.1.0.0'){throw 'Unexpected core identity.'}
     }else{
         # The four legacy helpers have no product metadata. Read the assembly
         # identity without loading code. A reviewed digest is still mandatory.
@@ -187,10 +187,10 @@ if($InnoCompiler){
     $exe=Assert-LumaLocalFile80 $Bundle
     $name=$exe.Name
     $info=$exe.VersionInfo
-    if($name -cne 'Luma-Bundle-130.exe' -or $info.ProductName.Trim() -cne 'Luma Hub' -or
+    if($name -cne 'Luma-Bundle-131.exe' -or $info.ProductName.Trim() -cne 'Luma Hub' -or
        $info.CompanyName.Trim() -cne 'Luma RGB' -or $info.FileDescription.Trim() -cne 'Luma Hub Setup' -or
-       $info.ProductVersion.Trim() -notmatch '^13\.0(?:\.0){0,2}$'){
-        throw 'Expected the Luma Hub 13.0 Inno Setup executable Luma-Bundle-130.exe.'
+       $info.ProductVersion.Trim() -notmatch '^13\.1(?:\.0){0,2}$'){
+        throw 'Expected the Luma Hub 13.1 Inno Setup executable Luma-Bundle-131.exe.'
     }
     if((Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status -ne 'NotSigned'){throw 'Expected an unsigned Inno Setup executable.'}
     $digest=(Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash
