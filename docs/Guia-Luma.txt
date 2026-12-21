@@ -25,7 +25,11 @@ Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4
 
 En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.17.0. Comprueba que la cabecera del teléfono indique 13.2. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.18.0. Comprueba que la cabecera del teléfono indique 13.2. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+
+En Playnite usa la cruceta o la palanca izquierda para llegar hasta la décima portada y Ver todos. Confirma para abrir la cuadrícula. Al volver mantienes tu posición. En la fila, el gatillo derecho salta a Ver todos y el izquierdo a la primera portada.
+
+Inclina la palanca derecha a la izquierda para elegir la música del juego. Luma busca el álbum local y usa Órbita cuando falta una pista. En juegos instalados compatibles, Grabar música del menú permite preparar una toma manual de hasta 25 segundos. Inicia el juego y mantén ambos gatillos y la cruceta hacia abajo dos segundos mientras suena el menú. La grabación es local, puede incluir voces y efectos del juego y se cancela al cambiar de ventana. Usa solo audio que tengas permiso de guardar.
 
 Al iniciar sesión, Luma queda en el área de notificaciones, junto al reloj. Si Windows oculta el icono circular, abre la flecha de iconos ocultos. Un clic abre los controles y el botón derecho permite cambiar de modo. También puedes buscar Luma RGB en Inicio.
 Minimizar o pulsar la X oculta los controles. Elige Salir de Luma en el menú del icono para cerrar la aplicación.

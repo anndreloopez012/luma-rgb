@@ -32,7 +32,8 @@
 
 La descarga pública de arriba corresponde a **13.0 RC**. El código de 13.2 incluye estos cambios para quienes compilan el proyecto.
 
-* [Galería de Playnite 1.17](integrations/playnite/Guia-Playnite.md#ver-todos). Recorre diez portadas, entra en **Ver todos** y busca con el mando. Las fichas conservan el punto de regreso dentro de la colección.
+* [Galería de Playnite 1.18](integrations/playnite/Guia-Playnite.md#ver-todos). Recorre las diez portadas con la cruceta o la palanca y entra en **Ver todos**. Los pequeños movimientos del ratón durante la navegación dejan tu selección en su sitio.
+* [Música por juego](integrations/playnite/Guia-Playnite.md#música-por-tarjeta). Escucha el álbum local, asigna tu canción o guarda un fragmento del menú de un juego compatible. **Órbita**, una pieza original de Luma, acompaña las portadas sin pista propia.
 * [Botones físicos](docs/MAPAS-53.md). Activa los botones G del Logitech G604 por LIGHTSPEED en la PC y configura sus acciones en Luma o el Hub. Otros ratones pueden vincular B6–B17 si Windows distingue la pulsación. Los botones propietarios que solo emiten números necesitan un adaptador compatible.
 * [Editor de asignaciones](docs/MAPAS-53.md#probar-y-asignar). Prueba los botones en el dibujo, elige una tecla, acción, programa o macro y revisa el cambio antes de guardar. También puedes preparar una asignación desde el móvil.
 * [Multijugador](docs/MANDO-64.md). Todos los mandos comparten la distribución y cada jugador conserva una entrada independiente. Incluye diagnóstico para Steam y pruebas con ocho mandos simulados.

@@ -1,14 +1,16 @@
-# Luma Deck 1.17.0 para Playnite
+# Luma Deck 1.18.0 para Playnite
 
 La [galería de portadas](Guia-Playnite.md#ver-todos) muestra diez juegos y un acceso a todas las páginas de la colección. La tarjeta adicional nunca ocupa un registro del catálogo. [Gallery131.cs](Gallery131.cs) conserva la selección de Playnite y reutiliza sus plantillas, las cintas y los logros. La cuadrícula solo materializa las 24 portadas de la página visible.
 
 La [prueba WPF](GalleryTests.cs) usa una colección sintética y cubre selección, búsqueda, regreso desde la ficha, colecciones vacías, cambios de filtro y la última página incompleta.
 
+La fila navega por índice incluso si el control nativo aún no ha creado el contenedor de la décima portada. Para reproducir el caso de 299 juegos con el control y los eventos reales de Playnite 10.67, ejecuta `$env:LUMA_NATIVE_GALLERY='1'` y después `.\test\GalleryTests.exe` en un escritorio Windows tras compilar las pruebas. Los eventos solo llegan al proceso de prueba.
+
 ## Mi consola
 
 [Guía de controles](Guia-Playnite.md#mi-consola) · [Pruebas de la consola](Console90Tests.cs) · [Contrato de biblioteca](Library70.cs)
 
-Luma Deck 1.17.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
+Luma Deck 1.18.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
 
 | Vista | Acceso desde el mando |
 | --- | --- |
@@ -44,7 +46,7 @@ La extensión usa la edición y los módulos guardados por el instalador en `HKC
 - El módulo de partidas requiere `saves.json` y `Saves110.ps1`. Para Epic y GOG se invoca **Before** con el GUID interno de Playnite al iniciar y **After** al terminar. Un fallo de preparación cancela el arranque. La copia final se ejecuta en segundo plano e impide relanzar ese mismo juego durante la operación.
 - El paquete independiente contiene exclusivamente el complemento, tema, licencias, documentación y huellas. Para regenerarlo ejecuta en esta carpeta `./build.ps1`, `./test.ps1` y `./package-deck.ps1` con PowerShell 7. El ZIP se guarda en `test`. Usa `-Destination` para elegir otra carpeta.
 
-### Validación de la versión 1.17.0
+### Validación de la versión 1.18.0
 
 Las pruebas de migración simulan una biblioteca de la versión anterior e incluyen correcciones sucesivas de títulos, edición manual de imágenes en el mismo archivo, sustitución de pósteres por carátulas y actualizaciones repetidas sin copias duplicadas.
 
@@ -167,7 +169,7 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 .\manage.ps1 -Action Verify
 ```
 
-Comprueba que el registro contiene `Luma Deck 1.17.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Instalados cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
+Comprueba que el registro contiene `Luma Deck 1.18.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Instalados cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
 
@@ -213,9 +215,11 @@ Los catálogos públicos pueden cambiar o no tener datos para una edición. Las 
 
 ### Música local y avisos de actividad
 
-La reproducción se inicia 370 ms después de estabilizar la selección. Busca la canción elegida en el centro y, después, audio por identificador en la carpeta Music del complemento, en ExtraMetadata, en las carpetas de banda sonora de la instalación y en álbumes locales coincidentes de Steam. Una selección manual guarda una ruta en un archivo local con extensión .track. El complemento omite rutas de red y enlaces de directorio. No descarga canciones ni modifica la música del usuario.
+La búsqueda de [música por tarjeta](Guia-Playnite.md#música-por-tarjeta) empieza tras 330 ms sin cambiar de selección. [Soundtracks118.cs](Soundtracks118.cs) da prioridad a la ruta elegida en el centro, al audio por identificador y a ExtraMetadata. Después consulta las carpetas de música del usuario, las bandas sonoras de la instalación y los álbumes locales de Steam. Las respuestas tardías de otras portadas se descartan. Una selección manual guarda una ruta local en un archivo .track. Se omiten enlaces y rutas de red. La búsqueda de álbumes en Steam requiere una acción explícita.
 
-Si no encuentra una pista reproducible genera audio PCM estéreo a 22 050 Hz con una secuencia propia para el identificador del juego. Mantiene hasta seis piezas temporales por sesión y las retira al cerrar normalmente. El fundido dura hasta 650 ms. La salida se pausa al abrir un juego o perder el foco. Respeta el volumen de fondo de Playnite y deja intacto el volumen de Windows.
+Si no hay una pista reproducible, el canal de fondo de Playnite mantiene el bucle de **Órbita**. Los fundidos duran 650 ms. Al abrir un juego o perder el foco se silencia la biblioteca. Se respeta el volumen de fondo de Playnite y se conserva el volumen de Windows.
+
+La grabación local requiere preparación por título y un segundo gesto en el juego. [MenuTarget118.cs](MenuTarget118.cs) valida la ventana y el proceso. [MenuLoopback118.cs](MenuLoopback118.cs) usa WASAPI por proceso en sistemas compatibles y cancela si cambia el foco. Sin acceso al proceso se omite la captura. El micrófono y la mezcla general de Windows quedan fuera. [MenuClip118.cs](MenuClip118.cs) guarda hasta 25 segundos en `Music/Menus/<GUID>.wav` dentro de los datos privados del complemento. El ZIP y el instalador se construyen desde el código fuente y excluyen los datos de usuario.
 
 Steam Friends Fullscreen proporciona el estado de los amigos y los eventos de conexión o inicio de juego. En pantalla completa Luma configura los avisos a través del modelo público del complemento y elige una sola salida según la ventana activa. El panel de prueba usa datos ficticios. No guarda la lista de contactos ni el texto de sus avisos. Los avisos de Windows están sujetos a las preferencias del sistema.
 
@@ -233,7 +237,7 @@ El comando `.\test.ps1` comprueba también la lectura de logros, la protección 
 
 - SteamArt.cs recibe la selección mediante el SDK y solo acepta identificadores numéricos del complemento oficial de Steam. Espera 105 ms para evitar trabajo cuando se recorren muchos títulos. Decodifica en segundo plano los archivos library_hero.jpg y logo.png de la caché local, limita dimensiones y descarta resultados antiguos. El contraste del logotipo se calcula sin modificar los originales. La búsqueda de este arte funciona sin red.
 - Si faltan imágenes, el tema reutiliza los metadatos de Playnite o dibuja un paisaje vectorial. La búsqueda de arte adicional no sustituye portadas ya guardadas. Los títulos sin logotipo usan texto.
-- sound.cjs sintetiza localmente tres pistas estéreo. La navegación dura 91 ms, la confirmación 286 ms y la música en bucle 96 segundos. Los controles de audio pertenecen a Playnite.
+- [sound.cjs](sound.cjs) sintetiza los efectos de navegación y confirmación de 91 y 286 ms. [orbit118.cjs](orbit118.cjs) genera la composición original de Luma en estéreo a 32 kHz durante la compilación. El bucle dura 96 segundos.
 - Social.cs usa los [atajos del cliente de Discord](https://support.discord.com/hc/en-us/articles/225977308--Windows-Discord-Hotkeys) tras verificar la ventana activa. No lee conversaciones ni usa credenciales. Los controles de audio alternan el estado de Discord. Los atajos personalizados del usuario pueden cambiar el resultado.
 - El estado público del juego es una función [nativa de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/Playnite/DiscordManager.cs). Solo se activa desde el perfil opcional si eliges explícitamente el parámetro de presencia. La visibilidad efectiva depende de la cuenta y de los ajustes de Discord.
 

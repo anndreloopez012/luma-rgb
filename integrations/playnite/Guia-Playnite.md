@@ -4,6 +4,10 @@
 
 En una colección de más de diez juegos verás diez portadas y una tarjeta **Ver todos**. Entra con el botón de confirmar del mando o haz clic en la tarjeta. También puedes hacer clic en **Biblioteca** para abrir la cuadrícula de cualquier colección, incluso si solo tiene un juego.
 
+En la fila, pulsa **derecha** desde la novena portada para llegar al décimo juego. Una pulsación más selecciona **Ver todos**. El gatillo derecho salta directamente a **Ver todos** y el izquierdo vuelve al principio. Al salir de la cuadrícula regresas a la posición de entrada. Los pequeños movimientos del ratón al navegar con mando se ignoran. Un clic, la rueda o un desplazamiento intencional permiten retomar el ratón.
+
+Dentro de la cuadrícula puedes usar estos controles.
+
 * **Cruceta o palanca izquierda** para recorrer las portadas. **LB / RB**, los gatillos o la rueda cambian de página. Cada página admite 24 juegos.
 * **Y** abre el teclado en pantalla. Escribe con la cruceta y el botón de confirmar, borra con **X** y vuelve a los resultados con **Y**. También puedes empezar a escribir en un teclado físico. Las tildes y las mayúsculas son opcionales.
 * **Confirmar** abre la ficha del juego elegido. Al volver recuperas el mismo lugar. **Volver** cierra el teclado, borra la búsqueda si la hay y regresa a la fila.
@@ -91,13 +95,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.17.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.18.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.17.0
+## Aspecto y controles de la versión 1.18.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -214,14 +218,24 @@ La configuración afecta a mandos que SDL reconozca y cuyas posiciones se puedan
 
 ### Música por tarjeta
 
-Inclina la palanca derecha hacia la izquierda y elige **Elegir canción**. **A** entra en una carpeta o asigna una pista. **B** vuelve un nivel. Los permisos de las cuentas y las ventanas externas de otras aplicaciones pueden requerir un teclado o un teléfono.
+Inclina la palanca derecha hacia la izquierda desde la fila, o abre **Ver ficha → Música**. La selección de la fila y la de la cuadrícula comparten el mismo audio. Detente un instante sobre la portada y verás el título de la pista en la cabecera. Al navegar deprisa, Luma espera a que te detengas.
 
-Deja una portada seleccionada un instante. El ambiente estéreo varía por juego y la mezcla entre portadas dura 650 ms cuando la nueva pista está lista. La barra superior indica **Banda sonora** cuando hay audio local y **Ambiente original** cuando Luma compone una pieza instrumental para esa tarjeta. El ambiente es una alternativa creada por Luma. La música se pausa durante la partida y al cambiar a otra aplicación.
+Primero suena la canción que elegiste para ese juego. En modo automático, Luma busca el álbum instalado y las carpetas locales de música. También puedes añadir pistas a **Música → Luma → nombre del juego**. Si falta una pista reproducible, sonará **Órbita · Luma**, una composición original de 96 segundos con órgano, cuerdas y piano. Continúa sin reiniciarse al pasar entre juegos que comparten ese fondo. Al abrir una partida o cambiar de aplicación se silencia la biblioteca.
 
-1. Abre la ficha con **A**, pulsa **Y** y busca **Música** con **LB / RB**.
+1. Abre **Álbum del juego** para elegir una pista detectada con **A**. **B** vuelve un nivel. Si no hay pistas puedes usar **Buscar álbum en Steam**. Solo al abrir esta consulta se envía el título al catálogo.
 2. Usa **Elegir canción** para asociar un archivo local de menos de 512 MB. Se admiten MP3, WAV, FLAC y M4A según los códecs de Windows. El selector de Luma admite el mando.
 3. **Volver a la selección automática** quita la asociación y conserva el archivo. Si mueves el archivo, vuelve a seleccionarlo.
 4. **Silenciar música** se aplica a toda la biblioteca. Para cambiar el volumen usa **Menú → Configuración → Audio**. Los efectos del mando se regulan por separado.
+
+#### Guardar música del menú
+
+En Windows con captura por proceso (compilación 20348 o posterior), elige **Grabar música del menú → Preparar una grabación** en un juego instalado. La preparación sirve para un único inicio del juego y caduca en diez minutos.
+
+1. Abre ese juego desde Playnite. En los primeros cinco minutos, espera a que suene el menú.
+2. Mantén ambos gatillos y **↓** durante dos segundos o usa **Ctrl + Mayús + F10**. El juego también puede responder a estos botones.
+3. Suelta los botones y deja el juego al frente hasta 25 segundos. Al salir de la ventana se cancela la toma. Puedes consultar el resultado en **Música**.
+
+Luma necesita identificar el proceso del juego local. Si Windows o la tienda impiden verificarlo, usa **Elegir canción**. Se captura la mezcla del juego y sus procesos secundarios, incluidas voces o efectos audibles. No se abre el micrófono. Una toma válida reemplaza la grabación de ese juego y queda guardada en esta PC. Usa solo audio que tengas derecho a conservar.
 
 En la biblioteca usa **Ver ficha** para leer la descripción. Con un teclado, Enter juega o abre las opciones de instalación en las bibliotecas compatibles.
 
