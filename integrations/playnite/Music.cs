@@ -171,6 +171,12 @@ public sealed partial class LumaCollections
         double bedGain,bedStart,bedTarget;
         readonly System.Diagnostics.Stopwatch bedTransition=new System.Diagnostics.Stopwatch();
         void NativeVolume(double value){volumeMethod.Invoke(native,new object[]{(float)value});}
+        // AudioEngine.GetVolume squares the slider before converting to 128
+        // mixer steps. Use a linear gain envelope here, as for MediaPlayer.
+        // At 12% this gives 16 usable fade steps instead of only two.
+        internal static double MixerSlider(double gain){
+            return Math.Sqrt(Math.Max(0,Math.Min(1,gain)));
+        }
         void Bed(bool on){
             if(on)Label(OrbitLabel,"Órbita  ·  Fondo de Luma");
             double target=on?1:0;
@@ -183,7 +189,7 @@ public sealed partial class LumaCollections
             double ms=bedTransition.Elapsed.TotalMilliseconds;
             bedGain=bedTarget==0?bedStart*FadeGain(650-ms):bedStart+(1-bedStart)*FadeGain(ms);
             if(ms>=650){bedGain=bedTarget;bedTransition.Reset();}
-            NativeVolume(level*bedGain);
+            NativeVolume(MixerSlider(level*bedGain));
         }
         double Background(){return Math.Max(0,Math.Min(1,Convert.ToDouble(Property(settings,"BackgroundVolume"))));}
         bool Allowed {get{return !closed&&active&&!paused&&!Muted&&games.Count==0&&level>0;}}
@@ -280,7 +286,7 @@ public sealed partial class LumaCollections
                     Label("",Muted?"Música silenciada":level==0?"Volumen de fondo desactivado":"En pausa");return;
                 }
                 // Playnite rewrites this volume on focus and preference changes.
-                NativeVolume(level*bedGain);
+                NativeVolume(MixerSlider(level*bedGain));
                 if(current!=null&&selected==loaded){
                     if(!ready)return;
                     if(!fade.IsEnabled&&current.Volume==0)BeginTrack();

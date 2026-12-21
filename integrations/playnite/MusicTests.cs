@@ -15,6 +15,7 @@ public sealed partial class LumaCollections
         public bool IsMusicMuted {get;set;}
         public float Actual;
         public void SetMusicVolume(float value){Actual=value;}
+        public double Gain {get{return Math.Ceiling(128*Actual*Actual)/128;}}
     }
     static void CheckMusic(bool ok,string message){if(!ok)throw new Exception("Music: "+message);}
     static void Pump118(int ms){
@@ -30,10 +31,10 @@ public sealed partial class LumaCollections
             CheckMusic(current!=null&&ready&&loaded==two.Id&&selected==two.Id,"fast movement plays latest game");
             var engine=(MusicFixture)native;
             Select(missing);Pump118(1350);
-            CheckMusic(current==null&&old==null&&!ready&&bedGain==1&&engine.Actual==engine.BackgroundVolume&&
+            CheckMusic(current==null&&old==null&&!ready&&bedGain==1&&Math.Abs(engine.Gain-engine.BackgroundVolume)<1.0/128&&
                 (string)Application.Current.Resources["LumaMusicLabel"]==OrbitLabel,"no album plays Orbit");
             Select(new Game("Another"){Id=Guid.NewGuid()});Pump118(475);
-            CheckMusic(bedGain==1&&!bedTransition.IsRunning&&engine.Actual==engine.BackgroundVolume,"keep continuous bed across missing albums");
+            CheckMusic(bedGain==1&&!bedTransition.IsRunning&&Math.Abs(engine.Gain-engine.BackgroundVolume)<1.0/128,"keep continuous bed across missing albums");
             Pause(true);
             CheckMusic(engine.Actual==0,"background stops on pause");
             Pause(false);Pump118(1350);
@@ -84,10 +85,17 @@ public sealed partial class LumaCollections
             probe.Close();return;
         }
         CheckMusic(MusicDeck.FadeGain(-50)==0&&MusicDeck.FadeGain(800)>.99999,"fade limits");
+        var mixer=new MusicFixture{BackgroundVolume=.12f};
+        var steps=new System.Collections.Generic.HashSet<double>();
         for(int i=0;i<=650;i+=5){
             double a=MusicDeck.FadeGain(i),b=MusicDeck.FadeGain(650-i);
             CheckMusic(Math.Abs(a*a+b*b-1)<1e-8,"equal power blend");
+            double gain=a*mixer.BackgroundVolume;
+            mixer.SetMusicVolume((float)MusicDeck.MixerSlider(gain));
+            CheckMusic(Math.Abs(mixer.Gain-gain)<1.0/128,"mixer quantization");
+            steps.Add(mixer.Gain);
         }
+        CheckMusic(steps.Count==17&&steps.Contains(0),"smooth fade at default volume");
         var paths=new MusicPaths(root,root);
         string install=Path.Combine(root,"steamapps","common","North");
         string album=Path.Combine(root,"steamapps","music","North Soundtrack");
