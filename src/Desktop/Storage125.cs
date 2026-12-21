@@ -53,6 +53,9 @@ partial class Luz {
         internal List<Disk> disks=new List<Disk>();
         internal List<Game> games=new List<Game>(),saves=new List<Game>();
         internal bool partial,invalid;
+        internal static long Planned(IEnumerable<Game> selected,string disk){
+            return (long)Math.Min((decimal)Int64.MaxValue,selected.Where(g=>g.drive==disk&&g.bytes>0).Sum(g=>(decimal)g.bytes));
+        }
         internal static string Bytes(long value){
             if(value<0)return "Sin dato";
             string[] units={"B","KiB","MiB","GiB","TiB","PiB","EiB"};
@@ -80,6 +83,7 @@ partial class Luz {
                         free=d.AvailableFreeSpace,removable=d.DriveType==DriveType.Removable});
             }catch(IOException){data.partial=true;}catch(UnauthorizedAccessException){data.partial=true;}
             if(shelf==null||shelf.invalid)data.partial=true;
+            var epic=Actividad145.EpicList();
             if(shelf!=null)foreach(var item in shelf.items){
                 if(!item.installed||item.downloading||item.source=="Moonlight"||
                     (item.game==null&&item.source!="Epic"&&item.source!="Steam"))continue;
@@ -97,8 +101,10 @@ partial class Luz {
                         }
                     }
                 }catch(IOException){data.partial=true;}catch(UnauthorizedAccessException){data.partial=true;}
+                if(game.store=="Epic")Actividad145.AddEpic(game,epic);
                 data.games.Add(game);
             }
+            Actividad145.Sizes(data,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"Modules\EmuData\games.json"));
             data.Match();
             try{
                 var file=new FileInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"Modules\saves.json"));
@@ -181,6 +187,8 @@ partial class Luz {
         Storage125.Slot selected;
         int drive,store,offset,index,left,version,archive,pressed=-1;
         bool backups,onlyHere,repeated,busy,writing;
+        bool planning;
+        readonly HashSet<Storage125.Game> plan=new HashSet<Storage125.Game>();
         string message="";
         readonly Color pink=C(0xffadbd),paper=Studio117.Paper,muted=Studio117.Dim,sea=Studio117.Sea,
             violet=Studio117.Violet,tile=Studio117.Tile,edge=Studio117.Border;
@@ -236,7 +244,7 @@ partial class Luz {
             catch{message="No se pudieron actualizar los datos. Revisa las unidades y vuelve a intentarlo.";}
             if(IsDisposed||Disposing)return;
             busy=false;index=offset=drive=store=left=version=archive=0;preview=null;selected=null;
-            onlyHere=repeated=false;
+            onlyHere=repeated=planning=false;plan.Clear();
             DrawPage();
             if(backups&&data!=null&&data.saves.Count>0)Compare(false);
         }
@@ -264,7 +272,7 @@ partial class Luz {
         }
         void Switch(bool toSaves){
             if(busy||backups==toSaves)return;
-            backups=toSaves;selected=null;message="";
+            backups=toSaves;selected=null;message="";planning=false;plan.Clear();
             if(backups&&data!=null&&data.saves.Count>0)Compare(false);
             else DrawPage(backups?"links":"games");
         }
@@ -300,6 +308,9 @@ partial class Luz {
             SuspendLayout();tips.RemoveAll();
             while(Controls.Count>0)Controls[0].Dispose();
             if(!busy&&selected==null){
+                if(data!=null&&!backups&&Current!=null)Key("plan",planning?"Salir del plan":"Simular",269,8,133,43,()=>{
+                    planning=!planning;plan.Clear();onlyHere=planning;store=0;repeated=false;Filter("plan");
+                },planning);
                 Key("games","Discos y juegos",410,8,164,43,()=>Switch(false),!backups);
                 Key("backups","Partidas",582,8,130,43,()=>Switch(true),backups);
                 Key("refresh","Actualizar",720,8,159,43,ReadAll);
@@ -328,11 +339,16 @@ partial class Luz {
         void Filter(string at){
             index=offset=0;message="";DrawPage(at);
         }
+        void StepDisk(int delta,string key){
+            drive=(drive+delta+data.disks.Count)%data.disks.Count;
+            plan.Clear();Filter(key);
+        }
         void GameButtons(){
             if(Current!=null){
-                Key("prevDisk","‹",19,82,48,40,()=>{drive=(drive+data.disks.Count-1)%data.disks.Count;Filter("prevDisk");}).Enabled=data.disks.Count>1;
-                Key("nextDisk","›",217,82,48,40,()=>{drive=(drive+1)%data.disks.Count;Filter("nextDisk");}).Enabled=data.disks.Count>1;
-                Key("local",onlyHere?"Solo "+Current.drive+"   ✓":"Filtrar por "+Current.drive,22,358,240,42,()=>{onlyHere=!onlyHere;Filter("local");},onlyHere);
+                Key("prevDisk","‹",19,82,48,40,()=>StepDisk(-1,"prevDisk")).Enabled=data.disks.Count>1;
+                Key("nextDisk","›",217,82,48,40,()=>StepDisk(1,"nextDisk")).Enabled=data.disks.Count>1;
+                if(planning)Key("resetPlan","Limpiar selección",22,358,240,42,()=>{plan.Clear();DrawPage("resetPlan");});
+                else Key("local",onlyHere?"Solo "+Current.drive+"   ✓":"Filtrar por "+Current.drive,22,358,240,42,()=>{onlyHere=!onlyHere;Filter("local");},onlyHere);
             }
             string[] stores=Stores;
             var btn=Key("filter",store==0?"Todas las tiendas    ›":Storage125.Short(stores[store],17)+"    ›",301,67,248,43,()=>{store=(store+1)%stores.Length;Filter("filter");},store!=0);
@@ -344,21 +360,25 @@ partial class Luz {
             Key("next","›",823,67,54,43,()=>ChangePage(1)).Enabled=offset+4<rows.Length;
             for(int i=offset;i<Math.Min(rows.Length,offset+4);i++){
                 int n=i;var game=rows[n];
-                var row=Key("game"+n,game.name,301,147+(n-offset)*60,576,54,()=>{index=n;message="";DrawPage("game"+n);});
+                var row=Key("game"+n,game.name,301,147+(n-offset)*60,576,54,()=>{
+                    index=n;message="";
+                    if(planning&&game.bytes>0&&!plan.Add(game))plan.Remove(game);
+                    DrawPage("game"+n);
+                });
                 row.AccessibleDescription=game.store+" "+game.drive+" "+Amount(game);
                 tips.SetToolTip(row,game.name+" · "+row.AccessibleDescription);
                 row.RenderContent=(g,hot)=>{
-                    bool current=n==index;
+                    bool current=planning?plan.Contains(game):n==index;
                     Color accent=game.repeated?pink:current?sea:violet;
                     Card(g,row,accent,current,hot);
-                    Studio117.Badge(g,game.repeated?0xe8c8:0xe7fc,11,9,36,accent,16);
+                    Studio117.Badge(g,planning?(current?0xe73e:game.bytes>0?0xe710:0xe946):game.repeated?0xe8c8:0xe7fc,11,9,36,accent,16);
                     TextAt(g,game.name,59,2,388,26,16,paper,true);
                     TextAt(g,Storage125.Short(game.store,35)+(game.drive!=""?"    ·    "+game.drive:"    ·    Disco sin identificar"),59,27,388,22,13,muted);
                     TextAt(g,Amount(game),449,1,116,52,15,game.bytes>0?accent:muted,true,true);
                 };
             }
             var active=rows.ElementAtOrDefault(index);
-            if(active!=null&&active.Action!=""){
+            if(!planning&&active!=null&&active.Action!=""){
                 Key("transfer",active.store=="Steam"?"Abrir propiedades de Steam":"Abrir aplicaciones de Windows",320,480,285,40,()=>{
                     try{using(var p=Process.Start(new ProcessStartInfo(active.Action){UseShellExecute=true})){}}
                     catch{message="Abre el gestor de almacenamiento de "+active.store+" para continuar.";Invalidate();}
@@ -418,7 +438,7 @@ partial class Luz {
         }
 
 
-        static void TextAt(Graphics g,string text,int x,int y,int w,int h,int size,Color color,bool bold=false,bool center=false,bool wrap=false){
+        internal static void TextAt(Graphics g,string text,int x,int y,int w,int h,int size,Color color,bool bold=false,bool center=false,bool wrap=false){
             // Honor wide glyphs and surrogate pairs. Full titles remain available
             // through both the tooltip and the accessible name of each row.
             if(!String.IsNullOrEmpty(text)&&text.Length*size>w){
@@ -488,6 +508,14 @@ partial class Luz {
                 return;
             }
             Studio117.Plate(g,new Rectangle(301,393,576,139),Studio117.Tint(tile,violet,13),tile,edge,17);
+            if(planning&&Current!=null){
+                var amount=Storage125.Planned(plan,Current.drive);
+                long after=Current.free+Math.Min(amount,Math.Max(0,Current.total-Current.free));
+                TextAt(g,"SIMULACIÓN    ·    "+plan.Count+" en "+Current.drive+"    ·    "+Storage125.Bytes(amount),320,401,535,26,14,violet,true);
+                TextAt(g,"Quedarían hasta "+Storage125.Bytes(after)+" libres",320,427,537,39,23,sea,true);
+                TextAt(g,"Marca juegos con tamaño conocido para estimar el espacio que liberarías al moverlos. Nada se mueve ni se elimina.",320,467,531,54,15,muted,false,false,true);
+                return;
+            }
             string drives=String.Join("   ·   ",data.disks.Where(d=>game.drive!=d.drive&&game.bytes>0&&game.bytes<=d.free).Select(d=>d.drive));
             string fit=game.bytes==0?"La tienda no indicó cuánto espacio necesita este título.":game.drive==""?
                 "Compara el tamaño con el espacio libre en cada unidad.":drives==""?"No se detectó otra unidad con espacio suficiente.":"Con espacio estimado    "+drives;
@@ -537,7 +565,7 @@ partial class Luz {
         protected override void OnPaint(PaintEventArgs e){
             base.OnPaint(e);
             Graphics g=e.Graphics;
-            Studio117.Heading(g,0xeda2,"Almacenamiento",295,391);
+            Studio117.Heading(g,0xeda2,"Almacenamiento",260,260);
             if(busy||data==null){
                 Ribbon56(g,258,213,367,53,violet,sea,.4);
                 TextAt(g,message,86,262,712,87,19,paper,true,true,true);

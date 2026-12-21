@@ -29,6 +29,8 @@ partial class Luz {
         bool rgb=edition110.Has("lighting"),mobile=edition110.Has("mobile");
         add(0,0xe80f,"Mi inicio","Continuar jugando y accesos","inicio continuar portada recientes",HomeScreen129);
         add(0,0xe8f1,"Mis juegos","Biblioteca y favoritos","steam epic gog xbox recientes instalados juegos playnite",()=>Navigate57(3));
+        add(0,0xe896,"Descargas","Progreso y actualizaciones","steam epic gog xbox cola actividad instalaciones pendientes",()=>OpenCentro145(false));
+        add(0,0xeb9f,"Momentos","Capturas y vídeos por juego","galeria historial clips grabaciones imagenes fotos steam game bar",()=>OpenCentro145(true));
         add(0,0xe7fc,"Consola","Playnite a pantalla completa","tiendas amigos logros mando",()=>Launch42("console"));
         add(0,0xe80a,"Deck","Botones, widgets y acciones","editar favoritos aplicaciones",EditDeck);
         add(0,0xe77b,"Perfiles inteligentes","Por juego o al conectar audio","energia automatizaciones perfiles auriculares inmersion",OpenSmart115);
