@@ -104,6 +104,15 @@ public partial class Pad
         Assert(XboxMask133(BarCommand.Up)==1&&XboxMask133(BarCommand.Down)==2&&XboxMask133(BarCommand.Right)==8&&XboxMask133(BarCommand.Left)==4,"Game Bar native D-pad");
         Assert(XboxMask133(BarCommand.Home)==0&&XboxMask133(BarCommand.Library)==0&&XboxMask133(BarCommand.Accept)==4096,"reserve shortcuts");
         Assert(RecoverLibrary133(370,true,true)&&RecoverLibrary133(0,true,true),"after A and closing the overlay");
+        Assert(DeckReturn133.Allowed(false,false,1280,720)&&!DeckReturn133.Allowed(true,false,1920,1080)&&!DeckReturn133.Allowed(false,true,1920,1080),"accessible return transition");
+        using(var art=new System.Drawing.Bitmap(960,540))
+        using(var g=System.Drawing.Graphics.FromImage(art)){
+            DeckReturn133.Draw(g,960,540);
+            Assert(art.GetPixel(480,270).ToArgb()!=art.GetPixel(0,0).ToArgb(),"render return transition");
+            var preview=Environment.GetEnvironmentVariable("LUMA_TEST_RETURN133");
+            if(!String.IsNullOrEmpty(preview)&&System.IO.Directory.Exists(preview))
+                art.Save(System.IO.Path.Combine(preview,"return133.png"),System.Drawing.Imaging.ImageFormat.Png);
+        }
         Assert(!RecoverLibrary133(40,false,true)&&!RecoverLibrary133(1810,true,true)&&!RecoverLibrary133(100,true,false),"handoff scope");
         Assert(FocusFallback133(BarCommand.Up,false)==BarCommand.Up&&FocusFallback133(BarCommand.Down,true)==BarCommand.FocusNext&&FocusFallback133(BarCommand.Up,true)==BarCommand.FocusPrevious,"right stick moves focus");
         string path=@"\\?\hid#vid_057e&pid_2009#7&abc&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}";

@@ -296,14 +296,14 @@ public partial class Pad {
         return IntPtr.Zero;
     }
     static void OpenDeck133(long now){
-        focusBy133=now+12500;focusAgain133=now+200;focusedSince133=0;
+        focusBy133=now+12500;focusAgain133=now+50;focusedSince133=0;
         lastBar133="Abriendo Luma";nextStatus=0;
         try{ConsoleHome();}catch{focusBy133=0;lastBar133="Playnite no disponible";}
     }
     static void CheckDeck133(bool current,long now){
         if(focusBy133==0||now<focusAgain133)return;
         if(current||now>=focusBy133){focusBy133=0;lastBar133="Retorno sin confirmar";nextStatus=0;return;}
-        focusAgain133=now+160;
+        focusAgain133=now+95;
         var app=GetForegroundWindow();
         var deck=DeckWindow133();
         if(deck!=IntPtr.Zero&&app==deck&&!IsIconic(deck)){
@@ -375,6 +375,7 @@ public partial class Pad {
         if(!RecoverLibrary133(age,exited133,XboxClient133(h)))return;
         handoff133=0;
         if(h!=GetForegroundWindow()||ActiveBar133())return;
+        BeginReturn133(h);
         if(homeIfIndicated133&&sourceGame133!=null&&pageCheck133!=1){
             readPageUntil133=now+520;pageWindow133=h;pageCheck133=1;
             ThreadPool.QueueUserWorkItem(delegate{Thread.Sleep(135);pageResult133=XboxPage133(h);pageCheck133=2;});
@@ -429,7 +430,7 @@ public partial class Pad {
     }
     static void UpdateBar133(long now){
         if(now>=checkBar133){
-            checkBar133=now+(barActive133||pending133!=BarCommand.None||handoff133!=0?35:85);
+            checkBar133=now+(handoff133!=0?15:barActive133||pending133!=BarCommand.None?35:85);
             bool current=ActiveBar133();
             if(current!=barActive133){
                 barActive133=current;nextStatus=0;contextAt=0;

@@ -14,6 +14,8 @@ Pulsa la casa del Manba en modo Switch. Espera a que se vea la barra y suelta el
 
 ## Cerrar una sesión
 
+Al volver de Xbox, Luma adelanta la recuperación de la ventana y muestra una transición breve en la pantalla del cliente. No recibe pulsaciones, se retira sola y se omite con contraste alto o movimiento reducido. Y sigue siendo el acceso directo que evita la apertura de Xbox.
+
 Guarda tu partida antes de abrir la barra. El cuadro de confirmación empieza en **Cancelar**. Pulsa derecha y luego A para pedir el cierre. B cancela. Luma comprueba otra vez la identidad de la ventana y no fuerza la terminación de ningún proceso. Si el emulador pide confirmar, termina en su ventana. En Eden, si sigue configurado F5 para detener la emulación, se solicita detenerla antes de intentar cerrar la ventana principal.
 
 ## Límites y diagnóstico
