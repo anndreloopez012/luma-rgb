@@ -13,6 +13,6 @@ function Build-LumaModule {
     if($Fixture){$target='exe';$sources+=$Fixture}
     $refs=@("$pn\CefSharp.dll","$pn\CefSharp.Core.dll","$pn\CefSharp.Wpf.dll","$pn\Playnite.SDK.dll","$net\WPF\WindowsBase.dll","$net\WPF\PresentationFramework.dll","$net\WPF\PresentationCore.dll",
         'System.ServiceProcess.dll','System.Xaml.dll','System.Windows.Forms.dll','System.Runtime.Serialization.dll',"$pn\Newtonsoft.Json.dll","$pn\System.Net.Http.dll") | ForEach-Object {"/r:$_"}
-    & "$net\csc.exe" /nologo /codepage:65001 /optimize+ /platform:x86 "/target:$target" "/out:$Output" @refs @sources
+    & "$net\csc.exe" /nologo /codepage:65001 /optimize+ /platform:x86 "/target:$target" "/out:$Output" /resource:Cosmos.png,Luma.Cosmos.png @refs @sources
     if($LASTEXITCODE){throw "Error al compilar $Output"}
 }

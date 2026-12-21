@@ -7,7 +7,10 @@ Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 $hostGrid=$main.SelectSingleNode('//*[@*[local-name()="Name"]="PART_ViewHost"]')
 # Playnite-specific host types are not required for layout. Keep the space
 # reserved for the top bar and bottom button prompts.
-foreach($node in $hostGrid.SelectNodes('./*[local-name()="FadeImage" or (local-name()="Grid" and not(@Grid.RowSpan))]')){
+foreach($node in $hostGrid.SelectNodes('.//*[local-name()="FadeImage"]')){
+    [void]$node.ParentNode.RemoveChild($node)
+}
+foreach($node in $hostGrid.SelectNodes('./*[local-name()="Grid" and not(@Grid.RowSpan)]')){
     [void]$hostGrid.RemoveChild($node)
 }
 $dock=$hostGrid.SelectSingleNode('./*[local-name()="DockPanel"]')
@@ -17,6 +20,7 @@ foreach($node in $scene.SelectNodes('./*[local-name()!="Grid.Style"]')){[void]$s
 $xaml=$hostGrid.OuterXml.Replace('ListBoxEx','ListBox').Replace('<FilterPresetSelector ','<ContentControl ')
 $root=[Windows.Markup.XamlReader]::Parse($xaml)
 $root.Resources['TextBrush']=[Windows.Media.Brushes]::White
+$root.Resources['LumaCosmos']=[Windows.Media.Imaging.BitmapImage]::new([uri]"$PSScriptRoot\Cosmos.png")
 $root.Resources['LumaSecondary62']=[Windows.Media.BrushConverter]::new().ConvertFrom('#60E6BA')
 foreach($button in 'LB','RB'){
     $root.Resources["ButtonPrompt$button"]=[Windows.Markup.XamlReader]::Parse('<DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><Border BorderBrush="#7ADCEE" BorderThickness="1" CornerRadius="7" Width="44"><TextBlock Text="'+$button+'" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#7ADCEE" FontWeight="SemiBold" FontSize="16"/></Border></DataTemplate>')
@@ -76,3 +80,43 @@ foreach($mode in 'Nombres','Iconos'){
     }
 }
 'PASS empty collection / category clearance, return to results, names and icons, five layouts'
+
+# WPF clocks on an invisible test surface. Bind activation to IsEnabled here only,
+# so no user window needs to receive focus or change its accessibility settings.
+$h=[Windows.Interop.HwndSourceParameters]::new('Orbit test',1280,720)
+$h.WindowStyle=[int]::MinValue
+$surface=[Windows.Interop.HwndSource]::new($h)
+function Settle-Orbit {
+    Update-EmptyLayout
+    $frame=New-Object Windows.Threading.DispatcherFrame
+    $tick=New-Object Windows.Threading.DispatcherTimer
+    $tick.Interval=[TimeSpan]::FromMilliseconds(135)
+    $tick.Add_Tick({$tick.Stop();$frame.Continue=$false})
+    $tick.Start()
+    [Windows.Threading.Dispatcher]::PushFrame($frame)
+}
+try{
+    $fixture=$xaml.Replace('IsActive, RelativeSource={RelativeSource AncestorType={x:Type Window}}','IsEnabled,RelativeSource={RelativeSource Self}').Replace('IsActive,RelativeSource={RelativeSource AncestorType={x:Type Window}}','IsEnabled,RelativeSource={RelativeSource Self}')
+    $fixture=$fixture.Replace('Source={x:Static SystemParameters.ClientAreaAnimation}','Source=True').Replace('Source={x:Static SystemParameters.HighContrast}','Source=False')
+    $art=$root.Resources['LumaCosmos']
+    $root=[Windows.Markup.XamlReader]::Parse($fixture)
+    $root.Resources['LumaCosmos']=$art
+    $root.DataContext=[pscustomobject]@{SelectedGame=[pscustomobject]@{Game=[pscustomobject]@{BackgroundImage=''}}}
+    $surface.RootVisual=$root
+    $width=1280;$height=720
+    Settle-Orbit
+    $sky=$root.FindName('LumaHorizon')
+    $native=$root.FindName('LumaGamePanorama')
+    $particles=$sky.Children[1].Children[0].Child.Children[1].Children
+    if(!$sky.IsVisible -or $particles.Count -ne 12 -or !$particles[0].HasAnimatedProperties -or $native.RenderTransform.HasAnimatedProperties){throw 'Expected only orbital motion'}
+    $root.Resources['LumaHero']=$art
+    Settle-Orbit
+    if($sky.IsVisible -or $particles[0].HasAnimatedProperties -or !$native.RenderTransform.HasAnimatedProperties){throw "Expected only game art motion, sky=$($sky.IsVisible), stars=$($particles[0].HasAnimatedProperties), camera=$($native.RenderTransform.HasAnimatedProperties)"}
+    $root.IsEnabled=$false
+    Settle-Orbit
+    if($native.RenderTransform.HasAnimatedProperties){throw 'Inactive game camera'}
+    $root.Resources.Remove('LumaHero')
+    Settle-Orbit
+    if(!$sky.IsVisible -or $particles[0].HasAnimatedProperties){throw 'Inactive panorama'}
+    'PASS orbital motion, game takeover, focus suspension and resource removal'
+}finally{$surface.Dispose()}

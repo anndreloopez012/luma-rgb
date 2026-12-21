@@ -70,10 +70,31 @@
 </Grid.Resources>
 <Border Grid.RowSpan="3" Background="#060B12" IsHitTestVisible="False"/>
 @sky
-<FadeImage x:Name="PART_ImageBackground" Grid.RowSpan="3" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"/>
-<Grid Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True">
- <Grid.RowDefinitions><RowDefinition Height="60*"/><RowDefinition Height="40*"/></Grid.RowDefinitions>
- <Image Source="{DynamicResource LumaHero}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+<Grid Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True" x:Name="LumaGamePanorama" RenderTransformOrigin=".72,.31">
+ <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
+ <Grid.Style><Style TargetType="Grid"><Style.Triggers>
+  <MultiDataTrigger>
+   <MultiDataTrigger.Conditions>
+    <Condition Binding="{Binding IsVisible,RelativeSource={RelativeSource Self}}" Value="True"/>
+    <Condition Binding="{Binding IsActive,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="True"/>
+    <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True"/>
+    <Condition Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="False"/>
+    <Condition Binding="{Binding Visibility,ElementName=LumaHorizon}" Value="Collapsed"/>
+   </MultiDataTrigger.Conditions>
+   <MultiDataTrigger.EnterActions>
+    <BeginStoryboard Name="CameraMove"><Storyboard Timeline.DesiredFrameRate="24" AutoReverse="True" RepeatBehavior="Forever">
+     <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.027" Duration="0:0:13" AccelerationRatio=".42" DecelerationRatio=".42"/>
+     <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.027" Duration="0:0:13" AccelerationRatio=".42" DecelerationRatio=".42"/>
+    </Storyboard></BeginStoryboard>
+   </MultiDataTrigger.EnterActions>
+   <MultiDataTrigger.ExitActions><RemoveStoryboard BeginStoryboardName="CameraMove"/></MultiDataTrigger.ExitActions>
+  </MultiDataTrigger>
+ </Style.Triggers></Style></Grid.Style>
+ <FadeImage x:Name="PART_ImageBackground" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"/>
+ <Grid ClipToBounds="True">
+  <Grid.RowDefinitions><RowDefinition Height="60*"/><RowDefinition Height="40*"/></Grid.RowDefinitions>
+  <Image Source="{DynamicResource LumaHero}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+ </Grid>
 </Grid>
 <Border Grid.RowSpan="3" IsHitTestVisible="False">
  <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -84,8 +105,8 @@
 <Border Grid.RowSpan="3" IsHitTestVisible="False">
  <Border.Background><LinearGradientBrush StartPoint=".5,0" EndPoint=".5,1">
   <GradientStop Offset="0" Color="#DE040810"/><GradientStop Offset=".145" Color="#00040911"/>
-  <GradientStop Offset=".31" Color="#0006090F"/><GradientStop Offset=".43" Color="#51060B12"/>
-  <GradientStop Offset=".50" Color="#DE060B12"/><GradientStop Offset=".565" Color="#FF060B12"/>
+  <GradientStop Offset=".33" Color="#0006090F"/><GradientStop Offset=".46" Color="#33060B12"/>
+  <GradientStop Offset=".532" Color="#A1060B12"/><GradientStop Offset=".58" Color="#FF060B12"/>
   <GradientStop Offset=".82" Color="#FF090F19"/><GradientStop Offset="1" Color="#FF060911"/>
  </LinearGradientBrush></Border.Background>
 </Border>

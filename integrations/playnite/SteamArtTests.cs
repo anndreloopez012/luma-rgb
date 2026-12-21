@@ -20,6 +20,8 @@ public sealed partial class LumaCollections
     [STAThread]
     public static int Main()
     {
+        var panorama=Task.Run((Func<BitmapImage>)ReadCosmos).Result;
+        AssertArt(panorama!=null && panorama.IsFrozen && panorama.PixelWidth==2041 && panorama.PixelHeight==770,"offline orbital backdrop");
         AssertArt(IsSteamApp(SteamLibraryId, "1"), "valid id");
         AssertArt(!IsSteamApp(Guid.Empty, "1"), "foreign provider");
         foreach (var id in new[] { null, "", "0", "001", " 1", "+1", "-1", "1/2", "1\\2",

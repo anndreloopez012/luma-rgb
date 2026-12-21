@@ -11,6 +11,12 @@
    <Path Stroke="#9ADEFBFF" StrokeThickness="2" Data="M-10 155 L 65 223 113 191 132 209 214 122 291 237"/>
   </Canvas>
  </Viewbox>
+ <Border><Border.Background>
+   <ImageBrush ImageSource="{DynamicResource LumaCosmos}" Viewbox="0.594,0,0.284,1" ViewboxUnits="RelativeToBoundingBox" Stretch="UniformToFill"/>
+ </Border.Background></Border>
+ <Border><Border.Background><LinearGradientBrush StartPoint="0,.52" EndPoint="0,1">
+  <GradientStop Offset="0" Color="#00070D19"/><GradientStop Offset=".8" Color="#E8060C15"/>
+ </LinearGradientBrush></Border.Background></Border>
  </Grid>
 </Border>
 <Border IsHitTestVisible="False">

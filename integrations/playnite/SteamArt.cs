@@ -20,10 +20,39 @@ public sealed partial class LumaCollections
     private volatile bool artActive;
     private int artGeneration;
 
+    // One frozen texture shared by the library, cards, launch and detail views.
+    private static BitmapImage ReadCosmos()
+    {
+        using(var stream=typeof(LumaCollections).Assembly.GetManifestResourceStream("Luma.Cosmos.png")){
+            if(stream==null)return null;
+            var bitmap=new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption=BitmapCacheOption.OnLoad;
+            bitmap.StreamSource=stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+    }
+    private async void LoadCosmos()
+    {
+        try{
+            var ui=dispatcher;
+            var bitmap=await Task.Run((Func<BitmapImage>)ReadCosmos).ConfigureAwait(false);
+            if(bitmap==null || !artActive || ui==null || ui.HasShutdownStarted)return;
+            await ui.InvokeAsync(delegate{
+                if(!artActive || !running || Application.Current==null)return;
+                Application.Current.Resources["LumaCosmos"]=bitmap;
+                if(logger!=null)logger.Info("Luma · panorama orbital listo");
+            },DispatcherPriority.Background);
+        }catch(Exception ex){if(logger!=null)logger.Warn("Luma · fondo vectorial "+ex.GetType().Name);}
+    }
+
     private void StartArt()
     {
         if (!running || dispatcher == null || api.ApplicationInfo.Mode != ApplicationMode.Fullscreen) return;
         artActive = true;
+        LoadCosmos();
         StartMusic();
         StartAchievements();
         var games = api.MainView.SelectedGames;
@@ -36,6 +65,8 @@ public sealed partial class LumaCollections
         EndLaunch();
         StopMusic();
         artActive = false;
+        if(Application.Current!=null && Application.Current.Dispatcher.CheckAccess())
+            Application.Current.Resources.Remove("LumaCosmos");
         StopAchievements();
         PublishArt(Interlocked.Increment(ref artGeneration), null);
     }

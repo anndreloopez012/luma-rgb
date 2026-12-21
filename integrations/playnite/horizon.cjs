@@ -1,4 +1,4 @@
-// Local vector artwork shown only when a game has no background.
+// Local vector artwork while the plugin loads or if the theme runs alone.
 // Keep the left third quiet for the title. The shared skyline sits above the fold.
 module.exports = function horizon(detail) {
     const game=detail?'':'SelectedGame.Game.';
@@ -25,10 +25,13 @@ module.exports = function horizon(detail) {
         return '<Path Fill="#'+shade+'" Data="'+d+' L1920,1080 0,1080Z"/>'+
             '<Path Stroke="#'+edge+'" StrokeThickness="1.8" Data="'+d+'"/>';
     }
-    return '<Grid IsHitTestVisible="False" Grid.RowSpan="'+(detail?5:4)+'" ClipToBounds="True">'+
+    return '<Grid x:Name="LumaHorizon" IsHitTestVisible="False" Tag="{DynamicResource LumaHero}" Grid.RowSpan="'+(detail?5:3)+'" ClipToBounds="True">'+
         '<Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>'+
-        ['{x:Null}',''].map(v=>'<DataTrigger Binding="{Binding '+game+'BackgroundImage}" Value="'+v+'">'+
-            '<Setter Property="Visibility" Value="Visible"/></DataTrigger>').join('')+
+        ['{x:Null}',''].map(v=>'<MultiDataTrigger><MultiDataTrigger.Conditions>'+
+            '<Condition Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="{x:Null}"/>'+
+            '<Condition Binding="{Binding '+game+'BackgroundImage}" Value="'+v+'"/></MultiDataTrigger.Conditions>'+
+            '<Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>').join('')+
+        (detail?'':'<DataTrigger Binding="{Binding SelectedGame}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>')+
         '</Style.Triggers></Style></Grid.Style>'+
         '<Viewbox Stretch="Fill"><Canvas Width="1920" Height="1080" ClipToBounds="True">'+
         '<Rectangle Width="1920" Height="1080"><Rectangle.Fill><LinearGradientBrush StartPoint=".5,0" EndPoint=".58,.7">'+
@@ -46,5 +49,5 @@ module.exports = function horizon(detail) {
         '<Path StrokeThickness="2" Stroke="#AAF1FCFF" Data="M1670,119l-126,65 M1027,227l-38,19"/>'+
         ridge(336,38,'836585AB','99FFD1B5')+ridge(370,68,'AC365783','85CFDCFF')+
         ridge(410,51,'EB213C60','46A8CDE8')+ridge(485,19,'FD101E33','6381B3D1')+
-        '</Canvas></Viewbox></Grid>';
+        '</Canvas></Viewbox>'+require('./cosmos.cjs')(detail)+'</Grid>';
 };
