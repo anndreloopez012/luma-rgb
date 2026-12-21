@@ -51,6 +51,7 @@ partial class Luz {
             MaximizeBox=false,StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(14,19,32),
             Text="Luma · Modo seguro",AutoScaleMode=AutoScaleMode.None};
         panel.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        panel.MaximumSize=panel.Size;
         var ink=Color.FromArgb(105,224,211);
         var accent=Color.FromArgb(172,165,252);
         var body=new Rectangle(32,118,608,76);

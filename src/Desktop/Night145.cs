@@ -44,9 +44,11 @@ partial class Luz {
             using(var speaker=devices.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia)){
                 var volume=speaker.AudioEndpointVolume;
                 float value=volume.MasterVolumeLevelScalar;
-                if(enable&&value>plan145.sound/100f){
-                    volumeBefore145=value;
-                    volume.MasterVolumeLevelScalar=plan145.sound/100f;
+                if(enable){
+                    // Editing an active limit must not restore the louder daytime level even for a frame.
+                    if(!RestoreNight145(output145,speaker.ID,volumeAfter145,value))volumeBefore145=value;
+                    float target=Math.Min(volumeBefore145,plan145.sound/100f);
+                    if(Math.Abs(value-target)>.0001)volume.MasterVolumeLevelScalar=target;
                     volumeAfter145=volume.MasterVolumeLevelScalar;
                     output145=speaker.ID;
                 }else if(!enable&&RestoreNight145(output145,speaker.ID,volumeAfter145,value)){
@@ -57,9 +59,11 @@ partial class Luz {
         try{
             string id=Screen.PrimaryScreen.DeviceName;
             int reading=MonitorLevel(-1);
-            if(enable&&reading>plan145.panel){
-                screenBefore145=reading;
-                if(MonitorLevel(plan145.panel)>=0){
+            if(enable&&reading>=0){
+                if(!RestoreNight145(display145,id,screenAfter145,reading))screenBefore145=reading;
+                int target=Math.Min(screenBefore145,plan145.panel);
+                display145="";
+                if(reading==target||MonitorLevel(target)>=0){
                     screenAfter145=MonitorLevel(-1);
                     if(screenAfter145>=0)display145=id;
                 }
@@ -129,9 +133,10 @@ partial class Luz {
         new StudioButton117(view,"Guardar y aplicar",682,465,186,55,()=>{
             try{Registry.SetValue(@"HKEY_CURRENT_USER\"+key,"Night145",settings.Encode());}
             catch{note="No se guardó. Revisa los permisos.";sync();return;}
-            if(night145)ApplyNight145(false);
-            plan145=NightPlan145.Read(settings.Encode());nextNight145=0;TickNight145();
-            note=night145?"Activo · Los cambios manuales tienen prioridad.":settings.mode==2?"Horario guardado. Se activará automáticamente.":"Apagado · Se han retirado los límites de Luma.";
+            plan145=NightPlan145.Read(settings.Encode());
+            if(night145)ApplyNight145(plan145.Active(DateTime.Now.Hour));
+            nextNight145=0;TickNight145();
+            note=night145?(display145==""?"Activo · Pantalla sin control de brillo.":output145==""?"Activo · Sin salida de audio disponible.":"Activo · Se respetan cambios manuales."):settings.mode==2?"Horario guardado. Se activará automáticamente.":"Apagado · Se han retirado los límites de Luma.";
             sync();
         }){BackColor=Studio117.Tint(Studio117.Tile,sea,30)};
         view.Paint+=(sender,e)=>{

@@ -19,6 +19,7 @@ partial class Luz {
         };
         try{
             Action<Form,string> scan=(view,name)=>{
+                var requested=view.ClientSize;
                 view.FormBorderStyle=FormBorderStyle.None;
                 view.ShowInTaskbar=false;
                 view.StartPosition=FormStartPosition.Manual;
@@ -31,6 +32,7 @@ partial class Luz {
                         for(int j=0;j<i;j++)if(b.Bounds.IntersectsWith(visible[j].Bounds))throw new Exception("Overlap "+b.Text);
                     }
                 }
+                if(view.ClientSize!=requested){view.WindowState=FormWindowState.Normal;view.ClientSize=requested;}
                 using(var bmp=new Bitmap(view.Width,view.Height)){
                     view.DrawToBitmap(bmp,view.ClientRectangle);
                     if(name=="guide117"&&!String.IsNullOrEmpty(dir))using(var g=Graphics.FromImage(bmp)){var dc=g.GetHdc();try{Capture59(view.Handle,dc,2);}finally{g.ReleaseHdc(dc);}}
