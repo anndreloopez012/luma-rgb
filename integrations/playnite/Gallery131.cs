@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using Playnite.SDK.Models;
 using Keys=System.Windows.Input.Key;
 
 public sealed partial class LumaCollections {
@@ -25,7 +26,7 @@ public sealed partial class LumaCollections {
                 var presetId=api.MainView.GetActiveFilterPreset();
                 var preset=api.MainView.GetSortedFilterFullscreenPresets().FirstOrDefault(p=>p.Id==presetId);
                 return preset==null?"":preset.Name;
-            });
+            },SetGalleryMusic);
         }catch(Exception ex){logger.Warn("Luma · galería "+ex.GetType().Name);}
     }
 
@@ -34,7 +35,7 @@ public sealed partial class LumaCollections {
     internal sealed class Gallery131 {
         internal const int Limit=10, Columns=8, Capacity=Columns*3;
         internal readonly ListBox Library;
-        readonly Grid shelf,layer,scene,moreScene;
+        readonly Grid shelf,layer,scene,moreScene,railRoot;
         readonly UniformGrid tiles,keys;
         readonly Border keyboard,progress;
         readonly FrameworkElement browse;
@@ -44,6 +45,12 @@ public sealed partial class LumaCollections {
         readonly TextBlock empty;
         readonly Action badges;
         readonly Action<string> log;
+        readonly Action<Game,bool> music;
+        bool musicOverlay;
+        object musicEntry;
+        Point pointer;
+        int lastNavigation;
+        bool navigated;
         readonly GameCenter.InputPair pair=new GameCenter.InputPair();
         readonly List<ListBoxItem> row=new List<ListBoxItem>();
         readonly List<int> matches=new List<int>();
@@ -85,14 +92,15 @@ public sealed partial class LumaCollections {
             if(part==null)throw new InvalidOperationException("Falta "+name);
             return part;
         }
-        internal Gallery131(ListBox list,Grid root,Action refresh,Action<string> diagnostic,Func<string> activeCategory){
-            Library=list;badges=refresh;log=diagnostic;
+        internal Gallery131(ListBox list,Grid root,Action refresh,Action<string> diagnostic,Func<string> activeCategory,Action<Game,bool> soundtrack){
+            Library=list;badges=refresh;log=diagnostic;music=soundtrack;
             shelf=Part<Grid>(root,"LumaShelf131");
             layer=Part<Grid>(root,"LumaGallery131");
             scene=Part<Grid>(root,"scene");
             moreScene=Part<Grid>(root,"LumaMoreHero131");
             browse=Part<TextBlock>(root,"LumaBrowse131");
-            shelfLine=((Grid)VisualTreeHelper.GetParent(shelf)).RowDefinitions[2];oldHeight=shelfLine.Height;
+            railRoot=(Grid)VisualTreeHelper.GetParent(shelf);
+            shelfLine=railRoot.RowDefinitions[2];oldHeight=shelfLine.Height;
             category=activeCategory;
             empty=Part<TextBlock>(layer,"LumaEmpty131");
             details=Part<ButtonBase>(root,"PART_ButtonDetails");
@@ -120,8 +128,10 @@ public sealed partial class LumaCollections {
             more.Focusable=true;
             System.Windows.Automation.AutomationProperties.SetName(more,"Ver todos");
             more.PreviewMouseLeftButtonDown+=OpenFromMore;
-            more.PreviewKeyDown+=MoreKey;
-            more.KeyDown+=MorePad;
+            more.PreviewMouseMove+=delegate(object sender,MouseEventArgs e){
+                if(!atEnd&&Hover(e,false))End();
+            };
+            more.KeyDown+=RailPad;
             Click(Part<Border>(layer,"LumaExit131"),Back);
             Click(Part<Border>(layer,"LumaPrevious131"),delegate{MovePage(-1);});
             Click(Part<Border>(layer,"LumaNext131"),delegate{MovePage(1);});
@@ -135,7 +145,13 @@ public sealed partial class LumaCollections {
             shelf.PreviewMouseWheel+=Wheel;
             browse.Cursor=Cursors.Hand;browse.ToolTip="Ver todos los juegos de esta colección";
             browse.PreviewMouseLeftButtonDown+=Browse;
-            Library.PreviewKeyDown+=Edge;
+            // ListBoxEx consumes navigation keys on its own preview handler,
+            // even when the selected game's container has not been realized.
+            // Capture on the parent, only for the two rail focus targets.
+            railRoot.PreviewKeyDown+=RailKey;
+            Library.KeyDown+=RailPad;
+            Library.GotKeyboardFocus+=ResumeRailFocus;
+            Library.PreviewMouseMove+=HoverNative;
             Library.SelectionChanged+=Selected;
             Library.IsVisibleChanged+=Visible;
             Library.Unloaded+=Unload;
@@ -172,7 +188,11 @@ public sealed partial class LumaCollections {
             Library.Unloaded-=Unload;
             Library.IsVisibleChanged-=Visible;
             Library.SelectionChanged-=Selected;
-            Library.PreviewKeyDown-=Edge;
+            railRoot.PreviewKeyDown-=RailKey;
+            Library.KeyDown-=RailPad;
+            Library.GotKeyboardFocus-=ResumeRailFocus;
+            more.KeyDown-=RailPad;
+            Library.PreviewMouseMove-=HoverNative;
             browse.PreviewMouseLeftButtonDown-=Browse;
             shelf.PreviewMouseWheel-=Wheel;
             layer.PreviewKeyDown-=KeyDown;
@@ -181,6 +201,7 @@ public sealed partial class LumaCollections {
             layer.PreviewMouseWheel-=Wheel;
             layer.Visibility=Visibility.Collapsed;
             RestoreRow();
+            SyncMusic();
         }
         void RestoreRow(){
             shelf.Visibility=Visibility.Collapsed;
@@ -201,13 +222,15 @@ public sealed partial class LumaCollections {
         }
         void Refresh(){
             int count=Library.Items.Count;
-            if(!active&&atEnd){Hero(false);RestoreFocus();}
             if(count<=Limit||Library.ItemTemplate==null){
+                bool focus=atEnd&&!active;
                 RestoreRow();
+                if(focus)RestoreFocus();
             }else{
                 bool same=row.Count==Limit;
                 for(int i=0;same&&i<Limit;i++)same=ReferenceEquals(row[i].Content,Library.Items[i]);
                 if(!same){
+                    if(!active&&atEnd){Hero(false);RestoreFocus();}
                     var strip=new StackPanel{Orientation=Orientation.Horizontal};
                     shelf.Children.Clear();row.Clear();
                     var parent=more.Parent as Panel;
@@ -216,6 +239,9 @@ public sealed partial class LumaCollections {
                         int n=i;
                         var tile=Tile(Library.Items[i]);
                         tile.Width=234;tile.Height=317;
+                        tile.PreviewMouseMove+=delegate(object sender,MouseEventArgs e){
+                            if((atEnd||Library.SelectedIndex!=n)&&Hover(e,false))Select(n,tile.Content);
+                        };
                         tile.PreviewMouseLeftButtonDown+=delegate(object sender,MouseButtonEventArgs e){
                             e.Handled=true;
                             if(!Select(n,tile.Content))return;
@@ -239,6 +265,7 @@ public sealed partial class LumaCollections {
                 else Filter(true);
             }
             if(!active&&!insideDetail&&Library.SelectedIndex>=Limit&&row.Count>0)Select(0,row[0].Content);
+            ResetPointer();SyncMusic();
             badges();
             log("colección="+count+" fila="+(row.Count>0?"10+1":"nativa"));
         }
@@ -246,12 +273,60 @@ public sealed partial class LumaCollections {
             for(int i=0;i<row.Count;i++)row[i].IsSelected=!atEnd&&Library.SelectedIndex==i;
             more.IsSelected=atEnd;
         }
-        void Hero(bool show){
+        // The grid has its own cursor. Never change Playnite's selected game
+        // merely to preview music, or Back would lose the original rail item.
+        void SyncMusic(){
+            bool overlay=!detached&&Library.IsVisible&&!insideDetail&&(active||atEnd);
+            object entry=overlay?(active?anchor:null):Library.SelectedItem;
+            if(musicOverlay==overlay&&(!overlay||ReferenceEquals(entry,musicEntry)))return;
+            musicOverlay=overlay;musicEntry=overlay?entry:null;
+            Game game=entry as Game;
+            if(game==null&&entry!=null){
+                try{
+                    var property=TypeDescriptor.GetProperties(entry)["Game"];
+                    if(property!=null)game=property.GetValue(entry) as Game;
+                }catch(Exception){ /* A refreshed card is temporarily unavailable. */ }
+            }
+            // A null game with an overlay is intentional silence (Ver todos
+            // or no matches). Native selection takes over for details.
+            music(game,overlay);
+        }
+        // WPF can raise mouse events for stationary pointers when tiles animate
+        // under them. Measure displacement in window space, never tile space.
+        void ResetPointer(){pointer=Mouse.GetPosition(Window.GetWindow(Library));}
+        internal static bool Moved(Point origin,Point now){return (now-origin).LengthSquared>=16;}
+        internal static bool HoverAllowed(Point origin,Point now,bool recentInput){
+            // Cover zoom, WPF re-hit-testing and controller cursor jitter are
+            // not intentional hover. Clicks and wheel input always win.
+            return recentInput?(now-origin).LengthSquared>=32*32:Moved(origin,now);
+        }
+        void Navigating(){
+            navigated=true;lastNavigation=Environment.TickCount;ResetPointer();
+        }
+        bool Hover(MouseEventArgs e,bool grid){
+            if(active!=grid||pending||detached||insideDetail||!Library.IsVisible||Typing||
+                e.LeftButton!=MouseButtonState.Released||e.RightButton!=MouseButtonState.Released)return false;
+            var window=Window.GetWindow(Library);
+            bool recent=navigated&&unchecked((uint)(Environment.TickCount-lastNavigation))<240;
+            return window!=null&&window.IsActive&&HoverAllowed(pointer,e.GetPosition(window),recent);
+        }
+        void HoverNative(object sender,MouseEventArgs e){
+            if(row.Count!=0||!Hover(e,false))return;
+            var target=e.OriginalSource as DependencyObject;
+            if(target==null)return;
+            var tile=ItemsControl.ContainerFromElement(Library,target);
+            if(tile==null)return;
+            int n=Library.ItemContainerGenerator.IndexFromContainer(tile);
+            if(n>=0&&n<Library.Items.Count&&n!=Library.SelectedIndex)Select(n,Library.Items[n]);
+        }
+        internal void Hero(bool show,bool updateMusic=true){
             atEnd=show;
             moreScene.Visibility=show?Visibility.Visible:Visibility.Collapsed;
             scene.Opacity=show?0:1;
             scene.IsHitTestVisible=!show;
             PaintRow();
+            ResetPointer();
+            if(updateMusic)SyncMusic();
             if(show)Reveal(moreScene,25,0,210);
         }
         void RestoreFocus(){
@@ -259,19 +334,41 @@ public sealed partial class LumaCollections {
             var item=Library.ItemContainerGenerator.ContainerFromIndex(Library.SelectedIndex) as UIElement;
             if(item==null||!item.Focus())Library.Focus();
         }
+        void ResumeRailFocus(object sender,KeyboardFocusChangedEventArgs e){
+            // ListBoxEx may restore its last game when containers are
+            // recycled, or when returning to the window. Let its focus
+            // handlers finish, then restore the visible target only if
+            // focus is still inside this hidden library.
+            if(detached||insideDetail||(!atEnd&&!active))return;
+            Library.Dispatcher.BeginInvoke(DispatcherPriority.Input,new Action(delegate{
+                if(detached||pending||insideDetail||!Library.IsVisible||!Library.IsKeyboardFocusWithin)return;
+                if(active&&layer.IsVisible)layer.Focus();
+                else if(atEnd&&more.IsVisible)more.Focus();
+            }));
+        }
         bool Select(int n,object entry){
             if(pending||n<0||n>=Library.Items.Count||!ReferenceEquals(entry,Library.Items[n]))return false;
-            Hero(false);
+            // Restore the actual item first. Releasing the overlay sooner
+            // could resume the last detail instead of the original rail item.
+            Hero(false,false);
             changing=true;
             try{
                 Library.SetCurrentValue(Selector.SelectedItemProperty,entry);
-                if(!active){Library.ScrollIntoView(entry);RestoreFocus();}
+                if(!active){
+                    // The visible row is independent of the hidden virtualized
+                    // tile panel. Selection drives Playnite's two-way binding.
+                    // Scrolling that panel may recycle the current focus target.
+                    if(row.Count==0)Library.ScrollIntoView(entry);
+                    RestoreFocus();
+                }
             }finally{changing=false;}
-            PaintRow();
+            PaintRow();SyncMusic();
             return ReferenceEquals(Library.SelectedItem,entry);
         }
         void Selected(object s,SelectionChangedEventArgs e){
-            if(e.OriginalSource!=Library||active||pending||changing||detached||row.Count==0)return;
+            if(e.OriginalSource!=Library||active||pending||changing||detached)return;
+            ResetPointer();
+            if(row.Count==0)return;
             if(atEnd)Hero(false);
             PaintRow();
             if(Library.SelectedIndex>=Limit&&Library.IsVisible){
@@ -284,29 +381,57 @@ public sealed partial class LumaCollections {
             if(row.Count==0||pending||!Library.IsVisible||active)return;
             if(Library.SelectedIndex!=Limit-1&&!Select(Limit-1,row[Limit-1].Content))return;
             Hero(true);
-            if(!more.Focus())Hero(false);
+            // If the Window is inactive WPF may refuse keyboard focus. Keep
+            // the logical cursor and retry when focus returns to the list.
+            more.Focus();
         }
-        void Edge(object s,KeyEventArgs e){
-            if(active||e.Handled||row.Count==0||pending||Keyboard.Modifiers!=ModifierKeys.None)return;
-            if(e.Key==Keys.End||e.Key==Keys.PageDown||e.Key==Keys.Right&&Library.SelectedIndex==Limit-1){
-                e.Handled=true;End();
-            }else if(e.Key==Keys.Left&&Library.SelectedIndex==0)e.Handled=true;
+        static bool Owns(FrameworkElement target,DependencyObject source){
+            return source==target||source is Visual&&target.IsAncestorOf(source);
         }
-        void MoreKey(object s,KeyEventArgs e){
-            if(!atEnd||active)return;
+        void RailKey(object s,KeyEventArgs e){
+            if(e.Handled||active||detached||row.Count!=Limit||!Library.IsVisible||
+                Keyboard.Modifiers!=ModifierKeys.None)return;
+            var source=e.OriginalSource as DependencyObject;
+            if(!Owns(Library,source)&&!Owns(more,source))return;
+            string cmd;
             switch(e.Key){
-                case Keys.Enter:case Keys.Space:e.Handled=true;if(!e.IsRepeat)Open();break;
-                case Keys.Home:case Keys.PageUp:e.Handled=true;Select(0,row[0].Content);break;
-                case Keys.Left:case Keys.Back:case Keys.Escape:e.Handled=true;Select(Limit-1,row[Limit-1].Content);break;
-                case Keys.Right:case Keys.End:case Keys.PageDown:e.Handled=true;break;
+                case Keys.Left:case Keys.Right:cmd=e.Key.ToString();break;
+                case Keys.Home:case Keys.PageUp:cmd="Home";break;
+                case Keys.End:case Keys.PageDown:cmd="End";break;
+                case Keys.Enter:case Keys.Space:if(!atEnd)return;cmd="Enter";break;
+                case Keys.Back:case Keys.Escape:if(!atEnd)return;cmd="Exit";break;
+                default:return;
             }
+            e.Handled=true;
+            if(!e.IsRepeat||cmd!="Enter"&&cmd!="Exit")Rail(cmd,false);
         }
-        void MorePad(object s,KeyEventArgs e){
-            if(!atEnd||active||e.Handled)return;
+        void RailPad(object s,KeyEventArgs e){
+            if(e.Handled||active||detached||row.Count!=Limit||!Library.IsVisible||
+                Keyboard.Modifiers!=ModifierKeys.None)return;
             string pad=Pad(e);
-            if(pad==confirm){e.Handled=true;Open();}
-            else if(pad==cancel||pad=="Back"){e.Handled=true;Select(Limit-1,row[Limit-1].Content);}
-            else if(pad=="X"||pad=="DPadRight"||pad=="LeftStickRight")e.Handled=true;
+            string cmd;
+            if(pad=="DPadLeft"||pad=="LeftStickLeft")cmd="Left";
+            else if(pad=="DPadRight"||pad=="LeftStickRight")cmd="Right";
+            else if(pad=="TriggerLeft")cmd="Home";
+            else if(pad=="TriggerRight")cmd="End";
+            else if(!atEnd)return;
+            else if(pad==confirm)cmd="Enter";
+            else if(pad==cancel||pad=="Back")cmd="Exit";
+            else if(pad=="X"){e.Handled=true;return;}
+            else return;
+            e.Handled=true;
+            Rail(cmd,true);
+        }
+        void Rail(string cmd,bool pad){
+            if(pending||insideDetail||!Library.IsEnabled||!pair.Accept(cmd,pad,Environment.TickCount))return;
+            Navigating();
+            if(cmd=="Enter"){Open();return;}
+            int index=atEnd?Limit:Library.SelectedIndex;
+            int n=cmd=="Home"?0:cmd=="End"?Limit:cmd=="Exit"?Limit-1:
+                Math.Max(0,Math.Min(Limit,index+(cmd=="Left"?-1:1)));
+            if(n==index)return;
+            if(n==Limit)End();
+            else Select(n,row[n].Content);
         }
         void Wheel(object s,MouseWheelEventArgs e){
             e.Handled=true;
@@ -346,16 +471,19 @@ public sealed partial class LumaCollections {
             if(fromEnd&&row.Count>0)End();
             fromEnd=false;
             anchor=null;prior=null;
+            ResetPointer();SyncMusic();
             Reveal(shelf,0,-11,175);
             badges();log("cerrada");
         }
         bool fromEnd;
         void Visible(object s,DependencyPropertyChangedEventArgs e){
+            SyncMusic();
             if(!active||!Library.IsVisible||detached)return;
             Library.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle,new Action(delegate{
                 if(active&&Library.IsVisible&&!detached){
                     insideDetail=false;
                     layer.Visibility=Visibility.Visible;
+                    ResetPointer();SyncMusic();
                     layer.Focus();Keyboard.Focus(layer);Reveal(layer,0,-16,200);badges();
                 }
             }));
@@ -364,7 +492,7 @@ public sealed partial class LumaCollections {
             if(pending||entry==null||!ReferenceEquals(entry,Library.SelectedItem)||!Library.IsVisible)return;
             var action=details.Command;
             if(action==null||!action.CanExecute(details.CommandParameter))return;
-            if(active){insideDetail=true;layer.Visibility=Visibility.Collapsed;}
+            if(active){insideDetail=true;layer.Visibility=Visibility.Collapsed;SyncMusic();}
             action.Execute(details.CommandParameter);
             if(active&&insideDetail&&Library.IsVisible)Visible(null,new DependencyPropertyChangedEventArgs());
         }
@@ -432,6 +560,9 @@ public sealed partial class LumaCollections {
                     int n=i;
                     var tile=Tile(Library.Items[matches[n]]);
                     tile.MaxWidth=210;
+                    tile.PreviewMouseMove+=delegate(object sender,MouseEventArgs e){
+                        if(n!=cursor&&n<matches.Count&&Hover(e,true)){cursor=n;Render();}
+                    };
                     tile.PreviewMouseLeftButtonDown+=delegate(object sender,MouseButtonEventArgs e){
                         e.Handled=true;
                         if(!pending&&active&&n<matches.Count){cursor=n;Render();Activate();}
@@ -449,6 +580,7 @@ public sealed partial class LumaCollections {
             int j=0;
             foreach(ListBoxItem tile in tiles.Children)tile.IsSelected=first+j++==cursor;
             anchor=Index<0?null:Library.Items[Index];
+            ResetPointer();SyncMusic();
             title.Text=Index<0?"":names[Index];
             position.Text=count==0?"SIN RESULTADOS":(cursor+1)+"  /  "+count;
             page.Text=count==0?"0 / 0":(first/Capacity+1)+"  /  "+((count+Capacity-1)/Capacity);
@@ -463,6 +595,7 @@ public sealed partial class LumaCollections {
         bool Typing {get{return keyboard.Visibility==Visibility.Visible;}}
         void ToggleKeys(){
             keyboard.Visibility=Typing?Visibility.Collapsed:Visibility.Visible;
+            ResetPointer();
             if(Typing){keyIndex=10;PaintKeys();Reveal(keys,0,10,150);}
             layer.Focus();
         }
@@ -545,6 +678,7 @@ public sealed partial class LumaCollections {
         }
         internal void Input(string cmd,bool pad){
             if(!active||insideDetail||pending||!pair.Accept(cmd,pad,Environment.TickCount))return;
+            Navigating();
             switch(cmd){
                 case "Exit":Back();return;
                 case "Enter":if(Typing)Letter();else Activate();return;
