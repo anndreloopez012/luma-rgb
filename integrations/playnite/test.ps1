@@ -24,7 +24,7 @@ if($LASTEXITCODE){throw 'Empty collection'}
 
 . "$PSScriptRoot\compile.ps1"
 Copy-Item "$pn\SDL2.dll","$pn\SDL3.dll","$pn\CefSharp.dll","$pn\CefSharp.Core.dll","$pn\CefSharp.Wpf.dll" "$PSScriptRoot\test" -Force
-foreach($name in "GalleryTests","Orbit120Tests","Players120Tests","ManbaGenericTests","LookTests","SteamArtTests","SteamProgressTests","AchievementsTests","StoreDataTests","DealsTests","DetailsTests","CenterTests","MusicTests","InstallPointerTests","Library70Tests","Console90Tests","Modules110Tests"){
+foreach($name in "GalleryTests","Orbit120Tests","Players120Tests","Trailers120Tests","ManbaGenericTests","LookTests","SteamArtTests","SteamProgressTests","AchievementsTests","StoreDataTests","DealsTests","DetailsTests","CenterTests","MusicTests","InstallPointerTests","Library70Tests","Console90Tests","Modules110Tests"){
     Build-LumaModule -Output "$PSScriptRoot\test\$name.exe" -Fixture "$name.cs"
     Copy-Item -LiteralPath "$pn\Playnite.FullscreenApp.exe.config" -Destination "$PSScriptRoot\test\$name.exe.config" -Force
     & "$PSScriptRoot\test\$name.exe"

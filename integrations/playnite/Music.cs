@@ -47,9 +47,11 @@ public sealed partial class LumaCollections
     Game nativeMusic118;
     bool galleryMusic118;
     private void SelectMusic(Game game){
+        SelectTrailer120(game);
         MusicOnUI(m=>{nativeMusic118=game;if(!galleryMusic118)m.Select(game);});
     }
     private void SetGalleryMusic(Game game,bool overlay){
+        GalleryTrailer120(game,overlay);
         MusicOnUI(m=>{
             galleryMusic118=overlay;
             if(!overlay&&game!=null)nativeMusic118=game;

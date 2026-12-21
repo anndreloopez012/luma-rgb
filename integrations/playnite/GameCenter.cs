@@ -347,7 +347,7 @@ public sealed partial class LumaCollections {
             if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
         }
         void GoBack(){
-            if(BackPlayers120()||BackOrbit120())return;
+            if(BackPlayers120()||BackOrbit120()||(tab==1&&BackSocial120()))return;
             if(tab==11&&storeFilter70!=null){storeFilter70=null;ConsolePage70();return;}
             if(tab==12&&emulatorFilter70!=null){emulatorFilter70=null;ConsolePage70();return;}
             if(viewer!=null){EndViewer();return;}
@@ -358,7 +358,7 @@ public sealed partial class LumaCollections {
             if(!BackLibrary90())Close();
         }
         void ExtraAction(){
-            try{if(orbitPage120)return;if(tab==14){owner.Queue70();Hint62="Actualizando la colección…";}else if(tab>=10){owner.Queue70();Load(tab);}else if(tab==7)ToggleSocial();else if(tab==8)DiscordShortcut();else if(tab==0)RefreshAwards();}
+            try{if(orbitPage120)return;if(tab==14){owner.Queue70();Hint62="Actualizando la colección…";}else if(tab>=10){owner.Queue70();Load(tab);}else if(tab==1)SocialAction120();else if(tab==7)ToggleSocial();else if(tab==8)DiscordShortcut();else if(tab==0)RefreshAwards();}
             catch(Exception ex){Error(ex);}
         }
         Point? lastPointer;
@@ -570,7 +570,7 @@ public sealed partial class LumaCollections {
             EndViewer();
             SavePointer();
             if(next==6&&!CanOfferInstall(game))next=0;
-            if(tab!=next){playingOnly=false;activeDeal=null;emulatorFilter70=storeFilter70=null;}
+            if(tab!=next){ResetSocial120();playingOnly=false;activeDeal=null;emulatorFilter70=storeFilter70=null;}
             pageTitle.Text=next>=10?new[]{"Tu actividad","Instalaciones","Tus consolas","Juego a distancia","Colección"}[next-10]:next==9?"Descubre dónde jugar":next==8?"Discord":next==1||next==7?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
             tab=next; int request=++version; timer.Stop();
             if(pending!=null){pending.Cancel();pending.Dispose();}
