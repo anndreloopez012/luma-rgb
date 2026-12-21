@@ -3,6 +3,7 @@
 // Fullscreen 10.67 assigns the image bindings, the context label and both
 // commands to the named controls. Leave these seven parts in the host scope.
 module.exports = function detail(read, write) {
+    const lighting = require('./cover-motion.cjs');
     const path = 'Views/GameDetails';
     const original = read(path);
     const start = original.indexOf('<Grid.ColumnDefinitions>');
@@ -165,7 +166,10 @@ module.exports = function detail(read, write) {
         ${button(1)}
         ${button(2)}
         <DockPanel Grid.Column="3" Margin="15,0,0,0" LastChildFill="True" VerticalAlignment="Center">
-          <Image x:Name="PART_ImageCover" Width="67" Height="89" Margin="0,0,21,0" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <Grid x:Name="dockSleeve" Width="67" Height="89" Margin="0,0,21,0" IsHitTestVisible="False">
+            <Image x:Name="PART_ImageCover" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+            ${lighting.reflection}
+          </Grid>
           <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center">
             <TextBlock x:Name="dockTitle" Text="{Binding DisplayName}" MaxWidth="752" TextWrapping="Wrap" FontSize="29" FontWeight="SemiBold" Foreground="#F5FBFF"/>
           </Viewbox>
@@ -324,8 +328,9 @@ module.exports = function detail(read, write) {
             <Setter TargetName="synopsis" Property="Visibility" Value="Collapsed"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding CoverImage}" Value="${value}">
-            <Setter TargetName="PART_ImageCover" Property="Visibility" Value="Collapsed"/>
+            <Setter TargetName="dockSleeve" Property="Visibility" Value="Collapsed"/>
         </DataTrigger>`).join('\n')}
+        ${lighting.sweep(false)}
         <Trigger Property="IsVisible" Value="True">
             <Trigger.EnterActions><BeginStoryboard><Storyboard>
                 <DoubleAnimation Storyboard.TargetName="actions" Storyboard.TargetProperty="Opacity" From=".25" To="1" Duration="0:0:0.19" FillBehavior="Stop"/>

@@ -37,28 +37,20 @@ module.exports.cards=function cards(read,write) {
  const fs=require('fs');
  const item='DerivedStyles/ListGameItemStyle';
  const tile='DerivedStyles/ListGameItemTemplate';
+ const lighting=require('./cover-motion.cjs');
  const style=read(item);
  const move=(amount,duration)=>['X','Y'].map(axis=>
     '<DoubleAnimation Storyboard.TargetName="zoom" Storyboard.TargetProperty="Scale'+axis+'" To="'+amount+'" Duration="0:0:'+duration+'" DecelerationRatio="0.93"/>').join('\n');
  const design=`
-                    <Grid Margin="14,23,14,23" RenderTransformOrigin=".5,.5" Cursor="Hand">
+                    <Grid Margin="14,23,14,23" RenderTransformOrigin=".5,.66" Cursor="Hand">
                         <Grid.RenderTransform><ScaleTransform x:Name="zoom"/></Grid.RenderTransform>
                         <Border x:Name="cut" CornerRadius="13" Background="#07131D"/>
                         <Grid x:Name="art" ClipToBounds="True" Opacity=".88">
                             <Grid.OpacityMask><VisualBrush Visual="{Binding ElementName=cut}" Stretch="Fill"/></Grid.OpacityMask>
                             <ContentPresenter/>
-                            <Border IsHitTestVisible="False" Opacity="0" x:Name="flash">
-                                <Border.Background>
-                                  <LinearGradientBrush StartPoint="0,0" EndPoint="1,.25">
-                                    <GradientStop Color="#00F3FFFA" Offset="0"/>
-                                    <GradientStop Color="#8CE5FFFF" Offset=".5"/>
-                                    <GradientStop Color="#00D3FCFF" Offset="1"/>
-                                  </LinearGradientBrush>
-                                </Border.Background>
-                            </Border>
                         </Grid>
                         <Border x:Name="edge" BorderThickness="1.4" CornerRadius="13" BorderBrush="#44A6C3DA" IsHitTestVisible="False"/>
-                        <Border x:Name="MainBorder" IsHitTestVisible="False" BorderThickness="4.3" Margin="-7.5" Visibility="Collapsed" CornerRadius="19.5">
+                        <Border x:Name="MainBorder" IsHitTestVisible="False" BorderThickness="4" Margin="-6.2" Visibility="Collapsed" CornerRadius="18.5">
                             <Border.BorderBrush>
                               <LinearGradientBrush StartPoint=".04,.07" EndPoint=".94,.97">
                                 <GradientStop Color="#F4FFFF" Offset="0"/>
@@ -80,15 +72,19 @@ module.exports.cards=function cards(read,write) {
                             <Setter Property="Opacity" TargetName="art" Value="1"/>
                             <Setter Property="BorderBrush" TargetName="edge" Value="#3BE7FFFF"/>
                             <Setter Property="Canvas.ZIndex" Value="90"/>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard><Storyboard>${move(1,.16)}</Storyboard></BeginStoryboard>
-                            </Trigger.ExitActions>
-                            <Trigger.EnterActions>
-                                <BeginStoryboard><Storyboard>${move(1.078,.205)}
-                                    <DoubleAnimation Storyboard.TargetName="flash" Storyboard.TargetProperty="Opacity" From=".4" To="0" Duration="0:0:0.48" FillBehavior="Stop"/>
-                                </Storyboard></BeginStoryboard>
-                            </Trigger.EnterActions>
                         </Trigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                ${lighting.motion}
+                                <Condition Binding="{Binding IsSelected,RelativeSource={RelativeSource Self}}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard><Storyboard>${move(1.055,.255)}</Storyboard></BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                            <MultiDataTrigger.ExitActions>
+                                <BeginStoryboard><Storyboard>${move(1,.16)}</Storyboard></BeginStoryboard>
+                            </MultiDataTrigger.ExitActions>
+                        </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 `;
  write(item,style.slice(0,style.indexOf('<ControlTemplate.Resources>'))+design.trimStart()+style.slice(style.indexOf('</ControlTemplate>')));
@@ -97,7 +93,7 @@ module.exports.cards=function cards(read,write) {
  const cover=read(tile)
     .replace('<Grid>', '<Grid ClipToBounds="True" Background="#0D1D2A"><Grid.RowDefinitions><RowDefinition Height="11*"/><RowDefinition Height="89*"/></Grid.RowDefinitions>'+identities.ribbon+'<Grid Grid.Row="1" ClipToBounds="True">')
     .replace('#AA000000','#29081724')
-    .replace(/<TextBlock Text="\{Binding DisplayName\}"[\s\S]+?\/>/,()=>badge)
+    .replace(/<TextBlock Text="\{Binding DisplayName\}"[\s\S]+?\/>/,()=>lighting.reflection+badge)
     .replace(/<\/Grid>\s*<ControlTemplate\.Triggers>/,'</Grid></Grid><ControlTemplate.Triggers>')
     .replace(/<ControlTemplate\.Triggers>\s*<MultiDataTrigger>/,`<ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding IsInstalled}" Value="False">
@@ -107,7 +103,9 @@ module.exports.cards=function cards(read,write) {
                             <Setter TargetName="heart" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
                         ${identities.ribbonRules}
+                        ${lighting.sweep(true)}
                         <DataTrigger Binding="{Binding CoverImage}" Value="{x:Null}">
+                            <Setter TargetName="PART_ImageCover" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="emptyCover" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="missing" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
