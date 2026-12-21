@@ -1,4 +1,8 @@
-# Privacidad de Luma Hub 13.0 RC
+# Privacidad de Luma Hub 15.0 RC
+
+**Actividad local.** El Centro de juegos consulta los manifiestos y el catálogo disponibles para mostrar títulos, tamaños y tareas. Momentos lee capturas, vídeos y miniaturas en las carpetas compatibles. No activa la grabación ni envía archivos al repositorio. Un visor externo puede tener su propia política.
+
+**Jugador y diagnóstico.** Los perfiles guardan identificadores, actividad, favoritos personales y estados manuales en esta cuenta de Windows. El diagnóstico de inicio sustituye el informe previo con la hora y el estado de cada módulo. El widget recibe métricas locales al estar visible. Las copias de esta cuenta pueden conservar la opción de avances de Steam y las preferencias de ambiente. Al recuperar archivos dañados, sus originales protegidos quedan en la carpeta Copias. El usuario decide cuándo eliminarlos. La opción Cambiar de PC excluye los perfiles locales de jugador.
 
 **Cambiar de PC.** Al exportar, Luma escribe un archivo .lumax en el lugar que eliges. Incluye los textos y acciones de tu Deck de escritorio, títulos de las reglas de Playnite, colores, botones y perfiles de ecualización. Evita incluir información privada en los nombres del Deck. No compartas el archivo ni su frase en un informe público. No existe servicio de recuperación de frases. Al importar se guarda una copia local en el equipo de destino.
 

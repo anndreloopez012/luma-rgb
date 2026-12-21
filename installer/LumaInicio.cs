@@ -260,7 +260,13 @@ internal static class LumaInicio
             if(args.Length!=1)return 1;
             if(args[0]=="--status")return Xbox()==true?0:Xbox()==false?10:12;
             using(var gate=new Mutex(false,@"Local\Luma.Sesion.Deck132")){
-                try{if(!gate.WaitOne(0))return 11;}catch(AbandonedMutexException){}
+                try{
+                    if(!gate.WaitOne(0)){
+                        // A second click during the observation window may only
+                        // focus an existing library, never start another copy.
+                        return args[0]=="--biblioteca"&&!Playing()?FocusDeck(false):11;
+                    }
+                }catch(AbandonedMutexException){}
                 try{
                     switch(args[0]){
                         case "--configure":return Configure(false);

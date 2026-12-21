@@ -28,15 +28,29 @@
 
 **Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [30 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
 
-## En desarrollo · 13.2
+## Luma 15.0 RC  ·  Una partida, de principio a fin
 
-La descarga pública de arriba corresponde a **13.0 RC**. El código de 13.2 incluye estos cambios para quienes compilan el proyecto.
+| Cuando quieres… | Abre | Qué puedes hacer |
+| --- | --- | --- |
+| Encontrar algo para dos | [Colecciones inteligentes](integrations/playnite/Colecciones-145.md) | Busca cooperativo local o multijugador. Cada jugador lleva su lista de pendientes y terminados. |
+| Preparar el disco | [Centro de juegos](docs/CENTRO-145.md) | Consulta la cola, revisa los tamaños conocidos y calcula espacio libre sin mover juegos. |
+| Seguir donde estabas | [Volver al juego](integrations/playnite/Reanudar-145.md) | Recupera una ventana que sigue abierta tras suspender Windows. |
+| Ver cómo rinde | [Monitor de Game Bar](docs/WIDGET-129.md) | Recorre tres páginas y amplía las gráficas con A. Cada dato depende de sus sensores. |
+| Jugar de noche | **Personalizar → Modo noche** | Elige hora, luz, brillo de pantalla compatible y volumen máximo inicial. |
+| Revisar tus mejores jugadas | [Momentos](docs/CENTRO-145.md) | Agrupa fotos y vídeos de Game Bar y Steam por juego. |
+| Recuperar una configuración | [Modo seguro](docs/RECUPERACION-119.md) | Consulta el diagnóstico y recupera copias desde el menú Inicio de Windows. |
+
+[Compilar y comprobar la candidata](docs/VALIDACION-150.md) · [Estado de la distribución](docs/LANZAMIENTO.md) · [Datos locales](docs/PRIVACIDAD.md)
+
+## Más funciones de la biblioteca
+
+La descarga pública de arriba corresponde a **13.0 RC**. El código de 15.0 RC incluye estos cambios para quienes compilan el proyecto.
 
 * [Inicio de consola](installer/Playnite.md#inicio-de-consola). El instalador completo prepara la biblioteca al iniciar sesión. Comprueba el modo Xbox de Windows y conserva la pantalla completa si el equipo solo admite el escritorio.
 * [Tu biblioteca en 1.20](integrations/playnite/Guia-Playnite.md#tu-biblioteca-en-120). Elige uno de tres paisajes, su sonido de inicio y la luz ambiental. Prueba los tráilers opcionales, crea hasta ocho perfiles y vuelve a tus juegos desde Actividad.
 * [Game Bar con mando](docs/GAMEBAR-133.md). Navega con la cruceta o las palancas del Manba y usa los accesos de Luma para volver a la biblioteca o pedir el cierre de un juego.
 * [Horizonte orbital](integrations/playnite/Guia-Playnite.md#horizonte-orbital). Las portadas reaccionan a la selección y los títulos sin fondo reciben un paisaje espacial original. Funciona sin conexión y respeta el movimiento reducido de Windows.
-* [Galería de Playnite 1.20.0](integrations/playnite/Guia-Playnite.md#ver-todos). Recorre las diez portadas con la cruceta o la palanca y entra en **Ver todos**. Pulsa **↑** en la fila o **X** en la cuadrícula para alternar el corazón de Favoritos.
+* [Galería de Playnite 1.21.0](integrations/playnite/Guia-Playnite.md#ver-todos). Recorre las diez portadas con la cruceta o la palanca y entra en **Ver todos**. Pulsa **↑** en la fila o **X** en la cuadrícula para alternar el corazón de Favoritos.
 * [Música por juego](integrations/playnite/Guia-Playnite.md#música-por-tarjeta). Escucha el álbum local, asigna tu canción o guarda un fragmento del menú de un juego compatible. Elige **Fondo sin álbum** para las demás portadas o escucha **Órbita**, una pieza original de Luma.
 
 **Crédito musical** · [Cornfield Chase](https://www.youtube.com/watch?v=JuSsvM8B4Jc), compuesta por Hans Zimmer para [Interstellar · WaterTower Music](https://www.watertower-music.com/release/interstellar-original-motion-picture-soundtrack-expanded-edition/). Para usarla como fondo guarda una copia local autorizada en **Música → Luma → Fondo**. La grabación pertenece a sus titulares y queda fuera del repositorio y del instalador.
@@ -44,7 +58,7 @@ La descarga pública de arriba corresponde a **13.0 RC**. El código de 13.2 inc
 * [Botones físicos](docs/MAPAS-53.md). Activa los botones G del Logitech G604 por LIGHTSPEED en la PC y configura sus acciones en Luma o el Hub. Otros ratones pueden vincular B6–B17 si Windows distingue la pulsación. Los botones propietarios que solo emiten números necesitan un adaptador compatible.
 * [Editor de asignaciones](docs/MAPAS-53.md#probar-y-asignar). Prueba los botones en el dibujo, elige una tecla, acción, programa o macro y revisa el cambio antes de guardar. También puedes preparar una asignación desde el móvil.
 * [Multijugador](docs/MANDO-64.md). Todos los mandos comparten la distribución y cada jugador conserva una entrada independiente. Incluye diagnóstico para Steam y pruebas con ocho mandos simulados.
-* [Validación y compilación](docs/VALIDACION-132.md). El instalador de prueba con Playnite se genera en `build/Luma-Bundle-132.exe`.
+* [Validación y compilación](docs/VALIDACION-150.md). El instalador de prueba con Playnite se genera en `build/Luma-Bundle-150.exe`.
 
 ## Novedades de 13.0 RC
 

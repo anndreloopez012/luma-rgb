@@ -6,6 +6,10 @@
 
 [Resultados de 13.0 RC](VALIDACION-130.md) · [Resultados de 12.2 RC](VALIDACION-122.md) · [12.1 RC](VALIDACION-121.md) · [12.0 RC](VALIDACION-120.md) · [Recuperación](RECUPERACION-119.md) · [Privacidad](PRIVACIDAD.md) · [Terceros](TERCEROS.md) · [Contacto privado provisional](../SECURITY.md) · [Auditoría de 11.7](AUDITORIA-INSTALACION-117.md) · [Resultados de 11.7](VALIDACION-117.md)
 
+## Candidata 15.0 en código fuente
+
+La [candidata 15.0](VALIDACION-150.md) añade recuperación, actividad, ambiente nocturno y Luma Deck 1.21. La descarga anterior conserva su propia versión hasta una publicación explícita. El ZIP de prueba se construye con una lista cerrada de archivos. La preparación firmada exige huella y sello de tiempo. Ninguna de esas comprobaciones acredita por sí sola compatibilidad física, autorización de terceros o una publicación en Microsoft Store.
+
 ## Qué cambia en esta candidata
 
 | Etapa | Cambios que puedes revisar |
