@@ -17,7 +17,7 @@ $hostControl.Style=$railDict[[Windows.Controls.ContentControl]]
 [void]$root.Children.Add($hostControl)
 [void]$hostControl.ApplyTemplate()
 $presets=$hostControl.Template.FindName('PART_ItemsFilterPresets',$hostControl)
-$example=@('Installed','Recently Played','Favorites','Steam','Epic','GOG','Xbox Game Pass','PC','Nintendo Switch','PlayStation 2')
+$example=@('Recently Played','Favorites','Steam','Epic','GOG','Xbox Game Pass','PC','Nintendo Switch')
 $boxes=foreach($name in $example) {
     $chip=New-Object Windows.Controls.CheckBox
     $chip.Style=$railStyle

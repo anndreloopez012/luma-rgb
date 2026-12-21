@@ -94,8 +94,10 @@ public sealed partial class LumaCollections : GenericPlugin
             }
             result.Add(f);
         };
-        if(!names.Contains("Instalados")&&!names.Contains("Installed"))
-           add(Preset("ready","Instalados",new FilterPresetSettings{IsInstalled=true},true));
+        // Playnite's Recently Played already shows installed games by last
+        // activity. Only supply a replacement when the native preset is absent.
+        if(!existing.Any(IsRecent))
+           add(Preset("recent","Recientes",new FilterPresetSettings{IsInstalled=true},true));
         var libs=new HashSet<Guid>();
         var used=new HashSet<Guid>();
         foreach(var g in games){
@@ -129,9 +131,25 @@ public sealed partial class LumaCollections : GenericPlugin
     private static bool Named(FilterPreset item,params string[] names) {
         return names.Contains(item.Name,StringComparer.OrdinalIgnoreCase);
     }
+    private static bool IsRecent(FilterPreset item) {
+        return Named(item,"Recently Played","Recientes","Jugados recientemente")||item.Id==Key("recent");
+    }
+    private static bool CatalogOnly(FilterPreset item) {
+        if(item.Id==Key("ready"))return true;
+        // The two stock Playnite presets have per-library IDs. Do not hide a
+        // custom filter just because its user chose the same display name.
+        bool all=Named(item,"All","Todos")&&item.SortingOrder==SortOrder.Name&&
+            item.SortingOrderDirection==SortOrderDirection.Ascending;
+        bool most=Named(item,"Most Played","Más jugados")&&item.SortingOrder==SortOrder.Playtime&&
+            item.SortingOrderDirection==SortOrderDirection.Descending;
+        if(!(all||most)||item.GroupingOrder!=GroupableField.None||item.Settings==null)return false;
+        var empty=new FilterPresetSettings();
+        return typeof(FilterPresetSettings).GetProperties().All(p=>
+            Object.Equals(p.GetValue(item.Settings,null),p.GetValue(empty,null)));
+    }
     private static int Bucket(FilterPreset item) {
+        if(IsRecent(item))return 1;
         if(item.Id==Key("ready")||Named(item,"Installed","Instalados"))return 0;
-        if(Named(item,"Recently Played","Recientes","Jugados recientemente"))return 1;
         if(Named(item,"Favorites","Favourites","Favoritos"))return 2;
         for(var i=0;i<StoreKeys.Length;i++)if(item.Id==Key("lib."+StoreKeys[i]))return 3+i;
         if(item.Settings!=null&&item.Settings.Library!=null&&item.Settings.Library.Ids!=null&&
@@ -143,7 +161,7 @@ public sealed partial class LumaCollections : GenericPlugin
         return 11;
     }
     // Use Playnite's collection order, shared by the quick selector and LB/RB navigation.
-    // Change metadata exclusively for Luma IDs; other collections retain their own labels and flags.
+    // Keep the full catalog and all of its filter definitions intact.
     public static List<Guid> Arrange(List<FilterPreset> previous,IEnumerable<Platform> platforms,List<FilterPreset> changed) {
         var xbox=new HashSet<Guid>(platforms.Where(IsXbox).Select(p=>Key("sys."+p.Id)));
         var store=Key("lib."+XboxPlugin);
@@ -152,12 +170,28 @@ public sealed partial class LumaCollections : GenericPlugin
                 item.Name="Xbox Game Pass";
                 changed.Add(item);
             }
-            if(xbox.Contains(item.Id)&&item.ShowInFullscreeQuickSelection){
+            if(item.ShowInFullscreeQuickSelection&&(xbox.Contains(item.Id)||CatalogOnly(item))){
                 item.ShowInFullscreeQuickSelection=false;
                 changed.Add(item);
             }
         }
         return previous.OrderBy(Bucket).Select(p=>p.Id).ToList();
+    }
+    private bool firstRail=true;
+    public static Guid RailReplacement(Guid active,List<FilterPreset> previous,List<FilterPreset> tabs,
+        List<FilterPreset> edits,bool startup) {
+        if(tabs.Count==0||tabs.Any(x=>x.Id==active))return Guid.Empty;
+        var from=previous.FirstOrDefault(x=>x.Id==active);
+        if(from==null)return Guid.Empty;
+        bool changed=edits.Any(x=>x.Id==active&&!x.ShowInFullscreeQuickSelection);
+        if(CatalogOnly(from)){
+            // Also handle a migration performed in desktop mode. Later library
+            // refreshes must respect choices from the full preset catalog.
+            if(!startup&&!changed)return Guid.Empty;
+            return (tabs.FirstOrDefault(IsRecent)??tabs[0]).Id;
+        }
+        if(!changed)return Guid.Empty;
+        return (tabs.FirstOrDefault(x=>x.Id==Key("lib."+XboxPlugin))??tabs[0]).Id;
     }
     private void OrderTabs() {
         var db=api.Database;
@@ -171,6 +205,7 @@ public sealed partial class LumaCollections : GenericPlugin
         var set=target.GetType().GetMethod("SetSettings",new Type[]{settings.GetType()});
         if(set==null||list==null||!list.CanWrite||list.PropertyType!=typeof(List<Guid>))return;
         var previous=api.MainView.GetSortedFilterPresets();
+        var active=api.MainView.GetActiveFilterPreset();
         var edits=new List<FilterPreset>();
         var order=Arrange(previous,db.Platforms,edits);
         var saved=list.GetValue(settings,null) as List<Guid>;
@@ -181,11 +216,9 @@ public sealed partial class LumaCollections : GenericPlugin
         }
         if(api.ApplicationInfo.Mode!=ApplicationMode.Fullscreen)return;
         var tabs=api.MainView.GetSortedFilterFullscreenPresets();
-        var active=api.MainView.GetActiveFilterPreset();
-        if(edits.Any(x=>!x.ShowInFullscreeQuickSelection&&x.Id==active)){
-            var alt=tabs.FirstOrDefault(x=>x.Id==Key("lib."+XboxPlugin))??tabs.FirstOrDefault();
-            if(alt!=null)api.MainView.ApplyFilterPreset(alt.Id);
-        }
+        var next=RailReplacement(active,previous,tabs,edits,firstRail);
+        if(next!=Guid.Empty)api.MainView.ApplyFilterPreset(next);
+        firstRail=false;
         logger.Info("Luma Deck | native order="+String.Join(",",tabs.Select(Bucket))+
             " | updated="+edits.Count+" | pass="+tabs.Count(t=>Named(t,"Xbox Game Pass")));
     }
@@ -208,8 +241,8 @@ public sealed partial class LumaCollections : GenericPlugin
             var marker=Path.Combine(GetPluginUserDataPath(),"started");
             if(api.ApplicationInfo.Mode==ApplicationMode.Fullscreen&&!File.Exists(marker)){
                 if(api.MainView.GetActiveFilterPreset()==Guid.Empty&&db.Games.Any(g=>g.IsInstalled&&!g.Hidden)) {
-                    var ready=db.FilterPresets.FirstOrDefault(x=>x.Id==Key("ready"));
-                    if(ready!=null)api.MainView.ApplyFilterPreset(ready.Id);
+                    var recent=db.FilterPresets.FirstOrDefault(x=>IsRecent(x)&&x.ShowInFullscreeQuickSelection);
+                    if(recent!=null)api.MainView.ApplyFilterPreset(recent.Id);
                 }
                 File.WriteAllText(marker,"1");
             }

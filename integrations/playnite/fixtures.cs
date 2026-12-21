@@ -23,7 +23,8 @@ public static class Fixtures {
    Check(added.First(p=>p.Name=="GOG").Settings.Library.Ids.Single()==plugin,"source");
    Check(added.First(p=>p.Name=="PC").Settings.Platform.Ids.Single()==p1.Id,"platform");
    Check(added.First(p=>p.Name=="Nintendo Switch").Settings.Platform.Ids.Single()==p2.Id,"emulation");
-   Check(added.First(p=>p.Name=="Instalados").Settings.IsInstalled,"installation");
+   var recent=added.Single(p=>p.Name=="Recientes");
+   Check(recent.Settings.IsInstalled&&recent.SortingOrder==SortOrder.LastActivity&&recent.SortingOrderDirection==SortOrderDirection.Descending,"installed by last play");
    current.AddRange(added);
    Check(!LumaCollections.Plan(collection,platforms,stores,current).Any(),"duplicates");
    current.Last().Name="Custom";
@@ -48,7 +49,10 @@ public static class Fixtures {
    };
    var games2=stores2.Keys.Select(k=>new Game(k.ToString()){PluginId=k,PlatformIds=platforms2.Select(q=>q.Id).ToList()}).ToList();
    var extra=new FilterPreset{Name="Xbox favorites",Settings=new FilterPresetSettings{Platform=new IdItemFilterItemProperties(xboxOne.Id)}};
-   var user=new List<FilterPreset>{new FilterPreset{Name="Favorites"},new FilterPreset{Name="Most Played"},new FilterPreset{Name="All"},new FilterPreset{Name="Recently Played"},extra};
+   var oldReady=new FilterPreset{Id=new Guid("6198935d-bfb2-410e-3bcb-63a7a55d9255"),Name="Instalados",Settings=new FilterPresetSettings{IsInstalled=true}};
+   var all=new FilterPreset{Name="All",Settings=new FilterPresetSettings(),GroupingOrder=GroupableField.None,SortingOrder=SortOrder.Name,SortingOrderDirection=SortOrderDirection.Ascending};
+   var most=new FilterPreset{Name="Most Played",Settings=new FilterPresetSettings(),GroupingOrder=GroupableField.None,SortingOrder=SortOrder.Playtime,SortingOrderDirection=SortOrderDirection.Descending};
+   var user=new List<FilterPreset>{new FilterPreset{Name="Favorites"},most,all,new FilterPreset{Name="Recently Played"},extra,oldReady};
    var auto=LumaCollections.Plan(games2,platforms2,stores2,user);
    var oldPlatforms=new List<FilterPreset>();
    foreach(var f in auto.Where(v=>v.Settings.Platform!=null && v.Name.Contains("Xbox"))){f.ShowInFullscreeQuickSelection=true;oldPlatforms.Add(f);}
@@ -59,14 +63,28 @@ public static class Fixtures {
    var sorted=order.Select(id=>user.Single(u=>u.Id==id)).ToList();
    var visible=sorted.Where(p=>p.ShowInFullscreeQuickSelection).ToList();
    Console.WriteLine(string.Join(" > ",visible.Select(p=>p.Name)));
-   Check(visible.Select(p=>p.Name).SequenceEqual(new[]{"Instalados","Recently Played","Favorites","Steam","Epic","GOG","Xbox Game Pass","PC","Nintendo Switch","PlayStation 2","Xbox favorites","All","Most Played"}),"native order");
-   Check(edits.Count==3&&oldPlatforms.All(q=>!q.ShowInFullscreeQuickSelection),"old tabs hidden");
+   Check(visible.Select(p=>p.Name).SequenceEqual(new[]{"Recently Played","Favorites","Steam","Epic","GOG","Xbox Game Pass","PC","Nintendo Switch","PlayStation 2","Xbox favorites"}),"native order");
+   Check(edits.Count==6&&oldPlatforms.All(q=>!q.ShowInFullscreeQuickSelection),"old tabs hidden");
+   foreach(var inactive in new[]{oldReady,all,most}){
+       Check(sorted.Contains(inactive)&&!inactive.ShowInFullscreeQuickSelection,"catalog item preserved");
+       Check(LumaCollections.RailReplacement(inactive.Id,sorted,visible,edits,true)==visible[0].Id,"active hidden preset to recent");
+       Check(LumaCollections.RailReplacement(inactive.Id,sorted,visible,new List<FilterPreset>(),true)==visible[0].Id,"desktop migration");
+       Check(LumaCollections.RailReplacement(inactive.Id,sorted,visible,new List<FilterPreset>(),false)==Guid.Empty,"preserve manual selection");
+   }
+   Check(LumaCollections.RailReplacement(extra.Id,sorted,visible,edits,true)==Guid.Empty,"non-target unchanged");
    Check(extra.ShowInFullscreeQuickSelection&&extra.Name=="Xbox favorites","user preset untouched");
    Check(visible.Single(p=>p.Name=="Xbox Game Pass").Settings.Library.Ids.Single()==stores2.Keys.Single(k=>stores2[k]=="Xbox"),"Xbox plugin filter");
    edits.Clear();
    Check(LumaCollections.Arrange(sorted,platforms2,edits).SequenceEqual(order)&&edits.Count==0,"sync order idempotent");
    Check(!LumaCollections.Plan(games2,platforms2,stores2,sorted).Any(),"no duplicate Xbox tab");
-   Console.WriteLine("OK Luma Deck 7 order checks");
+   all.Name="Todos";most.Name="Más jugados";
+   all.ShowInFullscreeQuickSelection=most.ShowInFullscreeQuickSelection=true;
+   LumaCollections.Arrange(sorted,platforms2,edits);
+   Check(!all.ShowInFullscreeQuickSelection&&!most.ShowInFullscreeQuickSelection,"Spanish presets");
+   all.Settings.Favorite=true;all.ShowInFullscreeQuickSelection=true;
+   LumaCollections.Arrange(sorted,platforms2,new List<FilterPreset>());
+   Check(all.ShowInFullscreeQuickSelection,"same name with user criteria preserved");
+   Console.WriteLine("OK Luma Deck compact rail, migration, fallback and custom filters");
    return 0;
  }
 }

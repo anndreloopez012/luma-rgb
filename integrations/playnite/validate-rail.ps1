@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 $dict=[xml][IO.File]::ReadAllText("$Base\CustomControls\FilterPresetSelector.xaml")
 $label=$dict.SelectSingleNode('//*[local-name()="TextBlock" and @Text="{Binding Name}"]')
-$labels=@('Installed','Recently Played','Favorites','Steam','Epic','GOG','Xbox Game Pass','PC','Nintendo Switch','PlayStation 2','All','Most Played')
+$labels=@('Recently Played','Favorites','Steam','Epic','GOG','Xbox Game Pass','PC','Nintendo Switch','PlayStation 2')
 $width=0
 foreach($v in $labels) {
     $over=$dict.SelectSingleNode('//*[local-name()="DataTrigger" and @Value="'+$v+'"]/*[local-name()="Setter" and @TargetName="label"]')

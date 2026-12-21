@@ -99,7 +99,7 @@ public sealed partial class LumaCollections {
         presets.AddRange(Plan(games,platforms,links,presets));
         var edits=new List<FilterPreset>();
         var sorted=Arrange(presets,platforms,edits).Select(id=>presets.Single(p=>p.Id==id).Name).ToList();
-        Assert110(sorted.Take(6).SequenceEqual(new[]{"Instalados","Recientes","Favorites","Steam","Xbox Game Pass",Module110.Remote}),"filter order");
+        Assert110(sorted.Take(5).SequenceEqual(new[]{"Recientes","Favorites","Steam","Xbox Game Pass",Module110.Remote})&&!sorted.Contains("Instalados"),"filter order");
         Assert110(Module110.Systems.All(p=>sorted.Count(t=>t==p)==1)&&!Plan(games,platforms,links,presets).Any(),"14 platform tabs, idempotent");
         // Start from an existing library without an import history (1.15.0).
         owner.metadata111=Path.Combine(folder,"test-ledger.json");
