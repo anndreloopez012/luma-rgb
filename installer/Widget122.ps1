@@ -149,6 +149,20 @@ function Get-Widget122Requirements {
 function Get-Widget129Owner {
     Get-ItemPropertyValue -LiteralPath 'HKCU:\Software\LumaPC' -Name WidgetOwner57 -ErrorAction SilentlyContinue
 }
+function Test-Widget133Detached([string]$Path){
+    $acl=Get-Acl -LiteralPath $Path
+    if(!$acl.AreAccessRulesProtected){return $false}
+    foreach($rule in $acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])){
+        if($rule.AccessControlType -eq 'Deny' -or $rule.IdentityReference.Value -like 'S-1-15-*'){return $false}
+    }
+    $parent=Get-Acl -LiteralPath ([IO.Path]::GetDirectoryName($Path))
+    $rx=[Security.AccessControl.FileSystemRights]::ReadAndExecute
+    foreach($rule in $parent.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])){
+        if($rule.AccessControlType -eq 'Allow' -and $rule.IdentityReference.Value -like 'S-1-15-*' -and
+           ($rule.FileSystemRights -band $rx) -eq $rx){return $true}
+    }
+    return $false
+}
 function Update-Widget129Runtime([string]$Base,$Package){
     # The web installer owns only its registered development package. Never
     # move, unregister, or replace an MSIX, manual setup, or a modified copy.
@@ -189,14 +203,21 @@ function Update-Widget129Runtime([string]$Base,$Package){
         }
         if($index -lt 0){return 16}
         $updated=(Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
-        if($updated -ceq $old){return 0}
+        $detached=Test-Widget133Detached $target
+        if($updated -ceq $old -and !$detached){return 0}
         $prereq=Get-Widget122Requirements
         if($prereq){return $prereq}
         if(Test-Path -LiteralPath $stage){return 16}
         [void][IO.Directory]::CreateDirectory($stage)
         Assert-Widget122Plain $stage
         $created=$true
+        # ReplaceFile preserves a protected ACL. For the verified orphaned
+        # entrypoint only, create its replacement inside the registered tree.
+        if($detached){
+            $pending=Join-Path ([IO.Path]::GetDirectoryName($target)) ('Luma-'+[guid]::NewGuid().ToString('N')+'.new')
+        }
         [IO.File]::Copy($source,$pending,$false)
+        if($detached -and (Get-Acl -LiteralPath $pending).AreAccessRulesProtected){return 16}
         if((Get-FileHash -LiteralPath $pending).Hash -cne $updated){return 16}
         $lines[$index]=$updated+'  '+$entry
         [IO.File]::WriteAllLines($next,$lines)
@@ -204,13 +225,22 @@ function Update-Widget129Runtime([string]$Base,$Package){
         if($now.Count -ne 1 -or !$now[0].IsDevelopmentMode -or $now[0].PackageFullName -cne $Package.PackageFullName -or
             $now[0].InstallLocation -ine $Package.InstallLocation -or $now[0].Status -ne 'Ok' -or
             (Get-FileHash -LiteralPath $target).Hash -cne $old){return 16}
-        [IO.File]::Replace($pending,$target,$backup)
+        if($detached){
+            [IO.File]::Move($target,$backup)
+            $keep=$true
+            try{[IO.File]::Move($pending,$target)}
+            catch{[IO.File]::Move($backup,$target);$keep=$false;throw}
+            $keep=$false
+        }else{[IO.File]::Replace($pending,$target,$backup)}
         try{
             if((Get-FileHash -LiteralPath $target).Hash -cne $updated){throw 'El archivo cambió durante la actualización.'}
             [IO.File]::Replace($next,$receipt,(Join-Path $stage 'old.txt'))
         }catch{
             $keep=$true
-            [IO.File]::Replace($backup,$target,(Join-Path $stage 'failed.exe'))
+            if($detached){
+                [IO.File]::Move($target,(Join-Path $stage 'failed.exe'))
+                [IO.File]::Move($backup,$target)
+            }else{[IO.File]::Replace($backup,$target,(Join-Path $stage 'failed.exe'))}
             $keep=$false
             return 16
         }
@@ -218,6 +248,7 @@ function Update-Widget129Runtime([string]$Base,$Package){
     }catch{return 16}
     finally{
         if($created -and !$keep){
+            if($detached -and [IO.File]::Exists($pending)){[IO.File]::Delete($pending)}
             foreach($name in 'new.exe','previous.exe','next.txt','old.txt','failed.exe'){[IO.File]::Delete((Join-Path $stage $name))}
             [IO.Directory]::Delete($stage,$false)
         }
@@ -294,6 +325,8 @@ if(!$Uninstall){
         17 {'Falta Microsoft.VCLibs.140.00 x64. Actualiza Game Bar y sus dependencias.'}
         18 {'No se pudo verificar la firma de Microsoft del componente UWP.'}
         21 {'Widget pendiente. Revisa el acceso a NuGet, el espacio y la carpeta GameBar\Web-6.7 de Luma.'}
+        22 {'No se confirmó acceso al ejecutable de Luma RGB. Usa la reparación del widget.'}
+        23 {'Luma RGB registrado. Comprueba su apertura desde Widgets en Game Bar.'}
         default {'Windows no pudo registrar el widget. Revisa el estado de Game Bar.'}
     }
     $report=Join-Path $PSScriptRoot 'estado.txt'

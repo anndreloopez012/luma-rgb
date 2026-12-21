@@ -8,6 +8,30 @@ $msix=Join-Path $root 'LumaWidget.msix'
 $runtime=Join-Path $root 'Microsoft.NET.CoreRuntime.2.2.appx'
 $name='Luma.RGB.Widget'
 $version=[version]'6.7.0.0'
+function Test-Widget133Read([string]$file){
+    $acl=Get-Acl -LiteralPath $file
+    if(!$acl.AreAccessRulesProtected){return $true}
+    $rx=[Security.AccessControl.FileSystemRights]::ReadAndExecute
+    foreach($rule in $acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])){
+        if($rule.IdentityReference.Value -like 'S-1-15-*' -and $rule.AccessControlType -eq 'Allow' -and
+           ($rule.FileSystemRights -band $rx) -eq $rx){return $true}
+    }
+    return $false
+}
+function Test-Widget133Started($Package,[datetime]$Since){
+    $marker=Join-Path $env:LOCALAPPDATA ("Packages\"+$Package.PackageFamilyName+"\LocalState\widget.txt")
+    $shim=Join-Path $Package.InstallLocation 'LumaPanel.exe'
+    for($i=0;$i -lt 32;$i++){
+        Start-Sleep -Milliseconds 250
+        try{
+            $info=Get-Item -LiteralPath $marker -ErrorAction Stop
+            if($info.LastWriteTimeUtc -lt $Since -or $info.Length -gt 256 -or ($info.Attributes -band [IO.FileAttributes]::ReparsePoint)){continue}
+            if(![IO.File]::ReadAllText($info.FullName).StartsWith('Game Bar conectada')){continue}
+            if(Get-Process LumaPanel -ErrorAction SilentlyContinue|Where-Object {$_.Path -eq $shim -and !$_.HasExited}){return $true}
+        }catch{}
+    }
+    return $false
+}
 function Finish-Widget([int]$Code,[string]$Status){
     Write-Output $Status
     if(!$Check -and !$Uninstall){
@@ -49,7 +73,10 @@ try{
         $signature=Get-AuthenticodeSignature -LiteralPath $runtime
         if($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation,'){Finish-Widget 18 'La dependencia de Microsoft no se pudo verificar.'}
     }
-    if($Check){Finish-Widget 0 'Comprobación correcta. No se ha instalado ningún paquete.'}
+    if(!$signed -and !(Test-Widget133Read "$dev\entrypoint\LumaPanel.exe")){
+        Finish-Widget 22 'Luma RGB no puede leer su ejecutable. Repara el widget desde el instalador sin borrar tus datos.'
+    }
+    if($Check){Finish-Widget 0 'Archivos y dependencias comprobados. La activación se verifica al instalar.'}
     if($needRuntime){Add-AppxPackage -Path $runtime}
     if($signed){
         Add-AppxPackage -Path $msix -ForceTargetApplicationShutdown
@@ -62,7 +89,11 @@ try{
     Set-ItemProperty $reg WidgetFamily57 $p.PackageFamilyName
     Set-ItemProperty $reg WidgetOwner57 $p.PackageFullName
     $uri='ms-gamebar://launch/activateMinimized/'+$p.PackageFamilyName+'_Panel_LumaRGB'
+    $since=[datetime]::UtcNow
     Start-Process $uri -WindowStyle Hidden
+    if(!(Test-Widget133Started $p $since)){
+        Finish-Widget 23 'Luma RGB quedó registrado. No se confirmó la apertura. Comprueba Widgets en Game Bar.'
+    }
     Finish-Widget 0 'Luma RGB está registrado. Abre Windows + G y selecciona Luma RGB en Widgets.'
 }catch{
     if(!$Check -and !$Uninstall){[IO.File]::WriteAllText((Join-Path $root 'registro.log'),$_.Exception.Message)}

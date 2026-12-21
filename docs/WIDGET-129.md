@@ -13,6 +13,10 @@ El panel utiliza dos archivos exclusivos de su carpeta LocalState. `pulse-ready1
 
 ## Actualización de la edición de prueba
 
+Si Luma RGB figura como registrado pero no abre, revisa **Widgets → Luma RGB**. El asistente comprueba el ejecutable del panel y distingue el registro de una activación real. Para confirmarla busca el proceso de esa instalación y una señal nueva de Game Bar en `LocalState\widget.txt`. El aviso de apertura pendiente no implica que debas eliminar el widget.
+
+La instalación web de desarrollo puede recuperar el ejecutable cuando perdió los permisos heredados del paquete, aunque los bytes coincidan. Verifica antes la propiedad y el inventario. Crea una copia en la carpeta de destino para heredar sus permisos y restaura el original si falla la actualización. No modifica reglas de acceso del sistema, datos locales ni paquetes externos.
+
 El asistente puede renovar el ejecutable de una copia propia de desarrollo registrada desde la instalación web 6.7. Comprueba identidad, ubicación, propietario, manifiesto, requisitos y los 186 archivos del inventario antes de reemplazarlo. Un fallo al sustituir el recibo provoca la restauración del ejecutable anterior. Para cargar el nuevo ejecutable cierra y vuelve a abrir el widget.
 
 El asistente conserva instalaciones firmadas, registros manuales, copias externas o sin recibo y carpetas modificadas. La actualización no cambia la configuración de seguridad ni habilita el modo de desarrollo. La distribución general continúa pendiente de firma.

@@ -117,6 +117,16 @@ try{
         }finally{$lease.Dispose()}
         Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 3 -and (Get-FileHash -LiteralPath $binary).Hash -eq $releaseHash) 'Owned runtime updated'
         Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 0) 'Second update unnecessary'
+        # Exercise the fresh-file path without changing any Windows access rule.
+        $normalCheck=Get-Item Function:\Test-Widget133Detached
+        try{
+            function Test-Widget133Detached([string]$Path){return $true}
+            $lease=[IO.File]::Open($receipt,'Open','Read','Read')
+            try{Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 16 -and (Get-FileHash -LiteralPath $binary).Hash -eq $releaseHash) 'Detached rollback when receipt busy'}
+            finally{$lease.Dispose()}
+            Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 3 -and (Get-FileHash -LiteralPath $binary).Hash -eq $releaseHash) 'Fresh entry even with same checksum'
+            Confirm-Widget122 (@(Get-ChildItem "$runtime\Widget\entrypoint" -File).Count -eq 1) 'No staging file in runtime'
+        }finally{Set-Item Function:\Test-Widget133Detached $normalCheck.ScriptBlock}
         Confirm-Widget122 (@(Get-ChildItem $folder -Filter refresh-*).Count -eq 0) 'No leftover refresh stages'
         $unknown=Join-Path $runtime 'personal.txt'
         [IO.File]::WriteAllText($unknown,'fixture')
