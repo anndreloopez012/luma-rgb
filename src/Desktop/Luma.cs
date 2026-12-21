@@ -1168,6 +1168,7 @@ partial class Luz : Form
         timer.Interval = 350;
         timer.Tick += delegate
         {
+            StartupReport140();
             RulesTick115();
             if(edition110.Has("controllers"))PadTick61();
             NetworkTick();
@@ -1930,6 +1931,12 @@ partial class Luz : Form
     {
         SetProcessDPIAware();
         bool recovering80=Wait80(args);
+        if(args.Length>0&&args[0]=="--seguro"){
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            using(var recovery=SafeWindow140())Application.Run(recovery);
+            return;
+        }
         bool first;
         show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\LumaPC.Open", out first);
         Route116(args);

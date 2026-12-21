@@ -42,6 +42,7 @@ partial class Luz {
     void Workspace80(){
         if(setup80){Welcome123();return;}
         Heading56("Mantenimiento",2,316,152,lav);
+        Chip("Modo seguro",420,77,158,OpenSafe140,false,0xe72e);
         Chip("Módulos",588,77,149,Modules123,false,0xe74c);
         Chip("Volver",747,77,144,()=>Navigate57(4),false,0xe72b);
         Txt("Perfiles y Deck de esta cuenta   ·   Windows conserva tus sesiones vinculadas",27,140,14,muted);

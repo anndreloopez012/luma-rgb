@@ -11,18 +11,18 @@ partial class Luz {
     const int RosterLimit140=16777216;
     const string Plugin140="cdb8dca7-f890-4950-bcaf-89f29bf52d39";
     sealed class Roster140 {
-        public int version,active=-1;
-        public Player140[] players;
+        public int version=0,active=-1;
+        public Player140[] players=null;
     }
     sealed class Player140 {
         public int avatar=-1;
-        public string[] favorites,finished145=new string[0],pending145=new string[0];
-        public Dictionary<string,Session140> sessions;
+        public string[] favorites=null,finished145=new string[0],pending145=new string[0];
+        public Dictionary<string,Session140> sessions=null;
     }
     sealed class Session140 {
         public long seconds=-1;
         public int plays=-1;
-        public string last;
+        public string last=null;
     }
     static bool PlayerId140(string id){
         Guid g;

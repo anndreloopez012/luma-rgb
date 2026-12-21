@@ -44,6 +44,12 @@ internal static class InicioFixture {
         Check(change(false,false,true)==0&&File.Exists(path),"migrate known launcher");
         Check(((string)shell.CreateShortcut(path).TargetPath)==exe,"actual destination");
         Check(change(true,false,true)==0&&bytes.SequenceEqual(File.ReadAllBytes(path)),"restore previous target");
+        int crash=unchecked((int)0xe0434352);
+        Check(LumaInicio.Crash140(crash,true,false,false),"managed failure");
+        Check(!LumaInicio.Crash140(crash,false,false,false)&&!LumaInicio.Crash140(crash,true,true,false)&&
+            !LumaInicio.Crash140(crash,true,false,true),"no retries, no session interruptions");
+        foreach(int code in new[]{0,1,2,-1,unchecked((int)0xc000013a)})
+            Check(!LumaInicio.Crash140(code,true,false,false),"closing is not a crash");
         int cases=0;
         foreach(string id in new[]{"Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App","Luma.Inicio_y2wv709yx9gvp!Inicio","","other"}){
             foreach(bool? active in new bool?[]{null,true,false}){

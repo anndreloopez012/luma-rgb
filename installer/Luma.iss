@@ -200,10 +200,11 @@ Source: "..\build\package\LICENSE"; DestDir: "{app}\Licencias"; DestName: "jsQR-
 [Icons]
 Name: "{userstartup}\Luma Mando"; Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Check: not ExistingManba
 #ifdef PlaynitePath
-Name: "{userprograms}\Luma Deck\Jugar con Luma Deck"; Filename: "{localappdata}\Playnite\Playnite.FullscreenApp.exe"; Parameters: "--startfullscreen --hidesplashscreen"; WorkingDir: "{localappdata}\Playnite"; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite; Check: PlayniteAvailable
+Name: "{userprograms}\Luma Deck\Jugar con Luma Deck"; Filename: "{app}\Integraciones\Playnite\LumaInicio.exe"; Parameters: "--biblioteca"; WorkingDir: "{app}\Integraciones\Playnite"; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite; Check: PlayniteAvailable
 Name: "{userprograms}\Luma Deck\Configurar Luma Deck"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File ""{app}\Integraciones\Playnite\FinishDeck122.ps1"" -Interactive{code:DeckOptions122}"; WorkingDir: "{app}\Integraciones\Playnite"; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite
 Name: "{userprograms}\Luma Deck\Guía de Luma Deck"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\Integraciones\Playnite\Guia-Playnite.md"""; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite
 #endif
+Name: "{userprograms}\Luma · Modo seguro"; Filename: "{app}\Luma.exe"; Parameters: "--seguro"; WorkingDir: "{app}"; IconFilename: "{app}\Luma-120.ico"
 Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Luma-120.ico"
 Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Tasks: desktopicon
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup

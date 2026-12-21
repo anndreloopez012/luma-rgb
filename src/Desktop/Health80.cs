@@ -54,6 +54,10 @@ partial class Luz {
             new Check80("discord","Discord",online?"Cliente en ejecución":"Cliente cerrado",online?"ok":"idle",0xe8bd,()=>Launch42("discord")),
             new Check80("stream","Transmisión",streaming?"Servidor en ejecución":"Servidor sin detectar",streaming?"ok":"idle",0xe9d9,()=>MessageBox.Show(streaming?"En Moonlight elige esta PC y después Playnite. Puedes abrir la sección de transmisión en Playnite para revisar el servidor.":"Activa tu servidor de transmisión y enlaza Moonlight en tu red local.","Transmisión"))
         };
+        list.Add(WidgetCheck140());
+        list.Add(new Check80("recovery","Recuperación",File.Exists(Pending80)?"Restauración pendiente":
+            File.Exists(Path.Combine(Vault80,"revertir119.txt"))?"Reversión pendiente":File.Exists(Path.Combine(DataDir,"Inicio-8.log"))&&RecentFailure80(File.GetLastWriteTimeUtc(Path.Combine(DataDir,"Inicio-8.log")),DateTime.UtcNow)?"Fallo reciente al iniciar":"Modo seguro disponible",
+            File.Exists(Pending80)||File.Exists(Path.Combine(Vault80,"revertir119.txt"))?"attention":"ok",0xe72e,Maintenance80));
         sampled80=DateTime.UtcNow;return readings80=list.ToArray();
     }
     void ShowHealth80(){

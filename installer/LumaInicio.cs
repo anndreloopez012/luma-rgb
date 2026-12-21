@@ -172,6 +172,32 @@ internal static class LumaInicio
             }
         }catch{return false;}
     }
+    static Process started140;
+    internal static bool Crash140(int code,bool beforeDeadline,bool activeSession,bool alreadySafe){
+        // Zero, Ctrl+C, task-manager termination (1) and normal application exits
+        // do not prove an extension crashed. Only recover well-known fatal exits.
+        uint n=unchecked((uint)code);
+        return beforeDeadline&&!alreadySafe&&!activeSession&&
+            (n==0xe0434352u||n==0x80131506u||n==0xc0000005u||n==0xc0000409u||n==0xc00000fdu);
+    }
+    static int Protect140(int result){
+        using(var proc=started140){
+            if(proc==null)return result;
+            try{
+                // Only the exact child that we just launched is observed. No
+                // persistent watcher and no loop if Playnite itself is damaged.
+                if(!proc.WaitForExit(55000))return result;
+                if(!Crash140(proc.ExitCode,true,Playing(),false))return result;
+                if(FocusDeck(false)!=3||Playing())return result;
+                using(var fallback=Process.Start(new ProcessStartInfo(Deck,"--startfullscreen --safestartup --nolibupdate"){
+                    UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(Deck)
+                })){
+                    Log("Inicio protegido · Playnite en modo seguro. Revisa las extensiones desde Mantenimiento.");
+                    return fallback==null?4:0;
+                }
+            }catch(Exception e){Log("Recuperación · "+e.GetType().Name);return result;}
+        }
+    }
     static int FocusDeck(bool launch){
         foreach(var p in Process.GetProcessesByName("Playnite.FullscreenApp")){
             using(p){
@@ -185,9 +211,9 @@ internal static class LumaInicio
         }
         if(!launch)return 3;
         if(!File.Exists(Deck))return 4;
-        using(var proc=Process.Start(new ProcessStartInfo(Deck,"--startfullscreen --hidesplashscreen"){
+        started140=Process.Start(new ProcessStartInfo(Deck,"--startfullscreen --hidesplashscreen"){
             UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(Deck)
-        }))return proc==null?4:2;
+        });return started140==null?4:2;
     }
     static bool RequestMode(){
         // Win+F11 is a toggle. Never retry it after a delayed switch or while a key is held.
@@ -239,7 +265,8 @@ internal static class LumaInicio
                     switch(args[0]){
                         case "--configure":return Configure(false);
                         case "--uninstall":return Configure(true);
-                        case "--inicio":return Login();
+                        case "--inicio":return Protect140(Login());
+                        case "--biblioteca":return Playing()?6:Protect140(FocusDeck(true));
                         default:return 1;
                     }
                 }finally{gate.ReleaseMutex();}

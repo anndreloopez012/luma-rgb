@@ -24,7 +24,7 @@ partial class Luz {
         int slot=0;
         foreach(var check in rows.OrderBy(c=>c.state=="ok"?0:c.state=="attention"?1:2)){
             Color color=check.state=="ok"?mint:check.state=="attention"?amber:C(0x454961);
-            using(var pen=new Pen(color,9){StartCap=LineCap.Round,EndCap=LineCap.Round})g.DrawArc(pen,cx-75,cy-75,150,150,-86+slot*45,36);
+            using(var pen=new Pen(color,9){StartCap=LineCap.Round,EndCap=LineCap.Round})g.DrawArc(pen,cx-75,cy-75,150,150,-86+slot*360f/rows.Length,360f/rows.Length-8);
             slot++;
         }
         Txt(ready.ToString(),bx,cy-12,54,white,true,bw);
@@ -34,14 +34,14 @@ partial class Luz {
         Chip(scanning?"Revisando…":"Reconectar servicios",bx+17,by+312,bw-34,()=>Scan80(true),false,0xe895,43);
         Txt("Los juegos siguen abiertos",bx,by+374,12,muted,false,bw);
         for(int i=0;i<rows.Length;i++){
-            var item=rows[i];int x=310+(i%2)*297,y=138+(i/2)*102;
+            var item=rows[i];int x=310+(i%2)*297,y=138+(i/2)*81;
             Color col=item.state=="ok"?mint:item.state=="attention"?amber:muted;
-            bool hover=Hit(x,y,285,93,item.open);
-            Surface53(x,y,285,93,col,hover);
-            Box(x+14,y+15,33,33,10,A(34,col));Ico(item.glyph,x+30,y+31,17,col);
-            Title54(g,item.name,new Rectangle(x+55,y+12,191,36),17,white,true);
-            Dot(x+260,y+29,9,A(32,col));Dot(x+260,y+29,4,col);
-            Title54(g,item.detail,new Rectangle(x+14,y+50,254,34),13,C(0xcccee2),true);
+            bool hover=Hit(x,y,285,75,item.open);
+            Surface53(x,y,285,75,col,hover);
+            Box(x+14,y+8,33,33,10,A(34,col));Ico(item.glyph,x+30,y+24,17,col);
+            Title54(g,item.name,new Rectangle(x+55,y+4,191,36),17,white,true);
+            Dot(x+260,y+23,9,A(32,col));Dot(x+260,y+23,4,col);
+            Title54(g,item.detail,new Rectangle(x+14,y+37,254,32),13,C(0xcccee2),true);
         }
     }
 }
