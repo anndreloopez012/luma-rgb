@@ -27,6 +27,13 @@ static class Checks
         Check(Luz.Game("game", @"D:\SteamLibrary\steamapps\common\demo\game.exe", false), "Steam");
         Check(!Luz.Game("launcher", @"D:\Epic\demo\launcher.exe", true), "Launcher");
         Check(!Luz.Game("Discord", "", true), "Discord");
+        Check(!Luz.Game("Playnite.FullscreenApp", @"C:\Apps\Playnite\Playnite.FullscreenApp.exe", true), "Launcher stays outside game rules");
+        Check(Luz.OrbitBase120(0,0,"off")&&Luz.OrbitBase120(2,0,"off"), "Orbit returns to fixed color or game detection");
+        Check(!Luz.OrbitBase120(1,0,"off")&&!Luz.OrbitBase120(0,1,"off")&&!Luz.OrbitBase120(0,0,"music"), "Orbit yields to other scenes");
+        var orbitalStamp=DateTime.UtcNow.Ticks;
+        var orbitalFrame=Luz.OrbitColors120(4,80,orbitalStamp,orbitalStamp);
+        Check(orbitalFrame!=null&&orbitalFrame.Length==6&&orbitalFrame[0]!=Luz.OrbitColors120(5,80,orbitalStamp,orbitalStamp)[0], "Orbit six zones and scene selection");
+        Check(Luz.OrbitColors120(0,80,orbitalStamp,orbitalStamp)==null&&Luz.OrbitColors120(4,80,orbitalStamp,orbitalStamp+TimeSpan.TicksPerSecond)==null,"Orbit disabled or expired");
         Check(Luz.Game("XboxPcApp", "", true), "Xbox pantalla completa");
         Check(!Luz.Game("XboxPcApp", "", false), "Xbox en ventana");
         Check(Luz.Game("Demo-Win64-Shipping", "", false), "Juego sin ruta");

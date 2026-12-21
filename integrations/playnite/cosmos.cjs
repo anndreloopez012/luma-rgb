@@ -55,10 +55,36 @@ module.exports = function cosmos(detail) {
         bloom(1518,375,680,46,'FFF1AF',5.7,-6),bloom(1510,694,172,103,'FFB04F',2.9,0),
         bloom(1730,535,28,19,'FFF2AD',1.8,0),bloom(1808,620,408,126,'A8F1FF',6.8,-15)
     ].join('');
+    // Each sky owns a light source and a separate set of animation clocks.
+    // Collapsing a layer cancels its clocks via the IsVisible trigger in motion().
+    function layer(index,content) {
+        const trigger=n=>'<Trigger Property="Tag" Value="'+n+'"><Setter Property="Visibility" Value="'+
+            (index?'Visible':'Collapsed')+'"/></Trigger>';
+        return '<Canvas Tag="{DynamicResource LumaScene120}"><Canvas.Style><Style TargetType="Canvas">'+
+            (index?'<Setter Property="Visibility" Value="Collapsed"/>':'')+
+            '<Style.Triggers>'+(index?trigger(index):trigger(1)+trigger(2))+'</Style.Triggers></Style></Canvas.Style>'+
+            content.replace('<Ellipse ','<Ellipse x:Name="OrbitLight120_'+index+'" ')+'</Canvas>';
+    }
+    function veil(n){
+        return '<Path Data="M780,70 Q1100,500 1350,245 T2024,105 L2060,-80 L832,-80 Z" Opacity=".2">'+
+            '<Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">'+
+            '<GradientStop Offset="0" Color="#001DD8C4"/><GradientStop Offset=".68" Color="#007CE3F5"/>'+
+            '<GradientStop Offset="1" Color="'+(n?'#A08887FF':'#BB49FDD6')+'"/></LinearGradientBrush></Path.Fill>'+
+            '<Path.RenderTransform><TranslateTransform/></Path.RenderTransform>'+
+            motion('Path',move('Opacity',.09,.65,6+n*1.8)+
+                move('(UIElement.RenderTransform).(TranslateTransform.X)',n?145:-52,n?-75:178,14+n*4)+
+                move('(UIElement.RenderTransform).(TranslateTransform.Y)',n?45:-22,n?-20:65,9+n))+'</Path>';
+    }
+    const polar=[stars(0),stars(1),stars(2),veil(0),veil(1),
+        bloom(1532,342,360,160,'4AFDCE',5.8,-9),bloom(1240,277,515,147,'8074FE',4.9,17),
+        bloom(1782,174,512,152,'5BF9DA',7.2,-16),bloom(1520,604,510,90,'81FBFC',5.8,0)].join('');
+    const rings=[stars(0),stars(1),stars(2),
+        orbit('M1060,456 Q1460,436 1945,184',10,12,1.3),
+        orbit('M1050,473 Q1460,467 1952,192',7,50,1.8),
+        bloom(1450,413,750,44,'FFB46E',5.1,-17),bloom(1816,271,114,84,'FFF1CE',3.6,0),
+        bloom(1250,394,175,56,'FFD2A2',4,-18),bloom(1632,545,624,118,'FE8B64',6.2,0)].join('');
     const canvas='<Viewbox Stretch="UniformToFill" ClipToBounds="True"><Canvas Width="2041" Height="770" ClipToBounds="True">'+
         '<Image Width="2041" Height="770" Source="{DynamicResource LumaCosmos}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>'+
-        '<Canvas Tag="{DynamicResource LumaCosmos}"><Canvas.Style><Style TargetType="Canvas"><Style.Triggers>'+
-        '<Trigger Property="Tag" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></Trigger>'+
-        '</Style.Triggers></Style></Canvas.Style>'+effects+'</Canvas></Canvas></Viewbox>';
+        layer(0,effects)+layer(1,polar)+layer(2,rings)+'</Canvas></Viewbox>';
     return detail?canvas:'<Grid ClipToBounds="True"><Grid.RowDefinitions><RowDefinition Height="58*"/><RowDefinition Height="42*"/></Grid.RowDefinitions>'+canvas+'</Grid>';
 };

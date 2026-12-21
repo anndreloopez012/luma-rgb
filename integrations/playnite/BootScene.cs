@@ -38,6 +38,8 @@ public sealed partial class LumaCollections {
         Grid host,view;
         InputManager input;
         bool stopped;
+        System.Media.SoundPlayer chime;
+        FrameworkElement glow;
         internal Grid layer;
         internal readonly Storyboard story=new Storyboard();
         internal BootScene(LumaCollections plugin){owner=plugin;}
@@ -66,6 +68,7 @@ public sealed partial class LumaCollections {
                 if(age.ElapsedMilliseconds>480){Stop();return;}
                 var root=owner.ConsoleRoot();
                 if(root==null||!root.IsVisible)return;
+                if(owner.skies120==null&&age.ElapsedMilliseconds<340)return;
                 var win=Window.GetWindow(root);
                 if(win==null||!win.IsActive||!win.IsEnabled)return;
                 var library=root.Children.OfType<Grid>().FirstOrDefault(x=>x.Name=="PART_ViewHost");
@@ -85,7 +88,19 @@ public sealed partial class LumaCollections {
                 story.Completed+=End;
                 age.Restart();
                 story.Begin(layer,true);
+                owner.bootGlow120=glow;
+                PlayChime();
             }catch{Stop();}
+        }
+        void PlayChime(){
+            try{
+                var app=Type.GetType("Playnite.PlayniteApplication, Playnite").GetProperty("Current").GetValue(null,null);
+                var opts=MusicDeck.Property(MusicDeck.Property(app,"AppSettings"),"Fullscreen");
+                double gain=ChimeLevel120(opts,owner.MusicMuted,owner.skyBits120);
+                if(gain<=0||window==null||!window.IsActive)return;
+                chime=new System.Media.SoundPlayer(new System.IO.MemoryStream(Chime120(gain),false));
+                chime.Play();
+            }catch(Exception){/* Missing audio devices do not affect the scene. */}
         }
         void OnInput(object sender,PreProcessInputEventArgs args){
             var e=args.StagingItem.Input;
@@ -99,6 +114,11 @@ public sealed partial class LumaCollections {
         internal void Stop(){
             if(stopped)return;
             stopped=true;
+            if(owner!=null)owner.bootGlow120=null;
+            if(chime!=null){
+                try{if(age.ElapsedMilliseconds<1550)chime.Stop();chime.Dispose();}catch(Exception){}
+                chime=null;
+            }
             guard.Stop();guard.Tick-=Check;
             if(input!=null)input.PreProcessInput-=OnInput;
             if(window!=null){
@@ -230,9 +250,32 @@ public sealed partial class LumaCollections {
             var sky=new Canvas{Width=1920,Height=1080};
             layer.Children.Add(new Viewbox{Child=sky,Stretch=Stretch.UniformToFill,
                 HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center});
-            Plane(sky,Night);
             bool custom=SelectedIntro129()==1;
             string primary=Skin62.accent.Substring(1),secondary=Skin62.second.Substring(1);
+            var art=custom||owner==null||owner.skies120==null?null:owner.skies120[owner.skyBits120&3];
+            if(art!=null){
+                int n=owner.skyBits120&3;
+                string hue=new[]{"FFB66F","60FFE0","FF8470"}[n];
+                // Keep the logo over the dark side, with a real panoramic horizon at right.
+                var universe=Plane(sky,delegate(DrawingContext dc){
+                    dc.DrawImage(art,new Rect(-87,148,2180,823));
+                    dc.DrawRectangle(Ramp("040A15","00040A15",90),null,new Rect(0,140,1920,210));
+                    dc.DrawRectangle(Ramp("00040A15","FD040A15",90),null,new Rect(0,786,1920,194));
+                    Glow(dc,930,490,427,435,"DD030815");
+                });
+                Show(universe,0,630,1);
+                var sweep=Plane(sky,delegate(DrawingContext dc){
+                    Glow(dc,1160,532,820,7,"CC"+hue);
+                    Glow(dc,1110,530,600,130,"55"+hue);
+                    Glow(dc,1230,530,340,3,"E8FFFFEF");
+                });
+                glow=sweep;
+                sweep.RenderTransform=new TranslateTransform(-490,0);
+                Tween(sweep,TranslateTransform.XProperty,70,1380,-490,330);
+                Show(sweep,70,565,.92);
+                Tween(sweep,UIElement.OpacityProperty,635,1500,.92,.05);
+            }else{
+            Plane(sky,Night);
             var lights=Plane(sky,custom?(Action<DrawingContext>)delegate(DrawingContext dc){
                 Glow(dc,530,484,808,600,"99"+primary);
                 Glow(dc,1380,594,760,491,"85"+secondary);
@@ -250,7 +293,10 @@ public sealed partial class LumaCollections {
             Tween(lights,TranslateTransform.YProperty,0,1400,72,0);
             Tween(lights,UIElement.OpacityProperty,0,935,.13,1);
             if(!custom)Plane(sky,Valley);
+            glow=lights;
+            }
             var brand=new Canvas{Width=1920,Height=1080};
+            if(art!=null){Canvas.SetLeft(brand,-400);Canvas.SetTop(brand,64);}
             sky.Children.Add(brand);
             brand.RenderTransform=new TranslateTransform(0,34);
             Tween(brand,TranslateTransform.YProperty,302,825,34,0);

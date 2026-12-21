@@ -42,7 +42,8 @@ public sealed partial class LumaCollections
             if(bitmap==null || !artActive || ui==null || ui.HasShutdownStarted)return;
             await ui.InvokeAsync(delegate{
                 if(!artActive || !running || Application.Current==null)return;
-                Application.Current.Resources["LumaCosmos"]=bitmap;
+                skies120=new ImageSource[]{bitmap,null,null};
+                ApplySky120();
                 if(logger!=null)logger.Info("Luma · panorama orbital listo");
             },DispatcherPriority.Background);
         }catch(Exception ex){if(logger!=null)logger.Warn("Luma · fondo vectorial "+ex.GetType().Name);}
@@ -52,6 +53,8 @@ public sealed partial class LumaCollections
     {
         if (!running || dispatcher == null || api.ApplicationInfo.Mode != ApplicationMode.Fullscreen) return;
         artActive = true;
+        skyBits120=Orbit120.Read();
+        UpdateLamp120();
         LoadCosmos();
         StartMusic();
         StartAchievements();
@@ -65,8 +68,12 @@ public sealed partial class LumaCollections
         EndLaunch();
         StopMusic();
         artActive = false;
-        if(Application.Current!=null && Application.Current.Dispatcher.CheckAccess())
+        UpdateLamp120();
+        skies120=null;orbitLight120=null;
+        if(Application.Current!=null && Application.Current.Dispatcher.CheckAccess()){
             Application.Current.Resources.Remove("LumaCosmos");
+            Application.Current.Resources.Remove("LumaScene120");
+        }
         StopAchievements();
         PublishArt(Interlocked.Increment(ref artGeneration), null);
     }

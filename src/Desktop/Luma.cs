@@ -259,7 +259,7 @@ partial class Luz : Form
         Color col = C(g >= 0 ? g : tintValue >= 0 ? tintValue : scene == null ? normal : scene.Hue);
         if (m < 6 && g < 0)
         {
-            if (frame != null)
+            if (frame != null && (tintValue < 0 || !Object.ReferenceEquals(frame, orbitFrame120)))
                 col = frame[(scene == null ? spatial : scene.Spatial) ? m : 0];
             else if (runningEffect > 0)
                 col = Motion(runningEffect, col, rhythm.Elapsed.TotalSeconds * (scene == null ? speed : scene.Speed) / 100.0, z / 12.0, power);
@@ -690,9 +690,15 @@ partial class Luz : Form
                             }
                             else
                                 frame = null;
+                            bool orbit120 = false;
+                            if(!sync && frame == null){
+                                frame = OrbitFrame120(h);
+                                orbit120 = frame != null;
+                                if(orbit120 && !m.offline)status = "Ambiente · Luma Deck";
+                            }
                             live = frame == null ? normal : frame[0].ToArgb() & 0xffffff;
                             if(!rescan)Push(m, frame);
-                            wake.WaitOne(sync ? 80 : runningEffect > 0 || smart=="music" ? 65 : 430);
+                            wake.WaitOne(sync ? 80 : orbit120 ? 120 : runningEffect > 0 || smart=="music" ? 65 : 430);
                         }
 
                         active = null;

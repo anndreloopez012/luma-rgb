@@ -220,9 +220,9 @@ partial class Luz {
         };
         new StudioButton117(page,"Volver",712,9,166,44,page.Close);
         string[] titles={"Al abrir Luma","Movimiento","Tamaño de lectura","Color de portada","Sonido al navegar","Intro de Playnite"};
-        string[] desc={"También puedes abrir Mi inicio con la casa de la barra superior.","Las transiciones respetan los ajustes de Windows.","Amplía el texto en paneles adaptables sin cambiar la escala del sistema.","Adapta el fondo de Mi inicio al juego elegido. No modifica las luces.","Usa un sonido breve de Windows al abrir secciones de Luma.","Elige el paisaje clásico, una aurora con tus colores o inicio directo."};
+        string[] desc={"También puedes abrir Mi inicio con la casa de la barra superior.","Las transiciones respetan los ajustes de Windows.","Amplía el texto en paneles adaptables sin cambiar la escala del sistema.","Adapta el fondo de Mi inicio al juego elegido. No modifica las luces.","Usa un sonido breve de Windows al abrir secciones de Luma.","Elige el panorama de Playnite, una aurora con tus colores o inicio directo."};
         int[] marks={0xe80f,0xe768,0xe8d2,0xe790,0xe767,0xe7fc};
-        Func<int,string> state=n=>new[]{start129?"Mi inicio":"Panel clásico",quiet129?"Reducido":"Sistema",large129?"Grande":"Normal",autoTone129?"Automático":"Paleta",tones129?"Activado":"Desactivado",new[]{"Valle","Aurora","Sin intro"}[boot129]}[n];
+        Func<int,string> state=n=>new[]{start129?"Mi inicio":"Panel clásico",quiet129?"Reducido":"Sistema",large129?"Grande":"Normal",autoTone129?"Automático":"Paleta",tones129?"Activado":"Desactivado",new[]{"Cine","Aurora","Sin intro"}[boot129]}[n];
         for(int i=0;i<6;i++){
             int n=i;
             var b=new StudioButton117(page,titles[i],5+440*(i%2),116+116*(i/2),431,108,()=>{});

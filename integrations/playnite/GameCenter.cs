@@ -346,9 +346,19 @@ public sealed partial class LumaCollections {
             var pages=SectionTabs(tab,CanOfferInstall(game));
             if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
         }
-        void GoBack(){if(tab==11&&storeFilter70!=null){storeFilter70=null;ConsolePage70();return;}if(tab==12&&emulatorFilter70!=null){emulatorFilter70=null;ConsolePage70();return;}if(viewer!=null){EndViewer();return;}if(tab==6&&BackFromInstall())return;if(tab==4&&BackFromOffer())return;if(tab==5&&BackFromMusic())return;if(tab==0&&LeaveAwardDetail())return;if(!BackLibrary90())Close();}
+        void GoBack(){
+            if(BackOrbit120())return;
+            if(tab==11&&storeFilter70!=null){storeFilter70=null;ConsolePage70();return;}
+            if(tab==12&&emulatorFilter70!=null){emulatorFilter70=null;ConsolePage70();return;}
+            if(viewer!=null){EndViewer();return;}
+            if(tab==6&&BackFromInstall())return;
+            if(tab==4&&BackFromOffer())return;
+            if(tab==5&&BackFromMusic())return;
+            if(tab==0&&LeaveAwardDetail())return;
+            if(!BackLibrary90())Close();
+        }
         void ExtraAction(){
-            try{if(tab==14){owner.Queue70();Hint62="Actualizando la colección…";}else if(tab>=10){owner.Queue70();Load(tab);}else if(tab==7)ToggleSocial();else if(tab==8)DiscordShortcut();else if(tab==0)RefreshAwards();}
+            try{if(orbitPage120)return;if(tab==14){owner.Queue70();Hint62="Actualizando la colección…";}else if(tab>=10){owner.Queue70();Load(tab);}else if(tab==7)ToggleSocial();else if(tab==8)DiscordShortcut();else if(tab==0)RefreshAwards();}
             catch(Exception ex){Error(ex);}
         }
         Point? lastPointer;
@@ -554,6 +564,7 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
+            orbitPage120=false;
             EndViewer();
             SavePointer();
             if(next==6&&!CanOfferInstall(game))next=0;
