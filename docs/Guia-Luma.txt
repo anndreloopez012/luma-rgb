@@ -8,6 +8,13 @@ En las páginas secundarias, usa la flecha de la cabecera para volver. Puedes co
 
 DÓNDE ENCONTRAR CADA COSA
 
+En Luma Deck, abre Amigos → Configuración → Fondos y ambiente para elegir tu paisaje, activar el sonido de inicio y sincronizar los destellos con las luces. Funciona con Color fijo o Solo en juegos y respeta tus efectos. En Configuración también puedes activar avances de Steam o usar solo archivos locales.
+
+En Mi consola → Actividad elige tu perfil para ver tus favoritos y continuar jugando. En Amigos → Conectados pulsa A para consultar la actividad, X para filtrar en partida e Y para ver las opciones de invitación.
+
+Con el Manba, abre Game Bar con la casa. Usa la cruceta o las palancas y acepta con A. X pide cerrar el juego compatible que estaba al frente. Y abre la biblioteca. Si Windows identifica el icono seleccionado, Inicio y Biblioteca ofrecen las mismas acciones con A. B cancela.
+
+
 • Menú → Jugar. Mi inicio, Perfiles inteligentes, Almacenamiento, Streaming, Emuladores, Partidas, Rendimiento y Monitor.
 • Menú → Personalizar. Experiencia, Apariencia, modos, efectos, vista 3D y hardware RGB.
 • Menú → Dispositivos. Periféricos, Conectar móvil, Mi equipo, Mando y Audio. En PC de mano también verás Energía y Luz de la consola.
@@ -25,7 +32,7 @@ Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4
 
 En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.19.0. Comprueba que la cabecera del teléfono indique 13.2. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.20.0. Comprueba que la cabecera del teléfono indique 13.2. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 En Playnite usa la cruceta o la palanca izquierda para llegar hasta la décima portada y Ver todos. Confirma para abrir la cuadrícula. Al volver mantienes tu posición. En la fila, el gatillo derecho salta a Ver todos y el izquierdo a la primera portada.
 

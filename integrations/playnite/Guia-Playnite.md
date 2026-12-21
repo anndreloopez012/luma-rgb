@@ -1,5 +1,19 @@
 # Luma Deck para Playnite
 
+## Tu biblioteca en 1.20
+
+Entra en **Amigos → Configuración → Fondos y ambiente** con el mando. Previsualiza Horizonte orbital, Aurora polar o Anillos de cobre y pulsa **A** para aplicar. **B** vuelve sin perder tu posición. La presentación de inicio usa el paisaje elegido y una señal original de tres notas. Puedes silenciarla en esa misma pantalla. Los efectos respetan la reducción de movimiento de Windows.
+
+**Luz ambiental** enlaza los destellos de la biblioteca con Luma para Windows en modo **Color fijo** o **Solo en juegos**. Actívala en Fondos y ambiente. Los efectos y perfiles en uso conservan la prioridad. Al cambiar de ventana o iniciar una partida, se deja de enviar la escena.
+
+En **Amigos → Configuración** puedes desactivar los tráilers o permitir los avances de Steam. Tras permanecer unos dos segundos sobre una portada, el vídeo aparece a la derecha, sin sonido. Se detiene al salir de la tarjeta. Coloca un vídeo compatible en `Vídeos\Luma\<GUID de Playnite>\Trailer.mp4` o en `ExtraMetadata\Games\<GUID de Playnite>\VideoTrailer.mp4` dentro de los datos de Playnite. Si no existe y autorizas Steam, se consulta el avance del título de esa tienda. Steam recibe la IP, el país y el identificador del juego. Sin vídeo se conserva la ilustración.
+
+En **Mi consola → Actividad → Perfiles de jugador**, crea hasta ocho perfiles locales. Cada uno recuerda su avatar, sus favoritos, su tiempo jugado y sus preferencias para **Continuar jugando**. El perfil principal usa los favoritos de Playnite. Para los demás usa **Mis favoritos**. Cambiar de jugador no cambia la cuenta de una tienda ni sus partidas guardadas.
+
+**Continuar jugando** muestra hasta doce juegos disponibles. Consulta la última sesión y los logros si hay datos. Abre la partida desde el menú del propio juego. El número de logros corresponde a la cuenta conectada y no indica el porcentaje de historia.
+
+En **Amigos → Conectados**, abre una ficha con **A**, filtra a quienes están jugando con **X** y entra en **Invitaciones y grupos** con **Y**. La presencia de Steam requiere Steam Friends Fullscreen vinculado. Las invitaciones se eligen y confirman en la plataforma correspondiente. Luma no las envía por su cuenta.
+
 ## Horizonte orbital
 
 Cuando falta un fondo, la biblioteca, la ficha y la pantalla de lanzamiento usan una ilustración espacial original de Luma. La luz cambia alrededor del disco, las estrellas se desplazan a distintas velocidades y el hielo refleja los destellos. Cada juego conserva su arte. Las tarjetas sin carátula usan un recorte del panorama.
@@ -105,13 +119,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.19.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.20.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.19.0
+## Aspecto y controles de la versión 1.20.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 

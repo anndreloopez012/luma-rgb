@@ -33,8 +33,10 @@
 La descarga pública de arriba corresponde a **13.0 RC**. El código de 13.2 incluye estos cambios para quienes compilan el proyecto.
 
 * [Inicio de consola](installer/Playnite.md#inicio-de-consola). El instalador completo prepara la biblioteca al iniciar sesión. Comprueba el modo Xbox de Windows y conserva la pantalla completa si el equipo solo admite el escritorio.
+* [Tu biblioteca en 1.20](integrations/playnite/Guia-Playnite.md#tu-biblioteca-en-120). Elige uno de tres paisajes, su sonido de inicio y la luz ambiental. Prueba los tráilers opcionales, crea hasta ocho perfiles y vuelve a tus juegos desde Actividad.
+* [Game Bar con mando](docs/GAMEBAR-133.md). Navega con la cruceta o las palancas del Manba y usa los accesos de Luma para volver a la biblioteca o pedir el cierre de un juego.
 * [Horizonte orbital](integrations/playnite/Guia-Playnite.md#horizonte-orbital). Las portadas reaccionan a la selección y los títulos sin fondo reciben un paisaje espacial original. Funciona sin conexión y respeta el movimiento reducido de Windows.
-* [Galería de Playnite 1.19.0](integrations/playnite/Guia-Playnite.md#ver-todos). Recorre las diez portadas con la cruceta o la palanca y entra en **Ver todos**. Pulsa **↑** en la fila o **X** en la cuadrícula para alternar el corazón de Favoritos.
+* [Galería de Playnite 1.20.0](integrations/playnite/Guia-Playnite.md#ver-todos). Recorre las diez portadas con la cruceta o la palanca y entra en **Ver todos**. Pulsa **↑** en la fila o **X** en la cuadrícula para alternar el corazón de Favoritos.
 * [Música por juego](integrations/playnite/Guia-Playnite.md#música-por-tarjeta). Escucha el álbum local, asigna tu canción o guarda un fragmento del menú de un juego compatible. Elige **Fondo sin álbum** para las demás portadas o escucha **Órbita**, una pieza original de Luma.
 
 **Crédito musical** · [Cornfield Chase](https://www.youtube.com/watch?v=JuSsvM8B4Jc), compuesta por Hans Zimmer para [Interstellar · WaterTower Music](https://www.watertower-music.com/release/interstellar-original-motion-picture-soundtrack-expanded-edition/). Para usarla como fondo guarda una copia local autorizada en **Música → Luma → Fondo**. La grabación pertenece a sus titulares y queda fuera del repositorio y del instalador.
