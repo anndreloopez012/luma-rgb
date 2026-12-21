@@ -1,4 +1,8 @@
-# Luma Deck 1.18.1 para Playnite
+# Luma Deck 1.19.0 para Playnite
+
+![Horizonte orbital de Luma, un disco iluminado sobre hielo azul](Cosmos.png)
+
+**Horizonte orbital** usa una ilustración original creada para Luma con OpenAI ImageGen. [SteamArt.cs](SteamArt.cs) la carga una vez desde un recurso del complemento y comparte la misma textura entre ventanas. [cosmos.cjs](cosmos.cjs) genera los planos de estrellas, reflejos y trazos animados en WPF. [cover-motion.cjs](cover-motion.cjs) añade la transición de selección. El panorama y la cámara limitan sus animaciones a 24 fotogramas por segundo mientras tienen el foco. La prueba [validate-empty.ps1](validate-empty.ps1) comprueba el relevo entre la escena y las imágenes de juego y la parada al cambiar de aplicación.
 
 La [galería de portadas](Guia-Playnite.md#ver-todos) muestra diez juegos y un acceso a todas las páginas de la colección. La tarjeta adicional nunca ocupa un registro del catálogo. [Gallery131.cs](Gallery131.cs) conserva la selección de Playnite y reutiliza sus plantillas, las cintas y los logros. La cuadrícula solo materializa las 24 portadas de la página visible.
 
@@ -10,7 +14,7 @@ La fila navega por índice incluso si el control nativo aún no ha creado el con
 
 [Guía de controles](Guia-Playnite.md#mi-consola) · [Pruebas de la consola](Console90Tests.cs) · [Contrato de biblioteca](Library70.cs)
 
-Luma Deck 1.18.1 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
+Luma Deck 1.19.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
 
 | Vista | Acceso desde el mando |
 | --- | --- |
@@ -46,7 +50,7 @@ La extensión usa la edición y los módulos guardados por el instalador en `HKC
 - El módulo de partidas requiere `saves.json` y `Saves110.ps1`. Para Epic y GOG se invoca **Before** con el GUID interno de Playnite al iniciar y **After** al terminar. Un fallo de preparación cancela el arranque. La copia final se ejecuta en segundo plano e impide relanzar ese mismo juego durante la operación.
 - El paquete independiente contiene exclusivamente el complemento, tema, licencias, documentación y huellas. Para regenerarlo ejecuta en esta carpeta `./build.ps1`, `./test.ps1` y `./package-deck.ps1` con PowerShell 7. El ZIP se guarda en `test`. Usa `-Destination` para elegir otra carpeta.
 
-### Validación de la versión 1.18.1
+### Validación de la versión 1.19.0
 
 Las pruebas de migración simulan una biblioteca de la versión anterior e incluyen correcciones sucesivas de títulos, edición manual de imágenes en el mismo archivo, sustitución de pósteres por carátulas y actualizaciones repetidas sin copias duplicadas.
 
@@ -169,7 +173,7 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 .\manage.ps1 -Action Verify
 ```
 
-Comprueba que el registro contiene `Luma Deck 1.18.1`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Recientes cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
+Comprueba que el registro contiene `Luma Deck 1.19.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Recientes cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
 

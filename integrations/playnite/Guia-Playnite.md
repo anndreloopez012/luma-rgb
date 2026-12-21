@@ -1,5 +1,13 @@
 # Luma Deck para Playnite
 
+## Horizonte orbital
+
+Cuando falta un fondo, la biblioteca, la ficha y la pantalla de lanzamiento usan una ilustración espacial original de Luma. La luz cambia alrededor del disco, las estrellas se desplazan a distintas velocidades y el hielo refleja los destellos. Cada juego conserva su arte. Las tarjetas sin carátula usan un recorte del panorama.
+
+Al navegar, se ilumina solo la portada seleccionada. El texto, la cinta y los logros se mantienen fijos. La cámara y las luces descansan al perder el foco. Para ver el arte estático, desactiva **Configuración de Windows → Accesibilidad → Efectos visuales → Efectos de animación** y vuelve a abrir Playnite.
+
+El paisaje se incluye en el complemento. Funciona sin internet, sin vídeo ni reproductor adicional.
+
 ## Ver todos
 
 **Recientes** abre la barra rápida, seguida de **Favoritos**, tiendas y plataformas. Con una portada seleccionada pulsa **↑ en la cruceta** para añadirla o quitarla de Favoritos. En la cuadrícula usa **X** con el teclado de búsqueda cerrado. También puedes pulsar **F8** o hacer clic en el corazón. Si quitas el último favorito, el aviso aparece debajo de las categorías y puedes cambiar de colección con **LB / RB**.
@@ -97,13 +105,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.18.1, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.19.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.18.1
+## Aspecto y controles de la versión 1.19.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
