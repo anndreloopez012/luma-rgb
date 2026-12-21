@@ -44,11 +44,12 @@ partial class Luz {
         var cat=ConsoleLibrary80.Read();
         string libraryText=cat.invalid?"Reabre Playnite para sincronizar":cat.stamp==0?"Abre Playnite para importar":cat.items.Count+" juegos · "+cat.items.Values.Count(x=>x.installed)+" instalados";
         string route=pads.Length==0?"Enciende o conecta un mando":pads.Length+" en línea · "+(padState=="ok"?(pads.Any(p=>p.hidden)?"filtro activo":"entrada física"):"revisar salida");
+        bool mobileError=edition110.Has("mobile")&&!String.IsNullOrEmpty(hubAddress)&&hub==null;
         var list=new List<Check80>{
             new Check80("rgb","Iluminación",activeRgb==0?"Sin luces detectadas":activeRgb==1?"1 dispositivo con luces":activeRgb+" dispositivos con luces",activeRgb>0?"ok":Portable?"attention":"idle",0xe793,Devices51),
             new Check80("ram","Memoria RAM",ramOk?ramLeds+" LED disponibles":SeparateRam51?"Motor sin señal":"Sin motor independiente",ramOk?"ok":SeparateRam51?"attention":"idle",0xe950,Devices51),
             new Check80("pads","Mandos",route,padState,0xe7fc,OpenPad61),
-            new Check80("mobile","Acceso móvil",hub==null?"Configura la red local":paired==0?"Vincula el primer teléfono":paired==1?"1 dispositivo vinculado":paired+" dispositivos vinculados",hub==null||paired==0?"idle":"ok",0xe8ea,ShowHub),
+            new Check80("mobile","Acceso móvil",mobileError?"Revisar red o puerto del panel":hub==null?"Configura la red local":paired==0?"Vincula el primer teléfono":paired==1?"1 dispositivo vinculado":paired+" dispositivos vinculados",mobileError?"attention":hub==null||paired==0?"idle":"ok",0xe8ea,ShowHub),
             new Check80("playnite","Playnite",deck?libraryText:"Falta el tema o el complemento",!deck||cat.invalid?"attention":cat.stamp==0?"idle":"ok",0xe8f1,()=>{if(deck)Navigate57(3);else Maintenance80();}),
             new Check80("steam","Steam",steam?"Cliente en ejecución":"Cliente cerrado",steam?"ok":"idle",0xe80f,()=>Launch42("steam")),
             new Check80("discord","Discord",online?"Cliente en ejecución":"Cliente cerrado",online?"ok":"idle",0xe8bd,()=>Launch42("discord")),

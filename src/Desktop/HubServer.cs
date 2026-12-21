@@ -93,9 +93,25 @@ internal sealed partial class HubServer : IDisposable
         RebuildPolicy121();
     }
 
+    // A lighting engine launched by the same .NET Framework process can outlive
+    // us. It must never retain the HTTPS listener or an accepted phone socket.
+    // Clear the Windows inheritance bit before binding or dispatching.
+    internal static readonly object SocketGate150=new object();
+    [System.Runtime.InteropServices.DllImport("kernel32.dll",SetLastError=true)]
+    static extern bool SetHandleInformation(IntPtr handle,uint mask,uint flags);
+    internal static void OwnSocket150(Socket socket){
+        if(!SetHandleInformation(socket.Handle,1,0)){
+            int error=System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+            socket.Dispose();
+            throw new System.ComponentModel.Win32Exception(error);
+        }
+    }
     public void Start()
     {
-        listener = new TcpListener(ip, Port);
+        lock(SocketGate150){
+            listener = new TcpListener(ip, Port);
+            OwnSocket150(listener.Server);
+        }
         listener.ExclusiveAddressUse = true;
         listener.Start(10);
         new Thread(Accept)
@@ -112,6 +128,7 @@ internal sealed partial class HubServer : IDisposable
             try
             {
                 var client = listener.AcceptTcpClient();
+                OwnSocket150(client.Client);
                 var remote = ((IPEndPoint)client.Client.RemoteEndPoint).Address.GetAddressBytes();
                 if (!remote.Take(3).SequenceEqual(subnet.Take(3)) || !slots.Wait(0))
                 {

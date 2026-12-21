@@ -8,6 +8,8 @@ En Inicio de Windows, busca **Luma · Modo seguro**. Esta ventana no arranca ser
 
 El lanzador de la sesión comprueba si el proceso que acaba de iniciar sufrió una excepción grave durante la primera ventana de observación. Con una partida en curso o ante un cierre normal no reintenta. El [modo seguro de Playnite](https://api.playnite.link/docs/manual/cmdlineArguments.html) permite abrir una sesión con tema predeterminado y extensiones integradas. El reintento es único. No recupera un bloqueo sin salida del proceso.
 
+El panel HTTPS mantiene sus conexiones dentro de Luma. La prueba local comprueba el atributo de herencia de Windows en el puerto de escucha y en una conexión entrante. Así, al actualizar, el motor RGB puede seguir funcionando sin retener el puerto del móvil. Si no hay servidor pese a tener una dirección configurada, Diagnóstico indica que hay que revisar la red o el puerto.
+
 ## 14.5 · Probar en la consola
 
 - [Centro de juegos y álbumes](CENTRO-145.md). Prueba una cola vacía, otra en marcha y las capturas en modo álbum.

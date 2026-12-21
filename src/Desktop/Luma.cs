@@ -496,7 +496,8 @@ partial class Luz : Form
         repairRgb120 = false;
         string config=Path.Combine(root,Bundled51?"Config51":"Config");
         Directory.CreateDirectory(config);
-        return Process.Start(new ProcessStartInfo(Path.Combine(Engine51,"OpenRGB.exe"), "--server --server-host 127.0.0.1 --server-port 16842 --noautoconnect --config \"" + config + "\"") { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Engine51 });
+        lock(HubServer.SocketGate150)
+            return Process.Start(new ProcessStartInfo(Path.Combine(Engine51,"OpenRGB.exe"), "--server --server-host 127.0.0.1 --server-port 16842 --noautoconnect --config \"" + config + "\"") { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Engine51 });
     }
 
     volatile bool stop, enabled = true, playing;

@@ -75,8 +75,29 @@ static class HubChecks
         check(Query(ip, pin, "/state").StartsWith("HTTP/1.1 401"), "Sin sesión");
     }
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll",SetLastError=true)]
+    static extern bool GetHandleInformation(IntPtr handle,out uint flags);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll",SetLastError=true)]
+    static extern bool SetHandleInformation(IntPtr handle,uint mask,uint flags);
+    static void VerifySocket150(Action<bool,string> check){
+        var listener=new TcpListener(IPAddress.Loopback,0);
+        Action<Socket> isolate=socket=>{
+            uint flags;
+            check(SetHandleInformation(socket.Handle,1,1)&&GetHandleInformation(socket.Handle,out flags)&&(flags&1)!=0,"Fixture simulates inherited Winsock socket");
+            HubServer.OwnSocket150(socket);
+            check(GetHandleInformation(socket.Handle,out flags)&&(flags&1)==0,"Hub socket stays private on process launch");
+        };
+        try{
+            isolate(listener.Server);listener.Start();
+            using(var phone=new TcpClient()){
+                phone.Connect((IPEndPoint)listener.LocalEndpoint);
+                using(var client=listener.AcceptTcpClient())isolate(client.Client);
+            }
+        }finally{listener.Stop();}
+    }
     public static void Run(Action<bool, string> check)
     {
+        VerifySocket150(check);
         var dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "test-" + Guid.NewGuid().ToString("N"));
         var address = IPAddress.Loopback;
         string ip = address.ToString(), cookie, id;
