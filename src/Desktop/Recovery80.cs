@@ -77,11 +77,16 @@ partial class Luz {
         snap.games=ReadText119(ProfilePath119(root,false),1500000);
         Validate119(snap);
     }
-    static Backup80 Capture80(){
+    static Backup80 Capture80(Originals140 repair=null){
         CheckPath119(Local60);
         var snap=new Backup80{desktop=Json4(LocalDeck60(Local60))};
         CaptureProfiles119(PadFolder61,snap);
-        CaptureConsole140(PadFolder61,snap,(int)Registry.GetValue(@"HKEY_CURRENT_USER\"+key,"Panorama120",0));
+        var panorama=Registry.GetValue(@"HKEY_CURRENT_USER\"+key,"Panorama120",0);
+        if(repair!=null&&(!(panorama is int)||(int)panorama<0||(int)panorama>15||((int)panorama&3)==3)){
+            repair.Save("Panorama120.json",Encoding.UTF8.GetBytes(Json4(panorama)));
+            panorama=0;
+        }
+        CaptureConsole140(PadFolder61,snap,(int)panorama);
         using(var reg=Registry.CurrentUser.OpenSubKey(key)){
             if(reg!=null)foreach(string n in reg.GetValueNames().Where(Setting80)){
                 var v=reg.GetValue(n);
@@ -199,9 +204,16 @@ partial class Luz {
             if(!File.Exists(Pending80))return null;
             string name=ReadText119(Pending80,128);
             var data=ReadBackup80(name);
-            string before=Path.GetFileName(Snapshot80());
-            File.Delete(Pending80);
-            Restore119(PadFolder61,journal,before,name,ReadBackup80,Apply80);
+            var original=new Originals140(Vault80);
+            original.Prepare(PadFolder61,Local60,data);
+            try{
+                if(DeckRunning140())return "Cierra Playnite antes de recuperar la copia.";
+                original.Archive();
+                string before=Path.GetFileName(StoreSnapshot125(Capture80(data.panorama.HasValue?original:null)));
+                File.Delete(Pending80);
+                Restore119(PadFolder61,journal,before,name,ReadBackup80,Apply80);
+            }catch{original.Undo();throw;}
+            if(original.Saved)return "Copia recuperada. Conservamos los originales dañados en Copias\\"+Path.GetFileName(original.Folder)+".";
             return data.version==1?"Copia anterior recuperada. Se mantuvieron tus perfiles de audio y juego.":
                 "Se recuperaron el Deck y los perfiles incluidos en la copia. Tus teléfonos siguen vinculados.";
         }catch{return File.Exists(journal)?"Recuperación pendiente. Revisa los permisos de Luma y reinicia la aplicación.":

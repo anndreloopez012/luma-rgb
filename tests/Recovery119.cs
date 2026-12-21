@@ -93,6 +93,29 @@ partial class Luz {
             check(File.ReadAllText(playerFile)==roster&&File.ReadAllText(choices)=="steam-allowed","Player data restored");
             Restore119(root,journal,"new","old",read,applied.Add);
             check(File.ReadAllText(playerFile)==roster&&File.ReadAllText(choices)=="steam-allowed","Legacy archive preserves console settings");
+            var broken=new byte[]{0xc3,0xff,0x02};
+            File.WriteAllBytes(playerFile,broken);Atomic60(choices,"unsupported");
+            var skip=new Originals140(root);
+            skip.Prepare(root,null,copies["old"]);skip.Archive();
+            check(!skip.Saved&&File.ReadAllBytes(playerFile).SequenceEqual(broken),"Never move damaged files without replacement");
+            foreach(bool cancel in new[]{true,false}){
+                var recovery=new Originals140(root);
+                recovery.Prepare(root,null,copy);
+                recovery.Archive();
+                check(!File.Exists(playerFile)&&!File.Exists(choices),"Damaged originals isolated before the undo snapshot");
+                var archived=Path.Combine(recovery.Folder,Path.GetFileName(playerFile)+".dpapi");
+                check(Originals140.ReadOriginal(archived).SequenceEqual(broken),"Verified private copy preserves raw bytes");
+                if(cancel){
+                    recovery.Undo();
+                    check(File.ReadAllBytes(playerFile).SequenceEqual(broken)&&File.ReadAllText(choices)=="unsupported","Restore originals when cancelled");
+                }else{
+                    var clean=new Backup80{desktop=desktop};CaptureConsole140(root,clean,0);copies["clean"]=clean;
+                    Restore119(root,journal,"clean","new",read,applied.Add);
+                    check(File.ReadAllText(playerFile)==roster&&File.ReadAllText(choices)=="steam-allowed","Repair corrupt roster and trailers");
+                }
+                File.Delete(archived);File.Delete(Path.Combine(recovery.Folder,Path.GetFileName(choices)+".dpapi"));
+                Directory.Delete(recovery.Folder);
+            }
             foreach(var bad in new[]{new Backup80{version=3,players="{}"},new Backup80{version=3,players=roster.Replace(id,"file://invalid")},
                     new Backup80{version=3,panorama=3},new Backup80{version=3,previews="https://test"},new Backup80{version=2,players=roster}}){
                 bool blocked=false;try{Validate119(bad);}catch(InvalidDataException){blocked=true;}

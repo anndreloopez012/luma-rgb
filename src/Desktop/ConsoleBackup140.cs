@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Security.Cryptography;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
@@ -28,6 +29,10 @@ partial class Luz {
         Guid g;
         return Guid.TryParseExact(id,"D",out g)||Guid.TryParseExact(id,"N",out g);
     }
+    static bool MarkId140(string id){
+        Guid g;
+        return Guid.TryParseExact(id,"D",out g)&&g!=Guid.Empty;
+    }
     static void ValidateConsole140(Backup80 snapshot){
         if(snapshot.version!=3){
             if(snapshot.players!=null||snapshot.previews!=null||snapshot.panorama.HasValue)throw new InvalidDataException();
@@ -43,7 +48,8 @@ partial class Luz {
                 roster.active<0||roster.active>=roster.players.Length)throw new InvalidDataException();
             foreach(var p in roster.players){
                 if(p==null||p.avatar<0||p.avatar>7||p.favorites==null||p.sessions==null||p.finished145==null||p.pending145==null||
-                    !p.favorites.Concat(p.pending145).Concat(p.finished145).Concat(p.sessions.Keys).All(PlayerId140)||
+                    !p.favorites.Concat(p.sessions.Keys).All(PlayerId140)||!p.pending145.Concat(p.finished145).All(MarkId140)||
+                    p.pending145.Intersect(p.finished145).Any()||
                     p.sessions.Values.Any(s=>s==null||s.seconds<0||s.plays<0||s.last==null||s.last.Length>64))throw new InvalidDataException();
             }
         }catch(ArgumentException e){throw new InvalidDataException("Perfiles no válidos.",e);}
@@ -67,6 +73,77 @@ partial class Luz {
     }
     static bool DeckRunning140(){
         return Running80("Playnite.FullscreenApp")||Running80("Playnite.DesktopApp");
+    }
+    // Never discard a damaged original to manufacture a valid "before" snapshot.
+    // Only files with a validated replacement enter the current user's vault.
+    // Damaged bytes stay separate from the regular .luma restore picker.
+    sealed class Originals140 {
+        readonly string folder;
+        readonly Dictionary<string,byte[]> pending=new Dictionary<string,byte[]>();
+        readonly List<string> moved=new List<string>();
+        internal Originals140(string vault){
+            folder=Path.Combine(vault,"Originales-"+Guid.NewGuid().ToString("N"));
+        }
+        internal string Folder {get{return folder;}}
+        internal bool Saved {get{return Directory.Exists(folder);}}
+        void Check(string path,int limit,Action<string> validate){
+            CheckPath119(path);
+            if(!File.Exists(path))return;
+            var info=new FileInfo(path);
+            if(info.Length>BackupLimit140)throw new InvalidDataException("El archivo dañado supera el límite de recuperación.");
+            var bytes=File.ReadAllBytes(path);
+            try{validate(ReadText119(path,limit));return;}
+            catch(Exception ex){
+                // An unavailable disk, denied access or sharing violation is not corruption.
+                if(!(ex is InvalidDataException||ex is ArgumentException||ex is InvalidOperationException||
+                    ex is FormatException||ex is OverflowException||ex is NullReferenceException))throw;
+            }
+            pending.Add(path,bytes);
+        }
+        internal void Prepare(string root,string desktop,Backup80 replacement){
+            Validate119(replacement);
+            if(Decode60(replacement.desktop)==null)throw new InvalidDataException();
+            if(desktop!=null)Check(desktop,2097152,s=>{if(Decode60(s)==null)throw new InvalidDataException();});
+            if(replacement.audio!=null)Check(ProfilePath119(root,true),1048576,s=>Validate119(new Backup80{version=2,audio=s}));
+            if(replacement.games!=null)Check(ProfilePath119(root,false),1500000,s=>Validate119(new Backup80{version=2,games=s}));
+            if(replacement.players!=null)Check(ConsolePath140(root,true),RosterLimit140,s=>ValidateConsole140(new Backup80{version=3,players=s}));
+            if(replacement.previews!=null)Check(ConsolePath140(root,false),32,s=>ValidateConsole140(new Backup80{version=3,previews=s.Trim()}));
+        }
+        internal void Save(string name,byte[] bytes){
+            CheckPath119(folder);
+            Directory.CreateDirectory(folder);
+            string dest=Path.Combine(folder,name+".dpapi");
+            var encrypted=ProtectedData.Protect(bytes,null,DataProtectionScope.CurrentUser);
+            using(var fs=new FileStream(dest,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                fs.Write(encrypted,0,encrypted.Length);fs.Flush(true);
+            }
+            if(!bytes.SequenceEqual(ReadOriginal(dest)))throw new IOException();
+        }
+        internal static byte[] ReadOriginal(string path){
+            CheckPath119(path);
+            return ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser);
+        }
+        internal void Archive(){
+            foreach(var pair in pending)Save(Path.GetFileName(pair.Key),pair.Value);
+            foreach(var pair in pending){
+                CheckPath119(pair.Key);
+                if(!pair.Value.SequenceEqual(File.ReadAllBytes(pair.Key)))throw new IOException("Cambió el original.");
+                File.Delete(pair.Key);
+                moved.Add(pair.Key);
+            }
+        }
+        internal void Undo(){
+            foreach(string path in moved){
+                CheckPath119(path);
+                if(File.Exists(path))continue; // Never erase a newer version.
+                string saved=Path.Combine(folder,Path.GetFileName(path)+".dpapi");
+                byte[] bytes=ReadOriginal(saved);
+                if(!pending[path].SequenceEqual(bytes))throw new InvalidDataException();
+                using(var fs=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                    fs.Write(bytes,0,bytes.Length);fs.Flush(true);
+                }
+            }
+        }
     }
     static void ConsoleFiles140(string root,Backup80 target,Backup80 undo){
         if(!HasConsole140(undo??target))return;
