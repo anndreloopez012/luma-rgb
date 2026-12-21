@@ -77,6 +77,16 @@ public sealed partial class LumaCollections {
             owner.market="GT";owner.previewMode120=PreviewMode120.Local;
             owner.running=true;owner.artActive=true;owner.dispatcher=Dispatcher.CurrentDispatcher;
             owner.previewClock120=new DispatcherTimer();
+            var mp4=new byte[32];mp4[4]=102;mp4[5]=116;mp4[6]=121;mp4[7]=112;
+            Assert120(BufferPreview120(null,CancellationToken.None)==null&&BufferPreview120(new byte[32],CancellationToken.None)==null,"no missing clip or HTML");
+            bool stopped=false;
+            try{BufferPreview120(mp4,new CancellationToken(true));}catch(OperationCanceledException){stopped=true;}
+            Assert120(stopped,"cancel before buffering");
+            string clipFile=owner.previewFile120=BufferPreview120(mp4,CancellationToken.None);
+            Assert120(File.ReadAllBytes(clipFile).SequenceEqual(mp4),"bounded temporary stream");
+            owner.CancelPreview120();
+            Assert120(owner.previewFile120==null&&!File.Exists(clipFile),"preview cleanup");
+            Assert120(OfficialClip120("https://example.org/a.mp4",CancellationToken.None).Result==null,"trusted media only");
             var game=new Game("Fixture");
             owner.SelectTrailer120(game);
             Assert120(owner.previewClock120.IsEnabled&&owner.previewGame120==game,"preview scheduled");

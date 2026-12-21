@@ -22,6 +22,7 @@ public sealed partial class LumaCollections {
     bool previewGallery120;
     Grid previewHost120;
     MediaElement previewVideo120;
+    string previewFile120;
     DateTime previewAfter120,previewUntil120;
 
     static PreviewMode120 PreviewModeFrom120(string value){
@@ -67,6 +68,8 @@ public sealed partial class LumaCollections {
         if(pending!=null){pending.Cancel();pending.Dispose();}
         var video=previewVideo120;previewVideo120=null;
         if(video!=null)try{video.Close();}catch{}
+        var file=previewFile120;previewFile120=null;
+        if(file!=null)ReleasePreview120(file);
         if(previewHost120!=null){
             previewHost120.BeginAnimation(UIElement.OpacityProperty,null);
             previewHost120.Opacity=0;previewHost120.Children.Clear();
@@ -147,6 +150,36 @@ public sealed partial class LumaCollections {
         }
         return null;
     }
+    // Legacy WPF media on Windows can fail to open an HTTPS source even
+    // when the same video decodes correctly from a local file. Buffer only
+    // the validated short, all-ages clip. Never take ownership of a user file.
+    const int ClipLimit120=4*1024*1024;
+    static string BufferPreview120(byte[] data,CancellationToken token){
+        if(data==null||data.Length<16||data.Length>ClipLimit120||
+           data[4]!='f'||data[5]!='t'||data[6]!='y'||data[7]!='p')return null;
+        token.ThrowIfCancellationRequested();
+        string file=Path.Combine(Path.GetTempPath(),"Luma-Steam-"+Guid.NewGuid().ToString("N")+".mp4");
+        bool created=false;
+        try{
+            using(var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                created=true;output.Write(data,0,data.Length);
+            }
+            token.ThrowIfCancellationRequested();
+            return file;
+        }catch{if(created)ReleasePreview120(file);throw;}
+    }
+    static async void ReleasePreview120(string file){
+        for(int i=0;i<6;i++){
+            try{File.Delete(file);return;}
+            catch(IOException){}catch(UnauthorizedAccessException){}catch{return;}
+            await Task.Delay(70<<i).ConfigureAwait(false);
+        }
+    }
+    static async Task<string> OfficialClip120(string url,CancellationToken token){
+        if(String.IsNullOrEmpty(url)||!url.StartsWith("https://video.akamai.steamstatic.com/store_trailers/",StringComparison.Ordinal))return null;
+        var data=await PublicBytes(url,ClipLimit120,"video/mp4",token).ConfigureAwait(false);
+        return BufferPreview120(data,token);
+    }
     async void OpenPreview120(Game game,CancellationToken token){
         try{
             string config=api.Paths.ConfigurationPath;
@@ -158,7 +191,15 @@ public sealed partial class LumaCollections {
             if(path==null&&query!=null){
                 var response=await ShopGet(query,token);
                 if(token.IsCancellationRequested)return;
-                path=SteamPreview120(appId,response);
+                var url=SteamPreview120(appId,response);
+                if(url!=null){
+                    var clip=await Task.Run(()=>OfficialClip120(url,token));
+                    if(token.IsCancellationRequested){
+                        if(clip!=null)ReleasePreview120(clip);
+                        return;
+                    }
+                    previewFile120=path=clip;
+                }
             }
             if(path==null||!PreviewVisible120()){CancelPreview120();return;}
             PlayPreview120(new Uri(path,UriKind.Absolute),token);
@@ -178,7 +219,7 @@ public sealed partial class LumaCollections {
         host.Children.Add(new Border{BorderThickness=new Thickness(2),BorderBrush=new SolidColorBrush(Color.FromArgb(140,149,243,232)),CornerRadius=new CornerRadius(22)});
         host.Children.Add(new Border{Background=dark,Padding=new Thickness(13,6,13,6),CornerRadius=new CornerRadius(12),
             Margin=new Thickness(16),VerticalAlignment=VerticalAlignment.Bottom,HorizontalAlignment=HorizontalAlignment.Left,
-            Child=new TextBlock{Text=(source.IsFile?"TRÁILER":"STEAM")+"   ·   SIN SONIDO",FontSize=16,FontWeight=FontWeights.Bold,Foreground=aqua}});
+            Child=new TextBlock{Text=(previewFile120==null?"TRÁILER":"STEAM")+"   ·   SIN SONIDO",FontSize=16,FontWeight=FontWeights.Bold,Foreground=aqua}});
         var progress=new ScaleTransform(0,1);
         host.Children.Add(new Border{Height=3,Background=aqua,Margin=new Thickness(20,0,20,0),
             VerticalAlignment=VerticalAlignment.Bottom,RenderTransform=progress});
@@ -195,7 +236,19 @@ public sealed partial class LumaCollections {
                 progress.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(0,1,TimeSpan.FromSeconds(length)));
             }catch{CancelPreview120();}
         };
-        video.Source=source;video.Play();
+        // Opening before WPF raises Loaded defers the decoder to an internal
+        // handler outside our exception scope. Start only after that event.
+        RoutedEventHandler begin=null;
+        begin=delegate{
+            video.Loaded-=begin;
+            if(token.IsCancellationRequested||video!=previewVideo120)return;
+            try{
+                if(!source.IsFile||!PreviewVisible120()){CancelPreview120();return;}
+                video.Source=source;video.Play();
+            }catch{CancelPreview120();}
+        };
+        if(video.IsLoaded)begin(video,null);
+        else video.Loaded+=begin;
     }
     internal sealed partial class GameCenter{
         void PreviewSettings120(){

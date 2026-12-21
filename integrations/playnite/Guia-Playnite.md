@@ -8,6 +8,8 @@ Entra en **Amigos → Configuración → Fondos y ambiente** con el mando. Previ
 
 En **Amigos → Configuración** puedes desactivar los tráilers o permitir los avances de Steam. Tras permanecer unos dos segundos sobre una portada, el vídeo aparece a la derecha, sin sonido. Se detiene al salir de la tarjeta. Coloca un vídeo compatible en `Vídeos\Luma\<GUID de Playnite>\Trailer.mp4` o en `ExtraMetadata\Games\<GUID de Playnite>\VideoTrailer.mp4` dentro de los datos de Playnite. Si no existe y autorizas Steam, se consulta el avance del título de esa tienda. Steam recibe la IP, el país y el identificador del juego. Sin vídeo se conserva la ilustración.
 
+Los avances de Steam se limitan a clips públicos MP4 de hasta 4 MiB aptos para todos los públicos. Luma crea un archivo temporal para reproducir el avance y lo retira al terminar o cambiar de selección. Los vídeos que hayas colocado en tu biblioteca se conservan.
+
 En **Mi consola → Actividad → Perfiles de jugador**, crea hasta ocho perfiles locales. Cada uno recuerda su avatar, sus favoritos, su tiempo jugado y sus preferencias para **Continuar jugando**. El perfil principal usa los favoritos de Playnite. Para los demás usa **Mis favoritos**. Cambiar de jugador no cambia la cuenta de una tienda ni sus partidas guardadas.
 
 **Continuar jugando** muestra hasta doce juegos disponibles. Consulta la última sesión y los logros si hay datos. Abre la partida desde el menú del propio juego. El número de logros corresponde a la cuenta conectada y no indica el porcentaje de historia.
