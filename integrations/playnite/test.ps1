@@ -16,6 +16,8 @@ if($LASTEXITCODE){throw 'Launch'}
 
 & "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe" -ExecutionPolicy RemoteSigned -STA -NoProfile -File .\validate-rail.ps1
 if($LASTEXITCODE){throw 'Rail'}
+& "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe" -ExecutionPolicy RemoteSigned -STA -NoProfile -File .\validate-empty.ps1
+if($LASTEXITCODE){throw 'Empty collection'}
 & "$PSScriptRoot\manage.ps1" -Action Trial
 & "$PSScriptRoot\theme-only.ps1" -Trial
 & "$PSScriptRoot\collections-update.ps1" -Trial

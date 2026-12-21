@@ -92,6 +92,7 @@
   <Grid Margin="76,8,72,8" x:Name="scene">
    <Grid.Style><Style TargetType="Grid"><Style.Triggers>
     <DataTrigger Binding="{Binding SelectedGame}" Value="{x:Null}"><Setter Property="Visibility" Value="Hidden"/></DataTrigger>
+    <DataTrigger Binding="{Binding Items.Count,ElementName=PART_ListGameItems}" Value="0"><Setter Property="Visibility" Value="Hidden"/></DataTrigger>
    </Style.Triggers></Style></Grid.Style>
    <Grid.ColumnDefinitions><ColumnDefinition Width="66*"/><ColumnDefinition Width="34*"/></Grid.ColumnDefinitions>
    <Grid Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,14,0,0">@activity</Grid>
@@ -195,14 +196,27 @@
     <TextBlock x:Name="LumaMoreCount131" Foreground="#E4F1FF" FontSize="32"/>
    </StackPanel>
   </Grid>
-  <StackPanel Grid.RowSpan="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-   <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+  <!-- The empty state replaces the covers, leaving the category row and controller hints untouched. -->
+  <Grid Grid.Row="2" x:Name="LumaEmptyCollection" ClipToBounds="True" IsHitTestVisible="False" Focusable="False">
+   <Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
     <DataTrigger Binding="{Binding Items.Count,ElementName=PART_ListGameItems}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-   </Style.Triggers></Style></StackPanel.Style>
-   <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" Foreground="#73F5E0" FontSize="62" Text="&#xE721;"/>
-   <TextBlock FontSize="38" FontWeight="SemiBold" Foreground="White" Text="{DynamicResource LOCNoGamesFound}" HorizontalAlignment="Center" Margin="0,17,0,0"/>
-   <TextBlock FontSize="25" Foreground="#BFDAE6" Text="Cambia de colección o prueba con otra búsqueda" HorizontalAlignment="Center" Margin="0,9,0,0"/>
-  </StackPanel>
+   </Style.Triggers></Style></Grid.Style>
+   <Viewbox Margin="40,20" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel x:Name="LumaEmptyMessage" MaxWidth="800">
+     <Grid Width="152" Height="92" HorizontalAlignment="Center">
+      <Ellipse Opacity=".14" Width="86" Height="86" Fill="#65FFE0"/>
+      <Ellipse Width="138" Height="32" Stroke="#597ADCEE" StrokeThickness="1.5" RenderTransformOrigin=".5,.5">
+       <Ellipse.RenderTransform><RotateTransform Angle="-18"/></Ellipse.RenderTransform>
+      </Ellipse>
+      <Ellipse Width="41" Height="41" Margin="0,0,10,10" Fill="#101E30" Stroke="#65FFE0" StrokeThickness="4"/>
+      <Path Data="M86,56 L101,71" Stroke="#65FFE0" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+      <Path Fill="#B6EAFF" Data="M71,30 L73,39 82,41 73,43 71,52 69,43 60,41 69,39 Z M121,15 L123,20 128,22 123,24 121,29 119,24 114,22 119,20 Z M26,66 h4 v4 h-4 Z"/>
+     </Grid>
+     <TextBlock FontSize="39" FontWeight="SemiBold" Foreground="White" Text="Sin juegos para mostrar" TextAlignment="Center" TextWrapping="Wrap" Margin="0,13,0,0"/>
+     <TextBlock FontSize="26" Foreground="#BFDAE6" Text="Cambia de categoría o revisa los filtros de búsqueda." TextAlignment="Center" TextWrapping="Wrap" Margin="0,7,0,0"/>
+    </StackPanel>
+   </Viewbox>
+  </Grid>
  </Grid>
 </DockPanel>
 <Grid Grid.Row="2" Margin="74,0,63,12">
