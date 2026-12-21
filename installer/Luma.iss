@@ -25,7 +25,7 @@ SignedUninstaller=yes
 #endif
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
-AppVersion=13.2
+AppVersion=15.0
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -47,9 +47,9 @@ SlicesPerDisk=1
 OutputDir=..\build
 #endif
 #ifdef PlaynitePath
-OutputBaseFilename=Luma-Bundle-132
+OutputBaseFilename=Luma-Bundle-150
 #else
-OutputBaseFilename=Luma-Setup-132
+OutputBaseFilename=Luma-Setup-150
 #endif
 Compression=lzma2
 SolidCompression=yes
@@ -413,7 +413,7 @@ begin
 #endif
   Archived := Folder + '\repair-' + GetDateTimeString('yyyymmdd-hhnnss-zzz', '-', '-') + '.txt';
   if not FileExists(Archived) and RenameFile(Pending, Archived) then
-    Log('Luma 13.2 · Transacción anterior archivada tras verificar la instalación.');
+    Log('Luma 15.0 · Transacción anterior archivada tras verificar la instalación.');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

@@ -1,6 +1,6 @@
 # Luma Hub con Luma Deck
 
-La variante `Luma-Bundle-132.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante básica `Luma-Setup-132.exe` mantiene sus componentes anteriores.
+La variante `Luma-Bundle-150.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante básica `Luma-Setup-150.exe` mantiene sus componentes anteriores.
 
 ## Inicio de consola
 

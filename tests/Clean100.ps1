@@ -51,6 +51,7 @@ if($PSVersionTable.PSVersion.Major -lt 7){throw 'PowerShell 7 is required.'}
 $shell=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $appsKey='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LumaRGB.Desktop_is1'
 $programLink=Join-Path ([Environment]::GetFolderPath('Programs')) 'Luma Hub.lnk'
+$safeLink=Join-Path ([Environment]::GetFolderPath('Programs')) 'Luma · Modo seguro.lnk'
 $startup=[Environment]::GetFolderPath('Startup')
 $desktop=[Environment]::GetFolderPath('DesktopDirectory')
 $driverRoot='HKLM:\SYSTEM\CurrentControlSet\Services'
@@ -142,8 +143,10 @@ function Confirm-CleanRejections100 {
 }
 function Confirm-CleanInstall100 {
     $entry=Get-ItemProperty -LiteralPath $appsKey
-    Assert-Clean100 ($entry.DisplayVersion -eq '13.2' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 13.2'
+    Assert-Clean100 ($entry.DisplayVersion -eq '15.0' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 15.0'
     Assert-Clean100 (Test-Path -LiteralPath $programLink -PathType Leaf) 'Start menu shortcut'
+    $recovery=(New-Object -ComObject WScript.Shell).CreateShortcut($safeLink)
+    Assert-Clean100 ($recovery.TargetPath -eq "$app\Luma.exe" -and $recovery.Arguments -eq '--seguro') 'Local recovery entry point'
     foreach($file in 'Luma.exe','LumaUpdate.exe','Modules\Emu110Language.ps1','Modules\Emu110Panel.xaml','Modules\Emulators110.ps1','Licencias\IDIOMAS-113.md','Licencias\AUDIO-113.md','Licencias\SONIDO-115.md','Licencias\PERFILES-115.md','Licencias\COMPATIBILIDAD-115.md','Licencias\PRIVACIDAD.md','QRCoder.dll','NAudio.dll','SharpDX.dll','SharpDX.DXGI.dll','SharpDX.Direct3D11.dll'){
         $source=Join-Path "$repo\build" $file
         if($file.StartsWith("Modules\")){$source=Join-Path "$repo\installer" (Split-Path $file -Leaf)}
@@ -151,7 +154,7 @@ function Confirm-CleanInstall100 {
         Assert-Clean100 ((Get-FileHash -LiteralPath "$app\$file").Hash -ceq (Get-FileHash -LiteralPath $source).Hash) "Installed $file matches build"
     }
     foreach($file in 'Luma.exe','LumaUpdate.exe'){
-        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '13.2.0.0') "$file version 13.2.0.0"
+        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '15.0.0.0') "$file version 15.0.0.0"
     }
     foreach($file in "$app\Licencias\Luma-MIT.txt","$app\Licencias\TERCEROS.md","$app\Guia-Luma.txt","$app\unins000.exe"){
         if(!(Test-Path -LiteralPath $file -PathType Leaf)){throw "Missing payload $file"}
@@ -165,7 +168,7 @@ function Confirm-CleanInstall100 {
     Confirm-CleanOptional100
 }
 function Confirm-CleanRemoval100 {
-    foreach($path in $appsKey,$programLink,"$app\Luma.exe","$app\LumaUpdate.exe","$app\unins000.exe","$widget\Widget"){
+    foreach($path in $appsKey,$programLink,$safeLink,"$app\Luma.exe","$app\LumaUpdate.exe","$app\unins000.exe","$widget\Widget"){
         if(Test-Path -LiteralPath $path){throw "Remains after uninstall $path"}
     }
     if(Test-Path -LiteralPath $app -PathType Container){
@@ -177,7 +180,7 @@ function Confirm-CleanRemoval100 {
     Write-Host 'PASS silent removal of installed files, shortcut and registry entry'
 }
 
-foreach($path in $work,$app,$appsKey,$programLink,"$repo\build","$repo\.cache"){
+foreach($path in $work,$app,$appsKey,$programLink,$safeLink,"$repo\build","$repo\.cache"){
     if(Test-Path -LiteralPath $path){throw "VM is not clean $path"}
 }
 $baseline=Get-CleanPackages100
@@ -196,8 +199,8 @@ Assert-Clean100 (!(Test-Path -LiteralPath "$repo\build\Widget")) 'No development
 Push-Location $repo
 try{ & "$repo\scripts\widget.ps1" }finally{ Pop-Location }
 if($LASTEXITCODE){throw 'Widget fixture failed.'}
-$setup=Join-Path $repo 'build\Luma-Setup-132.exe'
-Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-132.exe")) 'Base installer without Playnite'
+$setup=Join-Path $repo 'build\Luma-Setup-150.exe'
+Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-150.exe")) 'Base installer without Playnite'
 Assert-Clean100 (!(Test-Path -LiteralPath "$app\Luma.exe") -and !(Test-Path -LiteralPath $appsKey)) 'No prior installation after compilation'
 $tasks='/TASKS=!mobile,!stream,!saves,!emulators,!rgb,!mando,!mando\vigembus,!mando\hidhide,!startup,!desktopicon'
 $uninstaller=Join-Path $app 'unins000.exe'
@@ -238,7 +241,7 @@ try{
     }
 }
 Confirm-CleanRemoval100
-Write-Host 'PASS Luma 13.2 clean installation, Game Bar rejection and silent uninstall'
+Write-Host 'PASS Luma 15.0 clean installation, Game Bar rejection and silent uninstall'
 
 # Run the bytes delivered to testers, independently of the base build above.
 # Fetch only from a pinned revision. Never run on a mismatch or follow a moving channel.

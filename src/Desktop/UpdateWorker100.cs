@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 using System.Text.RegularExpressions;
 
-[assembly: System.Reflection.AssemblyFileVersion("13.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("15.0.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Luma Hub")]
 [assembly: System.Reflection.AssemblyCompany("Luma RGB")]
 // This worker never accepts a file path, command or shell fragment from the channel.

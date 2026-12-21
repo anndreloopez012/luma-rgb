@@ -1,4 +1,4 @@
-LUMA HUB 13.2 RC  ·  Guía rápida
+LUMA HUB 15.0 RC  ·  Guía rápida
 
 Menú  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando  ·  Inicio
 
@@ -7,6 +7,14 @@ En la PC pulsa Ctrl + K y escribe el nombre de una función. Para buscar dentro 
 En las páginas secundarias, usa la flecha de la cabecera para volver. Puedes configurar el audio, los perfiles, la calibración, el streaming, las partidas, los emuladores y la luz de la consola en la misma ventana. Los selectores de Windows, las confirmaciones, los instaladores y las aplicaciones externas conservan sus ventanas.
 
 DÓNDE ENCONTRAR CADA COSA
+
+Novedades de Luma 15.0 RC
+
+• Jugar → Descargas y Momentos. Revisa las transferencias que informan Steam, Epic y Playnite. Encuentra capturas y grabaciones de Steam y Game Bar agrupadas por título. En Almacenamiento puedes calcular cómo quedaría cada disco sin mover los juegos.
+• Personalizar → Modo noche. Ajusta el horario, el brillo de la pantalla compatible, el volumen y el RGB. Guarda para aplicarlo. El modo comienza apagado y conserva los cambios manuales al finalizar.
+• Sistema → Mantenimiento → Modo seguro. También está en Inicio de Windows. Permite revisar el último diagnóstico y preparar una restauración sin cargar periféricos. Para recuperar una copia cierra Playnite y sal de Luma desde la bandeja.
+• Game Bar → Luma RGB → Monitor. LB y RB cambian de vista. A amplía una métrica y B vuelve. Las mediciones necesitan sensores o proveedores compatibles.
+• Mi consola → Actividad. Abre Colecciones inteligentes o Volver al juego cuando haya una sesión compatible. El regreso tras suspensión conserva la ventana si el juego sigue abierto. Guarda tu partida antes de suspender.
 
 En Luma Deck, abre Amigos → Configuración → Fondos y ambiente para elegir tu paisaje, activar el sonido de inicio y sincronizar los destellos con las luces. Funciona con Color fijo o Solo en juegos y respeta tus efectos. En Configuración también puedes activar avances de Steam o usar solo archivos locales.
 
@@ -28,11 +36,11 @@ En Sistema → Cambiar de PC puedes exportar un espacio cifrado con una frase de
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 13.2 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-132.exe. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 15.0 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-150.exe. Abre el asistente y elige PC de escritorio o PC de mano.
 
 En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.20.0. Comprueba que la cabecera del teléfono indique 13.2. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.21.0. Comprueba que la cabecera del teléfono indique 15.0. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 En Playnite usa la cruceta o la palanca izquierda para llegar hasta la décima portada y Ver todos. Confirma para abrir la cuadrícula. Al volver mantienes tu posición. En la fila, el gatillo derecho salta a Ver todos y el izquierdo a la primera portada.
 

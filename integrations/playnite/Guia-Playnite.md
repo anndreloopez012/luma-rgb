@@ -1,5 +1,13 @@
 # Luma Deck para Playnite
 
+## Jugar en 1.21
+
+En **Mi consola → Actividad → Colecciones inteligentes**, elige cooperativo local, multijugador, pendientes o terminados. **A** abre la selección. En **Colección** cambia de filtro con **X**. La clasificación depende de las etiquetas disponibles y el estado que guarda cada jugador.
+
+**Volver al juego** recupera una ventana local identificada durante esta sesión. Si suspendes Windows con el juego delante y al despertar aparece Playnite, Luma intenta devolverle el foco una sola vez. Guarda antes de suspender. Las partidas en línea pueden desconectarse.
+
+Si un fallo crítico interrumpe el arranque desde el acceso de Luma, el lanzador intenta abrir Playnite una vez con el tema original y las extensiones integradas. Para iniciar así manualmente, cierra Playnite y abre **Luma · Modo seguro** desde Inicio.
+
 ## Tu biblioteca en 1.20
 
 Entra en **Amigos → Configuración → Fondos y ambiente** con el mando. Previsualiza Horizonte orbital, Aurora polar o Anillos de cobre y pulsa **A** para aplicar. **B** vuelve sin perder tu posición. La presentación de inicio usa el paisaje elegido y una señal original de tres notas. Puedes silenciarla en esa misma pantalla. Los efectos respetan la reducción de movimiento de Windows.
