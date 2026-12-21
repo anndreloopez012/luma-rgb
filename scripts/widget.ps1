@@ -21,7 +21,7 @@ $target = 'build\Widget'
 New-Item -Type Directory -Force "$target\entrypoint" | Out-Null
 $refs = Get-ChildItem '.cache\uwp\ref\uap10.0.15138\*.dll', '.cache\contracts\ref\netstandard2.0\*.winmd', '.cache\sdk\lib\uap10.0\*.winmd'
 $refs | ForEach-Object { '/r:"' + $_.FullName + '"' } | Set-Content build\references.rsp -Encoding UTF8
-& .\.cache\compiler\tasks\net472\csc.exe /nologo /nowarn:1701 /noconfig /nostdlib /optimize+ /target:winexe /platform:x64 /out:build\Widget\entrypoint\LumaPanel.exe '@build\references.rsp' src\Widget\LumaPanel.cs src\Widget\LightPanel.cs src\Widget\AudioPanel113.cs src\Widget\Prism67.cs
+& .\.cache\compiler\tasks\net472\csc.exe /nologo /nowarn:1701 /noconfig /nostdlib /optimize+ /target:winexe /platform:x64 /out:build\Widget\entrypoint\LumaPanel.exe '@build\references.rsp' src\Widget\LumaPanel.cs src\Widget\LightPanel.cs src\Widget\AudioPanel113.cs src\Widget\Prism67.cs src\Widget\Monitor145.cs
 if ($LASTEXITCODE) { throw 'Error al compilar el widget' }
 Copy-Item '.cache\runtime\tools\AppLocal\uwpshim.exe' "$target\LumaPanel.exe" -Force
 Copy-Item '.cache\libs\runtimes\win10-x64\lib\uap10.0.15138\*.dll','.cache\sdk\lib\uap10.0\*.winmd','.cache\sdk\private\*.winmd','.cache\sdk\runtimes\win10-x64\native\*.dll','.cache\sdk\runtimes\win10-x64\native\Microsoft.Gaming.XboxGameBar.pri','src\Widget\*.png','src\Widget\AppxManifest.xml' $target -Force

@@ -130,7 +130,6 @@ partial class Luz
         Battery128 state;
         if(GetSystemPowerStatus(out state))BatterySample128(values,state);
         var point=Performance128.Point.Read(Utc60(),values);
-        PublishWidget129(point);
         if(point.frame>0)values["frameMs"]=point.frame;
         string id=scope128,path=sessionPath128,title=PadName61(path);
         ConsoleLibrary80.Entry entry;
@@ -139,6 +138,7 @@ partial class Luz
         bool active=foreground!=""&&String.Equals(foreground,PadName61(path),StringComparison.OrdinalIgnoreCase);
         if(active&&title=="")title=foreground;
         performance128.Add(point,id,title,active);
+        PublishWidget129(point);
     }
     readonly List<string> history = new List<string>();
     bool historyRead;

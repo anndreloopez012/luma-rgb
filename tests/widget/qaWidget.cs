@@ -118,6 +118,7 @@ class Review {
             await CheckAudio(ui,root,dir,cmd,padCommand);
             await Gallery67(ui,root,dir,state,pad);
             await CheckPulse129(ui,root,dir);
+            await CheckMonitor145(ui,root,dir);
             var padAgain=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(ui.PadKeys[1]);
             ((Windows.UI.Xaml.Automation.Provider.IInvokeProvider)padAgain.GetPattern(Windows.UI.Xaml.Automation.Peers.PatternInterface.Invoke)).Invoke();
             var again=new Windows.UI.Xaml.Automation.Peers.ButtonAutomationPeer(ui.Keys[2]);
@@ -168,7 +169,7 @@ class Review {
     root.Width=352;root.Height=112;
     await Shot(root,"widget-audio-entry");
     CheckBox(root,ui.AudioOpen);
-    if(ui.Keys[1].XYFocusUp!=ui.AudioOpen||ui.AudioOpen.XYFocusDown!=ui.Keys[9])throw new Exception("audio navigation");
+    if(ui.Keys[9].XYFocusUp!=ui.AudioOpen||ui.AudioOpen.XYFocusDown!=ui.Keys[9])throw new Exception("audio navigation");
     await Click(ui.AudioOpen);
     await Shot(root,"widget-audio-offline");
     if(ui.AudioKeys[0].Visibility!=Visibility.Collapsed||((Grid)ui.PadKeys[0].Parent).Visibility!=Visibility.Collapsed)
@@ -306,6 +307,72 @@ class Review {
       if(!ui.Display129.Contains("GPU 64 %")||ui.Display129.Contains("FPS"))throw new Exception("Invalid fallback");
       Console.WriteLine("12.9 · passive metrics, compact layout, invalid/stale data and fallback OK");
     }finally{File.Delete(state);root.Width=442;root.Height=176;ui.Poll();}
+  }
+  static async Task CheckMonitor145(LumaPanel.LightPanel ui,Grid root,string dir){
+    var file=Path.Combine(dir,"monitor145.txt");
+    var request=Path.Combine(dir,"monitor-ready145.txt");
+    string valid="145\n0 24 56 55 63 127 62 58 198 60 87";
+    string previousLight=File.ReadAllText(Path.Combine(dir,"click.txt")),previousPad=File.ReadAllText(Path.Combine(dir,"padclick61.txt"));
+    foreach(string invalid in new[]{"","145","145\n",valid+" ",valid.Replace("145","100"),valid.Replace("0 24","7 24"),
+        valid.Replace("0 24","- 24"),valid.Replace("56","101"),valid.Replace("127","0"),valid.Replace("63","0.1"),
+        valid.Replace("198","6000"),valid.Replace("60","222"),valid.Replace("87","08"),valid.Replace("24","0\n1"),
+        valid+"\n"+valid.Substring(4),new String('7',4097)})
+      if(LumaPanel.LightPanel.ReadMonitor145(invalid)!=null)throw new Exception("Malformed payload accepted "+invalid.Length);
+    if(LumaPanel.LightPanel.ReadMonitor145(valid)==null||File.Exists(request))throw new Exception("Monitor lease before opening");
+    if(ui.Keys[2].XYFocusUp!=ui.MonitorOpen||ui.AudioOpen.XYFocusLeft!=ui.MonitorOpen||ui.MonitorOpen.XYFocusRight!=ui.AudioOpen)
+      throw new Exception("Monitor navigation");
+    try{
+      await Click(ui.MonitorOpen);
+      await Shot(root,"monitor145-pending",2);
+      if(File.ReadAllText(request)!="1"||ui.MonitorSamples145!=0||ui.Reading145(0)!="—")throw new Exception("Missing readings fabricated");
+      // Synthetic fixtures only in the isolated XAML host.
+      var data=new System.Text.StringBuilder("145");
+      var random=new Random(1415);
+      for(int i=30;i>=0;i--){
+        data.Append("\n"+i*2000+" "+random.Next(25,59)+" "+random.Next(53,96)+" "+(64-i/3)+" "+(89-i/2));
+        data.Append(" "+random.Next(93,165)+" "+(i==8?"-":random.Next(58,96).ToString())+" "+random.Next(61,76)+" "+random.Next(175,299)+" "+random.Next(61,78)+" "+random.Next(56,109));
+      }
+      File.WriteAllText(file,data.ToString());ui.Poll();
+      if(ui.MonitorSamples145!=31||ui.Reading145(2)!="64 %")throw new Exception("Monitor hydration");
+      int n=0;
+      foreach(var size in new[]{new[]{442,176},new[]{352,112},new[]{540,204},new[]{352,176},new[]{540,112}}){
+        root.Width=size[0];root.Height=size[1];
+        for(int page=0;page<3;page++){
+          if(ui.MonitorPage145!=page)throw new Exception("Pages");
+          await Shot(root,"monitor145-"+n+"-"+page,2);
+          CheckBox(root,ui.MonitorBack);CheckBox(root,ui.MonitorPrevious);CheckBox(root,ui.MonitorNext);
+          foreach(var b in ui.MonitorCards)if(b.Visibility==Visibility.Visible)CheckBox(root,b);
+          await Click(ui.MonitorCards[1]);
+          if(ui.MonitorDetail145!=1)throw new Exception("Details");
+          if(!ui.MonitorShortcut145(Windows.System.VirtualKey.GamepadLeftShoulder)||ui.MonitorDetail145!=0)
+            throw new Exception("Detail page");
+          await Shot(root,"monitor145-detail-"+n+"-"+page,2);
+          CheckBox(root,ui.MonitorCards[0]);
+          if(!ui.MonitorShortcut145(Windows.System.VirtualKey.GamepadB)||ui.MonitorDetail145!=-1)
+            throw new Exception("Exit detail");
+          if(!ui.MonitorShortcut145(Windows.System.VirtualKey.GamepadRightShoulder))throw new Exception("Switch page");
+        }
+        n++;
+      }
+      root.Width=442;root.Height=176;
+      await Click(ui.MonitorPrevious);
+      if(ui.MonitorPage145!=2)throw new Exception("Page wrap");
+      File.SetLastWriteTimeUtc(file,DateTime.UtcNow.AddSeconds(-10));ui.Poll();
+      if(ui.MonitorSamples145!=0||ui.Reading145(1)!="—")throw new Exception("Stale monitor");
+      await Shot(root,"monitor145-offline",2);
+      File.WriteAllText(file,"145\n0 0 68 51 - - - 72 98 - -");ui.Poll();
+      if(ui.MonitorSamples145!=1||ui.Reading145(1)!="98 W"||ui.Reading145(2)!="—")throw new Exception("Recovery");
+      await Click(ui.MonitorNext);
+      if(ui.Reading145(0)!="0 %"||ui.Reading145(3)!="—")throw new Exception("Missing versus zero");
+      await Click(ui.MonitorNext);
+      await Click(ui.MonitorCards[0]);
+      await Shot(root,"monitor145-no-fps",2);
+      await Click(ui.MonitorBack);
+      if(!ui.MonitorShortcut145(Windows.System.VirtualKey.GamepadB)||ui.MonitorShortcut145(Windows.System.VirtualKey.GamepadB))throw new Exception("Back");
+      if(previousLight!=File.ReadAllText(Path.Combine(dir,"click.txt"))||previousPad!=File.ReadAllText(Path.Combine(dir,"padclick61.txt")))
+        throw new Exception("Monitor changed unrelated settings");
+      Console.WriteLine("14.5 · graphs, details, gamepad, responsive layouts, parser, timeout, recovery and isolation OK");
+    }finally{File.Delete(file);File.Delete(request);}
   }
   static async Task Shot(FrameworkElement root,string name,int scale=1){
     sheet.Width=root.Width*scale;sheet.Height=root.Height*scale;

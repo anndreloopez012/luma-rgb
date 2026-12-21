@@ -10,7 +10,7 @@ internal sealed class Performance128 {
     const int Capacity=120;
     internal sealed class Point {
         internal long at;
-        internal double cpu=-1,gpu=-1,ram=-1,vram=-1,cpuTemp=-1,gpuTemp=-1,watts=-1,
+        internal double cpu=-1,gpu=-1,ram=-1,vram=-1,cpuTemp=-1,gpuTemp=-1,watts=-1,cpuPower=-1,
             fps=-1,low=-1,frame=-1,battery=-1,minutes=-1,online=-1;
         static double Number(IDictionary<string,object> data,string k,double limit){
             object raw;
@@ -29,7 +29,7 @@ internal sealed class Performance128 {
             var p=new Point{
                 at=now,cpu=Number(data,"cpu",100),gpu=Number(data,"gpu",100),
                 ram=Percent(data,"ram"),vram=Percent(data,"vram"),cpuTemp=Number(data,"cpuTemp",175),
-                gpuTemp=Number(data,"gpuTemp",175),watts=Number(data,"watts",5000),
+                gpuTemp=Number(data,"gpuTemp",175),watts=Number(data,"watts",5000),cpuPower=Number(data,"cpuPower",5000),
                 battery=Number(data,"batteryPc",100),minutes=Number(data,"minutesPc",10080),
                 fps=Number(data,"fps",10000),low=Number(data,"low",10000)
             };
@@ -162,6 +162,7 @@ internal sealed class Performance128 {
             if(p.at>=next){Save();next=p.at+60000;}
         }
     }
+    internal Point[] Trace145(){lock(gate)return trace.ToArray();}
     internal View Snapshot(){
         lock(gate){
             Load();
