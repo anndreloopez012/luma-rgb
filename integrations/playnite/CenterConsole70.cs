@@ -83,6 +83,7 @@ public sealed partial class LumaCollections {
                 if(owner.shelf70!=null){
                     displayed70=owner.shelf70;
                     if(Resume120)ResumePage120(cursor);
+                    else if(panel120==Panel120.Smart)SmartPage145(cursor);
                 }
                 return;
             }

@@ -24,6 +24,8 @@ public sealed partial class LumaCollections {
         [JsonIgnore] internal Guid provider;
         [JsonIgnore] internal string emulation;
         [JsonIgnore] internal bool emulatorReady,remote110,managed110;
+        [JsonIgnore] internal Mode145 mode145;
+        [JsonIgnore] internal Progress145 state145;
         public long size;
         public string drive="";
     }
@@ -153,6 +155,10 @@ public sealed partial class LumaCollections {
         exportTimer70=new DispatcherTimer(DispatcherPriority.Background,dispatcher){Interval=TimeSpan.FromMilliseconds(1200)};
         exportTimer70.Tick+=Export70;
         api.Database.Games.ItemUpdated+=LibraryChanged70;
+        api.Database.Features.ItemUpdated+=LibraryChanged70;
+        api.Database.Tags.ItemUpdated+=LibraryChanged70;
+        api.Database.Categories.ItemUpdated+=LibraryChanged70;
+        api.Database.CompletionStatuses.ItemUpdated+=LibraryChanged70;
         api.Database.Platforms.ItemUpdated+=LibraryChanged70;
         api.Database.Emulators.ItemUpdated+=LibraryChanged70;
         api.Database.Emulators.ItemCollectionChanged+=LibraryChanged70;
@@ -164,6 +170,10 @@ public sealed partial class LumaCollections {
         if(exportTimer70==null)return;
         exportTimer70.Stop();
         api.Database.Games.ItemUpdated-=LibraryChanged70;
+        api.Database.Features.ItemUpdated-=LibraryChanged70;
+        api.Database.Tags.ItemUpdated-=LibraryChanged70;
+        api.Database.Categories.ItemUpdated-=LibraryChanged70;
+        api.Database.CompletionStatuses.ItemUpdated-=LibraryChanged70;
         api.Database.Platforms.ItemUpdated-=LibraryChanged70;
         api.Database.Emulators.ItemUpdated-=LibraryChanged70;
         api.Database.Emulators.ItemCollectionChanged-=LibraryChanged70;
@@ -218,6 +228,7 @@ public sealed partial class LumaCollections {
         exporting70=true;
         try{
             var db=api.Database;
+            var metadata=new Metadata145(db);
             var platforms=db.Platforms.ToDictionary(p=>p.Id,p=>p.Name);
             var emulators=db.Emulators.ToDictionary(e=>e.Id,e=>e.Name);
             var providers=api.Addons.Plugins.OfType<Playnite.SDK.Plugins.LibraryPlugin>().GroupBy(p=>p.Id).ToDictionary(g=>g.Key,g=>Text70(g.First().Name,56));
@@ -229,6 +240,7 @@ public sealed partial class LumaCollections {
                 if(!running)return;
                 var row=Summary70(game,platforms,emulators);
                 if(row!=null){
+                    metadata.Apply(game,row);
                     string provider;
                     if(row.source=="Playnite"&&providers.TryGetValue(game.PluginId,out provider)&&provider!="")row.source=provider;
                     row.downloading|=TrackingTransfer90(game.Id)||row.source=="Epic"&&epicJob!=null&&!epicJob.Done&&epicJob.Id==row.storeId||

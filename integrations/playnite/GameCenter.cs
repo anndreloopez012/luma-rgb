@@ -565,6 +565,7 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
+            if(next!=14&&!fromLibrary90)fromSmart145=false;
             ResetPlayers120();
             orbitPage120=false;
             EndViewer();

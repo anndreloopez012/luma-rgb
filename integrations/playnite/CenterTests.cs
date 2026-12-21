@@ -255,7 +255,7 @@ public sealed partial class LumaCollections {
             ui.Invoke(0);ui.Render(folder,"remote110");
             AssertUi(ui.tab==14&&ui.libraryFilter90==6&&ui.actions.Count==1,"remote category");
             ui.Invoke(0);ui.Render(folder,"remoteGame110");
-            AssertUi(ui.tab==14&&ui.selected90!=null&&ui.actions.Count==5,"remote details");
+            AssertUi(ui.tab==14&&ui.selected90!=null&&ui.actions.Count==6,"remote details include personal completion action");
             ui.GoBack();ui.NextList90();AssertUi(ui.libraryFilter90==0,"remote list wraps to installed");
             ui.Load(12);ui.Render(folder,"emulators110");
             AssertUi(ui.tab==12&&ui.actions.Count==3,"emulator setup links");

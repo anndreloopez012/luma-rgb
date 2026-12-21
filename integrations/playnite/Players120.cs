@@ -23,6 +23,15 @@ public sealed partial class LumaCollections {
         public int avatar;
         public bool favoritesFirst,localOnly;
         public HashSet<string> favorites=new HashSet<string>();
+        public HashSet<string> finished145=new HashSet<string>(),pending145=new HashSet<string>();
+        internal bool HasMarks145(){
+            return finished145.Count>0||pending145.Count>0;
+        }
+        internal bool ValidMarks145(){
+            if(finished145==null||pending145==null||finished145.Overlaps(pending145))return false;
+            Guid id;
+            return finished145.Concat(pending145).All(k=>Guid.TryParseExact(k,"D",out id)&&id!=Guid.Empty);
+        }
         public Dictionary<string,Session120> sessions=new Dictionary<string,Session120>();
     }
     internal sealed class Roster120 {
@@ -33,7 +42,7 @@ public sealed partial class LumaCollections {
         internal bool Valid(){
             return version==1&&players!=null&&players.Count>0&&players.Count<=8&&active>=0&&active<players.Count&&
                 players.All(p=>p!=null&&p.avatar>=0&&p.avatar<8&&p.favorites!=null&&p.sessions!=null&&
-                    p.sessions.Values.All(r=>r!=null&&r.seconds>=0&&r.plays>=0));
+                    p.ValidMarks145()&&p.sessions.Values.All(r=>r!=null&&r.seconds>=0&&r.plays>=0));
         }
         internal bool Switch(int index){
             if(index<0||index>players.Count||index>=8)return false;
@@ -65,13 +74,18 @@ public sealed partial class LumaCollections {
         }
         internal List<Game70> Project(List<Game70> source){
             var p=Current;
-            if(active==0&&p.sessions.Count==0)return source;
+            if(active==0&&p.sessions.Count==0&&!p.HasMarks145())return source;
             var rows=new List<Game70>(source.Count);
             foreach(var original in source){
                 if(String.IsNullOrEmpty(original.id))continue;
                 Session120 s;p.sessions.TryGetValue(original.id,out s);
-                if(active==0&&s==null){rows.Add(original);continue;}
+                var state=active==0?original.state145:Progress145.Auto;
+                if(p.finished145.Contains(original.id))state=Progress145.Finished;
+                if(p.pending145.Contains(original.id))state=Progress145.Pending;
+                if(active==0&&s==null&&state==original.state145){rows.Add(original);continue;}
                 var row=original.Copy120();
+                row.state145=state;
+                if(active==0&&s==null){rows.Add(row);continue;}
                 if(active!=0)row.favorite=p.favorites.Contains(row.id);
                 row.seconds=s==null?0:s.seconds;row.plays=s==null?0:s.plays;row.last=s==null?"":s.last;
                 rows.Add(row);
@@ -176,7 +190,7 @@ public sealed partial class LumaCollections {
     }
 
     internal sealed partial class GameCenter {
-        enum Panel120 {None,Resume,Profiles,Avatar}
+        enum Panel120 {None,Resume,Profiles,Avatar,Smart}
         Panel120 panel120;
         readonly List<Game70> continue120=new List<Game70>();
         static readonly string[] Worlds120={"Aurora","Marte","Saturno","Orión","Neptuno","Eclipse","Venus","Luna"};
@@ -193,7 +207,7 @@ public sealed partial class LumaCollections {
         bool BackPlayers120(){
             if(tab!=10||panel120==Panel120.None)return false;
             if(panel120==Panel120.Avatar){Profiles120(Team120.players.Count+(Team120.players.Count<8?1:0));return true;}
-            int focus=panel120==Panel120.Profiles?1:0;
+            int focus=panel120==Panel120.Smart?smartAnchor145:panel120==Panel120.Profiles?1:0;
             Load(10);Select(focus);return true;
         }
         void FavoriteView120(){
@@ -206,6 +220,7 @@ public sealed partial class LumaCollections {
             Item("\uE77B","Perfiles de jugador","Elige quién juega, tu avatar y tus preferencias.",PlayerName120,()=>Profiles120(Team120.active),Tint120[p.avatar]);
             Item("\uEB51","Mis favoritos",Team120.active==0?"Se sincronizan con Playnite.":"Solo aparecen en tu colección de Luma.",
                 Number70(rows.Count(r=>r.favorite),"juego","juegos"),FavoriteView120,Gold);
+            SmartLink145();
         }
         string SaveHint120(string text){
             if(owner.readOnly120)return "Archivo de perfiles ilegible. Se conserva el original sin cambios.";
@@ -234,6 +249,7 @@ public sealed partial class LumaCollections {
             Select(focus);Animate(stage);
         }
         void PreviewPlayer120(){
+            if(panel120==Panel120.Smart){SmartPreview145();return;}
             if(Resume120&&cursor<continue120.Count){
                 var row=continue120[cursor];
                 if(row.id!=loadedPoster90){ArtCard90(row);Animate(feature);}

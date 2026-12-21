@@ -15,7 +15,8 @@ public sealed partial class LumaCollections {
     // Console uses the exact in-memory shelf exported to Luma. It never reads a
     // command line, a ROM path or an executable from the exported JSON.
     internal sealed partial class GameCenter {
-        static readonly string[] libraryViews90={"Instalados","Recientes","Favoritos","Por completar","Emulación","Todos",Module110.Remote};
+        static readonly string[] libraryViews90={"Instalados","Recientes","Favoritos","Logros pendientes","Emulación","Todos",Module110.Remote,
+            "Cooperativo local","Multijugador","Pendientes","Terminados"};
         readonly Dictionary<int,Game70> libraryCards90=new Dictionary<int,Game70>();
         int libraryFilter90,libraryPage90,libraryIndex90,posterTicket90;
         string selected90;
@@ -30,6 +31,8 @@ public sealed partial class LumaCollections {
                 case 2:list=list.Where(x=>x.favorite);break;
                 case 3:return list.Where(HasProgress90).OrderBy(x=>x.total-x.unlocked).ThenBy(x=>x.name).ToList();
                 case 6:return list.Where(x=>x.remote110).OrderBy(x=>x.name).ToList();
+                case 7:case 8:case 9:return list.Where(x=>Match145(x,index)).OrderByDescending(x=>x.installed).ThenBy(x=>x.name).ToList();
+                case 10:return list.Where(x=>Match145(x,index)).OrderByDescending(x=>x.last,StringComparer.Ordinal).ThenBy(x=>x.name).ToList();
                 case 4:return list.Where(x=>!String.IsNullOrEmpty(x.emulation)).OrderBy(Platform70).ThenBy(x=>x.name).ToList();
             }
             return list.OrderBy(x=>x.name).ToList();
@@ -82,6 +85,7 @@ public sealed partial class LumaCollections {
             Load(page);
         }
         bool BackLibrary90(){
+            if(BackSmart145())return true;
             if(fromLibrary90){
                 fromLibrary90=false;game=initialGame90;initialGame90=null;
                 store=StoreFor(game,region);
@@ -94,7 +98,7 @@ public sealed partial class LumaCollections {
         void NextList90(){
             if(tab!=14||displayed70==null)return;
             selected90=null;libraryPage90=0;libraryIndex90=0;
-            libraryFilter90=(libraryFilter90+1)%(Client110?libraryViews90.Length:libraryViews90.Length-1);
+            libraryFilter90=libraryFilter90==5?7:libraryFilter90==6?0:libraryFilter90==10?(Client110?6:0):libraryFilter90+1;
             LibraryPage90();
         }
         void OpenShelf90(Game70 row){
@@ -122,7 +126,7 @@ public sealed partial class LumaCollections {
             }
             if(libraryPage90+18<filtered.Count)Item("\uE74B","Página siguiente","","Continuar",()=>{libraryPage90+=18;LibraryPage90();});
             if(actions.Count==0){
-                Info("COLECCIÓN","Sin resultados",libraryFilter90==3?"Aparecerán aquí los juegos con recuentos verificados y logros pendientes.":"Prueba otro filtro o actualiza tu biblioteca en Playnite.");
+                Info("COLECCIÓN","Sin resultados",Empty145(libraryFilter90));
                 Item("\uE8B7","Cambiar filtro","Explora la colección por actividad, origen o progreso.","X",NextList90,Mint);
             }
             Hint62="X    Cambiar filtro     ·     Y    Actualizar     ·     A    Abrir ficha";
@@ -152,6 +156,7 @@ public sealed partial class LumaCollections {
             else if(!row.installed&&!String.IsNullOrEmpty(row.storeId))
                 Item("\uE896","Opciones de instalación","Consulta el destino antes de solicitar la descarga.","Ver",()=>OpenContext90(row,6),Mint);
             var other=Client110&&displayed70!=null?Alternate127(displayed70.games,row):null;
+            if(row.remote110)StateAction145(row);
             if(other!=null)Item(other.remote110?"\uEC15":"\uE7F4",other.remote110?"Ver copia en el escritorio":"Ver copia local",
                 "Mismo título. Verifica la edición y tus partidas antes de jugar.",other.source,()=>OpenShelf90(other),Blue);
             if(row.remote110){
@@ -163,6 +168,7 @@ public sealed partial class LumaCollections {
                 Select(0);return;
             }
             FavoriteAction120(row);
+            StateAction145(row);
             if(Module110.IsSaveStore(row.provider)&&Has110(Module110.Saves))
                 Item("\uE8B7","Partidas portátiles","Elige la carpeta de este juego y tu memoria de destino.","Configurar",()=>Configure110(Module110.Saves,row.id),Mint);
             if(!String.IsNullOrEmpty(row.emulation))
