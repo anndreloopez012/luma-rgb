@@ -16,7 +16,7 @@ begin
     'Elige una opción. Podrás revisar los módulos antes de instalar.',
     'La opción completa prepara el acceso móvil, la iluminación, los mandos, las partidas y la transmisión. Elige después tus consolas. Los servicios externos se descargan con Internet.',True,False);
 #ifdef PlaynitePath
-  Preset122.Add('Completa   ·   Incluye Playnite, tiendas y arranque en pantalla completa');
+  Preset122.Add('Completa   ·   Playnite, tiendas y arranque de Luma Deck en modo consola');
 #else
   Preset122.Add('Completa   ·   Todos los módulos de esta edición sin Playnite');
 #endif

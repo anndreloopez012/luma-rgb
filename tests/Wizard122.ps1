@@ -12,6 +12,9 @@ try{
     if(!$tasks -or $tasks -match '(?im)^\[(?!Tasks\])'){throw 'Unexpected tasks section'}
     $tasks=$tasks.Replace('Check: not WizardSilent;','Check: Interactive122;')
     $preset=[IO.File]::ReadAllText("$base\Presets122.iss").Replace('if WizardSilent then Exit;','')
+    $options=[regex]::Match([IO.File]::ReadAllText("$base\Playnite.iss"),'(?s)function DeckOptions122\(.*?(?=function ConfigureDeck\()').Value
+    if(!$options -or !$options.Contains('if WizardSilent then Exit;')){throw 'Missing silent setup guard'}
+    $options=$options+$options.Replace('function DeckOptions122','function InteractiveOptions122').Replace('if WizardSilent then Exit;','')
     $header=@'
 #define PlaynitePath 1
 #define IncludeWidget 1
@@ -43,25 +46,33 @@ begin
   InitPreset122();
 end;
 procedure CurStepChanged(CurStep: TSetupStep);
-var Lines: String;
+var Lines: String; I: Integer;
 begin
   if CurStep<>ssInstall then Exit;
   Preset122.SelectedValueIndex:=0;
   ApplyPreset122();
   Lines := 'complete=' + WizardSelectedTasks(False) + #13#10;
-  WizardSelectTasks('!stream,!playnite\addons');
+  Lines := Lines + 'silent=' + DeckOptions122('') + #13#10;
+  Lines := Lines + 'completeoptions=' + InteractiveOptions122('') + #13#10;
+  WizardSelectTasks('!stream,!playnite\addons,!playnite\startup');
   ApplyPreset122();
   Lines := Lines+'back='+WizardSelectedTasks(False)+#13#10;
+  Lines := Lines+'backoptions='+InteractiveOptions122('')+#13#10;
   Preset122.SelectedValueIndex:=1;
   ApplyPreset122();
   Lines := Lines+'custom='+WizardSelectedTasks(False)+#13#10;
   WizardSelectTasks('mando,mando\nintendo,mando\hidhide,widgets');
   Lines := Lines+'optin='+WizardSelectedTasks(False)+#13#10;
+  for I := 0 to WizardForm.TasksList.Items.Count-1 do begin
+    if Pos('Añadir Luma Deck',WizardForm.TasksList.ItemCaption[I])=1 then
+      WizardForm.TasksList.CheckItem(I,coCheckWithChildren);
+  end;
+  Lines := Lines+'console='+WizardSelectedTasks(False)+#13#10;
   SaveStringToFile(ExpandConstant('{src}\result.txt'), Lines,False);
 end;
 '@
     $file=Join-Path $dir 'WizardFixture.iss'
-    [IO.File]::WriteAllText($file,(@($header,$tasks,$before,$preset,$after)-join [Environment]::NewLine),[Text.Encoding]::UTF8)
+    [IO.File]::WriteAllText($file,(@($header,$tasks,$before,$preset,$options,$after)-join [Environment]::NewLine),[Text.Encoding]::UTF8)
     & $Compiler /Q "/O$dir" $file
     if($LASTEXITCODE){throw 'Cannot compile the isolated fixture'}
     $result=Start-Process -FilePath "$dir\WizardFixture.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -WindowStyle Hidden -Wait -PassThru
@@ -79,6 +90,8 @@ end;
         if($n -in $states.complete){throw "Unexpected opt-in $n"}
     }
     if('stream' -in $states.back -or 'playnite\addons' -in $states.back -or 'playnite\extras' -notin $states.back){throw 'Changes lost after Back'}
+    if($states.silent[0] -ne '' -or $states.completeoptions[0] -ne ' -Social -ConsoleExtras -ConsoleStartup' -or $states.backoptions[0] -ne ' -ConsoleExtras'){throw 'Unexpected startup or add-on selection'}
+    if('playnite\startup' -notin $states.console){throw 'Console mode must select startup'}
     if(($states.custom|Sort-Object) -join ',' -ne 'mobile,startup'){throw 'Unexpected defaults'}
     foreach($n in 'widgets','mando\nintendo','mando\hidhide'){if($n -notin $states.optin){throw "Opt-in missing $n"}}
     Write-Output 'PASS Inno Setup interactive selections, edits, custom and explicit opt-in'

@@ -9,7 +9,7 @@ Run -CheckInputs first. This mode never signs or contacts a timestamp service.
 param(
     [Parameter(ParameterSetName='Widget')][string]$WidgetDirectory,
     [Parameter(Mandatory,ParameterSetName='Bundle')][string]$Bundle,
-    [Parameter(Mandatory,ParameterSetName='Core')][ValidateSet('Luma.exe','LumaUpdate.exe','LumaFilter.exe','ManbaConsola.exe','LumaEmuPads.exe','WakeScan.exe')][string]$Core,
+    [Parameter(Mandatory,ParameterSetName='Core')][ValidateSet('Luma.exe','LumaUpdate.exe','LumaFilter.exe','ManbaConsola.exe','LumaEmuPads.exe','WakeScan.exe','LumaInicio.exe')][string]$Core,
     [Parameter(Mandatory,ParameterSetName='Inno')][string]$InnoCompiler,
     [string]$ExpectedSha256,
     [string]$CertificateThumbprint,
@@ -131,6 +131,7 @@ $programs120=[ordered]@{
     'Luma.exe'='Luma.exe'
     'LumaUpdate.exe'='LumaUpdate.exe'
     'WakeScan.exe'='WakeScan.exe'
+    'LumaInicio.exe'='LumaInicio.exe'
     'ManbaConsola.exe'='Controller\ManbaConsola.exe'
     'LumaFilter.exe'='Controller\LumaFilter.exe'
     'LumaEmuPads.exe'='EmuPads\LumaEmuPads.exe'
@@ -141,7 +142,7 @@ function Assert-LumaProgram120($File,[string]$Name){
     if($Name -in 'Luma.exe','LumaUpdate.exe'){
         if($info.CompanyName -cne 'Luma RGB' -or $info.ProductName -cne 'Luma Hub' -or $info.ProductVersion -cne $info.FileVersion -or $info.FileVersion -ne '13.2.0.0'){throw 'Unexpected core identity.'}
     }else{
-        # The four legacy helpers have no product metadata. Read the assembly
+        # Helpers have no product metadata. Read the assembly
         # identity without loading code. A reviewed digest is still mandatory.
         $assembly=[Reflection.AssemblyName]::GetAssemblyName($File.FullName)
         if($assembly.Name -cne $File.BaseName -or $assembly.Version -ne [version]'0.0.0.0' -or
@@ -171,7 +172,7 @@ function Get-LumaInnoInputs120([string]$CompilerFile){
 if($InnoCompiler){
     $inputs=@(Get-LumaInnoInputs120 $InnoCompiler)
     $digest=Get-LumaTreeHash80 $inputs
-    $name='Inno Setup + 6 binaries'
+    $name='Inno Setup + 7 binaries'
 }elseif($isWidget){
     if(!$WidgetDirectory){$WidgetDirectory=Join-Path $build 'Widget'}
     $inputs=@(Read-LumaWidget80 $WidgetDirectory)

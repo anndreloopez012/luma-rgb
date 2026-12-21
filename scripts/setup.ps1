@@ -30,6 +30,12 @@ try {
         # Only files from the verified stage can enter the optional installer.
         [void](New-Item -ItemType Directory -Path build -Force)
         $deck = & "$PSScriptRoot\playnite-package.ps1" -Source "$PWD\integrations\playnite" -BuildDirectory "$PWD\build"
+        if($SignedCore){
+            $helper=Join-Path $PWD 'build\signed\LumaInicio.exe'
+            $sig=Get-AuthenticodeSignature -LiteralPath $helper
+            if($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.Thumbprint -ne $pin){throw 'Firma de LumaInicio incorrecta.'}
+            [IO.File]::Copy($helper,"$deck\LumaInicio.exe")
+        }
         $extra+=("/DPlaynitePath="+$deck)
         $output='build\Luma-Bundle-132.exe'
     }
@@ -59,6 +65,9 @@ try {
     if(!$SignedCore){
         & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:build\WakeScan.exe installer\WakeScan.cs src\Desktop\Wake.cs
         if ($LASTEXITCODE) { throw 'Falló el detector de red' }
+        & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /optimize+ /target:winexe /win32icon:src\Desktop\Luma.ico /out:build\LumaInicio.exe installer\LumaInicio.cs
+        if ($LASTEXITCODE) { throw 'Falló la compilación de Luma Inicio' }
+        if($WithPlaynite){[IO.File]::Copy("$PWD\build\LumaInicio.exe","$deck\LumaInicio.exe")}
     }
     & "$PSScriptRoot\Notices117.ps1" -IncludeWidget:$includeWidget
     if($SignedCore){

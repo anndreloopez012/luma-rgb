@@ -44,7 +44,7 @@ Compila y prueba el módulo de Playnite según [su guía](../integrations/playni
 ```powershell
 $compiler = (Get-Command ISCC.exe -CommandType Application).Source
 .\scripts\setup.ps1 -Compiler $compiler -WithPlaynite
-$tools = 'Luma.exe','LumaUpdate.exe','WakeScan.exe','ManbaConsola.exe','LumaFilter.exe','LumaEmuPads.exe'
+$tools = 'Luma.exe','LumaUpdate.exe','WakeScan.exe','LumaInicio.exe','ManbaConsola.exe','LumaFilter.exe','LumaEmuPads.exe'
 foreach ($name in $tools) {
     .\scripts\Sign-Luma80.ps1 -Core $name -CheckInputs
     $approved = Read-Host 'SHA-256 del binario que acabas de revisar'
@@ -52,11 +52,11 @@ foreach ($name in $tools) {
 }
 ```
 
-El script verifica la ruta, la identidad del programa y la huella aprobada. Los cuatro auxiliares históricos declaran la versión interna `0.0.0.0`. Verifica especialmente su procedencia en la compilación limpia. Se conserva el original y se firma una copia en `build\signed`. La firma del panel y el actualizador requiere además la versión y el producto de Luma. Ningún destino existente se sobrescribe.
+El script verifica la ruta, la identidad del programa y la huella aprobada. Los cinco auxiliares declaran la versión interna `0.0.0.0`. Verifica especialmente su procedencia en la compilación limpia. Se conserva el original y se firma una copia en `build\signed`. La firma del panel y el actualizador requiere además la versión y el producto de Luma. Ningún destino existente se sobrescribe.
 
 ## 3. Firmar el instalador y el desinstalador
 
-Mantén el entorno de compilación aislado. Revisa los recursos, licencias, dependencias y el paquete de Playnite. El resumen del siguiente paso incluye el ejecutable de ISCC, los cuatro archivos Inno y los seis programas de Luma ya firmados. Los demás insumos se revisan aparte. No vuelvas a compilar los auxiliares ni a mezclar versiones durante la preparación.
+Mantén el entorno de compilación aislado. Revisa los recursos, licencias, dependencias y el paquete de Playnite. El resumen del siguiente paso incluye el ejecutable de ISCC, los cinco archivos Inno y los siete programas de Luma ya firmados. Los demás insumos se revisan aparte. No vuelvas a compilar los auxiliares ni a mezclar versiones durante la preparación.
 
 ```powershell
 .\scripts\Sign-Luma80.ps1 -InnoCompiler $compiler -CheckInputs

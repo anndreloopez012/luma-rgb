@@ -87,12 +87,14 @@ begin
   if WizardSilent then Exit;
   if WizardIsTaskSelected('playnite\addons') then Result := Result + ' -Social';
   if WizardIsTaskSelected('playnite\extras') then Result := Result + ' -ConsoleExtras';
+  if WizardIsTaskSelected('playnite\startup') then Result := Result + ' -ConsoleStartup';
 end;
 
 function ConfigureDeck(): String;
 var
   Code: Integer;
   Params, Folder, Details: String;
+  Pending: Boolean;
 begin
   Result := 'Luma Deck pendiente. Vuelve a intentarlo desde Inicio → Configurar Luma Deck.';
   if not PlayniteAvailable() then begin
@@ -108,17 +110,31 @@ begin
     if not ExecAsOriginalUser(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'), Params,
         Folder, SW_HIDE, ewWaitUntilTerminated, Code) then Exit;
     Log('Resultado de Luma Deck ' + IntToStr(Code));
+    { FinishDeck122 adds 20 if an optional add-on failed after startup setup. }
+    Pending := (Code=20) or (Code=26) or (Code=30) or (Code=31);
+    if Pending then Code := Code-20;
     case Code of
       0: begin
-        Result := 'Luma Deck listo. Abre Jugar con Luma Deck desde Inicio.';
-        if DeckOptions122('')<>'' then Result := Result + ' Vincula tus cuentas en Playnite.';
-        Exit;
+        if (not WizardSilent) and WizardIsTaskSelected('playnite\startup') then
+          Details := 'Luma Deck listo para el modo Xbox al iniciar sesión.'
+        else Details := 'Luma Deck listo. Abre Jugar con Luma Deck desde Inicio.';
       end;
       2: Details := 'Termina las actualizaciones o el asistente de Playnite y ciérralo también desde la bandeja.';
       3: Details := 'Abre Playnite en pantalla completa una vez y ciérralo.';
       4: Details := 'Se necesita Playnite 10.67 instalado para tu usuario.';
       5: Details := 'Luma Deck listo. Quedaron complementos pendientes. Revisa Internet y cierra Playnite.';
+      6: Details := 'El tema está listo. No se pudo configurar el inicio directo. Revisa los permisos de tu perfil o repara Luma Deck con el instalador.';
+      10: Details := 'Luma Deck se abrirá en pantalla completa al iniciar sesión. El modo Xbox de Windows no está disponible.';
+      11: Details := 'Se conservó tu configuración de inicio. Revisa si otro acceso ya abre Playnite o si Luma Consola está deshabilitado en Aplicaciones de inicio.';
     else Details := 'No se pudo aplicar el tema. Revisa los archivos de Playnite y los permisos de tu perfil.';
+    end;
+    if Pending then
+      Details := Details + ' Hay complementos pendientes. Revisa Internet y cierra Playnite.'
+    else if (Code=0) or (Code=10) then begin
+      Result := Details;
+      if (not WizardSilent) and (WizardIsTaskSelected('playnite\addons') or WizardIsTaskSelected('playnite\extras')) then
+        Result := Result + ' Vincula tus cuentas en Playnite.';
+      Exit;
     end;
     Result := Details + ' Puedes continuar desde Inicio → Configurar Luma Deck.';
   until not Retry120('Playnite',Details);

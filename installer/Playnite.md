@@ -1,8 +1,16 @@
 # Luma Hub con Luma Deck
 
-La variante `Luma-Bundle-130.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante básica `Luma-Setup-130.exe` mantiene sus componentes anteriores.
+La variante `Luma-Bundle-132.exe` conserva Luma Hub y añade una casilla opcional para el tema y el complemento de Playnite. Usa Windows x64, .NET Framework 4.8 y Windows PowerShell 5.1. La variante básica `Luma-Setup-132.exe` mantiene sus componentes anteriores.
 
-Para entrar directamente en la biblioteca al iniciar sesión, activa **Iniciar Playnite en pantalla completa**. El asistente conserva el acceso anterior si ya existe. Al terminar abre **Primeros pasos** para revisar los módulos. [Pruebas y recuperación](../docs/VALIDACION-110.md) · [Firma de publicación](../docs/FIRMA-80.md)
+## Inicio de consola
+
+Elige **Completa** o activa **Iniciar Luma Deck con Windows** dentro de Playnite. El asistente comprueba la instalación de Playnite antes de ofrecer su descarga. Cuando el tema está listo prepara un acceso por usuario. Si otra aplicación ya inicia Playnite, revisa **Aplicaciones de inicio** antes de repetir la configuración. Para desactivar el acceso propio basta con deshabilitar **Luma Consola** en Windows.
+
+Tras iniciar sesión, Luma consulta el estado del [modo Xbox de Windows](https://support.microsoft.com/es-es/servicing/os/windows/docs/2025/10/windows-gaming-full-screen-experience). Si Windows lo admite y ya tiene configurado Xbox o Luma como inicio, solicita entrar una vez con **Win + F11**. Si ya estás en ese modo evita alternarlo. Abre Luma Deck en pantalla completa incluso si el sistema conserva el escritorio. El modo Xbox puede abrir la aplicación de Xbox antes que la biblioteca. Windows reserva la elección de la aplicación de inicio y el arranque nativo para dispositivos compatibles. Se conserva el inicio de sesión de Windows.
+
+El diagnóstico está en `%LOCALAPPDATA%\LumaConsole\Inicio\Inicio-Deck.txt`. Comprueba **Xbox=True** para el modo nativo y **Deck=0** para la ventana de Playnite. La instalación silenciosa conserva la configuración actual. La desinstalación reconoce únicamente el acceso de Luma y restaura el anterior si migró la versión previa de Sesion.exe. [Pruebas y recuperación](../docs/VALIDACION-110.md) · [Firma de publicación](../docs/FIRMA-80.md)
+
+Para el fondo sin banda sonora, añade tu archivo local en **Música → Luma → Fondo** o selecciónalo [con el mando](../integrations/playnite/Guia-Playnite.md#música-por-tarjeta). El reproductor ya viene integrado.
 
 ## Elegir equipo y módulos
 

@@ -80,7 +80,7 @@ Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Fl
 Name: "playnite"; GroupDescription: "Modo consola opcional"; Description: "Añadir Luma Deck a Playnite 10.67 en pantalla completa"; Flags: unchecked checkablealone
 Name: "playnite\download"; GroupDescription: "Modo consola opcional"; Description: "Descargar Playnite 10.67 de GitHub y abrir su instalador oficial (159 MB)"; Check: PlayniteMissing; Flags: unchecked
 Name: "playnite\frontend"; GroupDescription: "Modo consola opcional"; Description: "Usar Playnite al pulsar Consola en Luma Hub si está instalado"; Flags: unchecked
-Name: "playnite\startup"; GroupDescription: "Modo consola opcional"; Description: "Iniciar Playnite en pantalla completa al entrar en Windows"; Flags: unchecked dontinheritcheck checkedonce
+Name: "playnite\startup"; GroupDescription: "Modo consola opcional"; Description: "Iniciar Luma Deck con Windows · Modo Xbox si está disponible o pantalla completa"; Check: not WizardSilent; Flags: unchecked checkedonce
 Name: "playnite\legendary"; GroupDescription: "Modo consola opcional"; Description: "Descargar Legendary para instalar juegos de Epic (18 MB)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\extras"; GroupDescription: "Modo consola opcional"; Description: "Steam, Epic, GOG, Xbox, IGDB, metadatos y Controller Manager"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\addons"; GroupDescription: "Modo consola opcional"; Description: "Descargar Steam Friends Fullscreen y SuccessStory para amigos y logros"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
@@ -158,6 +158,7 @@ Source: "{#PlaynitePath}\package.sha256"; DestDir: "{app}\Integraciones\Playnite
 Source: "{#PlaynitePath}\deploy.ps1"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "PlayniteAddons.ps1"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "FinishDeck122.ps1"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
+Source: "{#PlaynitePath}\LumaInicio.exe"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "{#PlaynitePath}\Guia-Playnite.md"; DestDir: "{app}\Integraciones\Playnite"; Tasks: playnite; Flags: ignoreversion
 Source: "{#PlaynitePath}\Playnite-license.txt"; DestDir: "{app}\Licencias"; Tasks: playnite; Flags: ignoreversion
 #endif
@@ -199,7 +200,6 @@ Source: "..\build\package\LICENSE"; DestDir: "{app}\Licencias"; DestName: "jsQR-
 [Icons]
 Name: "{userstartup}\Luma Mando"; Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Check: not ExistingManba
 #ifdef PlaynitePath
-Name: "{userstartup}\Luma Playnite"; Filename: "{localappdata}\Playnite\Playnite.FullscreenApp.exe"; Parameters: "--startfullscreen --hidesplashscreen"; WorkingDir: "{localappdata}\Playnite"; Tasks: playnite\startup; Check: CanStartConsole80
 Name: "{userprograms}\Luma Deck\Jugar con Luma Deck"; Filename: "{localappdata}\Playnite\Playnite.FullscreenApp.exe"; Parameters: "--startfullscreen --hidesplashscreen"; WorkingDir: "{localappdata}\Playnite"; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite; Check: PlayniteAvailable
 Name: "{userprograms}\Luma Deck\Configurar Luma Deck"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File ""{app}\Integraciones\Playnite\FinishDeck122.ps1"" -Interactive{code:DeckOptions122}"; WorkingDir: "{app}\Integraciones\Playnite"; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite
 Name: "{userprograms}\Luma Deck\Guía de Luma Deck"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\Integraciones\Playnite\Guia-Playnite.md"""; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite
@@ -208,6 +208,9 @@ Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"
 Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Tasks: desktopicon
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
 [UninstallRun]
+#ifdef PlaynitePath
+Filename: "{app}\Integraciones\Playnite\LumaInicio.exe"; Parameters: "--uninstall"; WorkingDir: "{app}\Integraciones\Playnite"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "LumaInicio"; Tasks: playnite
+#endif
 Filename: "{app}\Controller\LumaFilter.exe"; Parameters: "--disable"; WorkingDir: "{app}\Controller"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "LumaFilter65"
 #ifdef IncludeWidget
 #ifdef OnlineWidget
@@ -251,10 +254,6 @@ var
   PlayniteVerified: Boolean;
 
 #include "Playnite.iss"
-function CanStartConsole80(): Boolean;
-begin
-  Result := PlayniteAvailable() and not FileExists(ExpandConstant('{userstartup}\Playnite Consola.lnk'));
-end;
 #endif
 
 #include "Presets122.iss"
@@ -571,6 +570,8 @@ begin
 #ifdef PlaynitePath
   if WizardIsTaskSelected('playnite\extras') then
     Result := Result + NewLine + 'Se descargarán los importadores de Steam, Epic, GOG y Xbox, IGDB, Universal Steam Metadata y Controller Manager. Vincula cada cuenta en Playnite.';
+  if (not WizardSilent) and WizardIsTaskSelected('playnite\startup') then
+    Result := Result + NewLine + 'Al iniciar sesión, Luma Deck usará el modo Xbox en equipos compatibles o se abrirá en pantalla completa. Se conservarán los accesos de otros programas.';
   if WizardIsTaskSelected('playnite') then
     Result := Result + NewLine + NewLine + 'Cierra Playnite para aplicar el tema y el complemento. Si está abierto, usa Configurar Luma Deck desde Inicio cuando termines. Conservamos las cuentas y la biblioteca.';
 #endif
