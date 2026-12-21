@@ -305,8 +305,13 @@ sealed class GamepadWindow : NativeWindow {
  public bool registered;
  public GamepadWindow(){
   CreateHandle(new CreateParams{Parent=new IntPtr(-3)});
-  Device dev=new Device{page=1,usage=4,flags=0x2100,target=Handle};
-  registered=RegisterRawInputDevices(new Device[]{dev},1,(uint)Marshal.SizeOf(typeof(Device)));
+  RegisterPads133();
+ }
+ public void RegisterPads133(){
+  var joystick=new Device{page=1,usage=4,flags=0x2100,target=Handle};
+  var gamepad=new Device{page=1,usage=5,flags=0x2100,target=Handle};
+  var list=Environment.GetEnvironmentVariable("SDL_JOYSTICK_RAWINPUT")=="1"?new[]{joystick}:new[]{joystick,gamepad};
+  registered=RegisterRawInputDevices(list,(uint)list.Length,(uint)Marshal.SizeOf(typeof(Device)));
  }
  bool Valid(IntPtr h){
   bool ok;if(devices.TryGetValue(h,out ok))return ok;
@@ -314,20 +319,21 @@ sealed class GamepadWindow : NativeWindow {
   ok=GetRawInputDeviceInfo(h,0x2000000b,info,ref len)!=uint.MaxValue&&BitConverter.ToUInt32(info,4)==2&&BitConverter.ToUInt32(info,8)==0x57e&&BitConverter.ToUInt32(info,12)==0x2009;
   devices[h]=ok;return ok;
  }
- bool IsSelected(IntPtr h){
+ Pad PadFor133(IntPtr h){
   int count=0;
   foreach(var p in pads.Values)if(p.manba)count++;
-  if(count<=1)return true;
+  if(count<=1&&selected!=null&&selected.manba)return selected;
   string path;
   if(!devicePaths.TryGetValue(h,out path)){
    uint len=1024;
    var bytes=new byte[len*2];
    uint read=GetRawInputDeviceInfo(h,0x20000007,bytes,ref len);
-   if(read==uint.MaxValue||read==0||read>1024)return false;
+   if(read==uint.MaxValue||read==0||read>1024)return null;
    path=System.Text.Encoding.Unicode.GetString(bytes,0,(int)read*2).TrimEnd('\0');
    devicePaths[h]=path;
   }
-  return path!=""&&path.Equals(selected.path,StringComparison.OrdinalIgnoreCase);
+  if(path!="")foreach(var pad in pads.Values)if(pad.manba&&path.Equals(pad.path,StringComparison.OrdinalIgnoreCase))return pad;
+  return null;
  }
  protected override void WndProc(ref Message m){
   if(m.Msg==0xfe){devices.Remove(m.LParam);devicePaths.Remove(m.LParam);held.Remove(m.LParam);}
@@ -336,11 +342,14 @@ sealed class GamepadWindow : NativeWindow {
    uint n=GetRawInputData(m.LParam,0x10000003,buf,ref length,24);
    if(n>=38&&n<=buf.Length&&BitConverter.ToUInt32(buf,0)==2){
     IntPtr dev=new IntPtr(BitConverter.ToInt64(buf,8));
-    if(selected!=null&&selected.manba&&Valid(dev)&&IsSelected(dev)){
+    Pad recipient=Valid(dev)?PadFor133(dev):null;
+    if(recipient!=null){
      int size=BitConverter.ToInt32(buf,24);
      if(size>=6&&size<=buf.Length)for(int pos=32;pos+size<=n;pos+=size){
       if(buf[pos]!=0x30)continue;
       reports=true;
+      if(size>=12&&(barActive133||dialog133!=null))recipient.BarReport133(buf,pos);
+      if(recipient!=selected)continue;
       bool isDown=(buf[pos+4]&0x10)!=0;
       if(!isDown){held.Remove(dev);continue;}
       if(held.Add(dev)&&clock.ElapsedMilliseconds>=nextAction && BarOpen()){
@@ -357,14 +366,16 @@ static bool reports;
 static GamepadWindow win;
 
 static bool BarOpen(){
- try{Type t=Type.GetType("Windows.Gaming.UI.GameBar, Windows.Gaming.UI, ContentType=WindowsRuntime"); return (bool)t.GetProperty("IsInputRedirected").GetValue(null,null);}
+ try{return (bool)GameBar133.GetProperty("IsInputRedirected").GetValue(null,null);}
  catch{return Foreground()=="gamebar";}
 }
 static string lastAction="";
 static void GameBar(){
- if(BarOpen()){
+ if(dialog133!=null){CancelDialog133();return;}
+ if(ActiveBar133()){
  lastAction="Cerrar";keybd_event(0x1B,1,0,UIntPtr.Zero);Thread.Sleep(44);keybd_event(0x1B,1,2,UIntPtr.Zero);return;}
  lastAction="Abrir";
+ ObserveTarget133(clock.ElapsedMilliseconds);checkBar133=0;
  if(GetAsyncKeyState(0x5b)<0 ||GetAsyncKeyState(0x5c)<0 ||GetAsyncKeyState(0x47)<0)return;
  keybd_event(0x5b,0,1,UIntPtr.Zero);
  try{keybd_event(0x47,0,0,UIntPtr.Zero);Thread.Sleep(44);keybd_event(0x47,0,2,UIntPtr.Zero);}
@@ -373,7 +384,11 @@ static void GameBar(){
 static void ConsoleHome(){
  string file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Playnite\Playnite.FullscreenApp.exe");
  foreach(var p in Process.GetProcessesByName("Playnite.FullscreenApp"))using(p){
-   if(p.MainWindowHandle!=IntPtr.Zero&&Bring(p.MainWindowHandle))return;
+   try{
+    if(p.SessionId!=Process.GetCurrentProcess().SessionId||!String.Equals(p.MainModule.FileName,file,StringComparison.OrdinalIgnoreCase))continue;
+    if(p.MainWindowHandle!=IntPtr.Zero&&!Bring(p.MainWindowHandle))Balloon("La biblioteca ya está abierta. Selecciónala en Vista de tareas.");
+    return;
+   }catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
  }
  if(File.Exists(file))Process.Start(new ProcessStartInfo(file,"--startfullscreen --hidesplashscreen"){WorkingDirectory=Path.GetDirectoryName(file),UseShellExecute=false});else Balloon("No se encontró Playnite");
 }
@@ -524,7 +539,7 @@ void Tick(long now){
  if(ready && !home && h){down=now;homes++;}
  if(ready && home && !h && down>0 && now-down<900 && now>nextAction){nextAction=now+350;GameBar();}
  if(ready && s && !square)squares++;
- Dispatch(gesture.Step(now,s,SDL_GetGamepadButton(dev,4)!=0));
+ if(!MutedBar133(now))Dispatch(gesture.Step(now,s,SDL_GetGamepadButton(dev,4)!=0));
  lt=Math.Max(lt,ltRaw);rt=Math.Max(rt,rtRaw);if(z&&!aim)aims++;
  if(!z&&owner==id)owner=0;
  if(z&&owner==0)owner=id;
@@ -533,7 +548,7 @@ void Tick(long now){
  if(!ReadMotion(now))return;
  double x=data[0],y=data[1];
  var tuning=TuningFor();
- if(emulator112!=""||!z||owner!=id||!gyro.Checked||stable<30||pendingCenter!=0||
+ if(MutedBar133(now)||emulator112!=""||!z||owner!=id||!gyro.Checked||stable<30||pendingCenter!=0||
     ((tuning.output=="ps"||tuning.output=="ns2pro")&&!xboxForced)||
     tuning.gyro==0||!(tuning.useGyro??manba)){rx=ry=0;return;}
  if(now>=checkGame){allowed=GyroGame(Foreground())&&!BarOpen();checkGame=now+90;}
@@ -556,11 +571,12 @@ static void Loop(){
   pads[id].ReleaseTarget();
   SDL_CloseGamepad(pads[id].dev);pads.Remove(id);nextScan=0;
  }
- if(pads.Count==0&&now>=retry){SDL_Quit();Init();retry=clock.ElapsedMilliseconds+24000;nextScan=0;}
+ if(pads.Count==0&&now>=retry){SDL_Quit();Init();win.RegisterPads133();retry=clock.ElapsedMilliseconds+24000;nextScan=0;}
  if(now>=nextScan){Scan();nextScan=now+2000;}
  LoadTuning(now);
  SelectDevice(Choose(settings.id)??(settings.devices!=null?Choose(""):null));
  foreach(var p in pads.Values)p.Sample(p.TuningFor());
+ if(pads.Count>0||barActive133||dialog133!=null||stopEden133!=null||pending133!=BarCommand.None)UpdateBar133(now);
  Link61(now);
  Requests(now);
  if(selected!=null){UpdateContext(now);selected.Tick(now);}else xboxForced=false;
@@ -569,6 +585,8 @@ static void Loop(){
  if(now>=nextStatus){
  string t="Cambios: "+changes+" | Escritorios: "+desktops+" | Inicio: "+bootState+" | Xbox: "+xboxState+" | Cuadrado: "+squareAction+" | HID "+win.registered+"/"+reports+" Casa: "+lastAction+" | Mandos: "+pads.Count+" | Giro: "+gyro.Checked+Environment.NewLine;
  foreach(var p in pads.Values)t+=String.Format("ID {0} sensor={1} reposo={2} pico={3:F2} casa={4} cuadro={5} ZL={6} L={7} R={8}\r\n",p.id,p.sensor,p.stable>=30,p.peak,p.homes,p.squares,p.aims,p.lt,p.rt);
+ t+="Barra "+barActive133+" | Foco "+focused133+" | Entradas "+entered133+" | Navegación "+navigated133+" | "+lastBar133+Environment.NewLine;
+ if(entered133>0)t+="Duración "+(barActive133?now-barBegan133:barDuration133)+" ms | Informes "+rawCount133+" | Señal HID "+movedHid133+" | SDL "+movedSdl133+" | Elemento "+lastTarget133+Environment.NewLine;
  if(t!=prev){try{File.WriteAllText(status,t);prev=t;}catch(IOException){}}
  nextStatus=now+2000;}
 }

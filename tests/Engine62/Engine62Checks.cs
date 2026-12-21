@@ -64,6 +64,43 @@ public partial class Pad
 
     static void Algorithms()
     {
+        Assert(Target133("GameLauncherHomeButton","",true)==BarTarget.Home,"Xbox Home button");
+        Assert(Target133("GameLauncherLibraryButton","",true)==BarTarget.Library,"Xbox Library button");
+        Assert(Target133("","Biblioteca",true)==BarTarget.Library&&Target133("","Inicio",true)==BarTarget.Home,"Spanish bar");
+        Assert(Target133("HomeMenuButton","Inicio",true)==BarTarget.Other&&Target133("","Home",false)==BarTarget.Unknown,"untrusted and widget actions");
+        Assert(TargetApp133("eden",System.IO.Path.Combine(enginesRoot133,@"eden\eden.exe"))&&!TargetApp133("eden",@"C:\Downloads\eden.exe"),"canonical portable Eden");
+        Assert(!TargetApp133("XboxPcApp",@"C:\XboxGames\XboxPcApp.exe")&&!TargetApp133("Playnite.FullscreenApp",@"C:\Epic\Playnite.FullscreenApp.exe"),"exclude host apps");
+        var bar=new OverlayKeys();
+        Assert(bar.Step(BarCommand.Accept,0)==BarCommand.None,"entry ignores held A");
+        bar.Step(BarCommand.None,15);
+        Assert(bar.Step(BarCommand.Accept,30)==BarCommand.Accept&&bar.Step(BarCommand.Accept,880)==BarCommand.None,"no held confirmation");
+        bar.Reset();
+        Assert(bar.Step(BarCommand.Accept,940)==BarCommand.None,"release on transition");
+        bar.Step(BarCommand.None,955);
+        Assert(bar.Step(BarCommand.Down,1000)==BarCommand.Down&&bar.Step(BarCommand.Down,1290)==BarCommand.None&&bar.Step(BarCommand.Down,1420)==BarCommand.Down,"direction repeat");
+        Assert(OverlayKeys.Convert(1<<14,0,0)==BarCommand.Right&&OverlayKeys.Convert(0,0,-18900)==BarCommand.Up&&OverlayKeys.Convert(0,12700,0)==BarCommand.None,"D-pad and stick");
+        Assert(OverlayKeys.Convert(4,0,0)==BarCommand.Home&&OverlayKeys.Convert(8,0,0)==BarCommand.Library,"bar fallback keys");
+        var heldBar=new OverlayKeys();
+        Assert(heldBar.Step(BarCommand.Left,0)==BarCommand.None&&heldBar.Step(BarCommand.Left,250)==BarCommand.Left&&heldBar.Step(BarCommand.Accept,350)==BarCommand.None,"held direction only until release");
+        byte[] hidBar={0x30,0,0,0,0,0,0,8,128,0,8,128};
+        int hb,hx,hy;
+        SwitchBar133(hidBar,0,out hb,out hx,out hy);
+        Assert(OverlayKeys.Convert(hb,hx,hy)==BarCommand.None,"switch neutral");
+        for(int j=0;j<4;j++){
+            hidBar[5]=(byte)(1<<j);
+            SwitchBar133(hidBar,0,out hb,out hx,out hy);
+            Assert(OverlayKeys.Convert(hb,hx,hy)==new[]{BarCommand.Down,BarCommand.Up,BarCommand.Right,BarCommand.Left}[j],"switch D pad");
+            hidBar[5]=0;hidBar[3]=(byte)(1<<j);
+            SwitchBar133(hidBar,0,out hb,out hx,out hy);
+            Assert(hb==new[]{4,8,1,2}[j],"switch physical face position");
+            hidBar[3]=0;
+        }
+        hidBar[7]=12;SwitchBar133(hidBar,0,out hb,out hx,out hy);
+        Assert(OverlayKeys.Convert(hb,hx,hy)==BarCommand.Right,"left stick right");
+        hidBar[7]=8;hidBar[11]=178;SwitchBar133(hidBar,0,out hb,out hx,out hy);
+        Assert(OverlayKeys.Convert(hb,hx,hy)==BarCommand.Up,"right stick up");
+        hidBar[10]=hidBar[11]=0;SwitchBar133(hidBar,0,out hb,out hx,out hy);
+        Assert(OverlayKeys.Convert(hb,hx,hy)==BarCommand.None,"no phantom right stick");
         string path=@"\\?\hid#vid_057e&pid_2009#7&abc&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}";
         Assert(Collection65(path)==@"HID\VID_057E&PID_2009\7&ABC&0&0000","exact collection identity");
         Assert(Collection65(path.Replace("hid#","usb#"))==""&&Collection65("XInput#1")==""&&

@@ -10,7 +10,7 @@ if (!(Test-Path -LiteralPath $lib) -or
 }
 Copy-Item -LiteralPath $lib -Destination $folder
 $csc="$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-& $csc /nologo /platform:x64 /target:exe /define:ENGINE_FIXTURES /main:EngineCheck62 /codepage:65001 /optimize+ /r:System.Web.Extensions.dll "/out:$folder\EngineCheck62.exe" "$repo\src\Controller\*.cs" "$repo\tests\Engine62\Engine62Checks.cs" "$repo\tests\Engine62\Feedback81.cs"
+& $csc /nologo /platform:x64 /target:exe /define:ENGINE_FIXTURES /main:EngineCheck62 /codepage:65001 /optimize+ /r:System.Web.Extensions.dll "/r:$env:windir\Microsoft.NET\Framework64\v4.0.30319\WPF\WindowsBase.dll" "/r:$env:windir\Microsoft.NET\Framework64\v4.0.30319\WPF\UIAutomationClient.dll" "/r:$env:windir\Microsoft.NET\Framework64\v4.0.30319\WPF\UIAutomationTypes.dll" "/out:$folder\EngineCheck62.exe" "$repo\src\Controller\*.cs" "$repo\tests\Engine62\Engine62Checks.cs" "$repo\tests\Engine62\Feedback81.cs"
 if ($LASTEXITCODE){ throw 'Engine checks could not compile' }
 & "$folder\EngineCheck62.exe"
 if ($LASTEXITCODE){ throw 'Engine checks failed' }

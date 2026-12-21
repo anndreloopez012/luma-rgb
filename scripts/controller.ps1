@@ -45,7 +45,7 @@ if(!(Test-Path -LiteralPath $notice)){
 }
 if((Get-FileHash -LiteralPath $notice).Hash -ne '445B3BCCD103D39CAB7E9B276DD966D60269CF5C44B4B8A118E48BC4C7C4F0DB'){throw 'ViGEmClient license mismatch'}
 Copy-Item -LiteralPath $notice -Destination "$dir\ViGEmClient-LICENSE.txt" -Force
-& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /target:winexe /codepage:65001 /optimize+ /r:System.Web.Extensions.dll "/out:$dir\ManbaConsola.exe" "$root\src\Controller\*.cs"
+& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /target:winexe /codepage:65001 /optimize+ /r:System.Web.Extensions.dll "/r:$env:windir\Microsoft.NET\Framework64\v4.0.30319\WPF\WindowsBase.dll" "/r:$env:windir\Microsoft.NET\Framework64\v4.0.30319\WPF\UIAutomationClient.dll" "/r:$env:windir\Microsoft.NET\Framework64\v4.0.30319\WPF\UIAutomationTypes.dll" "/out:$dir\ManbaConsola.exe" "$root\src\Controller\*.cs"
 if($LASTEXITCODE){throw 'Controller build'}
 
 # The verifier must be a distinct process outside the HidHide allowlist.

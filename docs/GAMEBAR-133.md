@@ -1,0 +1,28 @@
+# Game Bar desde el Manba
+
+Pulsa la casa del Manba en modo Switch. Espera a que se vea la barra y suelta el botón antes de moverte. Puedes utilizar la cruceta o cualquiera de las dos palancas. La sensibilidad de apuntado del perfil de juego no interviene en el menú.
+
+| Mando | Acción con la barra abierta |
+|---|---|
+| Cruceta o palanca | Mover el foco. Mantén la dirección para repetir. |
+| LB y RB | Cambiar el foco con Mayús + Tab o Tab. |
+| A | Aceptar. En los iconos Inicio y Biblioteca usa la acción de Luma si Windows expone el elemento enfocado. |
+| B | Volver o salir. |
+| X | Solicitar el cierre del juego compatible que estaba en primer plano. |
+| Y | Volver a la biblioteca de Luma Deck en Playnite a pantalla completa. |
+
+## Cerrar una sesión
+
+Guarda tu partida antes de abrir la barra. El cuadro de confirmación empieza en **Cancelar**. Pulsa derecha y luego A para pedir el cierre. B cancela. Luma comprueba otra vez la identidad de la ventana y no fuerza la terminación de ningún proceso. Si el emulador pide confirmar, termina en su ventana. En Eden, si sigue configurado F5 para detener la emulación, se solicita detenerla antes de intentar cerrar la ventana principal.
+
+## Límites y diagnóstico
+
+Game Bar sigue siendo una interfaz de Windows. La integración comprueba el paquete de Microsoft y usa el foco de accesibilidad cuando está disponible. Los clics del ratón, los mandos Xbox nativos y otras versiones de la barra pueden conservar su acción de Windows. Si el foco no se identifica, usa X o Y en el Manba. Las ventanas de escritorio, Playnite y la aplicación Xbox quedan fuera del cierre de juegos.
+
+El puente de Luma debe estar activo. En la carpeta del ejecutable de ManbaConsola, `estado.txt` muestra si la barra redirigió la entrada, la duración, el último tipo de elemento reconocido y contadores de SDL, HID y navegación. Estos contadores no confirman que Windows haya desplazado el foco. No se guardan nombres de ventanas, texto introducido ni secuencias de botones.
+
+Para validar una instalación, prueba la cruceta y ambas palancas, LB/RB, volver con B y abrir la biblioteca. Comprueba la cancelación del cierre con un emulador sin partida. Al volver al juego comprueba que no se repiten ni se pierden pulsaciones. El comportamiento final depende de la versión de Game Bar y del método de entrada.
+
+## Pruebas
+
+`pwsh -NoProfile -File tests/Engine62.ps1` comprueba las dos palancas, posiciones físicas del Manba, cruceta, pulsaciones mantenidas, perfiles, activación segura y exclusiones del cierre. La prueba utiliza informes sintéticos y mandos SDL locales al proceso.
