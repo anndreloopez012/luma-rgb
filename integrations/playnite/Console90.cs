@@ -59,6 +59,12 @@ public sealed partial class LumaCollections {
         }
         void Play90(Game70 row){
             var target=Find90(row);
+            if(target!=null&&target.IsRunning){
+                var ticket=owner.active145;
+                if(ticket!=null&&ticket.IsGame(target.Id))ReturnTo145(ticket);
+                else Hint62="Este juego ya está abierto. Windows no ha confirmado su ventana.";
+                return;
+            }
             if(!CanStart90(row,target)){Hint62="Revisa el estado de este juego en Playnite.";return;}
             var shell=host==null?null:Window.GetWindow(host);
             var api=owner.api;
@@ -150,11 +156,13 @@ public sealed partial class LumaCollections {
             pageTitle.Text=row.name;
             ClearList("Tu juego",row.source);
             ArtCard90(row);
-            if(row.downloading)Item("\uE896","Ver descarga","Entra en el panel de instalaciones.","Seguir",()=>OpenContext90(row,11),Blue);
-            else if(row.installed&&(String.IsNullOrEmpty(row.emulation)||row.emulatorReady))
-                Item("\uE768",row.remote110?"Jugar con Moonlight":"Jugar",row.remote110?"Usar la PC de escritorio.":row.emulation??"Abrir con la acción de juego de Playnite.",row.remote110?"Transmitir":"Iniciar",()=>Play90(row),Mint);
-            else if(!row.installed&&!String.IsNullOrEmpty(row.storeId))
-                Item("\uE896","Opciones de instalación","Consulta el destino antes de solicitar la descarga.","Ver",()=>OpenContext90(row,6),Mint);
+            if(!ReturnItem145(row)){
+                if(row.downloading)Item("\uE896","Ver descarga","Entra en el panel de instalaciones.","Seguir",()=>OpenContext90(row,11),Blue);
+                else if(row.installed&&(String.IsNullOrEmpty(row.emulation)||row.emulatorReady))
+                    Item("\uE768",row.remote110?"Jugar con Moonlight":"Jugar",row.remote110?"Usar la PC de escritorio.":row.emulation??"Abrir con la acción de juego de Playnite.",row.remote110?"Transmitir":"Iniciar",()=>Play90(row),Mint);
+                else if(!row.installed&&!String.IsNullOrEmpty(row.storeId))
+                    Item("\uE896","Opciones de instalación","Consulta el destino antes de solicitar la descarga.","Ver",()=>OpenContext90(row,6),Mint);
+            }
             var other=Client110&&displayed70!=null?Alternate127(displayed70.games,row):null;
             if(row.remote110)StateAction145(row);
             if(other!=null)Item(other.remote110?"\uEC15":"\uE7F4",other.remote110?"Ver copia en el escritorio":"Ver copia local",

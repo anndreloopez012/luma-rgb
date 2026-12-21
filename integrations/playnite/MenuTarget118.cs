@@ -151,6 +151,9 @@ public sealed partial class LumaCollections {
                 }catch{return 0;}
             }
         }
+        internal bool Pinned145(int pid){
+            lock(gate)return !disposed&&pinned==pid&&pid>0&&Live(target);
+        }
         public void Dispose(){
             lock(gate){
                 disposed=true;

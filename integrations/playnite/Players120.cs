@@ -207,13 +207,15 @@ public sealed partial class LumaCollections {
         bool BackPlayers120(){
             if(tab!=10||panel120==Panel120.None)return false;
             if(panel120==Panel120.Avatar){Profiles120(Team120.players.Count+(Team120.players.Count<8?1:0));return true;}
-            int focus=panel120==Panel120.Smart?smartAnchor145:panel120==Panel120.Profiles?1:0;
-            Load(10);Select(focus);return true;
+            var from=panel120;
+            Load(10);Select(from==Panel120.Smart?smartAnchor145:playerLinksStart145+(from==Panel120.Profiles?1:0));return true;
         }
         void FavoriteView120(){
             selected90=null;libraryPage90=libraryIndex90=0;libraryFilter90=2;Load(14);
         }
         void PlayerLinks120(List<Game70> rows){
+            ReturnItem145();
+            playerLinksStart145=actions.Count;
             var p=Team120.Current;
             var playable=Roster120.Continue(rows,p);
             Item("\uE768","Continuar jugando",playable.Count>0?playable[0].name:"Consulta tus últimas partidas disponibles.",PlayerName120,()=>ResumePage120(),Mint);
@@ -239,6 +241,7 @@ public sealed partial class LumaCollections {
                 Item("\uE77B","Cambiar de jugador","Ver otros perfiles de esta PC.","Perfiles",()=>Profiles120(Team120.active),Blue);
             }
             foreach(var row in continue120){
+                if(ReturnItem145(row))continue;
                 DateTime last;
                 var date=DateTime.TryParse(row.last,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out last)?
                     last.ToLocalTime().ToString("dd MMM  ·  HH:mm",CultureInfo.GetCultureInfo("es")):"Fecha pendiente";

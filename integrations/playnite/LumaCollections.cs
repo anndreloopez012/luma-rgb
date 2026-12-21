@@ -58,6 +58,7 @@ public sealed partial class LumaCollections : GenericPlugin
     public override void OnApplicationStopped(OnApplicationStoppedEventArgs args) {
         session115.Dispose();
         running=false;
+        try{Stop145();}catch(Exception ex){logger.Warn("Luma · fin de sesión "+ex.GetType().Name);}
         if(scan110!=null)scan110.Stop();
         try{StopLibrary70();}catch{}
         StopInstallPointer();
