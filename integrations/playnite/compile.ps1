@@ -7,6 +7,8 @@ function Build-LumaModule {
     $sources+=@('Pages62.cs','Browser62.cs')
     $sources+=@('Look62.cs','Categories.cs','Library70.cs','CenterConsole70.cs','InstallDesk90.cs','Console90.cs','Modules110.cs','ModuleCenter110.cs','Session115.cs')
     $sources+='Gallery131.cs'
+    $sources+=@('Soundtracks118.cs','MenuTarget118.cs','MenuClip118.cs','MenuLoopback118.cs')
+    if($Fixture -eq 'MusicTests.cs'){$sources+='MenuTargetTests118.cs'}
     $target='library'
     if($Fixture){$target='exe';$sources+=$Fixture}
     $refs=@("$pn\CefSharp.dll","$pn\CefSharp.Core.dll","$pn\CefSharp.Wpf.dll","$pn\Playnite.SDK.dll","$net\WPF\WindowsBase.dll","$net\WPF\PresentationFramework.dll","$net\WPF\PresentationCore.dll",

@@ -124,7 +124,14 @@ public sealed partial class LumaCollections {
             AssertUi(ui.activeDeal==null&&!ui.closed&&ui.cursor==0,"native offer back");
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="Steam","steam offers");
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="GOG","gog offers");
+            plugin.musicDeck=new MusicDeck(prefs,prefs,new MusicPaths(Path.Combine(Path.GetTempPath(),"Missing118-"+Guid.NewGuid()),""));
+            game.IsInstalled=true;
+            app.Resources["LumaMusicStatus"]="Sonando  ·  Overture (Obsession - Path of the Stars -…";
             ui.Load(5);ui.Render(folder,"music");
+            ui.Prepare118();ui.Render(folder,"prepare");ui.GoBack();
+            AssertUi(!ui.closed&&!ui.musicSubpage&&!plugin.musicDeck.clip.Armed(game.Id),"recording needs explicit confirmation");
+            ui.ShowAlbum118(new string[0],0);ui.Render(folder,"missing-album");ui.MusicPage();
+            game.IsInstalled=false;plugin.musicDeck.clip.Dispose();plugin.musicDeck=null;
             ui.ChooseMusic();ui.Render(folder,"picker");ui.GoBack();AssertUi(!ui.closed&&!ui.exploring,"music back");
             ui.Load(6);
             AssertUi(ui.actions.Count==0,"no actions while checking");

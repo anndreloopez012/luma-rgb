@@ -1,4 +1,4 @@
-// Luma / Umbral. Original stereo score. All voices are synthesized offline.
+// Luma interface effects and the continuous original theme for games without a soundtrack.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const tau=2*Math.PI,rate=32000;
@@ -46,18 +46,7 @@ module.exports=dir=>{
     v(0,.136,466.16,.7,-.12,.004,22,'ui');v(.046,.23,698.46,.62,.14,.004,16,'key');
     v(.051,.198,932.33,.18,.18,.007,14,'key');
   });
-  // Tails wrap into the beginning of the loop. No streaming or background process.
-  mix('background',96,.51,v=>{
-    const chords=[[39,46,53,58,62],[34,41,50,53,60],[36,43,51,58,62],[32,39,48,55,58],
-      [39,46,53,58,65],[34,41,48,53,62],[41,48,51,56,63],[32,39,50,55,58],
-      [36,43,51,55,62],[34,41,48,53,58],[32,39,46,55,60],[34,41,51,53,60]];
-    const motif=[[70,77],[72],[67,74,70],[],[65,70],[62,72],[68],[67,63],[70,74],[],[63,67,70],[65]];
-    chords.forEach((notes,n)=>{
-      notes.forEach((m,i)=>v(n*8+i*.125,14,freq(m),[.52,.19,.23,.22,.18][i],[0,-.3,.39,-.58,.61][i],0,0,'pad'));
-      motif[n].forEach((m,i)=>{
-        const t=n*8+3.5+i*1.5;
-        for(let j=0;j<5;j++)v(t+.75*j,4.9,freq(m),.16*.42**j,(j%2?.56:-.36),.045,1.17,'key');
-      });
-    });
-  });
+  const orbit=require('./orbit118.cjs')();
+  assert.equal(orbit.length,44+96*rate*4);
+  fs.writeFileSync(path.join(dir,'background.wav'),orbit);
 };

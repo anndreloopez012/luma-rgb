@@ -25,7 +25,8 @@ public sealed partial class LumaCollections
             var settings=MusicDeck.Property(MusicDeck.Property(current,"AppSettings"),"Fullscreen");
             var audio=current.GetType().GetProperty("Audio").GetValue(null,null);
             if(!Convert.ToString(MusicDeck.Property(settings,"Theme")).StartsWith("LumaDeck_",StringComparison.Ordinal))return;
-            var paths=new MusicPaths(GetPluginUserDataPath(),api.Paths.ConfigurationPath);
+            var paths=new MusicPaths(GetPluginUserDataPath(),api.Paths.ConfigurationPath,
+                Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),MusicPaths.SteamAlbums);
             musicDeck=new MusicDeck(audio,settings,paths,api.Database.Games);
             musicDeck.Start();
             if(logger!=null)logger.Info("Luma · música por juego disponible");
@@ -43,11 +44,22 @@ public sealed partial class LumaCollections
         };
         if(d.CheckAccess())invoke();else d.BeginInvoke(invoke);
     }
-    private void SelectMusic(Game game){ MusicOnUI(m=>m.Select(game)); }
+    Game nativeMusic118;
+    bool galleryMusic118;
+    private void SelectMusic(Game game){
+        MusicOnUI(m=>{nativeMusic118=game;if(!galleryMusic118)m.Select(game);});
+    }
+    private void SetGalleryMusic(Game game,bool overlay){
+        MusicOnUI(m=>{
+            galleryMusic118=overlay;
+            if(!overlay&&game!=null)nativeMusic118=game;
+            m.Select(overlay?game:nativeMusic118);
+        });
+    }
     private void StopMusic()
     {
         var deck=musicDeck;
-        musicDeck=null;
+        musicDeck=null;nativeMusic118=null;galleryMusic118=false;
         if(deck==null||dispatcher==null||dispatcher.HasShutdownStarted)return;
         if(dispatcher.CheckAccess())deck.Close();else dispatcher.BeginInvoke(new Action(deck.Close));
     }
@@ -61,14 +73,16 @@ public sealed partial class LumaCollections
         MusicOnUI(m=>m.Playing(id,playing));
     }
     public override void OnGameStarting(OnGameStartingEventArgs args){if(!Before110(args))return;LaunchEvent(args.Game,true,false);GameAudio(args.Game,true);}
-    public override void OnGameStarted(OnGameStartedEventArgs args){Track115(args.Game,true);Played70(args.Game);LaunchEvent(args.Game,false,true);GameAudio(args.Game,true);}
+    public override void OnGameStarted(OnGameStartedEventArgs args){
+        Track115(args.Game,true);Played70(args.Game);LaunchEvent(args.Game,false,true);GameAudio(args.Game,true);
+        MusicOnUI(m=>m.clip.Started(args.Game,args.StartedProcessId));
+    }
     public override void OnGameStartupCancelled(OnGameStartupCancelledEventArgs args){Track115(args.Game,false);After110(args.Game);Queue70();LaunchEvent(args.Game,false,false);GameAudio(args.Game,false);}
     public override void OnGameStopped(OnGameStoppedEventArgs args){Track115(args.Game,false);After110(args.Game);if(args.Game!=null)Invalidate70(args.Game.Id);Queue70();LaunchEvent(args.Game,false,false);GameAudio(args.Game,false);}
 
-    internal sealed class MusicPaths
+    internal sealed partial class MusicPaths
     {
         internal readonly string root,config;
-        internal MusicPaths(string data,string configuration){root=data;config=configuration;}
         static readonly string[] formats={".mp3",".wav",".m4a",".flac"};
         static bool Playable(FileInfo file)
         {
@@ -115,37 +129,12 @@ public sealed partial class LumaCollections
             if(!LocalArtFolder(file.DirectoryName)||(file.Exists&&(file.Attributes&FileAttributes.ReparsePoint)!=0))throw new IOException();
             File.WriteAllText(file.FullName,path??"");
         }
-        internal string Resolve(Guid key,string install)
-        {
-            try{
-                if(key==Guid.Empty)return null;
-                string id=key.ToString("D"),folder=Path.Combine(root,"Music");
-                string found=Personal(key)??Track(folder,id)??Track(Path.Combine(folder,id));
-                if(found!=null)return found;
-                var extra=Path.Combine(config,"ExtraMetadata","games",id);
-                found=Track(extra,"Music")??Track(extra,"Theme")??Track(Path.Combine(extra,"Music"));
-                if(found!=null)return found;
-                if(!LocalArtFolder(install))return null;
-                var game=new DirectoryInfo(install);
-                if(game.Parent==null||game.Parent.Parent==null)return null;
-                foreach(var sub in new[]{"Original Soundtrack","Soundtrack","OST",@"Bonus Content\Soundtrack","Music"}){
-                    found=Track(Path.Combine(game.FullName,sub));
-                    if(found!=null)return found;
-                }
-                if(game.Parent.Name.Equals("common",StringComparison.OrdinalIgnoreCase)&&
-                    game.Parent.Parent.Name.Equals("steamapps",StringComparison.OrdinalIgnoreCase)){
-                    var albums=Path.Combine(game.Parent.Parent.FullName,"music");
-                    foreach(var suffix in new[]{""," Soundtrack"," Original Soundtrack"," OST"}){
-                        found=Track(Path.Combine(albums,game.Name+suffix));
-                        if(found!=null)return found;
-                    }
-                }
-            }catch(Exception){}
-            return null;
+        internal string Resolve(Guid key,string install){
+            return Tracks(new Album118(key,"",install)).FirstOrDefault();
         }
     }
 
-    internal sealed class MusicDeck
+    internal sealed partial class MusicDeck
     {
         readonly object native,settings;
         readonly MethodInfo volumeMethod;
@@ -155,14 +144,12 @@ public sealed partial class LumaCollections
         readonly HashSet<Guid> games=new HashSet<Guid>();
         readonly System.Diagnostics.Stopwatch transition=new System.Diagnostics.Stopwatch();
         readonly Dispatcher dispatcher=Dispatcher.CurrentDispatcher;
-        readonly string cache;
-        readonly Dictionary<Guid,string> files=new Dictionary<Guid,string>();
+        internal readonly MenuClip118 clip;
         MediaPlayer current,old;
         double oldStart;
-        Guid selected,loaded,previous;
-        string install;
+        Guid selected,loaded;
         int revision,recheckQueued;
-        bool closed,active,paused,generated,ready;
+        bool closed,active,paused,ready;
         double level;
         internal bool Muted{get;private set;}
         internal MusicDeck(object engine,object preferences,MusicPaths locations,Playnite.SDK.IItemCollection<Game> library=null)
@@ -170,14 +157,34 @@ public sealed partial class LumaCollections
             native=engine;settings=preferences;paths=locations;
             this.library=library;
             volumeMethod=native.GetType().GetMethod("SetMusicVolume",new Type[]{typeof(float)});
-            cache=Path.Combine(paths.root,"Ambient");
+            clip=new MenuClip118(paths,id=>{if(id==selected){loaded=Guid.Empty;Request();}});
+            timeout.Tick+=TimedOut;
         }
         internal static object Property(object obj,string name)
         {
             if(obj==null)return null;
             var p=obj.GetType().GetProperty(name);return p==null?null:p.GetValue(obj,null);
         }
+        // Playnite keeps the theme loop in time even when its gain is zero.
+        // Share this single bed between all cards that have no playable album.
+        const string OrbitLabel="Órbita  ·  Luma";
+        double bedGain,bedStart,bedTarget;
+        readonly System.Diagnostics.Stopwatch bedTransition=new System.Diagnostics.Stopwatch();
         void NativeVolume(double value){volumeMethod.Invoke(native,new object[]{(float)value});}
+        void Bed(bool on){
+            if(on)Label(OrbitLabel,"Órbita  ·  Fondo de Luma");
+            double target=on?1:0;
+            if(bedTarget==target)return;
+            bedTarget=target;bedStart=bedGain;
+            bedTransition.Restart();fade.Start();
+        }
+        void BlendBed(){
+            if(!bedTransition.IsRunning)return;
+            double ms=bedTransition.Elapsed.TotalMilliseconds;
+            bedGain=bedTarget==0?bedStart*FadeGain(650-ms):bedStart+(1-bedStart)*FadeGain(ms);
+            if(ms>=650){bedGain=bedTarget;bedTransition.Reset();}
+            NativeVolume(level*bedGain);
+        }
         double Background(){return Math.Max(0,Math.Min(1,Convert.ToDouble(Property(settings,"BackgroundVolume"))));}
         bool Allowed {get{return !closed&&active&&!paused&&!Muted&&games.Count==0&&level>0;}}
         internal void Start()
@@ -240,6 +247,7 @@ public sealed partial class LumaCollections
         }
         internal void Playing(Guid id,bool value)
         {
+            if(!value&&!closed)clip.End(id);
             if(closed||!(value?games.Add(id):games.Remove(id)))return;
             if(value&&library!=null){
                 if(games.Count==1){
@@ -263,15 +271,16 @@ public sealed partial class LumaCollections
         {
             if(closed)return;
             try{
-                // Playnite also writes its own level on reactivation. Muting this
-                // channel only avoids competing melodies, including after alt-tab.
-                NativeVolume(0);
                 level=true.Equals(Property(settings,"IsMusicMuted"))?0:Background();
                 if(!Allowed){
-                    revision++;fade.Stop();Release(ref old);
+                    bedTransition.Reset();bedGain=bedTarget=0;NativeVolume(0);
+                    revision++;fade.Stop();timeout.Stop();Release(ref old);
+                    if(!ready)Release(ref current);
                     if(current!=null){current.Volume=0;current.Pause();}
                     Label("",Muted?"Música silenciada":level==0?"Volumen de fondo desactivado":"En pausa");return;
                 }
+                // Playnite rewrites this volume on focus and preference changes.
+                NativeVolume(level*bedGain);
                 if(current!=null&&selected==loaded){
                     if(!ready)return;
                     if(!fade.IsEnabled&&current.Volume==0)BeginTrack();
@@ -282,94 +291,105 @@ public sealed partial class LumaCollections
             }catch(Exception){Close();}
         }
         internal string Personal(Guid id){return paths.Personal(id);}
+        internal bool Recorded(Guid id,string file){return MenuClip118.IsClip(paths.root,id,file);}
         internal void Assign(Guid id,string path){
             paths.Assign(id,path);
             if(id==selected){loaded=Guid.Empty; Request();}
         }
+        internal string[] AlbumTracks(Album118 game){return paths.Tracks(game,false);}
+        Album118 selection;
+        string[] choices=new string[0];
+        string nowPlaying="";
+        int attempt;
+        readonly DispatcherTimer timeout=new DispatcherTimer{Interval=TimeSpan.FromSeconds(8)};
         internal void Select(Game game)
         {
             Guid id=game==null?Guid.Empty:game.Id;
-            if(selected==id)return;
-            selected=id;
-            install=game!=null&&game.IsInstalled?game.InstallDirectory:null;
+            if(id==selected)return;
+            selected=id;selection=game==null?null:new Album118(game);
             Request();
+        }
+        internal void Refresh(Game game){
+            if(game!=null&&selected==game.Id){
+                selection=new Album118(game);loaded=Guid.Empty;Request();
+            }
         }
         void Request()
         {
             int ticket=++revision;
+            timeout.Stop();
             if(closed||!Allowed)return;
             if(current!=null&&loaded==selected)return;
+            choices=new string[0];attempt=0;nowPlaying="";
             if(current!=null){
-                // Rapid scrolling may cancel a decoder before its first sample.
-                // Keep only the louder audible deck and never queue stale media.
                 if(!ready||current.Volume==0||(old!=null&&old.Volume>current.Volume)){
                     Release(ref current);
                 }else{
-                    Release(ref old);old=current;previous=loaded;current=null;
+                    Release(ref old);old=current;current=null;
                 }
                 ready=false;
                 if(old!=null){
-                    oldStart=old.Volume;
-                    transition.Restart();fade.Start();
+                    oldStart=old.Volume;transition.Restart();fade.Start();
                 }
             }
-            Label("",selected==Guid.Empty?"Elige un juego":"Preparando el audio…");
-            if(selected!=Guid.Empty)Load(ticket,selected,install,false);
+            if(selected==Guid.Empty)Bed(false);
+            if(selected==Guid.Empty||bedTarget==0)Label("",selected==Guid.Empty?"Elige un juego":"Buscando la banda sonora…");
+            if(selected!=Guid.Empty)Load(ticket,selection);
         }
-        async void Load(int ticket,Guid key,string directory,bool forceAmbient)
+        async void Load(int ticket,Album118 album)
         {
             try{
-                if(!forceAmbient)await Task.Delay(370);
+                await Task.Delay(330);
                 if(ticket!=revision||!Allowed)return;
-                var path=forceAmbient?null:await Task.Run(()=>paths.Resolve(key,directory));
-                if(ticket!=revision||!Allowed)return;
-                bool synth=path==null;
-                if(synth){
-                    string existing;
-                    if(files.TryGetValue(key,out existing)&&File.Exists(existing))path=existing;
-                    else{
-                        path=await Task.Run(()=>OriginalScore.Save(cache,key));
-                        if(path==null){
-                            if(ticket==revision&&Allowed)Label("","Audio no disponible");
-                            return;
-                        }
-                        if(closed||ticket!=revision||!Allowed){RemoveGenerated(path);return;}
-                        if(files.Count>=6){
-                            var victim=files.Keys.First(x=>x!=loaded&&(old==null||x!=previous));
-                            RemoveGenerated(files[victim]);files.Remove(victim);
-                        }
-                        files[key]=path;
-                    }
-                }
-                var player=new MediaPlayer();
-                current=player;loaded=key;generated=synth;ready=false;
-                player.Volume=0;
-                player.MediaOpened+=Opened;player.MediaFailed+=Failed;player.MediaEnded+=Loop;
-                player.Open(new Uri(path,UriKind.Absolute));
-            }catch(Exception){if(ticket==revision&&Allowed)Recover(key,forceAmbient);}
+                var tracks=await Task.Run(()=>paths.Tracks(album));
+                if(ticket!=revision||!Allowed||selected!=album.key)return;
+                choices=tracks;attempt=0;
+                TryTrack();
+            }catch(Exception){if(ticket==revision&&Allowed)Unavailable();}
         }
-        void Recover(Guid key,bool synthesized)
-        {
-            ready=false;Release(ref current);
-            Label("",synthesized?"Audio no disponible":"Preparando el ambiente…");
-            if(!synthesized)Load(++revision,key,null,true);
+        void Unavailable(){
+            timeout.Stop();Release(ref current);ready=false;
+            Bed(selected!=Guid.Empty&&Allowed);
+        }
+        void TryTrack(){
+            timeout.Stop();ready=false;Release(ref current);
+            // A corrupt first track should not suppress the entire album.
+            while(Allowed&&attempt<choices.Length&&attempt<5){
+                string path=choices[attempt++];
+                try{
+                    if(!MusicPaths.AllowedTrack(path))continue;
+                    var player=new MediaPlayer();
+                    current=player;loaded=selected;
+                    nowPlaying=MusicPaths.Pretty(path);
+                    if(MenuClip118.IsClip(paths.root,selected,path))nowPlaying="Música del menú";
+                    player.Volume=0;player.MediaOpened+=Opened;player.MediaFailed+=Failed;player.MediaEnded+=Loop;
+                    timeout.Start();player.Open(new Uri(path,UriKind.Absolute));
+                    return;
+                }catch(Exception){timeout.Stop();Release(ref current);}
+            }
+            Unavailable();
+        }
+        void TimedOut(object sender,EventArgs args){
+            timeout.Stop();if(!closed&&current!=null&&!ready&&selected==loaded)TryTrack();
         }
         void Opened(object sender,EventArgs args)
         {
             if(closed||current!=sender)return;
-            ready=true;
+            timeout.Stop();ready=true;
             if(!Allowed||loaded!=selected)return;
             BeginTrack();
         }
         void BeginTrack()
         {
+            Bed(false);
             if(old!=null)oldStart=old.Volume;
             transition.Restart();fade.Start();current.Play();
-            Label(generated?"Ambiente original":"Banda sonora");
+            string name=nowPlaying.Length>43?nowPlaying.Substring(0,40).TrimEnd()+"…":nowPlaying;
+            Label(name,"Sonando  ·  "+name);
         }
         void Failed(object sender,ExceptionEventArgs args)
         {
-            if(!closed&&sender==current&&selected==loaded)Recover(loaded,generated);
+            if(!closed&&sender==current&&selected==loaded)TryTrack();
         }
         void Loop(object sender,EventArgs args)
         {
@@ -383,16 +403,16 @@ public sealed partial class LumaCollections
         void Blend(object sender,EventArgs args)
         {
             if(!Allowed){fade.Stop();return;}
+            BlendBed();
             double elapsed=transition.Elapsed.TotalMilliseconds;
-            // Bridge the selection debounce + decoding, but never leave the
-            // previous card playing indefinitely if a file cannot be opened.
-            if(!ready&&selected!=Guid.Empty)elapsed-=650;
+            // Always fade the previous game's track immediately. A missing
+            // or slow album must never keep the previous theme on screen.
             if(old!=null){
                 old.Volume=Math.Min(oldStart,level)*FadeGain(650-elapsed);
                 if(elapsed>=650)Release(ref old);
             }
             if(ready&&current!=null)current.Volume=level*FadeGain(elapsed);
-            if(old==null&&(!ready||elapsed>=650))fade.Stop();
+            if(!bedTransition.IsRunning&&old==null&&(!ready||elapsed>=650))fade.Stop();
         }
         void Release(ref MediaPlayer slot)
         {
@@ -401,15 +421,11 @@ public sealed partial class LumaCollections
             player.MediaOpened-=Opened;player.MediaEnded-=Loop;player.MediaFailed-=Failed;
             try{player.Close();}catch(Exception){}
         }
-        static void RemoveGenerated(string path)
-        {
-            try{File.Delete(path);}catch(Exception){}
-        }
         void Shutdown(object sender,EventArgs e){Close();}
         internal void Close()
         {
             if(closed)return;
-            closed=true;revision++;
+            closed=true;revision++;clip.Dispose();timeout.Stop();timeout.Tick-=TimedOut;
             dispatcher.ShutdownStarted-=Shutdown;
             if(games.Count!=0)StopWatching();
             games.Clear();
@@ -421,89 +437,6 @@ public sealed partial class LumaCollections
             Release(ref current);Release(ref old);
             Label("");
             try{NativeVolume(true.Equals(Property(settings,"IsMusicMuted"))?0:Background());}catch(Exception){}
-            foreach(var path in files.Values)RemoveGenerated(path);
-            files.Clear();
-        }
-    }
-
-    // Original eight-bar phrases. A seeded progression, inversion, melody,
-    // tempo and delay give each game its own quiet, reproducible signature.
-    internal static class OriginalScore
-    {
-        const int Rate=22050;
-        static readonly double[] Table=Enumerable.Range(0,8192).Select(i=>Math.Sin(2*Math.PI*i/8192)).ToArray();
-        static readonly int[][] Progressions={
-            new[]{0,4,5,3},new[]{5,3,0,4},new[]{0,2,3,1},new[]{1,4,0,5},new[]{3,0,5,4}
-        };
-        static readonly int[] Scale={0,2,4,5,7,9,11};
-        static double Hz(int tonic,int step)
-        {
-            int note=tonic+Scale[step%7]+12*(step/7);
-            return 440*Math.Pow(2,(note-69)/12.0);
-        }
-        static void Tone(float[] samples,int offset,int duration,double hz,double gain,bool bell)
-        {
-            double phase=0,delta=8192*hz/Rate;
-            int rise=bell?460:Rate/3;
-            double release=bell?.99985:.999988;
-            for(int j=0;j<duration;j++){
-                int a=(int)phase;
-                var value=Table[a&8191]+.17*Table[(a*2)&8191]+.067*Table[(a*3)&8191];
-                var envelope=Math.Min(1.0,j/(double)rise)*Math.Min(1.0,(duration-j)/(double)(Rate/2));
-                samples[(offset+j)%samples.Length]+=(float)(gain*value*envelope);
-                gain*=release;phase+=delta;
-            }
-        }
-        internal static byte[] Render(Guid key)
-        {
-            var random=new Random(BitConverter.ToInt32(key.ToByteArray(),0));
-            int beat=(int)Math.Round(Rate*60.0/random.Next(78,99));
-            var notes=new float[32*beat];
-            int tonic=45+random.Next(10);
-            int[] chords=Progressions[random.Next(Progressions.Length)];
-            int[] motif={0,2,4,7,5,4,2,1};
-            for(int bar=0;bar<8;bar++){
-                int root=chords[bar%4],start=bar*4*beat;
-                Tone(notes,start,beat*5,Hz(tonic-12,root),.139,false);
-                foreach(int degree in new[]{0,2,4,8})
-                    Tone(notes,start+degree*300,beat*5,Hz(tonic,root+degree),.071,false);
-                for(int i=0;i<8;i++){
-                    if((i==3||i==6)&&random.Next(2)==0)continue;
-                    int step=root+motif[(i+bar%2)%8]+(bar>=4&&i<2?7:0);
-                    Tone(notes,start+i*beat/2,beat*2,Hz(tonic+12,step),.043+random.NextDouble()*.044,true);
-                }
-            }
-            using(var stream=new MemoryStream(44+notes.Length*4))
-            using(var writer=new BinaryWriter(stream)){
-                writer.Write(0x46464952);writer.Write(36+notes.Length*4);writer.Write(0x45564157);
-                writer.Write(0x20746D66);writer.Write(16);writer.Write((short)1);writer.Write((short)2);
-                writer.Write(Rate);writer.Write(Rate*4);writer.Write((short)4);writer.Write((short)16);
-                writer.Write(0x61746164);writer.Write(notes.Length*4);
-                for(int i=0;i<notes.Length;i++){
-                    var echo=notes[(i+notes.Length-beat*3/4)%notes.Length]*.24;
-                    // A subtle stereo reflection. Opposite signs preserve the
-                    // centered melody and bass when the output is folded to mono.
-                    var side=(notes[(i+notes.Length-beat/2)%notes.Length]-
-                              notes[(i+notes.Length-beat/2-173)%notes.Length])*.105;
-                    var edge=Math.Min(1.0,Math.Min(i,notes.Length-1-i)/500.0);
-                    writer.Write((short)Math.Max(-32000,Math.Min(32000,30000*edge*(notes[i]+echo+side))));
-                    writer.Write((short)Math.Max(-32000,Math.Min(32000,30000*edge*(notes[i]+echo-side))));
-                }
-                return stream.ToArray();
-            }
-        }
-        internal static string Save(string folder,Guid key)
-        {
-            try{
-                if(!LocalArtFolder(Path.GetDirectoryName(folder)))return null;
-                Directory.CreateDirectory(folder);
-                if(!LocalArtFolder(folder))return null;
-                string filename=Path.Combine(folder,"score-"+Guid.NewGuid().ToString("N")+".wav");
-                byte[] wave=Render(key);
-                using(var stream=File.Open(filename,FileMode.CreateNew,FileAccess.Write,FileShare.Read))
-                    stream.Write(wave,0,wave.Length);
-                return filename;
-            }catch(Exception){return null;}
         }
     }
 }
