@@ -266,7 +266,8 @@ partial class Luz : Form
         }
 
         if(m<6 && g<0)col=SmartShade(z,col);
-        return Scale(Scale(col, (scene == null ? gain : scene.Gain)[z]), scene == null ? brightness : scene.Level);
+        if(night145&&m<6&&g<0&&tintValue<0)col=C(0xffaf74);
+        return Scale(Scale(col, (scene == null ? gain : scene.Gain)[z]), NightCap145(scene == null ? brightness : scene.Level));
     }
 
     volatile Color[] preview;
@@ -651,8 +652,8 @@ partial class Luz : Form
                             if(linkedScene!=null&&linkedScene.Effect<0&&String.IsNullOrEmpty(gameTitle))linkedScene=null;
                             Scene scene = linkedScene??Scene.Match(profiles, currentPath, enabled && mode == 2 && playing);
                             active = scene;
-                            bool sync = enabled && (linkedScene!=null ? linkedScene.Effect<0 : mode == 1 || mode == 2 && playing && (scene == null || scene.Effect < 0));
-                            runningEffect = !enabled || sync ? 0 : scene != null ? scene.Effect : mode == 1 ? 0 : effect;
+                            bool sync = !night145 && enabled && (linkedScene!=null ? linkedScene.Effect<0 : mode == 1 || mode == 2 && playing && (scene == null || scene.Effect < 0));
+                            runningEffect = night145 || !enabled || sync ? 0 : scene != null ? scene.Effect : mode == 1 ? 0 : effect;
                             if (runningEffect == 5)
                                 power = (float)audio.Read();
                             else if (audio.Connected)
@@ -663,7 +664,7 @@ partial class Luz : Form
                                 backend = feed.Backend;
                             }
 
-                            status = !enabled ? "Luces apagadas" : runningEffect == 5 && !audio.Connected ? "Sin salida de audio" : scene != null ? "Perfil · " + Path.GetFileNameWithoutExtension(currentPath) : sync ? "Pantalla · " + backend : runningEffect > 0 ? effectNames[runningEffect] : mode == 2 ? "Esperando un juego" : "Color fijo";
+                            status = !enabled ? "Luces apagadas" : night145 ? "Modo noche" : runningEffect == 5 && !audio.Connected ? "Sin salida de audio" : scene != null ? "Perfil · " + Path.GetFileNameWithoutExtension(currentPath) : sync ? "Pantalla · " + backend : runningEffect > 0 ? effectNames[runningEffect] : mode == 2 ? "Esperando un juego" : "Color fijo";
                             if (m.offline && !found.Any(d => d.Direct && linked.Contains(d.Key)))
                                 status = external && extra != null ? "Vincula luces en Hardware" : "RGB opcional · Hardware";
                             if (m.offline && Bundled51 && (!Portable || repairRgb120))
@@ -691,7 +692,7 @@ partial class Luz : Form
                             else
                                 frame = null;
                             bool orbit120 = false;
-                            if(!sync && frame == null){
+                            if(!night145 && !sync && frame == null){
                                 frame = OrbitFrame120(h);
                                 orbit120 = frame != null;
                                 if(orbit120 && !m.offline)status = "Ambiente · Luma Deck";
@@ -1115,6 +1116,7 @@ partial class Luz : Form
     public Luz()
     {
         Read129();
+        LoadNight145();
         PadNavigation129();
         ReadLook62();
         LoadValues();
@@ -1168,6 +1170,7 @@ partial class Luz : Form
         timer.Interval = 350;
         timer.Tick += delegate
         {
+            TickNight145();
             StartupReport140();
             RulesTick115();
             if(edition110.Has("controllers"))PadTick61();
@@ -1910,6 +1913,7 @@ partial class Luz : Form
         }
 
         if(quit&&e.CloseReason==CloseReason.UserClosing&&!Home57()){quit=false;e.Cancel=true;Reveal();return;}
+        if(night145)ApplyNight145(false);
         StopRules115();
         if(audioHub113!=null)audioHub113.Dispose();
         ClearPosters80();

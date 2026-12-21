@@ -42,10 +42,17 @@ partial class Luz {
             };
             using(var app=new Luz(new Size(920,625))){
                 app.edition110=new Edition110("handheld","lighting,controllers,emulators,stream,playnite,mobile,saves");
+                var plan=NightPlan145.Read("2,22,7,15,25,35");
+                check(plan.Active(22)&&plan.Active(0)&&plan.Active(6)&&!plan.Active(7)&&!plan.Active(21),"Cruce de medianoche");
+                check(NightPlan145.Read(plan.Encode()).sound==25&&NightPlan145.Read("2,9,11,5,5,5").Active(10),"Horario diurno y límites");
+                check(NightPlan145.Read("2,0,0,0,0,0").mode==0&&!NightPlan145.Read("x").Active(2),"Horario inválido desactivado");
+                check(RestoreNight145("A","A",25,25)&&!RestoreNight145("A","B",25,25)&&!RestoreNight145("A","A",25,15),"Prioridad al cambio manual");
                 check(Pins129("4,9,7,3").SequenceEqual(new[]{4,9,7,3})&&Pins129("1,1,6,-1")[0]==0,"Preferencias de inicio");
                 using(var home=new StartPage129(app,true))scan(home,"inicio129");
                 foreach(bool big in new[]{false,true}){
                     large129=big;
+                    using(var night=app.NightView145())scan(night,"noche145-"+big);
+                    using(var safe=SafeWindow140())scan(safe,"seguro140-"+big);
                     using(var pref=app.PreferencesPage129())scan(pref,"personalizar129-"+big);
                 }
                 large129=false;

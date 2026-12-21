@@ -41,6 +41,7 @@ partial class Luz {
         add(0,0xe9d9,"Rendimiento","Sesiones, batería y consejos","analisis fps tiempos de fotograma historial",OpenPerformance128);
         add(0,0xe9d9,"Monitor","Rendimiento en tiempo real","fps memoria cpu gpu temperaturas temperatura monitor",()=>Navigate57(1));
         add(1,0xe713,"Experiencia","Inicio, lectura y movimiento","accesibilidad animar audio sonido intro arranque",Preferences129);
+        add(1,0xe708,"Modo noche","Luz, pantalla y volumen","noche brillo horario silencioso nocturno automático",OpenNight145);
         add(1,0xe790,"Apariencia","Paletas e iconos del mando","tema colores interfaz",Appearance62);
         add(1,0xe8a7,"Modos rápidos","Juego, cine, trabajo y más","herramientas presets programacion nocturno competitivo",()=>Navigate57(4));
         if(rgb){

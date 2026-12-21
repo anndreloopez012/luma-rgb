@@ -42,13 +42,13 @@ partial class Luz
     {
         int color=Option51(d.Key,-1),level=Math.Min(100,Math.Max(0,Option51(d.Key+"#level",100)));
         if(!enabled)return new[]{Color.Black};
-        var fallback=Scale(color<0?global:Scale(C(color),brightness),level);
+        var fallback=Scale(color<0?global:Scale(C(color),NightCap145(brightness)),level);
         if(d.Addresses==null)d.Addresses=Enumerable.Range(0,d.Count).Select(i=>LedKey51(d,i)).ToArray();
         var data=accents51;
         var result=new Color[d.Count];
         for(int i=0;i<result.Length;i++){
             int rgb;
-            result[i]=data.TryGetValue(d.Addresses[i],out rgb)?Scale(Scale(C(rgb),brightness),level):fallback;
+            result[i]=data.TryGetValue(d.Addresses[i],out rgb)?Scale(Scale(C(rgb),NightCap145(brightness)),level):fallback;
         }
         return result;
     }
