@@ -63,14 +63,15 @@ public sealed partial class LumaCollections {
         Console.WriteLine("Native WPF | "+type.FullName+" + "+nativePad.DeclaringType.FullName);
         return list;
     }
-    static bool Pad131(UIElement target,string button){
+    static bool Pad131(UIElement target,string button,bool release=false){
         KeyEventArgs pad;
         if(nativePad==null)pad=new Playnite.Input.GameControllerInputEventArgs(target,button);
         else{
             var ps=nativePad.GetParameters();
             pad=(KeyEventArgs)nativePad.Invoke(new object[]{System.Windows.Input.Key.None,
-                Enum.Parse(ps[1].ParameterType,"Pressed"),Enum.Parse(ps[2].ParameterType,button)});
+                Enum.Parse(ps[1].ParameterType,release?"Released":"Pressed"),Enum.Parse(ps[2].ParameterType,button)});
         }
+        if(release)pad.RoutedEvent=Keyboard.KeyUpEvent;
         if(target.IsKeyboardFocusWithin)target=Keyboard.FocusedElement as UIElement??target;
         target.RaiseEvent(pad);return pad.Handled;
     }
@@ -127,12 +128,19 @@ public sealed partial class LumaCollections {
         };
         for(int n=1;n<=8;n++){Check131(Pad131(list,"DPadRight"),"raw d-pad "+n);check(n);}
         Check131(list.ItemContainerGenerator.ContainerFromIndex(9)==null,"tenth still virtualized at Alien Rage");
+        Check131(Pad131(list,"DPadUp")&&Key131(list,System.Windows.Input.Key.Up)&&games[8].Game.Favorite,"one tap on rail");
+        Check131(Pad131(list,"DPadUp")&&games[8].Game.Favorite,"hold cannot toggle twice");
+        Pad131(list,"DPadUp",true);
+        Check131(Pad131(list,"DPadUp")&&!games[8].Game.Favorite,"second tap removes favorite");
+        Pad131(list,"DPadUp",true);check(8);
         Check131(Pad131(list,"DPadRight")&&Key131(list,System.Windows.Input.Key.Right),"D-pad plus matching key");
         check(9);
         Check131(!Pad131(list,"A")&&!Pad131(list,"X"),"native game actions preserved");
         Check131(Pad131(list,"LeftStickRight")&&Key131(more,System.Windows.Input.Key.Right),"stick + key to more");check(10);
         list.Focus();check(10); // Simulate ListBoxEx restoring its native focus.
         Check131(Pad131(more,"DPadRight"),"end clamp");check(10);
+        Check131(Pad131(more,"DPadUp")&&!games[9].Game.Favorite,"more cannot toggle the tenth game");
+        Pad131(more,"DPadUp",true);
         Check131(Pad131(more,"LeftStickLeft")&&Key131(list,System.Windows.Input.Key.Left),"stick left to tenth");check(9);
         Check131(Key131(list,System.Windows.Input.Key.Left)&&Pad131(list,"DPadLeft"),"key first to ninth");check(8);
         Check131(Pad131(list,"LeftStickRight"),"raw stick to tenth");check(9);
@@ -168,8 +176,11 @@ public sealed partial class LumaCollections {
         string ns=" xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"";
         var style=Directory.GetFiles("bundle","ListGameItemStyle.xaml",SearchOption.AllDirectories).Single();
         app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(File.ReadAllText(style)));
-        var g=(Grid)XamlReader.Parse("<Grid"+ns+" Background=\"#091623\"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height=\"70\"/><RowDefinition Height=\"375\"/></Grid.RowDefinitions>"+
-            "<Grid x:Name=\"scene\"><Button x:Name=\"PART_ButtonDetails\"/></Grid><TextBlock x:Name=\"LumaBrowse131\"/>"+
+        string body=File.ReadAllText("body.xml");
+        int startResources=body.IndexOf("<Grid.Resources>");
+        string resources=body.Substring(startResources,body.IndexOf("</Grid.Resources>",startResources)+17-startResources);
+        var g=(Grid)XamlReader.Parse("<Grid"+ns+" Background=\"#091623\"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height=\"70\"/><RowDefinition Height=\"375\"/></Grid.RowDefinitions>"+resources+
+            "<Grid x:Name=\"scene\"><Button x:Name=\"PART_ButtonDetails\"/><Button x:Name=\"LumaFavorite118\"/></Grid><TextBlock x:Name=\"LumaBrowse131\"/>"+
             "<Grid x:Name=\"LumaMoreHero131\" Visibility=\"Collapsed\"><TextBlock x:Name=\"LumaMoreCount131\"/></Grid>"+
             "<ListBox x:Name=\"PART_ListGameItems\" Grid.Row=\"2\"/><Grid x:Name=\"LumaShelf131\" Grid.Row=\"2\" Visibility=\"Collapsed\" Margin=\"24,0\"/>"+
             File.ReadAllText("gallery.xml")+"</Grid>");
@@ -188,7 +199,8 @@ public sealed partial class LumaCollections {
         host.Show();Flush131();
         Game soundtrack=null;bool overlay=false;int requests=0;
         var gallery=new Gallery131(list,g,delegate{},Console.WriteLine,delegate{return "Nintendo Switch";},
-            delegate(Game game,bool preview){soundtrack=game;overlay=preview;requests++;});
+            delegate(Game game,bool preview){soundtrack=game;overlay=preview;requests++;},
+            game=>game.Favorite=!game.Favorite);
         Flush131();
         var row=(StackPanel)((Viewbox)((Grid)g.FindName("LumaShelf131")).Children[0]).Child;
         Check131(row.Children.Count==11&&list.Items.Count==67&&((ListBoxItem)row.Children[9]).Content==games[9],"10 + Ver todos");
@@ -209,6 +221,11 @@ public sealed partial class LumaCollections {
         Check131(soundtrack==games[1].Game&&list.SelectedIndex==0,"preview does not move Playnite selection");
         gallery.Input("PageDown",true);gallery.Input("Down",true);Check131(gallery.Index==33,"navigation");
         Check131(soundtrack==games[33].Game,"preview on next page");
+        var heart=(Button)grid.FindName("LumaGridFavorite118");
+        Check131(Pad131(grid,"X")&&games[33].Game.Favorite&&!games[0].Game.Favorite,"X targets grid selection");
+        Flush131();Check131(true.Equals(heart.Tag)&&heart.IsVisible,"heart reflects favorite");
+        heart.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Flush131();Check131(false.Equals(heart.Tag)&&!games[33].Game.Favorite&&gallery.Index==33,"click removes without moving cursor");
         gallery.Input("Enter",true);
         Check131(opened==1&&list.SelectedItem==games[33]&&!grid.IsVisible,"native detail");
         Check131(!overlay&&soundtrack==games[33].Game,"native detail owns music");
@@ -225,7 +242,8 @@ public sealed partial class LumaCollections {
         Check131(overlay&&soundtrack==games[34].Game,"preview follows search");
         gallery.Input("Find",true);gallery.Input("Enter",true);
         Check131(gallery.Index==-1&&overlay&&soundtrack==null,"search with no results is silent");
-        gallery.Input("Delete",true);gallery.Input("Find",true);
+        Check131(!heart.IsVisible&&Pad131(grid,"X")&&!games[34].Game.Favorite,"typing X deletes rather than changing favorites");
+        gallery.Input("Find",true);
         Check131(gallery.Index==34&&soundtrack==games[34].Game,"music returns with results");
         gallery.Input("Exit",true);gallery.Input("Exit",true);
         Check131(!grid.IsVisible&&list.SelectedItem==games[0],"back");
@@ -233,6 +251,10 @@ public sealed partial class LumaCollections {
         while(games.Count>10)games.RemoveAt(10);Flush131();
         Check131(list.Opacity==1&&list.IsHitTestVisible&&gallery.VisibleCards==list,"small filter");
         Check131(!Pad131(list,"DPadRight"),"small filter keeps native controller input");
+        Check131(Pad131(list,"DPadUp")&&games[0].Game.Favorite,"favorite on short lists");
+        Pad131(list,"DPadUp",true);
+        ((Button)g.FindName("LumaFavorite118")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check131(!games[0].Game.Favorite,"rail mouse click");
         games.Add(new Entry131{DisplayName="Último"});Flush131();
         Check131(gallery.Open(),"open eleven");
         gallery.Input("End",false);

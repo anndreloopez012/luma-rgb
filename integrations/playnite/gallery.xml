@@ -50,6 +50,10 @@
       </Viewbox>
      </StackPanel>
      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+      <Button x:Name="LumaGridFavorite118" Style="{DynamicResource LumaFavoriteButton118}" Tag="{Binding Favorite}"
+              Width="228" Height="64" FontSize="26" Margin="0,0,36,0" Focusable="False" AutomationProperties.HelpText="Botón X">
+       <ContentControl ContentTemplate="{DynamicResource ButtonPromptX}" Height="34" Width="34" Focusable="False" IsHitTestVisible="False"/>
+      </Button>
       <ContentControl x:Name="LumaAccept131" Height="36" Focusable="False"/>
       <TextBlock Text="Ver ficha" FontSize="26" Foreground="White" Margin="14,0,41,0" VerticalAlignment="Center"/>
      </StackPanel>

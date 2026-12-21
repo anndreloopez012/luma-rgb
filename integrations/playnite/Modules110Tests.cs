@@ -74,6 +74,14 @@ public sealed partial class LumaCollections {
         var owner=(LumaCollections)FormatterServices.GetUninitializedObject(typeof(LumaCollections));
         typeof(LumaCollections).GetField("api",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).SetValue(owner,api);
         owner.dispatcher=Dispatcher.CurrentDispatcher;owner.running=true;
+        var copy=new Game("Mi juego"){Id=user.Id,Favorite=true};
+        owner.ToggleFavorite118(copy);
+        Assert110(!user.Favorite&&!copy.Favorite&&games.Count==1,"remove favorite by ID");
+        owner.ToggleFavorite118(user);
+        Assert110(user.Favorite&&user.IsInstalled,"restore favorite without other changes");
+        var absent=new Game("Removed"){Id=Guid.NewGuid()};
+        owner.ToggleFavorite118(absent);
+        Assert110(!absent.Favorite&&games.Count==1,"removed game ignored");
         owner.modules110=new Module110.Options("handheld","playnite,emulators,stream");
         var remote=Enumerable.Range(0,40).Select(i=>new Module110.Row{id="game_"+i,name="Demo "+i,platform="Streaming"}).ToList();
         var emu=Module110.Systems.Select((p,i)=>new Module110.Row{id="game_"+i,name="Demo "+i,platform=p}).ToList();

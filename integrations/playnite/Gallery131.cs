@@ -26,8 +26,25 @@ public sealed partial class LumaCollections {
                 var presetId=api.MainView.GetActiveFilterPreset();
                 var preset=api.MainView.GetSortedFilterFullscreenPresets().FirstOrDefault(p=>p.Id==presetId);
                 return preset==null?"":preset.Name;
-            },SetGalleryMusic);
+            },SetGalleryMusic,ToggleFavorite118);
         }catch(Exception ex){logger.Warn("Luma · galería "+ex.GetType().Name);}
+    }
+    void ToggleFavorite118(Game selection){
+        if(selection==null||selection.Id==Guid.Empty||!running||!api.Database.IsOpen)return;
+        try{
+            var games=api.Database.Games;
+            var item=games.Get(selection.Id);
+            if(item==null||item.Hidden)return;
+            bool previous=item.Favorite;
+            try{
+                item.Favorite=!previous;
+                games.Update(item);
+            }catch{item.Favorite=previous;throw;}
+            if(!ReferenceEquals(item,selection))selection.Favorite=item.Favorite;
+        }catch(Exception ex){
+            if(logger!=null)logger.Warn("Luma · favorito "+ex.GetType().Name);
+            Notify110("Favorite","No se pudo guardar el favorito. Vuelve a intentarlo.",true);
+        }
     }
 
     // Keep Playnite's filtered/sorted view, real entries and selection intact. The
@@ -46,6 +63,9 @@ public sealed partial class LumaCollections {
         readonly Action badges;
         readonly Action<string> log;
         readonly Action<Game,bool> music;
+        readonly Action<Game> toggleFavorite;
+        readonly Button quickFavorite,gridFavorite;
+        bool favoriteHeld;
         bool musicOverlay;
         object musicEntry;
         Point pointer;
@@ -92,8 +112,9 @@ public sealed partial class LumaCollections {
             if(part==null)throw new InvalidOperationException("Falta "+name);
             return part;
         }
-        internal Gallery131(ListBox list,Grid root,Action refresh,Action<string> diagnostic,Func<string> activeCategory,Action<Game,bool> soundtrack){
+        internal Gallery131(ListBox list,Grid root,Action refresh,Action<string> diagnostic,Func<string> activeCategory,Action<Game,bool> soundtrack,Action<Game> favorite){
             Library=list;badges=refresh;log=diagnostic;music=soundtrack;
+            toggleFavorite=favorite;
             shelf=Part<Grid>(root,"LumaShelf131");
             layer=Part<Grid>(root,"LumaGallery131");
             scene=Part<Grid>(root,"scene");
@@ -104,6 +125,10 @@ public sealed partial class LumaCollections {
             category=activeCategory;
             empty=Part<TextBlock>(layer,"LumaEmpty131");
             details=Part<ButtonBase>(root,"PART_ButtonDetails");
+            quickFavorite=Part<Button>(root,"LumaFavorite118");
+            gridFavorite=Part<Button>(layer,"LumaGridFavorite118");
+            quickFavorite.Click+=FavoriteClick;
+            gridFavorite.Click+=FavoriteClick;
             tiles=Part<UniformGrid>(layer,"LumaTiles131");
             keys=Part<UniformGrid>(layer,"LumaKeys131");
             keyboard=Part<Border>(layer,"LumaKeyboard131");
@@ -150,6 +175,8 @@ public sealed partial class LumaCollections {
             // Capture on the parent, only for the two rail focus targets.
             railRoot.PreviewKeyDown+=RailKey;
             Library.KeyDown+=RailPad;
+            railRoot.AddHandler(Keyboard.KeyUpEvent,new KeyEventHandler(FavoriteRelease),true);
+            Library.LostKeyboardFocus+=FavoriteLostFocus;
             Library.GotKeyboardFocus+=ResumeRailFocus;
             Library.PreviewMouseMove+=HoverNative;
             Library.SelectionChanged+=Selected;
@@ -190,6 +217,10 @@ public sealed partial class LumaCollections {
             Library.SelectionChanged-=Selected;
             railRoot.PreviewKeyDown-=RailKey;
             Library.KeyDown-=RailPad;
+            railRoot.RemoveHandler(Keyboard.KeyUpEvent,new KeyEventHandler(FavoriteRelease));
+            Library.LostKeyboardFocus-=FavoriteLostFocus;
+            quickFavorite.Click-=FavoriteClick;
+            gridFavorite.Click-=FavoriteClick;
             Library.GotKeyboardFocus-=ResumeRailFocus;
             more.KeyDown-=RailPad;
             Library.PreviewMouseMove-=HoverNative;
@@ -280,6 +311,9 @@ public sealed partial class LumaCollections {
             object entry=overlay?(active?anchor:null):Library.SelectedItem;
             if(musicOverlay==overlay&&(!overlay||ReferenceEquals(entry,musicEntry)))return;
             musicOverlay=overlay;musicEntry=overlay?entry:null;
+            music(CardGame(entry),overlay);
+        }
+        static Game CardGame(object entry){
             Game game=entry as Game;
             if(game==null&&entry!=null){
                 try{
@@ -287,9 +321,27 @@ public sealed partial class LumaCollections {
                     if(property!=null)game=property.GetValue(entry) as Game;
                 }catch(Exception){ /* A refreshed card is temporarily unavailable. */ }
             }
-            // A null game with an overlay is intentional silence (Ver todos
-            // or no matches). Native selection takes over for details.
-            music(game,overlay);
+            return game;
+        }
+        void FavoriteClick(object sender,RoutedEventArgs e){
+            e.Handled=true;
+            if((sender==gridFavorite)==active)FavoriteCurrent();
+        }
+        void FavoriteCurrent(){
+            if(detached||pending||insideDetail||!Library.IsVisible||!Library.IsEnabled||Typing)return;
+            object entry=active?anchor:atEnd?null:Library.SelectedItem;
+            if(entry==null||!Library.Items.Contains(entry))return;
+            if(active&&(Index<0||Index>=Library.Items.Count||!ReferenceEquals(entry,Library.Items[Index])))return;
+            Game game=CardGame(entry);
+            if(game==null)return;
+            Navigating();
+            toggleFavorite(game);
+        }
+        void FavoriteRelease(object s,KeyEventArgs e){
+            if(Pad(e)=="DPadUp")favoriteHeld=false;
+        }
+        void FavoriteLostFocus(object s,KeyboardFocusChangedEventArgs e){
+            if(!Library.IsKeyboardFocusWithin)favoriteHeld=false;
         }
         // WPF can raise mouse events for stationary pointers when tiles animate
         // under them. Measure displacement in window space, never tile space.
@@ -389,10 +441,15 @@ public sealed partial class LumaCollections {
             return source==target||source is Visual&&target.IsAncestorOf(source);
         }
         void RailKey(object s,KeyEventArgs e){
-            if(e.Handled||active||detached||row.Count!=Limit||!Library.IsVisible||
+            if(e.Handled||active||detached||!Library.IsVisible||
                 Keyboard.Modifiers!=ModifierKeys.None)return;
             var source=e.OriginalSource as DependencyObject;
             if(!Owns(Library,source)&&!Owns(more,source))return;
+            // Both the stick and D-pad generate a virtual Up arrow. Only the
+            // raw D-pad gesture toggles a favorite, never that duplicate key.
+            if(e.Key==Keys.Up){e.Handled=true;return;}
+            if(e.Key==Keys.F8){e.Handled=true;if(!e.IsRepeat)FavoriteCurrent();return;}
+            if(row.Count!=Limit)return;
             string cmd;
             switch(e.Key){
                 case Keys.Left:case Keys.Right:cmd=e.Key.ToString();break;
@@ -406,9 +463,15 @@ public sealed partial class LumaCollections {
             if(!e.IsRepeat||cmd!="Enter"&&cmd!="Exit")Rail(cmd,false);
         }
         void RailPad(object s,KeyEventArgs e){
-            if(e.Handled||active||detached||row.Count!=Limit||!Library.IsVisible||
+            if(e.Handled||active||detached||!Library.IsVisible||
                 Keyboard.Modifiers!=ModifierKeys.None)return;
             string pad=Pad(e);
+            if(pad=="DPadUp"){
+                e.Handled=true;
+                if(!favoriteHeld){favoriteHeld=true;FavoriteCurrent();}
+                return;
+            }
+            if(row.Count!=Limit)return;
             string cmd;
             if(pad=="DPadLeft"||pad=="LeftStickLeft")cmd="Left";
             else if(pad=="DPadRight"||pad=="LeftStickRight")cmd="Right";
@@ -471,6 +534,7 @@ public sealed partial class LumaCollections {
             if(fromEnd&&row.Count>0)End();
             fromEnd=false;
             anchor=null;prior=null;
+            gridFavorite.DataContext=null;
             ResetPointer();SyncMusic();
             Reveal(shelf,0,-11,175);
             badges();log("cerrada");
@@ -580,6 +644,8 @@ public sealed partial class LumaCollections {
             int j=0;
             foreach(ListBoxItem tile in tiles.Children)tile.IsSelected=first+j++==cursor;
             anchor=Index<0?null:Library.Items[Index];
+            gridFavorite.DataContext=CardGame(anchor);
+            gridFavorite.Visibility=gridFavorite.DataContext==null?Visibility.Collapsed:Visibility.Visible;
             ResetPointer();SyncMusic();
             title.Text=Index<0?"":names[Index];
             position.Text=count==0?"SIN RESULTADOS":(cursor+1)+"  /  "+count;
@@ -649,6 +715,7 @@ public sealed partial class LumaCollections {
                 case Keys.Enter:cmd="Enter";break;
                 case Keys.Escape:cmd="Exit";break;
                 case Keys.Back:cmd="Delete";break;
+                case Keys.F8:e.Handled=true;if(!e.IsRepeat)FavoriteCurrent();return;
                 case Keys.Tab:cmd="Find";break;
                 case Keys.PageDown:cmd="PageDown";break;
                 case Keys.PageUp:cmd="PageUp";break;
@@ -667,7 +734,7 @@ public sealed partial class LumaCollections {
             if(pad==cancel||pad=="Back"){Input("Exit",true);return;}
             switch(pad){
                 case "Y":Input("Find",true);break;
-                case "X":Input("Delete",true);break;
+                case "X":if(Typing)Input("Delete",true);else FavoriteCurrent();break;
                 case "LeftShoulder":case "TriggerLeft":Input("PageUp",true);break;
                 case "RightShoulder":case "TriggerRight":Input("PageDown",true);break;
                 case "DPadLeft":case "LeftStickLeft":Input("Left",true);break;

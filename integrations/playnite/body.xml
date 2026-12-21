@@ -1,6 +1,73 @@
 <Grid.RowDefinitions>
     <RowDefinition Height="104"/><RowDefinition Height="*"/><RowDefinition Height="84"/>
 </Grid.RowDefinitions>
+<Grid.Resources>
+ <Style x:Key="LumaFavoriteButton118" TargetType="Button">
+  <Setter Property="Focusable" Value="False"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Background" Value="#D4121F31"/>
+  <Setter Property="BorderBrush" Value="#78F8BDCF"/>
+  <Setter Property="Foreground" Value="#FFF3F6"/>
+  <Setter Property="ToolTip" Value="Añadir a Favoritos"/>
+  <Setter Property="AutomationProperties.Name" Value="Añadir a Favoritos"/>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="Button">
+     <Grid x:Name="favoriteFace" RenderTransformOrigin=".5,.5">
+      <Border x:Name="plate" CornerRadius="16" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1.5"/>
+      <Border x:Name="highlight" CornerRadius="16" Background="Transparent"/>
+      <Viewbox StretchDirection="DownOnly" Margin="15,7">
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Path x:Name="heart118" Width="31" Height="29" Stretch="Uniform" VerticalAlignment="Center" RenderTransformOrigin=".5,.5"
+              Data="M16,29 C12,25 1,18 1,10 C1,2 11,-1 16,6 C21,-1 31,2 31,10 C31,18 20,25 16,29 Z"
+              Stroke="#FFABC1" StrokeThickness="2.6" StrokeLineJoin="Round" Fill="Transparent">
+         <Path.RenderTransform><ScaleTransform/></Path.RenderTransform>
+        </Path>
+        <TextBlock x:Name="favoriteLabel" Text="Favorito" Foreground="{TemplateBinding Foreground}" Margin="13,0,16,0"
+                   FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="{TemplateBinding FontSize}" VerticalAlignment="Center"/>
+        <ContentPresenter VerticalAlignment="Center"/>
+       </StackPanel>
+      </Viewbox>
+     </Grid>
+     <ControlTemplate.Triggers>
+      <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="True">
+       <Setter TargetName="heart118" Property="Fill" Value="#FF9FBB"/>
+       <Setter TargetName="heart118" Property="Stroke" Value="#FFD4DF"/>
+       <Setter TargetName="plate" Property="Background" Value="#F1471C36"/>
+       <Setter TargetName="plate" Property="BorderBrush" Value="#EBFF9BB9"/>
+       <Setter TargetName="favoriteLabel" Property="Text" Value="Quitar"/>
+      </DataTrigger>
+      <MultiDataTrigger>
+       <MultiDataTrigger.Conditions>
+        <Condition Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="True"/>
+        <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True"/>
+       </MultiDataTrigger.Conditions>
+       <MultiDataTrigger.EnterActions>
+        <BeginStoryboard><Storyboard FillBehavior="Stop">
+         <DoubleAnimation Storyboard.TargetName="heart118" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="1" To="1.16" Duration="0:0:0.12" AutoReverse="True" DecelerationRatio=".8"/>
+         <DoubleAnimation Storyboard.TargetName="heart118" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="1" To="1.16" Duration="0:0:0.12" AutoReverse="True" DecelerationRatio=".8"/>
+        </Storyboard></BeginStoryboard>
+       </MultiDataTrigger.EnterActions>
+      </MultiDataTrigger>
+      <Trigger Property="IsMouseOver" Value="True">
+       <Setter TargetName="highlight" Property="Background" Value="#26FFE0EB"/>
+       <Setter TargetName="plate" Property="BorderBrush" Value="#FFF9FB"/>
+      </Trigger>
+      <Trigger Property="IsPressed" Value="True">
+       <Setter TargetName="favoriteFace" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX=".965" ScaleY=".965"/></Setter.Value></Setter>
+      </Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+  <Style.Triggers>
+   <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="True">
+    <Setter Property="ToolTip" Value="Quitar de Favoritos"/>
+    <Setter Property="AutomationProperties.Name" Value="Quitar de Favoritos"/>
+   </DataTrigger>
+  </Style.Triggers>
+ </Style>
+</Grid.Resources>
 <Border Grid.RowSpan="3" Background="#060B12" IsHitTestVisible="False"/>
 @sky
 <FadeImage x:Name="PART_ImageBackground" Grid.RowSpan="3" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"/>
@@ -130,7 +197,8 @@
     <Viewbox Grid.Row="2" HorizontalAlignment="Left" VerticalAlignment="Center" StretchDirection="DownOnly">
      <StackPanel Orientation="Horizontal">@metrics</StackPanel>
     </Viewbox>
-    <StackPanel Grid.Row="3" VerticalAlignment="Bottom" Orientation="Horizontal" Height="84">
+    <Viewbox Grid.Row="3" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+    <StackPanel Orientation="Horizontal" Height="84">
      <Grid>@play @install</Grid>
      @details
      <Button x:Name="LumaAwards" Height="82" Width="342" Margin="19,0,0,0" Cursor="Hand" Focusable="False"
@@ -171,7 +239,16 @@
        </ControlTemplate.Triggers>
       </ControlTemplate></Button.Template>
      </Button>
+     <Button x:Name="LumaFavorite118" Style="{DynamicResource LumaFavoriteButton118}" Tag="{Binding SelectedGame.Favorite}"
+             Width="240" Height="82" Margin="19,0,0,0" FontSize="28" Focusable="False" AutomationProperties.HelpText="Arriba en la cruceta">
+      <Grid Width="38" Height="38" IsHitTestVisible="False">
+       <Path Data="M12,2 H26 V12 H36 V26 H26 V36 H12 V26 H2 V12 H12 Z" Fill="#46556B" Stroke="#A5B8CF" StrokeThickness="1.4" StrokeLineJoin="Round"/>
+       <Path Data="M12,13 V2 H26 V13" Fill="#F3FAFF" Stroke="#F3FAFF" StrokeThickness="1.4" StrokeLineJoin="Round"/>
+       <Path Data="M15,10 L19,5 23,10 Z" Fill="#102031"/>
+      </Grid>
+     </Button>
     </StackPanel>
+    </Viewbox>
     <TextBlock Text="{Binding SelectedGame.DisplayName,NotifyOnTargetUpdated=True}" Visibility="Collapsed">
      <TextBlock.Triggers><EventTrigger RoutedEvent="Binding.TargetUpdated"><BeginStoryboard><Storyboard FillBehavior="Stop">
       <DoubleAnimation Storyboard.TargetName="headline" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.30" AccelerationRatio=".82"/>
