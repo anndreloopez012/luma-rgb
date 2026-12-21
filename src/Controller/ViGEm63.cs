@@ -609,7 +609,11 @@ public partial class Pad
         else if(!armed68&&ButtonState()==0&&ltOut<30&&rtOut<30)armed68=true;
         isNeutral=muted||!armed68;
         // Drop feedback as well as input during the transition.
-        worker.Submit(isNeutral?new InputFrame():VirtualFrame(desired=="ps"||nintendo,now),now);
+        var frame=isNeutral?new InputFrame():VirtualFrame(desired=="ps"||nintendo,now);
+        if(isNeutral&&barActive133&&manba&&now<pulseUntil133&&desired=="xbox"&&
+           pending133==BarCommand.None&&dialog133==null&&BarOpen())
+            frame.buttons.keys=pulse133;
+        worker.Submit(frame,now);
         currentStatus=!muted&&!armed68?"release":"ready";
     }
 

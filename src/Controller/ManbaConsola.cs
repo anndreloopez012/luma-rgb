@@ -586,7 +586,7 @@ static void Loop(){
  string t="Cambios: "+changes+" | Escritorios: "+desktops+" | Inicio: "+bootState+" | Xbox: "+xboxState+" | Cuadrado: "+squareAction+" | HID "+win.registered+"/"+reports+" Casa: "+lastAction+" | Mandos: "+pads.Count+" | Giro: "+gyro.Checked+Environment.NewLine;
  foreach(var p in pads.Values)t+=String.Format("ID {0} sensor={1} reposo={2} pico={3:F2} casa={4} cuadro={5} ZL={6} L={7} R={8}\r\n",p.id,p.sensor,p.stable>=30,p.peak,p.homes,p.squares,p.aims,p.lt,p.rt);
  t+="Barra "+barActive133+" | Foco "+focused133+" | Entradas "+entered133+" | Navegación "+navigated133+" | "+lastBar133+Environment.NewLine;
- if(entered133>0)t+="Duración "+(barActive133?now-barBegan133:barDuration133)+" ms | Informes "+rawCount133+" | Señal HID "+movedHid133+" | SDL "+movedSdl133+" | Elemento "+lastTarget133+Environment.NewLine;
+ if(entered133>0)t+="Duración "+(barActive133?now-barBegan133:barDuration133)+" ms | Informes "+rawCount133+" | Señal HID "+movedHid133+" | SDL "+movedSdl133+" | Elemento "+lastTarget133+" | Xbox "+nativeBar133+Environment.NewLine;
  if(t!=prev){try{File.WriteAllText(status,t);prev=t;}catch(IOException){}}
  nextStatus=now+2000;}
 }

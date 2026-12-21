@@ -4,8 +4,9 @@ Pulsa la casa del Manba en modo Switch. Espera a que se vea la barra y suelta el
 
 | Mando | Acción con la barra abierta |
 |---|---|
-| Cruceta o palanca | Mover el foco. Mantén la dirección para repetir. |
-| LB y RB | Cambiar el foco con Mayús + Tab o Tab. |
+| Cruceta o palanca izquierda | Mover la selección dentro del panel. Mantén la dirección para repetir. |
+| Palanca derecha arriba o abajo | Retroceder o avanzar por los controles con Mayús + Tab o Tab. |
+| LB y RB | Cambiar de pestaña en los paneles compatibles con Xbox. |
 | A | Aceptar. En los iconos Inicio y Biblioteca usa la acción de Luma si Windows expone el elemento enfocado. |
 | B | Volver o salir. |
 | X | Solicitar el cierre del juego compatible que estaba en primer plano. |

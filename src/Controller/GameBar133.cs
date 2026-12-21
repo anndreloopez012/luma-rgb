@@ -12,7 +12,7 @@ using System.Text;
 public partial class Pad {
     // Only use the accessibility focus of Microsoft's own toolbar. Neither
     // window captions nor button positions identify an action reliably.
-    enum BarCommand { None, Left, Right, Up, Down, Previous, Next, Accept, Back, Home, Library }
+    enum BarCommand { None, Left, Right, Up, Down, Previous, Next, FocusPrevious, FocusNext, Accept, Back, Home, Library }
     enum BarTarget { Unknown, Other, Home, Library }
     static BarTarget Target133(string id,string label,bool trusted){
         if(!trusted)return BarTarget.Unknown;
@@ -101,6 +101,42 @@ public partial class Pad {
     }
     readonly OverlayKeys barKeys133=new OverlayKeys();
     long rawAt133=-1000;
+    bool alternate133;
+    long pulseUntil133;
+    int pulse133;
+    static Pad inputOwner133;
+    static int nativeBar133;
+    // Game Bar handles arrows on the tab strip but requires Xbox directions
+    // inside some panels. Feed the existing hidden Xbox route exclusively
+    // while Windows redirects gamepad input, never create another controller.
+    static int XboxMask133(BarCommand cmd){
+        switch(cmd){
+            case BarCommand.Up:return 1;
+            case BarCommand.Down:return 2;
+            case BarCommand.Left:return 4;
+            case BarCommand.Right:return 8;
+            case BarCommand.Previous:return 256;
+            case BarCommand.Next:return 512;
+            case BarCommand.Accept:return 4096;
+            case BarCommand.Back:return 8192;
+            default:return 0;
+        }
+    }
+    static bool NativeNavigation133(BarCommand action,long now){
+        Pad pad=inputOwner133;
+        int mask=XboxMask133(action);
+        if(mask==0||pad==null||!pad.manba||!pad.Live||!pad.hidden65||
+            pad.worker.kind!="xbox"||!BarOpen())return false;
+        pad.pulse133=mask;
+        pad.pulseUntil133=now+69;
+        nativeBar133++;
+        return true;
+    }
+    static BarCommand FocusFallback133(BarCommand input,bool right){
+        if(right&&input==BarCommand.Down)return BarCommand.FocusNext;
+        if(right&&input==BarCommand.Up)return BarCommand.FocusPrevious;
+        return input;
+    }
     int rawKeys133,rawX133,rawY133;
     static int rawCount133, movedHid133,movedSdl133;
     static long barBegan133,barDuration133;
@@ -123,6 +159,8 @@ public partial class Pad {
     }
     void BarReport133(byte[] b,int i){
         SwitchBar133(b,i,out rawKeys133,out rawX133,out rawY133);
+        int x,y;
+        alternate133=(rawKeys133&0x7800)==0&&(!AxisReport133(b,i+6,out x,out y)||Math.Max(Math.Abs(x),Math.Abs(y))<16500);
         rawAt133=clock.ElapsedMilliseconds;
         rawCount133++;
         if(OverlayKeys.Convert(rawKeys133,rawX133,rawY133)!=BarCommand.None)movedHid133++;
@@ -132,11 +170,11 @@ public partial class Pad {
         if(String.IsNullOrEmpty(map))map=faceMap;
         int buttons=Map61(ButtonState(),map);
         var cmd=OverlayKeys.Convert(buttons,ax,ay);
-        if(cmd==BarCommand.None)cmd=OverlayKeys.Convert(0,cx,cy);
+        if(cmd==BarCommand.None)cmd=FocusFallback133(OverlayKeys.Convert(0,cx,cy),true);
         if(cmd!=BarCommand.None)movedSdl133++;
         if(manba&&now-rawAt133<85&&rawAt133>=barBegan133){
             var physical=OverlayKeys.Convert(Map61(rawKeys133,map),rawX133,rawY133);
-            if(physical!=BarCommand.None||cmd>=BarCommand.Accept)cmd=physical;
+            if(physical!=BarCommand.None||cmd>=BarCommand.Accept)cmd=FocusFallback133(physical,alternate133);
         }
         return barKeys133.Step(cmd,now);
     }
@@ -214,11 +252,13 @@ public partial class Pad {
         switch(action){
             case BarCommand.Left:key=37;break;case BarCommand.Up:key=38;break;
             case BarCommand.Right:key=39;break;case BarCommand.Down:key=40;break;
+            case BarCommand.FocusPrevious:case BarCommand.FocusNext:
             case BarCommand.Previous:case BarCommand.Next:key=9;break;
             case BarCommand.Accept:key=13;break;case BarCommand.Back:key=27;break;
             default:return;
         }
-        SendBarKey133(key,action==BarCommand.Previous);
+        if(!NativeNavigation133(action,now))
+            SendBarKey133(key,action==BarCommand.Previous||action==BarCommand.FocusPrevious);
         navigated133++;
         InvalidateFocus133(now+55);
     }
@@ -226,7 +266,10 @@ public partial class Pad {
         Interlocked.Increment(ref epoch133);
         focusResult133=focused133=BarTarget.Unknown;focusDue133=next;
     }
-    static void ResetKeys133(){foreach(var pad in pads.Values)pad.barKeys133.Reset();}
+    static void ResetKeys133(){
+        inputOwner133=null;
+        foreach(var pad in pads.Values){pad.barKeys133.Reset();pad.pulseUntil133=0;pad.pulse133=0;}
+    }
     static void UpdateBar133(long now){
         if(now>=checkBar133){
             checkBar133=now+(barActive133||pending133!=BarCommand.None?35:85);
@@ -236,7 +279,7 @@ public partial class Pad {
                 ResetKeys133();InvalidateFocus133(now);acceptPending133=false;
                 if(current){
                     entered133++;barBegan133=now;barDuration133=0;
-                    rawCount133=movedHid133=movedSdl133=0;lastTarget133=BarTarget.Unknown;
+                    rawCount133=movedHid133=movedSdl133=nativeBar133=0;lastTarget133=BarTarget.Unknown;
                     if(dialog133!=null)CancelDialog133();
                     if(now-targetSeen133>1800)barGame133=null;
                 }else{afterBar133=now+230;barDuration133=now-barBegan133;}
@@ -274,6 +317,7 @@ public partial class Pad {
             if(dialog133==null&&pad.family=="xbox"&&!pad.Live)continue;
             var input=pad.ReadBar133(now);
             if(input==BarCommand.None)continue;
+            inputOwner133=pad;
             if(input==BarCommand.Accept&&barActive133){
                 // Read the target after the last direction has actually moved focus.
                 acceptPending133=true;acceptUntil133=now+530;
