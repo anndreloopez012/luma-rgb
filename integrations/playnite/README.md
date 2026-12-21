@@ -1,4 +1,4 @@
-# Luma Deck 1.18.0 para Playnite
+# Luma Deck 1.18.1 para Playnite
 
 La [galería de portadas](Guia-Playnite.md#ver-todos) muestra diez juegos y un acceso a todas las páginas de la colección. La tarjeta adicional nunca ocupa un registro del catálogo. [Gallery131.cs](Gallery131.cs) conserva la selección de Playnite y reutiliza sus plantillas, las cintas y los logros. La cuadrícula solo materializa las 24 portadas de la página visible.
 
@@ -10,7 +10,7 @@ La fila navega por índice incluso si el control nativo aún no ha creado el con
 
 [Guía de controles](Guia-Playnite.md#mi-consola) · [Pruebas de la consola](Console90Tests.cs) · [Contrato de biblioteca](Library70.cs)
 
-Luma Deck 1.18.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
+Luma Deck 1.18.1 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
 
 | Vista | Acceso desde el mando |
 | --- | --- |
@@ -46,7 +46,7 @@ La extensión usa la edición y los módulos guardados por el instalador en `HKC
 - El módulo de partidas requiere `saves.json` y `Saves110.ps1`. Para Epic y GOG se invoca **Before** con el GUID interno de Playnite al iniciar y **After** al terminar. Un fallo de preparación cancela el arranque. La copia final se ejecuta en segundo plano e impide relanzar ese mismo juego durante la operación.
 - El paquete independiente contiene exclusivamente el complemento, tema, licencias, documentación y huellas. Para regenerarlo ejecuta en esta carpeta `./build.ps1`, `./test.ps1` y `./package-deck.ps1` con PowerShell 7. El ZIP se guarda en `test`. Usa `-Destination` para elegir otra carpeta.
 
-### Validación de la versión 1.18.0
+### Validación de la versión 1.18.1
 
 Las pruebas de migración simulan una biblioteca de la versión anterior e incluyen correcciones sucesivas de títulos, edición manual de imágenes en el mismo archivo, sustitución de pósteres por carátulas y actualizaciones repetidas sin copias duplicadas.
 
@@ -169,7 +169,7 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 .\manage.ps1 -Action Verify
 ```
 
-Comprueba que el registro contiene `Luma Deck 1.18.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Instalados cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
+Comprueba que el registro contiene `Luma Deck 1.18.1`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Recientes cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
 
@@ -217,7 +217,7 @@ Los catálogos públicos pueden cambiar o no tener datos para una edición. Las 
 
 La búsqueda de [música por tarjeta](Guia-Playnite.md#música-por-tarjeta) empieza tras 330 ms sin cambiar de selección. [Soundtracks118.cs](Soundtracks118.cs) da prioridad a la ruta elegida en el centro, al audio por identificador y a ExtraMetadata. Después consulta las carpetas de música del usuario, las bandas sonoras de la instalación y los álbumes locales de Steam. Las respuestas tardías de otras portadas se descartan. Una selección manual guarda una ruta local en un archivo .track. Se omiten enlaces y rutas de red. La búsqueda de álbumes en Steam requiere una acción explícita.
 
-Si no hay una pista reproducible, el canal de fondo de Playnite mantiene el bucle de **Órbita**. Los fundidos duran 650 ms. Al abrir un juego o perder el foco se silencia la biblioteca. Se respeta el volumen de fondo de Playnite y se conserva el volumen de Windows.
+Si no hay una pista propia, el fondo compartido usa la selección privada de Música → Fondo sin álbum o el primer archivo reproducible por nombre de Música → Luma → Fondo. Sin archivo, el canal de fondo de Playnite mantiene el bucle de **Órbita**. Los fundidos duran 650 ms. Al abrir un juego o perder el foco se silencia la biblioteca. Se respeta el volumen de fondo de Playnite y se conserva el volumen de Windows.
 
 La grabación local requiere preparación por título y un segundo gesto en el juego. [MenuTarget118.cs](MenuTarget118.cs) valida la ventana y el proceso. [MenuLoopback118.cs](MenuLoopback118.cs) usa WASAPI por proceso en sistemas compatibles y cancela si cambia el foco. Sin acceso al proceso se omite la captura. El micrófono y la mezcla general de Windows quedan fuera. [MenuClip118.cs](MenuClip118.cs) guarda hasta 25 segundos en `Music/Menus/<GUID>.wav` dentro de los datos privados del complemento. El ZIP y el instalador se construyen desde el código fuente y excluyen los datos de usuario.
 
@@ -264,7 +264,7 @@ Para deshacer solo el perfil, desactiva los complementos desde el modo escritori
 
 ## Orden y actualizaciones
 
-El primer grupo reúne Instalados, Recientes y Favoritos. Después aparecen Steam, Epic, GOG y Xbox Game Pass, seguidos de otras bibliotecas instaladas, PC y las consolas emuladas. Las colecciones personalizadas mantienen su orden relativo. Todos y Más jugados cierran la fila. La selección rápida y la navegación con los botones superiores usan el mismo orden nativo de Playnite. El orden también se aplica a la lista compartida en escritorio.
+El primer grupo reúne Recientes y Favoritos. El corazón cambia con ↑ en la fila, X en la cuadrícula o F8. Después aparecen Steam, Epic, GOG y Xbox Game Pass, seguidos de otras bibliotecas instaladas, PC y las consolas emuladas. Las colecciones personalizadas mantienen su orden relativo. Instalados, Todos y Más jugados permanecen en el catálogo (L3), fuera de la barra. Los filtros vacíos reservan una fila independiente para el aviso. La selección rápida y la navegación con los botones superiores usan el mismo orden nativo de Playnite. El orden también se aplica a la lista compartida en escritorio.
 
 Xbox Game Pass muestra todos los títulos importados por el complemento Xbox, incluidas las compras. Esta etiqueta no valida el estado de una suscripción. Las colecciones de plataforma Xbox que creó Luma siguen disponibles desde el selector completo y se omiten en el acceso rápido. Las colecciones de otras fuentes conservan sus nombres y condiciones.
 

@@ -2,6 +2,8 @@
 
 ## Ver todos
 
+**Recientes** abre la barra rápida, seguida de **Favoritos**, tiendas y plataformas. Con una portada seleccionada pulsa **↑ en la cruceta** para añadirla o quitarla de Favoritos. En la cuadrícula usa **X** con el teclado de búsqueda cerrado. También puedes pulsar **F8** o hacer clic en el corazón. Si quitas el último favorito, el aviso aparece debajo de las categorías y puedes cambiar de colección con **LB / RB**.
+
 En una colección de más de diez juegos verás diez portadas y una tarjeta **Ver todos**. Entra con el botón de confirmar del mando o haz clic en la tarjeta. También puedes hacer clic en **Biblioteca** para abrir la cuadrícula de cualquier colección, incluso si solo tiene un juego.
 
 En la fila, pulsa **derecha** desde la novena portada para llegar al décimo juego. Una pulsación más selecciona **Ver todos**. El gatillo derecho salta directamente a **Ver todos** y el izquierdo vuelve al principio. Al salir de la cuadrícula regresas a la posición de entrada. Los pequeños movimientos del ratón al navegar con mando se ignoran. Un clic, la rueda o un desplazamiento intencional permiten retomar el ratón.
@@ -12,7 +14,7 @@ Dentro de la cuadrícula puedes usar estos controles.
 * **Y** abre el teclado en pantalla. Escribe con la cruceta y el botón de confirmar, borra con **X** y vuelve a los resultados con **Y**. También puedes empezar a escribir en un teclado físico. Las tildes y las mayúsculas son opcionales.
 * **Confirmar** abre la ficha del juego elegido. Al volver recuperas el mismo lugar. **Volver** cierra el teclado, borra la búsqueda si la hay y regresa a la fila.
 
-La cuadrícula sigue el filtro y el orden de Playnite. Para recorrer la biblioteca entera selecciona la categoría **Todos** y quita los filtros de búsqueda previos.
+La cuadrícula sigue el filtro y el orden de Playnite. Para recorrer la biblioteca entera pulsa la palanca izquierda **L3**, selecciona **Todos** y quita los filtros de búsqueda previos.
 
 ## Mi consola
 
@@ -95,13 +97,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.18.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.18.1, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.18.0
+## Aspecto y controles de la versión 1.18.1
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -220,11 +222,13 @@ La configuración afecta a mandos que SDL reconozca y cuyas posiciones se puedan
 
 Inclina la palanca derecha hacia la izquierda desde la fila, o abre **Ver ficha → Música**. La selección de la fila y la de la cuadrícula comparten el mismo audio. Detente un instante sobre la portada y verás el título de la pista en la cabecera. Al navegar deprisa, Luma espera a que te detengas.
 
-Primero suena la canción que elegiste para ese juego. En modo automático, Luma busca el álbum instalado y las carpetas locales de música. También puedes añadir pistas a **Música → Luma → nombre del juego**. Si falta una pista reproducible, sonará **Órbita · Luma**, una composición original de 96 segundos con órgano, cuerdas y piano. Continúa sin reiniciarse al pasar entre juegos que comparten ese fondo. Al abrir una partida o cambiar de aplicación se silencia la biblioteca.
+Primero suena la canción que elegiste para ese juego. En modo automático, Luma busca el álbum instalado y las carpetas locales de música. También puedes añadir pistas a **Música → Luma → nombre del juego**. Si falta una pista reproducible, se usa el fondo compartido. En **Música → Fondo sin álbum → Elegir fondo** puedes elegir una canción local con el mando. **Volver al fondo automático** busca la primera pista por nombre en **Música → Luma → Fondo**. Si la carpeta está vacía sonará **Órbita · Luma**, una composición original de 96 segundos con órgano, cuerdas y piano. Continúa sin reiniciarse al pasar entre juegos que comparten ese fondo. Al abrir una partida o cambiar de aplicación se silencia la biblioteca.
+
+**Crédito musical** · [Cornfield Chase](https://www.youtube.com/watch?v=JuSsvM8B4Jc), compuesta por Hans Zimmer para [Interstellar · WaterTower Music](https://www.watertower-music.com/release/interstellar-original-motion-picture-soundtrack-expanded-edition/). Para usarla como fondo guarda una copia local autorizada en **Música → Luma → Fondo**. La grabación pertenece a sus titulares y queda fuera del repositorio y del instalador.
 
 1. Abre **Álbum del juego** para elegir una pista detectada con **A**. **B** vuelve un nivel. Si no hay pistas puedes usar **Buscar álbum en Steam**. Solo al abrir esta consulta se envía el título al catálogo.
 2. Usa **Elegir canción** para asociar un archivo local de menos de 512 MB. Se admiten MP3, WAV, FLAC y M4A según los códecs de Windows. El selector de Luma admite el mando.
-3. **Volver a la selección automática** quita la asociación y conserva el archivo. Si mueves el archivo, vuelve a seleccionarlo.
+3. **Cambiar canción → Volver a la selección automática** quita la asociación y conserva el archivo. Si mueves el archivo, vuelve a seleccionarlo.
 4. **Silenciar música** se aplica a toda la biblioteca. Para cambiar el volumen usa **Menú → Configuración → Audio**. Los efectos del mando se regulan por separado.
 
 #### Guardar música del menú
@@ -249,7 +253,7 @@ La opción de presencia de Playnite envía el nombre del juego en ejecución a D
 
 ## Tiendas y plataformas
 
-- **Instalados** muestra los juegos que Playnite reconoce como instalados y prioriza los usados recientemente. La biblioteca guarda la última colección elegida. Para consultar el catálogo completo regresa a **Todos**.
+- Pulsa **L3** para consultar todos los filtros, incluidos **Instalados**, **Todos** y **Más jugados**. Se conservan fuera del recorrido rápido. La biblioteca recuerda tu última colección visible.
 - **Epic**, **GOG**, **Steam** y **Xbox Game Pass** agrupan los juegos por su integración de biblioteca. Xbox Game Pass incluye también tus compras de Xbox. Las pestañas Xbox One y Xbox Series específicas de Luma se ocultan del carril, pero siguen en el catálogo de la palanca izquierda. Para ver, por ejemplo, solo los juegos instalados de Steam, entra en Steam, pulsa la palanca derecha y marca Instalados.
 - **PC** y las consolas agrupan por plataforma. En el modo escritorio, agrega un emulador compatible y los juegos que tengas derecho a utilizar. Comprueba que cada ficha tiene asignada su plataforma y que el juego no está oculto. Al importar un juego, el complemento crea una colección para su plataforma si todavía no existe. Si cambias manualmente la plataforma de una ficha ya importada, actualiza la biblioteca o vuelve a abrir Playnite para añadir la colección.
 - No se crean pestañas de consolas vacías por anticipado. Si quitas todos los juegos de una plataforma, la colección previamente creada se conserva. Puedes ocultarla en la configuración de filtros de Playnite.
