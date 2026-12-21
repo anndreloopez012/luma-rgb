@@ -19,6 +19,7 @@ Desde la versión candidata 12.0, **Menú → Sistema → Mantenimiento** reúne
 | Contenido | Cómo se recupera |
 | --- | --- |
 | Deck de la PC y ajustes admitidos de iluminación, periféricos y mandos | Se restauran desde el archivo de esa cuenta de Windows. |
+| Jugadores de Luma Deck desde 14.0 | Avatares, favoritos locales, actividad, colecciones personales, fondo y preferencia de avances de Steam si existen. Cierra Playnite antes de restaurar. Los favoritos del perfil principal permanecen en la base de Playnite. |
 | Perfiles de audio, salidas, ajustes y rutas de aplicación | Si el archivo existía al guardar, se recupera completo. Verifica las salidas si cambiaste de dispositivos. |
 | Reglas por juego y dispositivo | Conservan sus referencias a perfiles de audio, iluminación, mando y energía. |
 | Diseños de los teléfonos | **Guardar perfiles** los exporta aparte, junto con el diseño de la PC, a una carpeta de extensión `.Deck`. Para restaurarlos usa la importación del Deck. Estos JSON son legibles. Consérvalos en privado. |

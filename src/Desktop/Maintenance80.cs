@@ -16,7 +16,7 @@ partial class Luz {
     void BackupNow80(){
         try{
             var local=Snapshot80();BackupDeck60(local);
-            MessageBox.Show("Se guardaron el Deck y los perfiles de esta cuenta de Windows, incluidos los de audio y juego que tengas guardados. Los diseños móviles se exportaron por separado y se pueden importar desde el Deck.","Copia local");
+            MessageBox.Show("Se guardaron el Deck y los perfiles de esta cuenta de Windows, incluidos audio, reglas, jugadores, fondo y avances disponibles. Los diseños móviles se exportaron por separado y se pueden importar desde el Deck.","Copia local");
         }catch{MessageBox.Show("No se pudo completar la copia. Revisa los perfiles de audio y juego, el espacio disponible y los permisos de la carpeta de Luma.");}
     }
     void PickRestore80(){
@@ -32,10 +32,10 @@ partial class Luz {
                 string audio=snapshot.audio==null?"Audio · conservar perfiles actuales":"Audio · recuperar perfiles guardados";
                 string games=snapshot.games==null?"Juegos · conservar reglas actuales":"Juegos · recuperar reglas guardadas";
                 if(MessageBox.Show("Al volver a abrir Luma se recuperarán "+snapshot.values.Count+" ajustes y el Deck de esta PC.\n\n"+
-                    audio+"\n"+games+"\n\nSe guardará una copia antes de empezar. Las sesiones móviles y las partidas se conservan. ¿Programar la restauración?",
+                    audio+"\n"+games+(HasConsole140(snapshot)?"\nConsola · recuperar los jugadores y preferencias incluidos"+(snapshot.previews=="steam-allowed"?" (avances en línea de Steam)":""):"")+"\n\nSe guardará una copia antes de empezar. Las sesiones móviles y las partidas se conservan. ¿Programar la restauración?",
                     "Luma · Recuperar",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
                 Atomic60(Pending80,name);
-                MessageBox.Show("Al terminar tu partida, usa Salir de Luma en la bandeja y vuelve a abrirla. También se aplicará al iniciar sesión.");
+                MessageBox.Show("Al terminar tu partida, cierra Playnite, usa Salir de Luma en la bandeja y vuelve a abrirla. También se aplicará al iniciar sesión.");
             }catch{MessageBox.Show("Selecciona una copia válida de esta cuenta en la carpeta de Luma.");}
         }
     }
@@ -46,7 +46,7 @@ partial class Luz {
         Chip("Volver",747,77,144,()=>Navigate57(4),false,0xe72b);
         Txt("Perfiles y Deck de esta cuenta   ·   Windows conserva tus sesiones vinculadas",27,140,14,muted);
         string[] titles={"Guardar perfiles","Restaurar copia","Compatibilidad",checking80?"Comprobando…":"Buscar actualización","Versión anterior","Primeros pasos"};
-        string[] sub={"Audio, juegos y Deck","Con copia de seguridad previa","Catálogo de hardware","Descarga verificada","Preparar la edición previa","Repetir la configuración"};
+        string[] sub={"Jugadores, audio, juegos y Deck","Con copia de seguridad previa","Catálogo de hardware","Descarga verificada","Preparar la edición previa","Repetir la configuración"};
         Action[] act={BackupNow80,PickRestore80,Catalog80,()=>Updates80(false,false),()=>Updates80(true,false),Tour80};
         for(int i=0;i<6;i++){
             int x=26+i%3*292,y=173+i/3*154;

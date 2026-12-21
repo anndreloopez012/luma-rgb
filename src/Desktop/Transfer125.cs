@@ -156,6 +156,8 @@ partial class Luz {
                         var p=await Task.Run(()=>Read125(Encoding.UTF8.GetString(TripBytes125(File.ReadAllBytes(path),pass,false))));
                         if(view.IsDisposed)return;
                         var snap=Capture80();
+                        // A portable import must never roll back subsequent local player activity.
+                        snap.players=snap.previews=null;snap.panorama=null;
                         string summary=Merge125(p,snap,ConsoleLibrary80.Read());
                         if(MessageBox.Show(view,summary+"\n\nSe guardará una copia local. ¿Importar al reiniciar Luma?","Luma · Vista previa",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){hint.Text="Cancelado. No se aplicó ningún cambio.";return;}
                         Snapshot80();

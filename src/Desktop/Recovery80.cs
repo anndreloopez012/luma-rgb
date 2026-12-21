@@ -18,7 +18,8 @@ partial class Luz {
         public int version=1;
         public string desktop;
         // v2 contains two optional JSON documents. Neither can specify a path.
-        public string audio,games;
+        public string audio,games,players,previews;
+        public int? panorama;
         public List<Saved80> values=new List<Saved80>();
     }
     static readonly byte[] purpose80=Encoding.UTF8.GetBytes("Luma.ProfileBackup.1");
@@ -52,8 +53,9 @@ partial class Luz {
         if(fields==null||!names.All(fields.ContainsKey))throw new InvalidDataException();
     }
     static void Validate119(Backup80 snap){
+        ValidateConsole140(snap);
         if(snap.version==1&&snap.audio==null&&snap.games==null)return;
-        if(snap.version!=2)throw new InvalidDataException();
+        if(snap.version!=2&&snap.version!=3)throw new InvalidDataException();
         if(snap.audio!=null){
             if(Encoding.UTF8.GetByteCount(snap.audio)>1048576)throw new InvalidDataException();
             RequireFields119(snap.audio,"saved","active","defaults");
@@ -79,6 +81,7 @@ partial class Luz {
         CheckPath119(Local60);
         var snap=new Backup80{desktop=Json4(LocalDeck60(Local60))};
         CaptureProfiles119(PadFolder61,snap);
+        CaptureConsole140(PadFolder61,snap,(int)Registry.GetValue(@"HKEY_CURRENT_USER\"+key,"Panorama120",0));
         using(var reg=Registry.CurrentUser.OpenSubKey(key)){
             if(reg!=null)foreach(string n in reg.GetValueNames().Where(Setting80)){
                 var v=reg.GetValue(n);
@@ -88,12 +91,12 @@ partial class Luz {
         return snap;
     }
     internal static byte[] Protect80(Backup80 data){
-        return ProtectedData.Protect(Encoding.UTF8.GetBytes(Json4(data)),purpose80,DataProtectionScope.CurrentUser);
+        return ProtectedData.Protect(Encoding.UTF8.GetBytes(new JavaScriptSerializer{MaxJsonLength=BackupLimit140}.Serialize(data)),purpose80,DataProtectionScope.CurrentUser);
     }
     internal static Backup80 Unseal80(byte[] bytes){
-        if(bytes.Length>8388608)throw new InvalidDataException();
+        if(bytes.Length>BackupLimit140)throw new InvalidDataException();
         string s=Encoding.UTF8.GetString(ProtectedData.Unprotect(bytes,purpose80,DataProtectionScope.CurrentUser));
-        var data=new JavaScriptSerializer{MaxJsonLength=8388608,RecursionLimit=16}.Deserialize<Backup80>(s);
+        var data=new JavaScriptSerializer{MaxJsonLength=BackupLimit140,RecursionLimit=16}.Deserialize<Backup80>(s);
         if(data==null||Decode60(data.desktop)==null||data.values==null||data.values.Count>100||
             data.values.Any(x=>x==null||!Setting80(x.name)||((x.number.HasValue?1:0)+(x.text==null?0:1)+(x.list==null?0:1))!=1||
                 x.list!=null&&x.list.Any(v=>v==null))||data.values.Select(x=>x.name).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=data.values.Count)
@@ -121,12 +124,13 @@ partial class Luz {
         if(!System.Text.RegularExpressions.Regex.IsMatch(name??"",@"\ALuma-\d{8}-\d{6}-\d{3}-[a-f0-9]{5}\.luma\z"))throw new InvalidDataException();
         var info=new FileInfo(Path.Combine(Vault80,name));
         CheckPath119(info.FullName);
-        if(!info.Exists||info.Length>8388608||(info.Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
+        if(!info.Exists||info.Length>BackupLimit140||(info.Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
         return Unseal80(File.ReadAllBytes(info.FullName));
     }
     static void Apply80(Backup80 snapshot){
         CheckPath119(Local60);
         using(var reg=Registry.CurrentUser.CreateSubKey(key)){
+            if(snapshot.panorama.HasValue)reg.SetValue("Panorama120",snapshot.panorama.Value);
             foreach(var item in snapshot.values){
                 if(!Setting80(item.name))throw new InvalidDataException();
                 if(item.number.HasValue)reg.SetValue(item.name,item.number.Value);
@@ -144,6 +148,7 @@ partial class Luz {
     // game rules. On rollback remove a newly created file only if unchanged.
     static void Profiles119(string root,Backup80 target,Backup80 undo){
         Validate119(target);
+        ConsoleFiles140(root,target,undo);
         foreach(bool audio in new[]{true,false}){
             string path=ProfilePath119(root,audio);
             string value=audio?target.audio:target.games;
@@ -162,14 +167,14 @@ partial class Luz {
         if(ids.Length!=2)throw new InvalidDataException();
         var before=read(ids[0]);
         var attempted=read(ids[1]);
-        if(before.version!=2)throw new InvalidDataException();
+        if(before.version<2)throw new InvalidDataException();
         Profiles119(root,before,attempted);
         apply(before);
         File.Delete(journal);
     }
     static void Restore119(string root,string journal,string before,string name,Func<string,Backup80> read,Action<Backup80> apply){
         var snapshot=read(name);
-        if(read(before).version!=2)throw new InvalidDataException();
+        if(read(before).version<2)throw new InvalidDataException();
         CheckPath119(journal);
         if(File.Exists(journal))throw new IOException();
         Atomic60(journal,before+"\n"+name);
@@ -185,14 +190,18 @@ partial class Luz {
     static string RestorePending80(){
         string journal=Path.Combine(Vault80,"revertir119.txt");
         try{
+            if((File.Exists(journal)||File.Exists(Pending80))&&DeckRunning140())
+                return "Cierra Playnite y reinicia Luma para completar la recuperación de perfiles.";
             if(File.Exists(journal)){
                 Recover119(PadFolder61,journal,ReadBackup80,Apply80);
                 return "Se revirtieron los cambios de una restauración interrumpida. Revisa Mantenimiento.";
             }
             if(!File.Exists(Pending80))return null;
-            string name=ReadText119(Pending80,128);File.Delete(Pending80);
+            string name=ReadText119(Pending80,128);
             var data=ReadBackup80(name);
-            Restore119(PadFolder61,journal,Path.GetFileName(Snapshot80()),name,ReadBackup80,Apply80);
+            string before=Path.GetFileName(Snapshot80());
+            File.Delete(Pending80);
+            Restore119(PadFolder61,journal,before,name,ReadBackup80,Apply80);
             return data.version==1?"Copia anterior recuperada. Se mantuvieron tus perfiles de audio y juego.":
                 "Se recuperaron el Deck y los perfiles incluidos en la copia. Tus teléfonos siguen vinculados.";
         }catch{return File.Exists(journal)?"Recuperación pendiente. Revisa los permisos de Luma y reinicia la aplicación.":

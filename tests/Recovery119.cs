@@ -39,7 +39,7 @@ partial class Luz {
             target=Unseal80(protectedData);
             check(target.version==2&&target.audio==sound&&target.games==games,"v2 captures both profile files");
             foreach(var invalid in new[]{
-                new Backup80{desktop=desktop,version=3},new Backup80{desktop=desktop,version=1,audio=sound},
+                new Backup80{desktop=desktop,version=4},new Backup80{desktop=desktop,version=1,audio=sound},
                 new Backup80{desktop=desktop,version=2,audio="{}"},new Backup80{desktop=desktop,version=2,games="{}"},
                 new Backup80{desktop=desktop,version=2,audio=sound.Replace(id,"invalid")},
                 new Backup80{desktop=desktop,version=2,games=games.Replace("all-games","wrong-key")},
@@ -77,6 +77,30 @@ partial class Luz {
                 AudioProfiles113.Decode119(File.ReadAllText(audio)).saved.Single().id,"Restored game references restored audio");
             Restore119(root,journal,"b","old",read,applied.Add);
             check(File.ReadAllText(audio)==sound&&File.ReadAllText(rules)==games,"v1 leaves newer profiles intact");
+            var modern=new Backup80{desktop=desktop};
+            var playerFile=ConsolePath140(root,true);var choices=ConsolePath140(root,false);
+            var roster=Json4(new{version=1,active=0,players=new[]{new{avatar=2,favorites=new[]{id},sessions=new Dictionary<string,object>{{id,new{seconds=123,plays=1,last=""}}}}}});
+            Atomic60(playerFile,roster);Atomic60(choices,"steam-allowed");
+            CaptureConsole140(root,modern,6);
+            var copy=Unseal80(Protect80(modern));
+            check(copy.players==roster&&copy.panorama==6&&copy.previews=="steam-allowed","Sealed console choices");
+            File.Delete(playerFile);Atomic60(choices,"off");
+            var original=new Backup80{desktop=desktop};CaptureConsole140(root,original,0);
+            copies["new"]=copy;copies["pre"]=original;
+            try{Restore119(root,journal,"pre","new",read,s=>{if(s==copy)throw new IOException();});}catch(IOException){}
+            check(!File.Exists(playerFile)&&File.ReadAllText(choices)=="off"&&!File.Exists(journal),"Roll back player creation and preview choice");
+            Restore119(root,journal,"pre","new",read,applied.Add);
+            check(File.ReadAllText(playerFile)==roster&&File.ReadAllText(choices)=="steam-allowed","Player data restored");
+            Restore119(root,journal,"new","old",read,applied.Add);
+            check(File.ReadAllText(playerFile)==roster&&File.ReadAllText(choices)=="steam-allowed","Legacy archive preserves console settings");
+            foreach(var bad in new[]{new Backup80{version=3,players="{}"},new Backup80{version=3,players=roster.Replace(id,"file://invalid")},
+                    new Backup80{version=3,panorama=3},new Backup80{version=3,previews="https://test"},new Backup80{version=2,players=roster}}){
+                bool blocked=false;try{Validate119(bad);}catch(InvalidDataException){blocked=true;}
+                check(blocked,"Reject bad console fields");
+            }
+            File.Delete(playerFile);File.Delete(choices);
+            Directory.Delete(Path.GetDirectoryName(playerFile));
+            for(string directory=Path.GetDirectoryName(choices);directory!=root;directory=Path.GetDirectoryName(directory))Directory.Delete(directory);
             string hash="BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD";
             var update=new Releases80.Release{
                 version="99.0",branch="dist/luma-99.0-playnite-1.0.0",
