@@ -103,6 +103,8 @@ public partial class Pad
         Assert(OverlayKeys.Convert(hb,hx,hy)==BarCommand.None,"no phantom right stick");
         Assert(XboxMask133(BarCommand.Up)==1&&XboxMask133(BarCommand.Down)==2&&XboxMask133(BarCommand.Right)==8&&XboxMask133(BarCommand.Left)==4,"Game Bar native D-pad");
         Assert(XboxMask133(BarCommand.Home)==0&&XboxMask133(BarCommand.Library)==0&&XboxMask133(BarCommand.Accept)==4096,"reserve shortcuts");
+        Assert(RecoverLibrary133(370,true,true)&&RecoverLibrary133(0,true,true),"after A and closing the overlay");
+        Assert(!RecoverLibrary133(40,false,true)&&!RecoverLibrary133(1810,true,true)&&!RecoverLibrary133(100,true,false),"handoff scope");
         Assert(FocusFallback133(BarCommand.Up,false)==BarCommand.Up&&FocusFallback133(BarCommand.Down,true)==BarCommand.FocusNext&&FocusFallback133(BarCommand.Up,true)==BarCommand.FocusPrevious,"right stick moves focus");
         string path=@"\\?\hid#vid_057e&pid_2009#7&abc&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}";
         Assert(Collection65(path)==@"HID\VID_057E&PID_2009\7&ABC&0&0000","exact collection identity");

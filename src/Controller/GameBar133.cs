@@ -46,9 +46,27 @@ public partial class Pad {
             }
         }catch{return false;}
     }
-    static BarTarget ReadTarget133(){
+    // Some versions keep FocusedElement on the application behind the
+    // overlay. Search only the Microsoft overlay's own focused control.
+    static AutomationElement ToolbarFocus133(){
+        foreach(var p in Process.GetProcessesByName("GameBar"))using(p){
+            if(!Trusted133(p.Id))continue;
+            var children=AutomationElement.RootElement.FindAll(TreeScope.Children,
+                new PropertyCondition(AutomationElement.ProcessIdProperty,p.Id));
+            int n=0;
+            foreach(AutomationElement view in children){
+                if(++n>12)break;
+                if(view.Current.IsOffscreen)continue;
+                var focused=view.FindFirst(TreeScope.Descendants,new PropertyCondition(AutomationElement.HasKeyboardFocusProperty,true));
+                if(focused!=null&&focused.Current.ProcessId==p.Id)return focused;
+            }
+        }
+        return null;
+    }
+    static BarTarget ReadTarget133(bool accepting){
         try{
             var item=AutomationElement.FocusedElement;
+            if(accepting&&(item==null||!Trusted133(item.Current.ProcessId)))item=ToolbarFocus133();
             if(item==null || !Trusted133(item.Current.ProcessId))return BarTarget.Unknown;
             int pid=item.Current.ProcessId;
             for(int i=0;i<5&&item!=null;i++){
@@ -207,9 +225,10 @@ public partial class Pad {
         int epoch=epoch133;
         focusDue133=now+135;
         focusLimit133=now+480;
+        bool accepting=acceptPending133;
         focusRead133=1;
         ThreadPool.QueueUserWorkItem(delegate{
-            BarTarget found=ReadTarget133();
+            BarTarget found=ReadTarget133(accepting);
             if(epoch==Volatile.Read(ref epoch133))focusResult133=found;
             focusRead133=2;
         });
@@ -228,6 +247,139 @@ public partial class Pad {
             if(shift)keybd_event(16,42,2,UIntPtr.Zero);
         }
     }
+    static long handoff133;
+    static bool exited133;
+    static long focusBy133,focusAgain133,focusedSince133;
+    static int confirmed133;
+    static GameWindow133 sourceGame133;
+    static bool homeIfIndicated133;
+    static bool XboxHost133(int pid){
+        try{
+            using(var p=Process.GetProcessById(pid)){
+                string name=p.ProcessName.ToLowerInvariant();
+                if(name!="xboxpcapp"&&name!="xboxpcappce"&&name!="xboxpcappft"&&name!="msedgewebview2")return false;
+                var h=OpenBar133(0x1000,false,pid);
+                if(h==IntPtr.Zero)return false;
+                uint size=256;var package=new StringBuilder(256);
+                try{return GetPackageFamilyName(h,ref size,package)==0&&
+                    package.ToString().Equals("Microsoft.GamingApp_8wekyb3d8bbwe",StringComparison.OrdinalIgnoreCase);}
+                finally{CloseBar133(h);}
+            }
+        }catch{return false;}
+    }
+    static bool XboxClient133(IntPtr h){
+        if(h==IntPtr.Zero)return false;
+        int pid;GetWindowThreadProcessId(h,out pid);
+        if(XboxHost133(pid))return true;
+        try{using(var p=Process.GetProcessById(pid)){
+            if(!p.ProcessName.Equals("ApplicationFrameHost",StringComparison.OrdinalIgnoreCase))return false;
+        }}catch{return false;}
+        bool found=false;
+        EnumChildWindows(h,delegate(IntPtr c,IntPtr arg){
+            int child;GetWindowThreadProcessId(c,out child);
+            if(child!=pid)found=XboxHost133(child);
+            return !found;
+        },IntPtr.Zero);
+        return found;
+    }
+    static bool RecoverLibrary133(long age,bool closed,bool xboxClient){
+        return closed&&xboxClient&&age>=0&&age<=1800;
+    }
+    static IntPtr DeckWindow133(){
+        string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Playnite\Playnite.FullscreenApp.exe");
+        foreach(var p in Process.GetProcessesByName("Playnite.FullscreenApp"))using(p){
+            try{
+                if(p.SessionId==Process.GetCurrentProcess().SessionId&&
+                    String.Equals(path,p.MainModule.FileName,StringComparison.OrdinalIgnoreCase))return p.MainWindowHandle;
+            }catch{}
+        }
+        return IntPtr.Zero;
+    }
+    static void OpenDeck133(long now){
+        focusBy133=now+12500;focusAgain133=now+200;focusedSince133=0;
+        lastBar133="Abriendo Luma";nextStatus=0;
+        try{ConsoleHome();}catch{focusBy133=0;lastBar133="Playnite no disponible";}
+    }
+    static void CheckDeck133(bool current,long now){
+        if(focusBy133==0||now<focusAgain133)return;
+        if(current||now>=focusBy133){focusBy133=0;lastBar133="Retorno sin confirmar";nextStatus=0;return;}
+        focusAgain133=now+160;
+        var app=GetForegroundWindow();
+        var deck=DeckWindow133();
+        if(deck!=IntPtr.Zero&&app==deck&&!IsIconic(deck)){
+            if(focusedSince133==0)focusedSince133=now;
+            if(now-focusedSince133>520){
+                focusBy133=0;lastBar133="Luma al frente";confirmed133++;nextStatus=0;
+            }
+            return;
+        }
+        focusedSince133=0;
+        // Never take focus from a different application. Xbox mode may
+        // restore its home app a second time while Playnite is starting up.
+        if(app==IntPtr.Zero)return;
+        if(!XboxClient133(app)){
+            if(now>focusBy133-11000){focusBy133=0;lastBar133="Cambió la ventana";nextStatus=0;}
+            return;
+        }
+        if(deck==IntPtr.Zero||GetForegroundWindow()!=app)return;
+        if(!Bring(deck)&&GetForegroundWindow()==app&&IsWindowVisible(deck)&&!IsIconic(deck)&&
+           !ActiveBar133()&&XboxClient133(app)){
+            // Yield the foreground only from the verified Xbox client that
+            // the toolbar just opened. No input, process exit or Alt+Tab.
+            ShowWindowAsync(app,6);
+            Bring(deck);
+        }
+    }
+    // Some overlay hosts expose no UIA at all. Only look for an explicit
+    // selected Home/Library tab inside the app the user just opened.
+    static BarTarget XboxPage133(IntPtr h){
+        try{
+            if(!XboxClient133(h))return BarTarget.Unknown;
+            var app=AutomationElement.FromHandle(h);
+            var selected=app.FindAll(TreeScope.Descendants,
+                new PropertyCondition(SelectionItemPattern.IsSelectedProperty,true));
+            foreach(AutomationElement item in selected){
+                var ui=item.Current;
+                if(ui.IsOffscreen)continue;
+                var target=Target133("",ui.Name,true);
+                if(target==BarTarget.Home||target==BarTarget.Library)return target;
+            }
+        }catch{}
+        return BarTarget.Unknown;
+    }
+    static volatile int pageCheck133;
+    static volatile BarTarget pageResult133;
+    static long readPageUntil133;
+    static IntPtr pageWindow133;
+    static void CheckPage133(bool current,long now){
+        if(readPageUntil133==0)return;
+        if(current||GetForegroundWindow()!=pageWindow133){readPageUntil133=0;return;}
+        if(now<readPageUntil133&&pageCheck133==1)return;
+        readPageUntil133=0;
+        if(!XboxClient133(pageWindow133))return;
+        if(pageCheck133==2&&pageResult133==BarTarget.Home&&sourceGame133!=null&&sourceGame133.Valid()){
+            var source=sourceGame133;
+            if(Bring(source.item.window)&&source.Valid()&&GetForegroundWindow()==source.item.window){
+                barGame133=source;ShowClose133(now);return;
+            }
+        }
+        OpenDeck133(now);
+    }
+    static void Handoff133(bool current,long now){
+        if(handoff133==0)return;
+        long age=now-handoff133;
+        if(age>1800||(current&&(exited133||age>650))){handoff133=0;return;}
+        if(current)return;
+        exited133=true;
+        var h=GetForegroundWindow();
+        if(!RecoverLibrary133(age,exited133,XboxClient133(h)))return;
+        handoff133=0;
+        if(h!=GetForegroundWindow()||ActiveBar133())return;
+        if(homeIfIndicated133&&sourceGame133!=null&&pageCheck133!=1){
+            readPageUntil133=now+520;pageWindow133=h;pageCheck133=1;
+            ThreadPool.QueueUserWorkItem(delegate{Thread.Sleep(135);pageResult133=XboxPage133(h);pageCheck133=2;});
+        }else OpenDeck133(now);
+    }
     static void BarAction133(BarCommand action,long now){
         if(dialog133!=null){
             if(GetForegroundWindow()!=dialog133.Handle){CancelDialog133();return;}
@@ -237,9 +389,14 @@ public partial class Pad {
             return;
         }
         if(!barActive133||!ActiveBar133())return;
+        handoff133=0;
         if(action==BarCommand.Accept){
             if(focused133==BarTarget.Home)action=BarCommand.Home;
             else if(focused133==BarTarget.Library)action=BarCommand.Library;
+            else if(focused133==BarTarget.Unknown){
+                handoff133=now;exited133=false;sourceGame133=barGame133;
+                homeIfIndicated133=sourceGame133!=null;
+            }
         }
         lastBar133=action.ToString();nextStatus=0;
         if(action==BarCommand.Home||action==BarCommand.Library){
@@ -272,18 +429,22 @@ public partial class Pad {
     }
     static void UpdateBar133(long now){
         if(now>=checkBar133){
-            checkBar133=now+(barActive133||pending133!=BarCommand.None?35:85);
+            checkBar133=now+(barActive133||pending133!=BarCommand.None||handoff133!=0?35:85);
             bool current=ActiveBar133();
             if(current!=barActive133){
                 barActive133=current;nextStatus=0;contextAt=0;
                 ResetKeys133();InvalidateFocus133(now);acceptPending133=false;
                 if(current){
+                    handoff133=focusBy133=readPageUntil133=0;
                     entered133++;barBegan133=now;barDuration133=0;
                     rawCount133=movedHid133=movedSdl133=nativeBar133=0;lastTarget133=BarTarget.Unknown;
                     if(dialog133!=null)CancelDialog133();
                     if(now-targetSeen133>1800)barGame133=null;
                 }else{afterBar133=now+230;barDuration133=now-barBegan133;}
             }
+            Handoff133(current,now);
+            CheckPage133(current,now);
+            CheckDeck133(current,now);
             if(!current&&dialog133==null&&pending133==BarCommand.None&&now>=afterBar133)ObserveTarget133(now);
         }
         ServiceDialog133(now);
@@ -291,7 +452,7 @@ public partial class Pad {
             if(now>requestExpires133){pending133=BarCommand.None;lastBar133="Vuelve al juego y reintenta";return;}
             if(!barActive133&&now>=requestAfter133&&!ActiveBar133()){
                 var command=pending133;pending133=BarCommand.None;
-                if(command==BarCommand.Library)ConsoleHome();
+                if(command==BarCommand.Library||barGame133==null)OpenDeck133(now);
                 else ShowClose133(now);
             }
             return;
@@ -308,7 +469,8 @@ public partial class Pad {
             }
             if(acceptPending133&&now>acceptUntil133){
                 acceptPending133=false;
-                lastBar133="Sin foco · X cerrar · Y biblioteca";
+                focused133=BarTarget.Unknown;
+                BarAction133(BarCommand.Accept,now);return;
             }
             SampleFocus133(now);
         }
@@ -321,6 +483,7 @@ public partial class Pad {
             if(input==BarCommand.Accept&&barActive133){
                 // Read the target after the last direction has actually moved focus.
                 acceptPending133=true;acceptUntil133=now+530;
+                if(focusRead133==0)InvalidateFocus133(now);
                 if(focusRead133==0)focusDue133=Math.Min(focusDue133,now+40);
             }else{
                 acceptPending133=false;

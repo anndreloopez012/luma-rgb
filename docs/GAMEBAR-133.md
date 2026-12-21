@@ -18,6 +18,10 @@ Guarda tu partida antes de abrir la barra. El cuadro de confirmación empieza en
 
 ## Límites y diagnóstico
 
+En modo Xbox hay versiones de Game Bar que no exponen el foco. Si A cierra la barra en menos de 650 ms y la aplicación oficial Xbox está al frente dentro de 1,8 segundos desde la pulsación, Luma intenta recuperar la biblioteca. Puede verse Xbox brevemente. El puente comprueba que la biblioteca quede al frente y puede minimizar el cliente Xbox para darle paso. Este comportamiento también puede afectar a otros enlaces que abran el cliente desde la barra sin exponer su foco. No se cierra Xbox ni se altera el arranque normal de su aplicación.
+
+Si hay un juego compatible al frente y el sistema identifica Inicio, Luma ofrece confirmar el cierre. Cuando no hay juego, Inicio también vuelve a Luma. Si Windows no distingue Inicio de Biblioteca, pulsa X en la barra para solicitar el cierre o Y para volver directamente a Luma.
+
 Game Bar sigue siendo una interfaz de Windows. La integración comprueba el paquete de Microsoft y usa el foco de accesibilidad cuando está disponible. Los clics del ratón, los mandos Xbox nativos y otras versiones de la barra pueden conservar su acción de Windows. Si el foco no se identifica, usa X o Y en el Manba. Las ventanas de escritorio, Playnite y la aplicación Xbox quedan fuera del cierre de juegos.
 
 El puente de Luma debe estar activo. En la carpeta del ejecutable de ManbaConsola, `estado.txt` muestra si la barra redirigió la entrada, la duración, el último tipo de elemento reconocido y contadores de SDL, HID y navegación. Estos contadores no confirman que Windows haya desplazado el foco. No se guardan nombres de ventanas, texto introducido ni secuencias de botones.
