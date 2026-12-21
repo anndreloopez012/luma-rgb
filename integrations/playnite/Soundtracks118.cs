@@ -121,7 +121,7 @@ public sealed partial class LumaCollections {
                 if(title!="menus")ByTitle(catalog,folder,title,true);
                 string music=userMusic;
                 if(!String.IsNullOrEmpty(music)){
-                    ByTitle(catalog,Path.Combine(music,"Luma"),title,true);
+                    if(title!="fondo")ByTitle(catalog,Path.Combine(music,"Luma"),title,true);
                     ByTitle(catalog,music,title,false);
                 }
                 var libraries=new HashSet<string>(Same);

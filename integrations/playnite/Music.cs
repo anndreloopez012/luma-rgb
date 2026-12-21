@@ -113,8 +113,9 @@ public sealed partial class LumaCollections
                 return String.Equals(info.FullName,file,StringComparison.OrdinalIgnoreCase)&&Playable(info);
             }catch{return false;}
         }
-        string Link(Guid id){return Path.Combine(root,"Music",id.ToString("D")+".track");}
-        internal string Personal(Guid id){
+        string Link(Guid id){return Path.Combine(root,"Music",id==Guid.Empty?"background.track":id.ToString("D")+".track");}
+        internal string Personal(Guid id){return id==Guid.Empty?null:ReadLink(id);}
+        string ReadLink(Guid id){
             try{
                 var file=new FileInfo(Link(id));
                 if(!LocalArtFolder(file.DirectoryName)||!file.Exists||file.Length>4096||(file.Attributes&FileAttributes.ReparsePoint)!=0)return null;
@@ -123,7 +124,23 @@ public sealed partial class LumaCollections
             }catch{return null;}
         }
         internal void Assign(Guid id,string path){
-            if(id==Guid.Empty||!LocalArtFolder(root)||(path!=null&&!AllowedTrack(path)))throw new IOException();
+            if(id==Guid.Empty)throw new IOException();
+            WriteLink(id,path);
+        }
+        internal void AssignBackground118(string path){WriteLink(Guid.Empty,path);}
+        internal string BackgroundTrack118(){
+            var custom=ReadLink(Guid.Empty);
+            if(custom!=null||String.IsNullOrWhiteSpace(userMusic))return custom;
+            try{
+                string dir=Path.Combine(userMusic,"Luma","Fondo");
+                if(!LocalArtFolder(dir))return null;
+                return new DirectoryInfo(dir).EnumerateFiles()
+                    .Where(f=>(f.Attributes&(FileAttributes.System|FileAttributes.Hidden))==0&&Playable(f))
+                    .OrderBy(f=>f.Name,StringComparer.OrdinalIgnoreCase).Select(f=>f.FullName).FirstOrDefault();
+            }catch{return null;}
+        }
+        void WriteLink(Guid id,string path){
+            if(!LocalArtFolder(root)||(path!=null&&!AllowedTrack(path)))throw new IOException();
             var file=new FileInfo(Link(id));
             Directory.CreateDirectory(file.DirectoryName);
             if(!LocalArtFolder(file.DirectoryName)||(file.Exists&&(file.Attributes&FileAttributes.ReparsePoint)!=0))throw new IOException();
@@ -303,6 +320,15 @@ public sealed partial class LumaCollections
             if(id==selected){loaded=Guid.Empty; Request();}
         }
         internal string[] AlbumTracks(Album118 game){return paths.Tracks(game,false);}
+        internal string BackgroundTrack118(){return paths.BackgroundTrack118();}
+        internal void AssignBackground118(string file){
+            paths.AssignBackground118(file);
+            if(selected!=Guid.Empty&&(current==null||sharedPath!=null)){
+                loaded=Guid.Empty;Request();
+            }
+        }
+        string sharedPath;
+        int sharedIndex=-1;
         Album118 selection;
         string[] choices=new string[0];
         string nowPlaying="";
@@ -325,8 +351,20 @@ public sealed partial class LumaCollections
             int ticket=++revision;
             timeout.Stop();
             if(closed||!Allowed)return;
-            if(current!=null&&loaded==selected)return;
-            choices=new string[0];attempt=0;nowPlaying="";
+            if(current!=null&&ready&&selected!=Guid.Empty&&loaded==selected)return;
+            choices=new string[0];attempt=0;sharedIndex=-1;
+            // Keep a shared track rolling until the new game's own album has
+            // been resolved. Rapid browsing must not restart the background.
+            if(current!=null&&ready&&sharedPath!=null&&selected!=Guid.Empty){
+                Load(ticket,selection);return;
+            }
+            FadeCurrent118();
+            if(selected==Guid.Empty)Bed(false);
+            if(selected==Guid.Empty||bedTarget==0)Label("",selected==Guid.Empty?"Elige un juego":"Buscando la banda sonora…");
+            if(selected!=Guid.Empty)Load(ticket,selection);
+        }
+        void FadeCurrent118(){
+            nowPlaying="";sharedPath=null;
             if(current!=null){
                 if(!ready||current.Volume==0||(old!=null&&old.Volume>current.Volume)){
                     Release(ref current);
@@ -338,34 +376,43 @@ public sealed partial class LumaCollections
                     oldStart=old.Volume;transition.Restart();fade.Start();
                 }
             }
-            if(selected==Guid.Empty)Bed(false);
-            if(selected==Guid.Empty||bedTarget==0)Label("",selected==Guid.Empty?"Elige un juego":"Buscando la banda sonora…");
-            if(selected!=Guid.Empty)Load(ticket,selection);
         }
         async void Load(int ticket,Album118 album)
         {
             try{
                 await Task.Delay(330);
                 if(ticket!=revision||!Allowed)return;
-                var tracks=await Task.Run(()=>paths.Tracks(album));
+                var result=await Task.Run(()=>new {tracks=paths.Tracks(album).Take(5).ToArray(),fallback=paths.BackgroundTrack118()});
                 if(ticket!=revision||!Allowed||selected!=album.key)return;
-                choices=tracks;attempt=0;
+                if(current!=null&&ready&&sharedPath!=null){
+                    if(result.tracks.Length==0&&String.Equals(result.fallback,sharedPath,StringComparison.OrdinalIgnoreCase)){
+                        loaded=selected;
+                        if(current.Volume==0)BeginTrack();
+                        return;
+                    }
+                    FadeCurrent118();
+                }
+                choices=result.tracks;attempt=0;sharedIndex=-1;
+                if(result.fallback!=null&&!choices.Contains(result.fallback,StringComparer.OrdinalIgnoreCase)){
+                    sharedIndex=choices.Length;choices=choices.Concat(new[]{result.fallback}).ToArray();
+                }
                 TryTrack();
             }catch(Exception){if(ticket==revision&&Allowed)Unavailable();}
         }
         void Unavailable(){
-            timeout.Stop();Release(ref current);ready=false;
+            timeout.Stop();Release(ref current);ready=false;sharedPath=null;
             Bed(selected!=Guid.Empty&&Allowed);
         }
         void TryTrack(){
             timeout.Stop();ready=false;Release(ref current);
             // A corrupt first track should not suppress the entire album.
-            while(Allowed&&attempt<choices.Length&&attempt<5){
+            while(Allowed&&attempt<choices.Length){
                 string path=choices[attempt++];
                 try{
                     if(!MusicPaths.AllowedTrack(path))continue;
                     var player=new MediaPlayer();
                     current=player;loaded=selected;
+                    sharedPath=attempt-1==sharedIndex?path:null;
                     nowPlaying=MusicPaths.Pretty(path);
                     if(MenuClip118.IsClip(paths.root,selected,path))nowPlaying="Música del menú";
                     player.Volume=0;player.MediaOpened+=Opened;player.MediaFailed+=Failed;player.MediaEnded+=Loop;
@@ -391,7 +438,7 @@ public sealed partial class LumaCollections
             if(old!=null)oldStart=old.Volume;
             transition.Restart();fade.Start();current.Play();
             string name=nowPlaying.Length>43?nowPlaying.Substring(0,40).TrimEnd()+"…":nowPlaying;
-            Label(name,"Sonando  ·  "+name);
+            Label(name,(sharedPath==null?"Sonando  ·  ":"Fondo  ·  ")+name);
         }
         void Failed(object sender,ExceptionEventArgs args)
         {

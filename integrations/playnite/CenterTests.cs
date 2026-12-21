@@ -38,6 +38,56 @@ public sealed partial class LumaCollections {
             png.Frames.Add(BitmapFrame.Create(render));
             using(var output=File.Create(Path.Combine(folder,page+".png")))png.Save(output);
         }
+        void TestMusic118(Preferences prefs,string folder){
+            string temp=Path.Combine(Path.GetTempPath(),"Luma-Center118-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(temp);
+            try{
+                owner.musicDeck=new MusicDeck(prefs,prefs,new MusicPaths(temp,temp,temp));
+                var deck=owner.musicDeck;
+                game.IsInstalled=true;
+                Application.Current.Resources["LumaMusicStatus"]="Sonando  ·  Overture (Obsession - Path of the Stars -…";
+                Load(5);Render(folder,"music");
+                AssertUi(actions.Count<=5,"music actions fit");
+                Prepare118();Render(folder,"prepare");GoBack();
+                AssertUi(!closed&&!musicSubpage&&!deck.clip.Armed(game.Id),"recording needs explicit confirmation");
+                ShowAlbum118(new string[0],0);Render(folder,"missing-album");MusicPage();
+                AssertUi(deck.BackgroundTrack118()==null,"initial shared theme");
+                // File selection only. The fixture never starts playback.
+                string shared=Path.Combine(temp,"Aurora.wav"),single=Path.Combine(temp,"Horizonte.wav");
+                File.WriteAllBytes(shared,new byte[128]);File.WriteAllBytes(single,new byte[128]);
+                Action<string> showFile=file=>{
+                    musicFolders.Push(temp);
+                    AudioFolderPage(temp,new List<FileSystemInfo>{new FileInfo(file)},0);
+                };
+                Invoke(actions.Count-2);Render(folder,"background118");
+                AssertUi(BackgroundScope118&&musicSubpage&&!exploring,"shared background");
+                Invoke(0);Render(folder,"background-picker118");
+                AssertUi(BackgroundScope118&&exploring,"shared picker");
+                showFile(shared);GoBack();
+                AssertUi(BackgroundScope118&&exploring&&musicFolders.Count==0,"leave shared folder");
+                GoBack();AssertUi(BackgroundScope118&&!exploring&&musicSubpage,"leave shared picker");
+                GoBack();AssertUi(!BackgroundScope118&&!musicSubpage&&cursor==actions.Count-2,"shared back restores focus");
+                Invoke(cursor);Invoke(0);showFile(shared);Invoke(0);
+                AssertUi(BackgroundScope118&&deck.BackgroundTrack118()==shared&&deck.Personal(game.Id)==null,"background only");
+                GoBack();Invoke(1);showFile(single);Invoke(0);
+                AssertUi(!BackgroundScope118&&deck.BackgroundTrack118()==shared&&deck.Personal(game.Id)==single,"game only");
+                Invoke(1);Invoke(0);
+                AssertUi(deck.Personal(game.Id)==null&&deck.BackgroundTrack118()==shared,"restore game only");
+                Invoke(actions.Count-2);Invoke(1);
+                AssertUi(BackgroundScope118&&deck.BackgroundTrack118()==null,"restore shared automatic");
+                Invoke(0);showFile(shared);var stale=actions[0].Item2;
+                Load(1);AssertUi(!BackgroundScope118,"leave music tab");
+                Load(5);Invoke(1);stale();
+                AssertUi(!BackgroundScope118&&exploring&&deck.BackgroundTrack118()==null&&deck.Personal(game.Id)==null,"late callback ignored");
+                Render(folder,"picker");GoBack();AssertUi(!closed&&!exploring,"music back");
+            }finally{
+                game.IsInstalled=false;
+                if(owner.musicDeck!=null)owner.musicDeck.clip.Dispose();
+                owner.musicDeck=null;
+                if(Path.GetDirectoryName(temp)==Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar)&&
+                    Path.GetFileName(temp).StartsWith("Luma-Center118-",StringComparison.Ordinal))Directory.Delete(temp,true);
+            }
+        }
         [STAThread]public static void Main(string[] args){
             var app=new Application();
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
@@ -124,15 +174,7 @@ public sealed partial class LumaCollections {
             AssertUi(ui.activeDeal==null&&!ui.closed&&ui.cursor==0,"native offer back");
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="Steam","steam offers");
             ui.Cycle();AssertUi(ui.shownDeals.Single().Store=="GOG","gog offers");
-            plugin.musicDeck=new MusicDeck(prefs,prefs,new MusicPaths(Path.Combine(Path.GetTempPath(),"Missing118-"+Guid.NewGuid()),""));
-            game.IsInstalled=true;
-            app.Resources["LumaMusicStatus"]="Sonando  ·  Overture (Obsession - Path of the Stars -…";
-            ui.Load(5);ui.Render(folder,"music");
-            ui.Prepare118();ui.Render(folder,"prepare");ui.GoBack();
-            AssertUi(!ui.closed&&!ui.musicSubpage&&!plugin.musicDeck.clip.Armed(game.Id),"recording needs explicit confirmation");
-            ui.ShowAlbum118(new string[0],0);ui.Render(folder,"missing-album");ui.MusicPage();
-            game.IsInstalled=false;plugin.musicDeck.clip.Dispose();plugin.musicDeck=null;
-            ui.ChooseMusic();ui.Render(folder,"picker");ui.GoBack();AssertUi(!ui.closed&&!ui.exploring,"music back");
+            ui.TestMusic118(prefs,folder);
             ui.Load(6);
             AssertUi(ui.actions.Count==0,"no actions while checking");
             var disks=new[]{new InstallBackend.Disk{Letter="D:",Free=6L<<30,Total=10L<<30},new InstallBackend.Disk{Letter="E:",Free=1L<<30,Total=5L<<30}};
@@ -220,7 +262,7 @@ public sealed partial class LumaCollections {
             ui.Load(13);ui.Change(1);AssertUi(ui.tab==10,"console loop");
             ui.Load(0);ui.Close();WaitLayout();
             AssertUi(parent.Children.Count==0&&!ui.timer.IsEnabled,"release");
-            Console.WriteLine("PASS center · 15 tabs, 31 rendered states, links, achievements, cancellation, navigation");
+            Console.WriteLine("PASS center · 15 tabs, music scopes, links, achievements, cancellation, navigation");
         }
     }
 }

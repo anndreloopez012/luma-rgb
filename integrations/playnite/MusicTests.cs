@@ -39,8 +39,24 @@ public sealed partial class LumaCollections
             CheckMusic(engine.Actual==0,"background stops on pause");
             Pause(false);Pump118(1350);
             CheckMusic(bedGain==1&&engine.Actual>0,"restore background after pause");
+            string folder=Path.Combine(paths.userMusic,"Luma","Fondo");
+            Directory.CreateDirectory(folder);
+            string fallback=Path.Combine(folder,"Clouds.wav");
+            File.Copy(paths.Personal(two.Id),fallback);
+            File.Copy(paths.Personal(two.Id),Path.Combine(folder,"Sky.wav"));
+            CheckMusic(BackgroundTrack118()==fallback,"automatic alphabetical background");
+            Select(missing);Pump118(1350);
+            CheckMusic(ready&&current!=null&&sharedPath==fallback&&engine.Actual==0&&
+                (string)Application.Current.Resources["LumaMusicLabel"]=="Clouds","custom bed replaces Orbit");
+            var firstPlayer=current;
+            Select(new Game("Next"){Id=Guid.NewGuid()});Pump118(650);
+            CheckMusic(current==firstPlayer&&loaded==selected&&ready&&engine.Actual==0,"continuous shared song");
+            AssignBackground118(Path.Combine(folder,"Sky.wav"));Pump118(1250);
+            CheckMusic(ready&&sharedPath==Path.Combine(folder,"Sky.wav")&&BackgroundTrack118()==sharedPath,"manual shared song wins");
+            AssignBackground118(null);Pump118(1250);
+            CheckMusic(ready&&sharedPath==fallback&&File.Exists(fallback),"restore auto without deleting songs");
             Select(one);Pump118(1300);
-            CheckMusic(current!=null&&ready&&loaded==one.Id&&engine.Actual==0&&bedGain==0,"real audio replaces bed");
+            CheckMusic(current!=null&&ready&&loaded==one.Id&&engine.Actual==0&&bedGain==0&&sharedPath==null,"real audio replaces bed");
             Playing(one.Id,true);
             CheckMusic(!Allowed&&current.Volume==0,"mute while running");
             Playing(one.Id,false);Select(null);Pump118(760);
@@ -96,7 +112,7 @@ public sealed partial class LumaCollections
             steps.Add(mixer.Gain);
         }
         CheckMusic(steps.Count==17&&steps.Contains(0),"smooth fade at default volume");
-        var paths=new MusicPaths(root,root);
+        var paths=new MusicPaths(root,root,Path.Combine(root,"UserMusic"));
         string install=Path.Combine(root,"steamapps","common","North");
         string album=Path.Combine(root,"steamapps","music","North Soundtrack");
         string extra=Path.Combine(root,"ExtraMetadata","games",first.ToString("D"));
