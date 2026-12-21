@@ -68,8 +68,12 @@ internal static class LumaDetailsTests
         var page=(ScrollViewer)owner.Template.FindName("PART_ScrollHtmlDescription",owner);
         var button=(Button)owner.Template.FindName("LumaCenter",owner);
         Check(page.ScrollableHeight>2500,"Missing scroll extent");
-        LumaDetailInput.Attach(owner);
-        LumaDetailInput.Attach(owner);
+        // Synthetic WPF events don't change the foreground user's keyboard.
+        // Model the modifiers explicitly, regardless of what is held on the PC.
+        ModifierKeys modifiers=ModifierKeys.None;
+        Func<ModifierKeys> readModifiers=()=>modifiers;
+        LumaDetailInput.Attach(owner,readModifiers);
+        LumaDetailInput.Attach(owner,readModifiers);
 
         // Offscreen controls have no render loop. Check each requested target,
         // then apply that offset synchronously and verify the actual viewport.
@@ -100,9 +104,22 @@ internal static class LumaDetailsTests
         }
         foreach(string key in new[]{"Left","Right","Y"})
             Check(!Send(button,key),"Intercepted unrelated "+key);
+        double previous=(double)destination.GetValue(input);
+        double viewport=page.VerticalOffset;
+        foreach(var held in new[]{ModifierKeys.Shift,ModifierKeys.Control,ModifierKeys.Alt,
+                ModifierKeys.Windows,ModifierKeys.Control|ModifierKeys.Shift}){
+            modifiers=held;
+            foreach(string key in new[]{"Up","Down","PageUp","PageDown","Home","End","Wheel"}){
+                Check(!Send(button,key),"Intercepted "+held+"+"+key);
+                owner.UpdateLayout();
+                Check((double)destination.GetValue(input)==previous&&page.VerticalOffset==viewport,
+                    "Moved description with "+held+"+"+key);
+            }
+        }
+        modifiers=ModifierKeys.None;
         owner.DataContext=new object();
         owner.UpdateLayout();
         Check(page.VerticalOffset==0,"Previous game offset carried over");
-        Console.WriteLine("PASS details: scroll, page, stick, wheel, focus keys, fixed dock and reset");
+        Console.WriteLine("PASS details: scroll, page, stick, wheel, focus keys, modifiers, fixed dock and reset");
     }
 }

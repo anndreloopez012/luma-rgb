@@ -78,7 +78,14 @@ public sealed partial class LumaCollections
         MusicOnUI(m=>m.clip.Started(args.Game,args.StartedProcessId));
     }
     public override void OnGameStartupCancelled(OnGameStartupCancelledEventArgs args){Track115(args.Game,false);After110(args.Game);Queue70();LaunchEvent(args.Game,false,false);GameAudio(args.Game,false);}
-    public override void OnGameStopped(OnGameStoppedEventArgs args){Track115(args.Game,false);After110(args.Game);if(args.Game!=null)Invalidate70(args.Game.Id);Queue70();LaunchEvent(args.Game,false,false);GameAudio(args.Game,false);}
+    public override void OnGameStopped(OnGameStoppedEventArgs args){
+        Track115(args.Game,false);After110(args.Game);
+        if(args.Game!=null){
+            Invalidate70(args.Game.Id);
+            try{StopPlayer120(args.Game,args.ElapsedSeconds);}catch(Exception ex){logger.Warn("Luma · perfil "+ex.GetType().Name);}
+        }
+        Queue70();LaunchEvent(args.Game,false,false);GameAudio(args.Game,false);
+    }
 
     internal sealed partial class MusicPaths
     {

@@ -347,7 +347,7 @@ public sealed partial class LumaCollections {
             if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
         }
         void GoBack(){
-            if(BackOrbit120())return;
+            if(BackPlayers120()||BackOrbit120())return;
             if(tab==11&&storeFilter70!=null){storeFilter70=null;ConsolePage70();return;}
             if(tab==12&&emulatorFilter70!=null){emulatorFilter70=null;ConsolePage70();return;}
             if(viewer!=null){EndViewer();return;}
@@ -469,6 +469,7 @@ public sealed partial class LumaCollections {
             if(tab==9)DescribeSource();
             if(tab==6)DescribeInstall();
             if(tab==14)Preview90();
+            if(tab==10)PreviewPlayer120();
             actions[cursor].Item1.BringIntoView();
         }
         void Move(int delta){Select(cursor+delta);}
@@ -564,6 +565,7 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
+            ResetPlayers120();
             orbitPage120=false;
             EndViewer();
             SavePointer();

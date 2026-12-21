@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -26,7 +27,7 @@ public sealed partial class LumaCollections {
                 var presetId=api.MainView.GetActiveFilterPreset();
                 var preset=api.MainView.GetSortedFilterFullscreenPresets().FirstOrDefault(p=>p.Id==presetId);
                 return preset==null?"":preset.Name;
-            },SetGalleryMusic,ToggleFavorite118);
+            },SetGalleryMusic,ToggleFavorite118,PersonalHeart120);
         }catch(Exception ex){logger.Warn("Luma · galería "+ex.GetType().Name);}
     }
     void ToggleFavorite118(Game selection){
@@ -35,6 +36,7 @@ public sealed partial class LumaCollections {
             var games=api.Database.Games;
             var item=games.Get(selection.Id);
             if(item==null||item.Hidden)return;
+            if(TogglePersonal120(item))return;
             bool previous=item.Favorite;
             try{
                 item.Favorite=!previous;
@@ -64,6 +66,8 @@ public sealed partial class LumaCollections {
         readonly Action<string> log;
         readonly Action<Game,bool> music;
         readonly Action<Game> toggleFavorite;
+        readonly Func<Game,bool?> personalHeart120;
+        readonly BindingBase nativeQuick120,nativeGrid120;
         readonly Button quickFavorite,gridFavorite;
         bool favoriteHeld;
         bool musicOverlay;
@@ -112,7 +116,10 @@ public sealed partial class LumaCollections {
             if(part==null)throw new InvalidOperationException("Falta "+name);
             return part;
         }
-        internal Gallery131(ListBox list,Grid root,Action refresh,Action<string> diagnostic,Func<string> activeCategory,Action<Game,bool> soundtrack,Action<Game> favorite){
+        readonly Func<ModifierKeys> readModifiers;
+        internal Gallery131(ListBox list,Grid root,Action refresh,Action<string> diagnostic,Func<string> activeCategory,Action<Game,bool> soundtrack,Action<Game> favorite,Func<Game,bool?> personalHeart=null,Func<ModifierKeys> modifiers=null){
+            readModifiers=modifiers??(()=>Keyboard.Modifiers);
+            personalHeart120=personalHeart;
             Library=list;badges=refresh;log=diagnostic;music=soundtrack;
             toggleFavorite=favorite;
             shelf=Part<Grid>(root,"LumaShelf131");
@@ -127,6 +134,8 @@ public sealed partial class LumaCollections {
             details=Part<ButtonBase>(root,"PART_ButtonDetails");
             quickFavorite=Part<Button>(root,"LumaFavorite118");
             gridFavorite=Part<Button>(layer,"LumaGridFavorite118");
+            nativeQuick120=BindingOperations.GetBindingBase(quickFavorite,FrameworkElement.TagProperty);
+            nativeGrid120=BindingOperations.GetBindingBase(gridFavorite,FrameworkElement.TagProperty);
             quickFavorite.Click+=FavoriteClick;
             gridFavorite.Click+=FavoriteClick;
             tiles=Part<UniformGrid>(layer,"LumaTiles131");
@@ -210,6 +219,7 @@ public sealed partial class LumaCollections {
         void Unload(object s,RoutedEventArgs e){Detach();}
         internal void Detach(){
             if(detached)return;
+            Heart120(quickFavorite,nativeQuick120,null);Heart120(gridFavorite,nativeGrid120,null);
             detached=true;active=false;atEnd=false;
             ((INotifyCollectionChanged)Library.Items).CollectionChanged-=Changed;
             Library.Unloaded-=Unload;
@@ -307,6 +317,7 @@ public sealed partial class LumaCollections {
         // The grid has its own cursor. Never change Playnite's selected game
         // merely to preview music, or Back would lose the original rail item.
         void SyncMusic(){
+            RefreshHearts120();
             bool overlay=!detached&&Library.IsVisible&&!insideDetail&&(active||atEnd);
             object entry=overlay?(active?anchor:null):Library.SelectedItem;
             if(musicOverlay==overlay&&(!overlay||ReferenceEquals(entry,musicEntry)))return;
@@ -322,6 +333,18 @@ public sealed partial class LumaCollections {
                 }catch(Exception){ /* A refreshed card is temporarily unavailable. */ }
             }
             return game;
+        }
+        internal void RefreshHearts120(){
+            if(personalHeart120==null||detached)return;
+            Heart120(quickFavorite,nativeQuick120,personalHeart120(CardGame(Library.SelectedItem)));
+            Heart120(gridFavorite,nativeGrid120,personalHeart120(CardGame(anchor)));
+        }
+        // Playnite can publish SelectedGame after the list event. Detach the
+        // account binding while using a guest so a late update cannot flip it.
+        internal static void Heart120(Button button,BindingBase native,bool? local){
+            if(local.HasValue)button.Tag=local.Value;
+            else if(native!=null&&!BindingOperations.IsDataBound(button,FrameworkElement.TagProperty))
+                BindingOperations.SetBinding(button,FrameworkElement.TagProperty,native);
         }
         void FavoriteClick(object sender,RoutedEventArgs e){
             e.Handled=true;
@@ -419,6 +442,7 @@ public sealed partial class LumaCollections {
         }
         void Selected(object s,SelectionChangedEventArgs e){
             if(e.OriginalSource!=Library||active||pending||changing||detached)return;
+            RefreshHearts120();
             ResetPointer();
             if(row.Count==0)return;
             if(atEnd)Hero(false);
@@ -442,7 +466,7 @@ public sealed partial class LumaCollections {
         }
         void RailKey(object s,KeyEventArgs e){
             if(e.Handled||active||detached||!Library.IsVisible||
-                Keyboard.Modifiers!=ModifierKeys.None)return;
+                readModifiers()!=ModifierKeys.None)return;
             var source=e.OriginalSource as DependencyObject;
             if(!Owns(Library,source)&&!Owns(more,source))return;
             // Both the stick and D-pad generate a virtual Up arrow. Only the
@@ -464,7 +488,7 @@ public sealed partial class LumaCollections {
         }
         void RailPad(object s,KeyEventArgs e){
             if(e.Handled||active||detached||!Library.IsVisible||
-                Keyboard.Modifiers!=ModifierKeys.None)return;
+                readModifiers()!=ModifierKeys.None)return;
             string pad=Pad(e);
             if(pad=="DPadUp"){
                 e.Handled=true;
@@ -698,7 +722,7 @@ public sealed partial class LumaCollections {
         }
         void Type(object s,TextCompositionEventArgs e){
             if(!active||insideDetail||pending)return;
-            if(Keyboard.Modifiers==ModifierKeys.None||Keyboard.Modifiers==ModifierKeys.Shift){
+            if(readModifiers()==ModifierKeys.None||readModifiers()==ModifierKeys.Shift){
                 e.Handled=true;Append(e.Text);
             }
         }
@@ -709,7 +733,7 @@ public sealed partial class LumaCollections {
         }
         void KeyDown(object s,KeyEventArgs e){
             if(!active||pending||insideDetail||e.Key==Keys.None)return;
-            if(Keyboard.Modifiers!=ModifierKeys.None)return;
+            if(readModifiers()!=ModifierKeys.None)return;
             string cmd;
             switch(e.Key){
                 case Keys.Enter:cmd="Enter";break;

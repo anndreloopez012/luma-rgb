@@ -198,9 +198,10 @@ public sealed partial class LumaCollections {
         var host=new Window{Content=g,Width=1920,Height=1080,WindowStyle=WindowStyle.None,Left=-10000,Top=-10000,ShowActivated=false,ShowInTaskbar=false};
         host.Show();Flush131();
         Game soundtrack=null;bool overlay=false;int requests=0;
+        var modifiers=ModifierKeys.None;
         var gallery=new Gallery131(list,g,delegate{},Console.WriteLine,delegate{return "Nintendo Switch";},
             delegate(Game game,bool preview){soundtrack=game;overlay=preview;requests++;},
-            game=>game.Favorite=!game.Favorite);
+            game=>game.Favorite=!game.Favorite,null,()=>modifiers);
         Flush131();
         var row=(StackPanel)((Viewbox)((Grid)g.FindName("LumaShelf131")).Children[0]).Child;
         Check131(row.Children.Count==11&&list.Items.Count==67&&((ListBoxItem)row.Children[9]).Content==games[9],"10 + Ver todos");
@@ -251,6 +252,12 @@ public sealed partial class LumaCollections {
         while(games.Count>10)games.RemoveAt(10);Flush131();
         Check131(list.Opacity==1&&list.IsHitTestVisible&&gallery.VisibleCards==list,"small filter");
         Check131(!Pad131(list,"DPadRight"),"small filter keeps native controller input");
+        foreach(var held in new[]{ModifierKeys.Alt,ModifierKeys.Control,ModifierKeys.Windows,ModifierKeys.Shift}){
+            modifiers=held;
+            Check131(!Pad131(list,"DPadUp")&&!games[0].Game.Favorite,"rail ignores modified inputs");
+            Pad131(list,"DPadUp",true);
+        }
+        modifiers=ModifierKeys.None;
         Check131(Pad131(list,"DPadUp")&&games[0].Game.Favorite,"favorite on short lists");
         Pad131(list,"DPadUp",true);
         ((Button)g.FindName("LumaFavorite118")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

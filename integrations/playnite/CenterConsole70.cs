@@ -79,6 +79,13 @@ public sealed partial class LumaCollections {
             var stamp=owner.revision90+"|"+(epicJob==null?"":epicJob.Percent+" "+epicJob.Done)+(winJob==null?"":winJob.State);
             if(owner.shelf70==displayed70&&stamp==stamp70)return;
             stamp70=stamp;
+            if(tab==10&&panel120!=Panel120.None){
+                if(owner.shelf70!=null){
+                    displayed70=owner.shelf70;
+                    if(Resume120)ResumePage120(cursor);
+                }
+                return;
+            }
             int focus=cursor;
             Game70 selected;
             if(tab==14&&selected90==null&&owner.shelf70!=null&&libraryCards90.TryGetValue(focus,out selected)){
@@ -120,18 +127,19 @@ public sealed partial class LumaCollections {
             owner.api.MainView.SelectGame(id);Close();
         }
         void StatsPage70(){
-            var all=displayed70.games;
+            var all=owner.Rows120(displayed70.games);
             decimal seconds=all.Sum(g=>(decimal)g.seconds);
             int count=all.Count(g=>g.installed);
             var known=all.Where(g=>g.total>0&&g.unlocked>=0).ToList();
-            Info("TIEMPO DE JUEGO",PlayTime70(seconds),Number70(count,"instalado","instalados")+"   ·   "+Number70(all.Count(g=>g.favorite),"favorito","favoritos"));
+            Info(PlayerName120,PlayTime70(seconds),Number70(count,"instalado","instalados")+"   ·   "+Number70(all.Count(g=>g.favorite),"favorito","favoritos"),Symbol120[Team120.Current.avatar]);
             if(known.Count>0){
                 var achieved=known.Sum(g=>(long)g.unlocked);
                 var total=known.Sum(g=>(long)g.total);
                 InstallMeter((int)(100m*achieved/Math.Max(total,1)));
-                Note(achieved+" de "+total+" logros en "+Number70(known.Count,"juego","juegos")+" con datos.");
+                Note(achieved+" de "+total+" logros de la cuenta en "+Number70(known.Count,"juego","juegos")+" con datos.");
             }else Note("Cuando Steam o SuccessStory registren tus logros, aparecerán aquí.");
-            ClearList("Últimas partidas",Number70(all.Count,"juego visible","juegos visibles"));
+            ClearList("Tu espacio",Number70(all.Count,"juego visible","juegos visibles"));
+            PlayerLinks120(all);
             var current=game==null?null:all.FirstOrDefault(x=>x.id==game.Id.ToString("D"));
             if(current!=null)Item("\uE735",current.name,Progress70(current)+"   ·   "+PlayTime70(current.seconds),"Ver logros",()=>Load(0),Gold);
             Item("\uE8F1","Colección","Instalados, recientes, favoritos, logros y emulación.","Explorar",()=>{selected90=null;Load(14);},Blue);
@@ -143,7 +151,7 @@ public sealed partial class LumaCollections {
             Item("\uE896","Instalaciones","Consulta descargas y destinos para tu colección.","Ver estado",()=>Load(11),Blue);
             Item("\uE7FC","Emuladores","Consolas y juegos vinculados a Playnite.","Explorar",()=>Load(12),"#C7ACFF");
             Item("\uEC15","Juego a distancia","Comprueba Moonlight y tu servidor local.","Transmitir",()=>Load(13),Gold);
-            Hint62="Y    Sincronizar     ·     La actividad proviene de Playnite.";
+            Hint62=SaveHint120("Y    Sincronizar     ·     Tiempo y partidas de "+PlayerName120+".");
         }
         void InstallPage70(){
             var all=displayed70.games;
@@ -197,7 +205,7 @@ public sealed partial class LumaCollections {
             Hint62=observed.Count==0?"Y    Actualizar     ·     Abrir una ficha no inicia la descarga.":"Y    Actualizar     ·     Los avisos de la tienda siguen en su cliente.";
         }
         void EmulatorPage70(){
-            var all=displayed70.games.Where(g=>!String.IsNullOrEmpty(g.emulation)).ToList();
+            var all=owner.Rows120(displayed70.games).Where(g=>!String.IsNullOrEmpty(g.emulation)).ToList();
             var systems=all.GroupBy(Platform70).OrderBy(g=>g.Key).ToList();
             Info("EMULACIÓN",Number70(all.Count,"juego","juegos"),Number70(systems.Count,"plataforma","plataformas")+"   ·   "+all.Count(g=>g.emulatorReady)+" con emulador asociado.");
             if(Has110(Module110.Emu))Note("Añade una consola, elige tus carpetas y actualiza los juegos desde aquí.");

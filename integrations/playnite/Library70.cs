@@ -15,6 +15,7 @@ public sealed partial class LumaCollections {
     // Only scalar values cross the UI thread boundary. No registry or disk access
     // in SDK callbacks. A single writer serializes updates from both Playnite modes.
     internal sealed class Game70 {
+        internal Game70 Copy120(){return (Game70)MemberwiseClone();}
         public string id,name,source,platform,last,cover,storeId;
         public bool installed,favorite,downloading;
         public long seconds;
@@ -146,6 +147,7 @@ public sealed partial class LumaCollections {
     string libraryDir70;
     void StartLibrary70(){
         libraryDir70=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LumaPC","Console");
+        StartPlayers120();
         if(achievementFolder==null&&!String.IsNullOrEmpty(api.Paths.ExtensionsDataPath))
             achievementFolder=Path.Combine(api.Paths.ExtensionsDataPath,AchievementPluginId,"SuccessStory");
         exportTimer70=new DispatcherTimer(DispatcherPriority.Background,dispatcher){Interval=TimeSpan.FromMilliseconds(1200)};
@@ -157,6 +159,7 @@ public sealed partial class LumaCollections {
         exportTimer70.Start();
     }
     void StopLibrary70(){
+        FlushPlayers120();
         StopDesk90();
         if(exportTimer70==null)return;
         exportTimer70.Stop();
@@ -205,6 +208,7 @@ public sealed partial class LumaCollections {
     public override void OnGameUninstalled(OnGameUninstalledEventArgs args){Queue70();}
     public override void OnGameInstallationCancelled(OnGameInstallationCancelledEventArgs args){ReceiptResult90(args.Game,false);Queue70();}
     void Played70(Game g){
+        try{PlayPlayer120(g);}catch(Exception ex){if(logger!=null)logger.Warn("Luma · perfil "+ex.GetType().Name);}
         if(g!=null&&!g.Hidden&&g.Id!=Guid.Empty)Queue70(EventFor70(g.Id.ToString("D"),"play","En partida · "+g.Name));
     }
     static readonly string files70=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Playnite","library","files");

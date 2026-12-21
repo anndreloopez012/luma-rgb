@@ -16,6 +16,11 @@ internal sealed class LumaDetailInput
 
     public static void Attach(FrameworkElement gameDetails)
     {
+        Attach(gameDetails,()=>Keyboard.Modifiers);
+    }
+
+    internal static void Attach(FrameworkElement gameDetails,Func<ModifierKeys> readModifiers)
+    {
         Control owner=gameDetails as Control;
         if(owner==null || owner.Template==null) return;
         var page=owner.Template.FindName("PART_ScrollHtmlDescription",owner) as ScrollViewer;
@@ -26,20 +31,22 @@ internal sealed class LumaDetailInput
             previous.Detach();
             attached.Remove(owner);
         }
-        attached.Add(owner,new LumaDetailInput(owner,page));
+        attached.Add(owner,new LumaDetailInput(owner,page,readModifiers));
     }
 
     readonly ScrollViewer page;
     readonly Control owner;
+    readonly Func<ModifierKeys> modifiers;
     readonly Stopwatch elapsed=new Stopwatch();
     bool moving;
     double destination;
     double origin;
 
-    LumaDetailInput(Control view, ScrollViewer scroll)
+    LumaDetailInput(Control view, ScrollViewer scroll,Func<ModifierKeys> readModifiers)
     {
         owner=view;
         page=scroll;
+        modifiers=readModifiers;
         owner.PreviewMouseWheel+=Wheel;
         owner.PreviewKeyDown+=Arrow;
         owner.KeyDown+=Stick;
@@ -87,7 +94,7 @@ internal sealed class LumaDetailInput
 
     void Wheel(object sender,MouseWheelEventArgs e)
     {
-        if(e.Delta==0 || Keyboard.Modifiers!=ModifierKeys.None) return;
+        if(e.Delta==0 || modifiers()!=ModifierKeys.None) return;
         Travel(-e.Delta*1.12);
         e.Handled=true;
     }
@@ -96,7 +103,7 @@ internal sealed class LumaDetailInput
     // arrive as PageUp / PageDown. Do not process their raw events twice.
     void Arrow(object sender,KeyEventArgs e)
     {
-        if(Keyboard.Modifiers!=ModifierKeys.None) return;
+        if(modifiers()!=ModifierKeys.None) return;
         switch(e.Key){
             case Key.Up:       Travel(-92); break;
             case Key.Down:     Travel(92); break;

@@ -104,10 +104,11 @@ public sealed partial class LumaCollections {
         }
         void LibraryPage90(string focusId=null,int fallback=0){
             libraryCards90.Clear();loadedPoster90=null;++posterTicket90;
-            var record=displayed70.games.FirstOrDefault(x=>x.id==selected90);
+            var rows=owner.Rows120(displayed70.games);
+            var record=rows.FirstOrDefault(x=>x.id==selected90);
             if(record!=null){GamePage90(record);return;}
             selected90=null;pageTitle.Text="Colección";
-            var filtered=Filter90(displayed70.games,libraryFilter90);
+            var filtered=Filter90(rows,libraryFilter90);
             int location=focusId==null?-1:filtered.FindIndex(r=>r.id==focusId);
             if(location>=0)libraryPage90=location/18*18;
             if(libraryPage90>=filtered.Count)libraryPage90=0;
@@ -161,6 +162,7 @@ public sealed partial class LumaCollections {
                 Hint62="B    Colección     ·     La partida se guarda en el anfitrión.";
                 Select(0);return;
             }
+            FavoriteAction120(row);
             if(Module110.IsSaveStore(row.provider)&&Has110(Module110.Saves))
                 Item("\uE8B7","Partidas portátiles","Elige la carpeta de este juego y tu memoria de destino.","Configurar",()=>Configure110(Module110.Saves,row.id),Mint);
             if(!String.IsNullOrEmpty(row.emulation))
@@ -215,9 +217,9 @@ public sealed partial class LumaCollections {
         async void ReadCover90(Border frame,string path,int ticket){
             try{
                 await Task.Delay(115);
-                if(closed||ticket!=posterTicket90||tab!=14)return;
+                if(closed||ticket!=posterTicket90||tab!=14&&!Resume120)return;
                 var bitmap=await Task.Run(()=>Decode90(files70,path));
-                if(bitmap==null||closed||ticket!=posterTicket90||tab!=14)return;
+                if(bitmap==null||closed||ticket!=posterTicket90||tab!=14&&!Resume120)return;
                 frame.Child=new Image{Source=bitmap,Stretch=Stretch.UniformToFill,Clip=new RectangleGeometry(new Rect(0,0,182,224),18,18)};
             }catch{}
         }
