@@ -26,19 +26,24 @@ function Get-LumaPlayniteAddons {
     if(!$ConsoleExtras){return}
     # Each Playnite catalog URL is listed under /download/extensions/manifests/<Name>.yaml.
     # SHA-256 pins a reviewed package, not a floating "latest" manifest. Some releases
-    # were rebuilt under the same version. Preserve the previous approved metadata pin.
+    # were rebuilt under the same version. Keep the previously reviewed archives
+    # usable offline. The four library/IGDB rebuilds are from bf2275a0 (2026-12-17).
     $catalog='https://playnite.link/download/extensions/bins/'
     @(
         @{Name='SteamLibrary_Builtin';Id='cb91dfc9-b977-43bf-8e70-55f46e410fab'
           Source=$catalog;Module='SteamLibrary.dll';Version='2.52';Size=1410722;Hash='EDA478C737D2299B94F072EEB6314A620F2ED9CFF9A99298041527E106122329'},
         @{Name='EpicGamesLibrary_Builtin';Id='00000002-dbd1-46c6-b5d0-b1ba559d10e4'
-          Source=$catalog;Module='EpicLibrary.dll';Version='2.35';Size=214950;Hash='9D68CEEEBAF5394C8A02D8614D6913F8E326F490A1A9C1B11DC1FAE364C08E16'},
+          Source=$catalog;Module='EpicLibrary.dll';Version='2.35';Size=214960;Hash='00570F4A60263554423D15EE922626D6F97190C8001542ABA3D2644F1DE1934A'
+          PreviousSize=214950;PreviousHash='9D68CEEEBAF5394C8A02D8614D6913F8E326F490A1A9C1B11DC1FAE364C08E16'},
         @{Name='GogLibrary_Builtin';Id='aebe8b7c-6dc3-4a66-af31-e7375c6b5e9e'
-          Source=$catalog;Module='GogLibrary.dll';Version='2.26';Size=242287;Hash='B0E9646B72BC05CCA96150EA0067A57BC9C7C7E38ABB9DC89CEDD5BB8BFB7ACC'},
+          Source=$catalog;Module='GogLibrary.dll';Version='2.26';Size=242288;Hash='FAC929C754473660B0E5A5CA5F83AFA5705E202BE47AAB0EF3F7D9817EA6ACF0'
+          PreviousSize=242287;PreviousHash='B0E9646B72BC05CCA96150EA0067A57BC9C7C7E38ABB9DC89CEDD5BB8BFB7ACC'},
         @{Name='XboxLibrary_Builtin';Id='7e4fbb5e-2ae3-48d4-8ba0-6b30e7a4e287'
-          Source=$catalog;Module='XboxLibrary.dll';Version='2.17';Size=1905027;Hash='AD9D3A2E451440E24CDED3DE410EA141986FB07756413150AC7D834123A63F02'},
+          Source=$catalog;Module='XboxLibrary.dll';Version='2.17';Size=1905036;Hash='7BA83153D31D4B2D949F48C48C99D26B6E358C942024EB8FE54BBAAA150B646B'
+          PreviousSize=1905027;PreviousHash='AD9D3A2E451440E24CDED3DE410EA141986FB07756413150AC7D834123A63F02'},
         @{Name='IGDBMetadata_Builtin';Id='000001db-dbd1-46c6-b5d0-b1ba559d10e4'
-          Source=$catalog;Module='IGDBMetadata.dll';Version='2.15';Size=272750;Hash='4E300A894D02B4071634BF0D356E788DDB3CA7B7178F9BCD08833385BA396136'},
+          Source=$catalog;Module='IGDBMetadata.dll';Version='2.15';Size=272760;Hash='491296AC249C7C280400F13A10A7CDB96D7463B1F6EDA6FD2E389A11D579D407'
+          PreviousSize=272750;PreviousHash='4E300A894D02B4071634BF0D356E788DDB3CA7B7178F9BCD08833385BA396136'},
         @{Name='Universal_Steam_Metadata';Id='f2db8fb1-4981-4dc4-b087-05c782215b72'
           Source=$catalog;Module='UniversalSteamMetadata.dll';Version='2.26';Size=1316865;Hash='60768DE9D605F8C1A39BF9B89005BF3377431446F33959EE716714ED2C5C47E4'
           PreviousSize=1316863;PreviousHash='25E8B7AD9CCAD3ABB3BA019AE79EE22984E51F467410E856BE939AD4C7E008A0'},

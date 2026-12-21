@@ -47,6 +47,10 @@ try{
         }
         Assert-AddonTest ($item.Hash -match '^[0-9a-fA-F]{64}$' -and $item.Source -match '^https://(playnite\.link/download/extensions/bins/|github\.com/[^/]+/[^/]+/releases/download/)') 'official pin'
         $name=$item.Name
+        if($item.PreviousHash){
+            Assert-AddonTest ($item.PreviousHash -match '^[0-9a-fA-F]{64}$' -and $item.PreviousHash -ne $item.Hash -and
+                $item.PreviousSize -gt 0 -and $item.PreviousSize -lt $item.Size) 'archived build needs an independent pin within the download limit'
+        }
         $safe=Join-Path $testRoot $name
         New-AddonFixture $safe
         $pkg=$name+'_'+$item.Version.Replace('.','_')+'.pext'
