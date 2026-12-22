@@ -91,6 +91,7 @@ partial class Luz
         internal string target;
         internal ConsoleLibrary80.Entry game;
         internal string manifest102;
+        internal string legacy152;
         public bool icon102 {get{return target!=null&&(source=="Aplicaciones"||source=="Mis accesos");}}
         public bool web102 {get{return id=="spotify"&&target=="https://open.spotify.com/";}}
         public string session127 {get{return game==null?"":ConsoleLibrary80.Key(game.id);}}
@@ -129,19 +130,16 @@ partial class Luz
 
     internal static readonly string PlaynitePath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Playnite\Playnite.FullscreenApp.exe");
     internal static string ConsoleNameFor(string selected,bool installed){
-        return installed&&String.Equals(selected,"Playnite",StringComparison.OrdinalIgnoreCase)?"Playnite":"Winhanced";
+        return installed?"Playnite":"Biblioteca";
     }
-    internal static readonly string ConsoleName=ConsoleNameFor(
-        Registry.GetValue(@"HKEY_CURRENT_USER\Software\LumaPC","ConsoleFrontEnd","") as string,File.Exists(PlaynitePath));
+    internal static string ConsoleName{get{return ConsoleNameFor(null,File.Exists(PlaynitePath));}}
 
     static Shelf102 Collect102()
     {
         var library=new List<Shortcut>();
-        AddTo102(library, "Xbox", "Aplicaciones", @"shell:AppsFolder\Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App", "xbox");
-        string win = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Winhanced\Winhanced.exe");
-        string consoleTarget=ConsoleName=="Playnite"?PlaynitePath:File.Exists(win)?win:@"shell:AppsFolder\Winhanced_2wdva71107yvr!App";
-        AddTo102(library, ConsoleName,"Aplicaciones",consoleTarget,"console");
-        AddTo102(library, "Steam", "Aplicaciones", "steam://open/games", "steam");
+        if(XboxAvailable152())AddTo102(library, "Xbox", "Aplicaciones", @"shell:AppsFolder\Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App", "xbox");
+        if(File.Exists(PlaynitePath))AddTo102(library,"Playnite","Aplicaciones",PlaynitePath,"console");
+        if(SteamAvailable152())AddTo102(library, "Steam", "Aplicaciones", "steam://open/games", "steam");
         using (var spotify = Registry.ClassesRoot.OpenSubKey("spotify"))
             AddTo102(library, "Spotify", "Aplicaciones", spotify == null ? "https://open.spotify.com/" : "spotify:", "spotify");
         foreach (string folder in new[]
@@ -192,7 +190,10 @@ partial class Luz
                         "CatalogItemId",
                         "AppName"
                     }.Select(k => Uri.EscapeDataString((string)m[k]));
-                    AddTo102(library, (string)m["DisplayName"], "Epic", "com.epicgames.launcher://apps/" + string.Join("%3A", ids) + "?action=launch&silent=true");
+                    string target="com.epicgames.launcher://apps/" + string.Join("%3A", ids) + "?action=launch&silent=true";
+                    int before=library.Count;
+                    AddTo102(library,(string)m["DisplayName"],"Epic",target,StoreKey152("Epic",(string)m["AppName"]));
+                    if(library.Count!=before)library[before].legacy152=HubIdentity.Hash(target).Substring(0,16);
                 }
                 catch
                 {
@@ -201,14 +202,18 @@ partial class Luz
         try{Directory.CreateDirectory(Shortcuts);}catch(IOException){}catch(UnauthorizedAccessException){}
         foreach (var file in Files102(Shortcuts,"*.lnk",false))
             AddTo102(library, Path.GetFileNameWithoutExtension(file), "Mis accesos", file);
-        return Import80(library);
+        var shelf=Import80(library);
+        if(!shelf.invalid)LegacyEpic152.Bind(shelf,Path.Combine(DataDir,"EpicAlias152.bin"));
+        return shelf;
     }
 
     bool OpenApp(string id)
     {
-        if (library.Count == 0 || (currentShelf102!=null&&id!=null&&currentShelf102.byId.ContainsKey(id)&&!library.Any(a=>a.id==id)) || (id!=null && id.StartsWith("pn") && imported80!=ConsoleLibrary80.Read().stamp))
-            LoadLibrary();
-        var app = library.Find(x => x.id == id);
+        if(String.IsNullOrEmpty(id))return false;
+        var shelf=currentShelf102;
+        if(shelf==null||shelf.stamp!=ConsoleLibrary80.Read().stamp||DateTime.UtcNow-shelf.created>TimeSpan.FromSeconds(12))shelf=Acquire102(true);
+        Shortcut app;
+        if(shelf==null||!shelf.byId.TryGetValue(id,out app))return false;
         if(app==null||!app.installed||app.downloading)return false;
         if(app.manifest102!=null){
             bool busy;

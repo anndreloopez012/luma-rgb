@@ -121,18 +121,23 @@ partial class Luz {
     long imported80;
     volatile Dictionary<string,ConsoleLibrary80.Entry> covers80=new Dictionary<string,ConsoleLibrary80.Entry>();
     static Shelf102 Import80(List<Shortcut> library){
-        var cat=ConsoleLibrary80.Read();
-        var existing=library.Where(a=>a.source=="Steam"||a.source=="Epic").GroupBy(a=>a.source+"|"+a.name,StringComparer.OrdinalIgnoreCase)
-            .Where(g=>g.Count()==1).ToDictionary(g=>g.Key,g=>g.First(),StringComparer.OrdinalIgnoreCase);
-        var byTarget=library.Where(x=>x.target!=null).GroupBy(x=>x.target).ToDictionary(g=>g.Key,g=>g.First());
+        return MergeCatalog152(library,ConsoleLibrary80.Read());
+    }
+    static Shelf102 MergeCatalog152(List<Shortcut> library,ConsoleLibrary80.Catalog cat){
+        var existing=library.GroupBy(a=>a.id).ToDictionary(g=>g.Key,g=>g.First());
         var pictures=new Dictionary<string,ConsoleLibrary80.Entry>();
-        foreach(var kv in cat.items){
+        // The same display name may denote a demo, DLC or another edition.
+        // Preserve duplicate Playnite entries by GUID, never merge by title.
+        foreach(var kv in cat.items.OrderBy(x=>x.Key,StringComparer.Ordinal)){
             var e=kv.Value;Shortcut app=null;
-            if(e.source=="Steam")byTarget.TryGetValue("steam://rungameid/"+e.storeId,out app);
-            if(e.source=="Epic"&&e.installed)existing.TryGetValue("Epic|"+e.name,out app);
+            string canonical=StoreKey152(e.source,e.storeId);
+            if(canonical!=null&&existing.TryGetValue(canonical,out app)&&(app.game!=null||app.source!=e.source)){
+                app=null;canonical=null;
+            }
             if(app==null||app.game!=null){
-                app=new Shortcut{id=kv.Key,name=e.name,source=e.source,installed=e.installed};
+                app=new Shortcut{id=canonical??kv.Key,name=e.name,source=e.source,installed=e.installed};
                 library.Add(app);
+                existing[app.id]=app;
             }
             app.game=e;app.favorite=e.favorite;app.platform=e.platform;app.seconds=e.seconds;app.plays=e.plays;app.last=e.last;
             app.unlocked=e.unlocked;app.total=e.total;app.downloading|=e.downloading;

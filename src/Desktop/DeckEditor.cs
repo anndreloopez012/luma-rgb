@@ -242,6 +242,8 @@ partial class Luz
             var snapshot102=library.ToArray();
             var apps102=snapshot102.GroupBy(a=>a.id).ToDictionary(g=>g.Key,g=>g.First());
             var catalog = new Dictionary<string, string>(HubServer.Commands);
+            foreach(var cmd in HubServer.Commands.Keys)
+                if(NamedApp152(cmd)&&!apps102.ContainsKey(cmd))catalog.Remove(cmd);
             foreach (var app in snapshot102)
                 catalog["app" + app.id] = app.name;
             string[] ids = catalog.Keys.OrderBy(k => catalog[k]).ToArray();

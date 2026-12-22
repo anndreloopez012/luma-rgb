@@ -17,12 +17,13 @@ partial class Luz {
         if(File.Exists(path)){
             var l=new JavaScriptSerializer().Deserialize<HubServer.Layout>(File.ReadAllText(path));
             if(!HubServer.Valid(l))throw new InvalidDataException("Deck no válido");
-            return l;
+            return NormalizeLayout152(l);
         }
         var p=HubServer.DefaultPad("home");
         p.cols=4;p.rows=3;
         p.keys=new List<HubServer.PadKey>();
-        string[] ids={"console",null,"xbox","steam","mic","play","down","up","monitor","screen","games","discord"};
+        string[] ids={DefaultCommand152("console","tools"),null,DefaultCommand152("xbox","capture"),DefaultCommand152("steam","clip"),
+            "mic","play","down","up","monitor","screen","games",DefaultCommand152("discord","mix")};
         for(int i=0;i<ids.Length;i++){
             string k=ids[i];
             p.keys.Add(k==null?null:new HubServer.PadKey{id=k,title=i==8?"CPU":i==9?"Luz":HubServer.Commands[k],tone=new[]{0,0,5,2,3,1,2,2,1,4,0,2}[i],

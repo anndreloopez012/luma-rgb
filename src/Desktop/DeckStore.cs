@@ -217,9 +217,9 @@ internal sealed partial class HubServer
             "mic",
             "mute",
             "capture",
-            "discord",
-            "console",
-            "xbox",
+            Luz.DefaultCommand152("discord","mix"),
+            Luz.DefaultCommand152("console","tools"),
+            Luz.DefaultCommand152("xbox","clip"),
             "down",
             "play",
             "up",
@@ -302,7 +302,7 @@ internal sealed partial class HubServer
                 foreach(var k in panel.keys)
                     if(k!=null&&k.id=="console"&&String.IsNullOrEmpty(k.metric)&&(k.title=="Winhanced"||k.title=="Playnite"))
                         k.title=Luz.ConsoleName;
-            return layout;
+            return Luz.NormalizeLayout152(layout);
         }
     }
 

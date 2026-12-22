@@ -166,9 +166,10 @@ static class Checks
         first58.tall=-1;
         Check(HubServer.Slots58(deck58,7,first58)==null,"Rechazar tamaño negativo");
         Check(Luz.ConsoleNameFor("Playnite",true)=="Playnite","Playnite seleccionado");
-        Check(Luz.ConsoleNameFor("Playnite",false)=="Winhanced","Respaldo sin Playnite");
-        Check(Luz.ConsoleNameFor("otro",true)=="Winhanced","No permitir destinos arbitrarios");
-        Check(HubServer.DefaultPad("home").keys[4].title==Luz.ConsoleName,"Acceso de consola del Deck");
+        Check(Luz.ConsoleNameFor("Playnite",false)=="Biblioteca","Sin acceso ficticio cuando falta Playnite");
+        Check(Luz.ConsoleNameFor("otro",true)=="Playnite","No permitir destinos arbitrarios");
+        Check(HubServer.DefaultPad("home").keys[4].id==Luz.DefaultCommand152("console","tools"),"Acceso de consola del Deck");
+        Luz.TestIdentity152(Check);
         var tmp60=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"Luma-test-"+Guid.NewGuid().ToString("N")+".json");
         try{
             var local=Luz.LocalDeck60(tmp60);var panel60=local.panels[0];

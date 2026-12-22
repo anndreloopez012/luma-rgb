@@ -17,7 +17,19 @@ partial class Luz {
         internal Shelf102(List<Shortcut> apps,Dictionary<string,ConsoleLibrary80.Entry> art,long version,bool broken){
             items=apps;pictures=art;stamp=version;invalid=broken;
             byId=apps.GroupBy(x=>x.id).ToDictionary(g=>g.Key,g=>g.First());
+            foreach(var app in apps){
+                if(app.game!=null)AddAlias152(app.session127,app);
+                if(app.legacy152!=null)AddAlias152(app.legacy152,app);
+            }
             json=Json4(items);
+        }
+        internal void AddAlias152(string alias,Shortcut app){
+            if(String.IsNullOrEmpty(alias)||byId.ContainsKey(alias))return;
+            byId[alias]=app;
+            if(app.cover&&app.game!=null)pictures[alias]=app.game;
+        }
+        internal Dictionary<string,string> Aliases152(){
+            return byId.Where(x=>x.Key!=x.Value.id).ToDictionary(x=>x.Key,x=>x.Value.id);
         }
     }
     readonly object scan102=new object();
@@ -31,6 +43,7 @@ partial class Luz {
             if(currentShelf102!=old&&currentShelf102!=null)return currentShelf102;
             var next=Collect102();
             if(next.invalid&&old!=null)return old;
+            if(!next.invalid)sharedShelf152=next;
             return currentShelf102=next;
         }catch(IOException){return old;}
         catch(UnauthorizedAccessException){return old;}
@@ -40,6 +53,7 @@ partial class Luz {
         var batch=Acquire102(true);
         if(batch==null)return;
         library.Clear();library.AddRange(batch.items);
+        favRevision=-1;
         imported80=batch.stamp;covers80=batch.pictures;
     }
     string LibraryResponse102(){
@@ -47,7 +61,7 @@ partial class Luz {
         if(batch==null)return null;
         var latest=batch.items.Where(x=>x.game!=null&&x.installed&&!x.downloading&&!String.IsNullOrEmpty(x.last)&&x.source!="Moonlight")
             .OrderByDescending(x=>x.last,StringComparer.Ordinal).FirstOrDefault();
-        return "{\"apps\":"+batch.json+",\"windows\":"+Windows4("")+
+        return "{\"apps\":"+batch.json+",\"aliases152\":"+Json4(batch.Aliases152())+",\"windows\":"+Windows4("")+
             ",\"playing127\":"+Json4(Smart115.ConsoleGames(stream115).FirstOrDefault()??"")+
             ",\"from127\":"+Json4(latest==null?"":latest.id)+",\"to127\":"+Json4(latest==null?"":StreamIdentity127(latest.session127))+"}";
     }
@@ -55,8 +69,13 @@ partial class Luz {
         var batch=games?Acquire102(false):null;
         var transfers=batch==null?null:batch.items.Where(x=>x.downloading).Take(48)
             .Select(x=>new{x.id,x.session127,x.percent127,x.name,x.source,x.review127}).ToArray();
+        var active=games?Smart115.ConsoleGames(stream115).FirstOrDefault()??"":null;
+        Shortcut selected=null;
+        if(batch!=null&&active!="")batch.byId.TryGetValue(active,out selected);
         return Json4(new{events=ConsoleLibrary80.Read().events,stream=Streaming100.Read(),
-            playing127=games?Smart115.ConsoleGames(stream115).FirstOrDefault()??"":null,transfers});
+            named152=batch==null?null:batch.items.Where(x=>NamedApp152(x.id)).Select(x=>x.id).ToArray(),
+            game152=selected==null?null:new{selected.id,selected.name,selected.source,selected.session127},
+            playing127=active,transfers});
     }
     static IEnumerable<string> Files102(string root,string mask,bool recursive){
         if(!Directory.Exists(root))yield break;
