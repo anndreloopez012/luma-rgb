@@ -1,14 +1,14 @@
 # Luma · Estado del lanzamiento
 
-**14 de diciembre de 2026 · Windows x64 · Distribución gratuita internacional en GitHub**
+**21 de diciembre de 2026 · Windows x64 · Distribución gratuita internacional en GitHub**
 
-**13.0 RC es una candidata de prueba sin firma de editor de Luma.** El objetivo es una descarga gratuita internacional en GitHub. La recomendación de lanzamiento estable queda pendiente de probar la entrega final en otros equipos, verificar la firma y cerrar la revisión de derechos y privacidad por módulo y por mercado.
+**15.2 RC es una candidata de prueba sin firma de editor de Luma.** El objetivo es una descarga gratuita internacional en GitHub. La recomendación de lanzamiento estable queda pendiente de probar la entrega final en otros equipos, verificar la firma y cerrar la revisión de derechos y privacidad por módulo y por mercado.
 
-[Resultados de 13.0 RC](VALIDACION-130.md) · [Resultados de 12.2 RC](VALIDACION-122.md) · [12.1 RC](VALIDACION-121.md) · [12.0 RC](VALIDACION-120.md) · [Recuperación](RECUPERACION-119.md) · [Privacidad](PRIVACIDAD.md) · [Terceros](TERCEROS.md) · [Contacto privado provisional](../SECURITY.md) · [Auditoría de 11.7](AUDITORIA-INSTALACION-117.md) · [Resultados de 11.7](VALIDACION-117.md)
+[Resultados de 15.2 RC](VALIDACION-152.md) · [Resultados de 13.0 RC](VALIDACION-130.md) · [Resultados de 12.2 RC](VALIDACION-122.md) · [12.1 RC](VALIDACION-121.md) · [12.0 RC](VALIDACION-120.md) · [Recuperación](RECUPERACION-119.md) · [Privacidad](PRIVACIDAD.md) · [Terceros](TERCEROS.md) · [Contacto privado provisional](../SECURITY.md) · [Auditoría de 11.7](AUDITORIA-INSTALACION-117.md) · [Resultados de 11.7](VALIDACION-117.md)
 
-## Candidata 15.0 en código fuente
+## Distribución de prueba 15.2
 
-La [candidata 15.0](VALIDACION-150.md) añade recuperación, actividad, ambiente nocturno y Luma Deck 1.21. La descarga anterior conserva su propia versión hasta una publicación explícita. El ZIP de prueba se construye con una lista cerrada de archivos. La preparación firmada exige huella y sello de tiempo. Ninguna de esas comprobaciones acredita por sí sola compatibilidad física, autorización de terceros o una publicación en Microsoft Store.
+La [candidata 15.2](VALIDACION-152.md) incluye Luma Deck 1.23, la sala de jugadores y los paneles móviles por juego. El canal de prueba ofrece la descarga manual. El canal estable permanece reservado a entregas firmadas. El ZIP de prueba se construye con una lista cerrada de archivos. La preparación firmada exige huella y sello de tiempo. Ninguna de esas comprobaciones acredita por sí sola compatibilidad física, autorización de terceros o una publicación en Microsoft Store.
 
 ## Qué cambia en esta candidata
 
