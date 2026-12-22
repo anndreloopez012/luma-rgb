@@ -299,3 +299,151 @@ Assert-Clean100 ((Test-Path -LiteralPath $marker122) -and (Test-Path -LiteralPat
 [IO.File]::Delete($marker122)
 Confirm-CleanRemoval100
 Write-Host 'PASS Luma 13.0 game modules, prepared saves, repair and uninstall'
+
+# The manifest is read from the checked-out revision, never from a later
+# network response. The branch is a transport only. Its bytes are untrusted
+# until they match the exact file, length and SHA-256 in this revision.
+function Get-PublicBundle152 {
+    $channel=Get-Content -LiteralPath "$repo\updates\windows.json" -Raw | ConvertFrom-Json
+    $current=$channel.current
+    if($current.version -is [string] -and $current.version -ceq '13.0'){
+        Assert-Clean100 ($current.files.Count -eq 1 -and $current.files[0].name -ceq 'Luma-Bundle-130.exe' -and
+            $current.files[0].sha256 -eq $expected120 -and $current.files[0].size -eq (Get-Item -LiteralPath $published120).Length) 'Existing channel still points to the tested 13.0'
+        Write-Host '::notice::13.0 remains current. Skipping only the two public 13.0 to 15.2 upgrade scenarios.'
+        return
+    }
+    $branch='dist/luma-15.2-playnite-1.23.0'
+    Assert-Clean100 ($current.version -is [string] -and $current.version -ceq '15.2' -and
+        $current.branch -ceq $branch -and $current.files -is [array] -and $current.files.Count -eq 1) 'Expected 15.2 public channel and Deck 1.23'
+    $file=$current.files[0]
+    Assert-Clean100 ($file.name -ceq 'Luma-Bundle-152.exe' -and $file.sha256 -is [string] -and
+        $file.sha256 -cmatch '\A[0-9a-fA-F]{64}\z' -and ($file.size -is [long] -or $file.size -is [int]) -and
+        $file.size -ge 1MB -and $file.size -le 100MB) 'Expected single installer, digest and bounded length'
+    $archive=Join-Path $work 'public152.zip'
+    $target=Join-Path $work 'Luma-Bundle-152.exe'
+    $url="https://codeload.github.com/anndreloopez012/luma-rgb/zip/refs/heads/$branch"
+    & "$env:SystemRoot\System32\curl.exe" -q -fsSL --proto '=https' --proto-redir '=https' --max-filesize 134217728 --max-time 180 --retry 3 -o $archive $url
+    if($LASTEXITCODE){throw 'Cannot retrieve the public 15.2 channel.'}
+    $zip=[IO.Compression.ZipFile]::OpenRead($archive)
+    try{
+        $match=@($zip.Entries | Where-Object Name -EQ 'Luma-Bundle-152.exe')
+        Assert-Clean100 ($match.Count -eq 1 -and $match[0].FullName -cmatch '\A[A-Za-z0-9_.-]+/Luma-Bundle-152\.exe\z' -and
+            $match[0].Length -eq $file.size) 'One installer in the distribution root at the declared size'
+        # Do not unpack arbitrary archive paths or follow links.
+        $source=$match[0].Open()
+        try{
+            $out=[IO.File]::Open($target,'CreateNew','Write','None')
+            try{
+                $buffer=[byte[]]::new(65536)
+                while(($n=$source.Read($buffer,0,$buffer.Length)) -gt 0){
+                    if($out.Length+$n -gt $file.size){throw 'Uncompressed bundle exceeds its manifest length.'}
+                    $out.Write($buffer,0,$n)
+                }
+            }finally{$out.Dispose()}
+        }finally{$source.Dispose()}
+    }finally{$zip.Dispose()}
+    $bundle=Get-Item -LiteralPath $target
+    Assert-Clean100 ($bundle.Length -eq $file.size -and (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -eq $file.sha256) 'Exact published 15.2 executable length and digest'
+    $info=$bundle.VersionInfo
+    Assert-Clean100 ($info.ProductName.Trim() -ceq 'Luma Hub' -and $info.CompanyName.Trim() -ceq 'Luma RGB' -and
+        $info.ProductVersion.Trim() -cmatch '\A15\.2(?:\.0){0,2}\z') 'Public setup version and product metadata'
+    return $target
+}
+
+function Confirm-PublicData152([hashtable]$Files,[string]$Stage){
+    foreach($path in $Files.Keys){
+        if((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -cne $Files[$path]){
+            throw "User data changed during $Stage at $path"
+        }
+    }
+    Write-Host "PASS $Stage preserved profiles, Deck, local saves, destination and volume marker"
+}
+
+function Confirm-PublicInstall152([string]$Edition,[string]$Modules){
+    $entry=Get-ItemProperty -LiteralPath $appsKey
+    $choice=Get-ItemProperty -LiteralPath 'HKCU:\Software\LumaPC'
+    Assert-Clean100 ($entry.DisplayVersion -ceq '15.2' -and $entry.InstallLocation.TrimEnd('\') -eq $app -and
+        $choice.Edition -ceq $Edition -and $choice.Modules -ceq $Modules) "15.2 in-place $Edition upgrade retains $Modules"
+    foreach($binary in 'Luma.exe','LumaUpdate.exe'){
+        Assert-Clean100 ((Get-Item -LiteralPath "$app\$binary").VersionInfo.FileVersion -ceq '15.2.0.0') "Public $binary version 15.2"
+    }
+    $recovery=(New-Object -ComObject WScript.Shell).CreateShortcut($safeLink)
+    Assert-Clean100 ((Test-Path -LiteralPath $programLink -PathType Leaf) -and $recovery.TargetPath -eq "$app\Luma.exe" -and
+        $recovery.Arguments -ceq '--seguro' -and (Test-Path -LiteralPath $uninstaller -PathType Leaf)) 'Start menu, recovery and uninstaller'
+    foreach($path in "$driverRoot\HidHide","$driverRoot\ViGEmBus","$app\GameBar","$app\Rgb51","$app\Modules\Stream110.ps1",
+        "$startup\Luma RGB.lnk","$desktop\Luma Hub.lnk"){
+        if(Test-Path -LiteralPath $path){throw "Unexpected optional component $path"}
+    }
+    if(Get-Process -Name Luma,LumaUpdate,LumaPanel,OpenRGB,ManbaConsola,LumaFilter,LumaInicio -ErrorAction SilentlyContinue){
+        throw 'Unexpected application launch during public update.'
+    }
+    if($Edition -eq 'handheld'){
+        Confirm-CleanOptional100
+    }else{
+        $deckRoot="$app\Integraciones\Playnite\bundle"
+        foreach($meta in 'LumaCollections_cdb8dca7-f890-4950-bcaf-89f29bf52d39\extension.yaml','LumaDeck_6f62a7ff-f19a-4cb7-89ab-fdd880056721\theme.yaml'){
+            Assert-Clean100 ('Version: 1.23.0' -cin (Get-Content -LiteralPath "$deckRoot\$meta")) "Public Deck 1.23.0 $meta"
+        }
+        Assert-Clean100 ((Test-Path -LiteralPath "$app\Controller\ManbaConsola.exe" -PathType Leaf) -and
+            (Test-Path -LiteralPath "$app\Modules\Emulators110.ps1" -PathType Leaf)) 'Selected controller and emulator payloads'
+    }
+}
+
+function Test-PublicUpgrade152([string]$Candidate,[ValidateSet('desktop','handheld')][string]$Edition){
+    $prefix=Join-Path $work "public152-$Edition"
+    $initial=$gameFlags122
+    $modules='mobile,controllers,saves,emulators,playnite'
+    if($Edition -eq 'handheld'){
+        $initial='/EDITION=handheld /TASKS=mobile,saves,saves\local,!widgets,!mando,!playnite,!emulators,!stream,!rgb,!startup,!desktopicon /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS'
+        $modules='mobile,saves'
+    }
+    # Preserve the old edition and module selection via Inno's UsePreviousTasks.
+    # Explicitly prohibit downloads, driver installation and optional services.
+    $upgrade='/MERGETASKS=!playnite\download,!playnite\legendary,!playnite\addons,!playnite\extras,!playnite\startup,!mando\vigembus,!mando\hidhide,!mando\nintendo,!stream,!rgb,!widgets,!startup,!desktopicon /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS'
+    $fixture=@{
+        "$app\Profiles\smart115.json"='{"fixture":"15.2","enabled":false}'
+        "$app\Audio\profiles113.json"='{"fixture":"audio"}'
+        "$app\Hub\Local\Deck-PC.json"='{"revision":7,"favorites":["fixture"]}'
+        "$app\Modules\LocalSaves\Partidas\upgrade-fixture.sav"="fixture-$Edition"
+    }
+    $hashes=@{}
+    try{
+        Invoke-CleanSetup100 $published120 $initial "$prefix-original.log"
+        $before=Get-ItemProperty -LiteralPath 'HKCU:\Software\LumaPC'
+        Assert-Clean100 ((Get-ItemProperty -LiteralPath $appsKey).DisplayVersion -ceq '13.0' -and
+            $before.Edition -ceq $Edition -and $before.Modules -ceq $modules) "Public 13.0 baseline for $Edition"
+        foreach($path in $fixture.Keys){
+            if(Test-Path -LiteralPath $path){throw "Unexpected preexisting test data at $path"}
+            [void][IO.Directory]::CreateDirectory((Split-Path $path -Parent))
+            [IO.File]::WriteAllText($path,$fixture[$path])
+        }
+        foreach($path in @($fixture.Keys)+@($saveFile122,$marker122)){
+            $hashes[$path]=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+        }
+        Invoke-CleanSetup100 $Candidate $upgrade "$prefix-upgrade.log"
+        Confirm-PublicInstall152 $Edition $modules
+        Confirm-PublicData152 $hashes "$Edition upgrade"
+        # Exercise actual repair of a missing managed file in this disposable VM.
+        $worker=Join-Path $app 'LumaUpdate.exe'
+        $workerHash=(Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash
+        Remove-Item -LiteralPath $worker
+        Invoke-CleanSetup100 $Candidate $upgrade "$prefix-repair.log"
+        Assert-Clean100 ((Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash -ceq $workerHash) 'Repair restored the exact missing update worker'
+        Confirm-PublicInstall152 $Edition $modules
+        Confirm-PublicData152 $hashes "$Edition repair"
+    }finally{
+        if(Test-Path -LiteralPath $uninstaller -PathType Leaf){Invoke-CleanSetup100 $uninstaller '' "$prefix-remove.log"}
+    }
+    Confirm-PublicData152 $hashes "$Edition uninstall"
+    # Only the known data files created above may remain. Remove the fixtures
+    # after comparing their hashes so the independent cleanup audit can run.
+    foreach($path in $hashes.Keys){Remove-Item -LiteralPath $path}
+    Confirm-CleanRemoval100
+    Write-Host "PASS public 13.0 -> 15.2 $Edition, repair and removal with preserved data"
+}
+
+$published152=Get-PublicBundle152
+if($published152){
+    Test-PublicUpgrade152 $published152 desktop
+    Test-PublicUpgrade152 $published152 handheld
+}
