@@ -28,6 +28,11 @@ foreach($binary in 'Luma.exe','LumaUpdate.exe'){
     }
 }
 $files=[ordered]@{
+    'Guias/Mandos.md'='docs/MANDO-64.md'
+    'Guias/Deck movil.md'='docs/HUB-152.md'
+    'Guias/Escenas.md'='docs/GALERIA-152.md'
+    'Guias/Streaming.md'='docs/STREAM-110.md'
+    'Guias/Emuladores.md'='docs/EMULADORES-110.md'
     'Guias/Primeros pasos.txt'='docs/Guia-Luma.txt'
     'Guias/Guia-Playnite.md'='integrations/playnite/Guia-Playnite.md'
     'Guias/Colecciones.md'='integrations/playnite/Colecciones-145.md'

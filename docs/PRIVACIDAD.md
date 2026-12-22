@@ -1,4 +1,4 @@
-# Privacidad de Luma Hub 15.0 RC
+# Privacidad de Luma Hub 15.2 RC
 
 **Actividad local.** El Centro de juegos consulta los manifiestos y el catálogo disponibles para mostrar títulos, tamaños y tareas. Momentos lee capturas, vídeos y miniaturas en las carpetas compatibles. No activa la grabación ni envía archivos al repositorio. Un visor externo puede tener su propia política.
 
@@ -48,6 +48,14 @@ Si revocas un teléfono, **invalida primero su enlace en el emisor**. Cambia tam
 La [aplicación móvil de prueba](../companions/wake/README.md) guarda la IP del panel y usa una sesión web independiente. La cámara es opcional para el QR. La lectura es local. Puedes guardar la MAC y la dirección de difusión en la app para enviar la señal directamente desde la Wi-Fi. Al abrir un enlace local de encendido comprueba qué aplicación lo recibe y revisa los datos antes de confirmar. Si copias los datos, ten en cuenta el portapapeles del sistema.
 
 Al retirar **Energía** o revocar el teléfono, una PWA sin conexión desconoce el cambio hasta que recibe la respuesta de la PC. El permiso de Luma controla el acceso a los datos y funciones del Hub. No impide que otra aplicación que ya conoce el destino envíe una señal de encendido por la red local.
+
+## Preferencias de la versión 15.2
+
+- **Deck por juego** guarda asociaciones por navegador y equipo. Puedes quitar el vínculo desde el panel. La vibración opcional depende del navegador.
+- **Sala de jugadores** guarda las preferencias de posición localmente. El uso de una escena compartida no importa vinculaciones, cuentas, programas o macros.
+- **Inicio Luma** guarda filas y opciones por jugador. Invitados cambia la presentación. Sigue utilizando la misma cuenta de Windows, tiendas y archivos guardados.
+- **Emuladores** puede conservar copias locales de partidas personales si activas el historial. Al cambiar de equipo, revisa también las copias del dispositivo anterior.
+- **Probar conexión** envía solicitudes de eco al equipo local seleccionado al pulsar el botón. La calidad recomendada se calcula en el propio equipo.
 
 ## Qué se conserva y cómo retirarlo
 

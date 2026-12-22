@@ -10,6 +10,15 @@ DÓNDE ENCONTRAR CADA COSA
 
 Novedades de Luma 15.2 RC
 
+• Jugar → Preparar partida. Elige juego local, en grupo o en streaming. Abre una tarjeta para revisar un aviso. Dispositivos → Sala de jugadores permite identificar los mandos y ordenar los puestos antes de jugar.
+• Personalizar → Galería de escenas. Prueba una de las doce paletas sin tocar el equipo. Decide si aplicarla a la interfaz, a la iluminación o a ambas. Guarda o comparte un archivo .lumascene.
+• Móvil → Deck → nombre del panel. Crea un panel desde una plantilla y usa Deck por juego para asociarlo a un título de Playnite en ese teléfono.
+• Playnite → Extensiones → Inicio Luma. Usa X para personalizar las filas de cada perfil. Ahí puedes activar el resumen de la partida y el inicio automático. Invitados oculta información de la pantalla, pero comparte los juegos y las partidas de tu usuario.
+• Emuladores → consola compatible. Usa Guardar ahora para crear una copia antes de importar. Activa el historial automático solo si tienes suficiente espacio. Una copia en el mismo disco no protege contra su pérdida.
+• PC de mano → Streaming → Probar conexión. Revisa la red antes de cambiar de calidad. La prueba es orientativa y no modifica el equipo anfitrión.
+
+Otros accesos útiles
+
 • Jugar → Descargas y Momentos. Revisa las transferencias que informan Steam, Epic y Playnite. Encuentra capturas y grabaciones de Steam y Game Bar agrupadas por título. En Almacenamiento puedes calcular cómo quedaría cada disco sin mover los juegos.
 • Personalizar → Modo noche. Ajusta el horario, el brillo de la pantalla compatible, el volumen y el RGB. Guarda para aplicarlo. El modo comienza apagado y conserva los cambios manuales al finalizar.
 • Sistema → Mantenimiento → Modo seguro. También está en Inicio de Windows. Permite revisar el último diagnóstico y preparar una restauración sin cargar periféricos. Para recuperar una copia cierra Playnite y sal de Luma desde la bandeja.

@@ -1,4 +1,4 @@
-# Componentes de terceros · Luma 15.0 RC para Windows x64
+# Componentes de terceros · Luma 15.2 RC para Windows x64
 
 El instalador de prueba separa los archivos que entrega Luma de las descargas que el usuario selecciona. Los módulos opcionales se eligen durante la instalación. Si actualizas, revisa las opciones que se hayan conservado. En el PC, abre la carpeta **Licencias** de Luma para consultar los avisos. Las licencias del puente de mandos también se conservan junto a sus DLL en **Controller**. Cada licencia se aplica al componente indicado.
 
@@ -121,6 +121,8 @@ Gracias a [GameTDB](https://www.gametdb.com/Switch/Downloads), [Libretro Thumbna
 La sonda de Luma incluye [SDL 2.32.10](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10) y [SDL 3.4.22](https://github.com/libsdl-org/SDL/releases/tag/release-3.4.22), bajo licencia zlib. Se distribuyen los binarios originales y avisos en Modules/EmuPads. [Perfiles y límites](MANDOS-112.md).
 
 ## Referencias de audio y servicios de la biblioteca
+
+RivaTuner Statistics Server (RTSS), de Alexey Nicolaychuk (Unwinder), es una aplicación externa opcional. El instalador de Luma no incluye su ejecutable. Los usuarios conservan la instalación y los ajustes de su proveedor.
 
 - **Ecualización.** El cálculo de los filtros de pico usa las fórmulas de Robert Bristow-Johnson recogidas en [Audio EQ Cookbook](https://www.w3.org/TR/2021/NOTE-audio-eq-cookbook-20210608/), nota del W3C editada por Raymond Toy. Luma implementa el procesamiento de las copias en su propio código.
 - **Reproducción en Windows.** Luma usa NAudio y las interfaces de Microsoft para [captura de la mezcla de reproducción](https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording) y [consulta de latencia](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nf-audioclient-iaudioclient-getstreamlatency). La versión y el aviso de NAudio se detallan en el inventario de archivos distribuidos.

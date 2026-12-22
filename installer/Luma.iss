@@ -129,6 +129,9 @@ Source: "Nintendo122.ps1"; DestDir: "{tmp}"; Tasks: mando\nintendo
 Source: "Deps65.ps1"; DestDir: "{tmp}"
 Source: "Rgb120.ps1"; DestDir: "{tmp}"
 Source: "OpenRGB120.txt"; DestDir: "{tmp}"
+Source: "..\docs\HUB-152.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\GALERIA-152.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\docs\MANDO-64.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\PRIVACIDAD.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "..\docs\licencias\*.txt"; DestDir: "{app}\Licencias\licencias"; Flags: ignoreversion recursesubdirs
 Source: "..\docs\STREAM-110.md"; DestDir: "{app}\Licencias"; Flags: ignoreversion

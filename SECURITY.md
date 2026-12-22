@@ -1,6 +1,6 @@
 # Contactar con Luma
 
-Luma 12.0 RC es una versión candidata de prueba sin certificado de editor de Luma. El proyecto se mantiene como [anndreloopez012](https://github.com/anndreloopez012) en GitHub. Para consultas sobre el tratamiento de datos, consulta el [aviso de privacidad](docs/PRIVACIDAD.md).
+Luma 15.2 RC es una versión candidata de prueba sin certificado de editor de Luma. El proyecto se mantiene como [anndreloopez012](https://github.com/anndreloopez012) en GitHub. Para consultas sobre el tratamiento de datos, consulta el [aviso de privacidad](docs/PRIVACIDAD.md).
 
 ## Si falla la conexión móvil
 
