@@ -107,14 +107,14 @@ partial class Luz {
     }
     static Bitmap ApplicationArt102(Shortcut app){
         if(app.id=="xbox")return Tile102("Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App");
-        if(app.id=="steam")return Extract102(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam","SteamExe","") as string,0);
+        if(app.id=="steam")return Extract102(ProtocolExecutable152("steam")??(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam","SteamExe","") as string),0);
         if(app.id=="spotify"){
             var img=Extract102(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Spotify\Spotify.exe"),0);
             if(img==null)try{img=Tile102("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify");}catch(COMException){}
             return img??WebPlayer102();
         }
-        if(app.id=="console"&&app.target.StartsWith("shell:",StringComparison.Ordinal))
-            return Tile102("Winhanced_2wdva71107yvr!App");
+        if(app.id=="discord"&&app.target=="discord://")return Extract102(ProtocolExecutable152("discord"),0);
+        if(app.id=="code"&&app.target=="vscode://")return Extract102(ProtocolExecutable152("vscode"),0);
         return app.target.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase)?LinkIcon102(app.target):Extract102(app.target,0);
     }
     static byte[] MakeIcon102(Shortcut app){

@@ -30,13 +30,16 @@ partial class Luz {
     // installed Steam for another account may have no HKCU vendor settings.
     [DllImport("Shlwapi.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
     static extern int AssocQueryStringW(uint flags,uint kind,string association,string verb,System.Text.StringBuilder value,ref uint count);
-    static bool ProtocolAvailable152(string scheme){
+    static string ProtocolExecutable152(string scheme){
         try{
             uint count=32768;
             var exe=new System.Text.StringBuilder((int)count);
-            return AssocQueryStringW(0x1000,2,scheme,"open",exe,ref count)==0&&File.Exists(exe.ToString());
-        }catch(EntryPointNotFoundException){return false;}
+            if(AssocQueryStringW(0x1000,2,scheme,"open",exe,ref count)!=0)return null;
+            var path=exe.ToString();
+            return File.Exists(path)?path:null;
+        }catch(EntryPointNotFoundException){return null;}
     }
+    static bool ProtocolAvailable152(string scheme){return ProtocolExecutable152(scheme)!=null;}
     static bool SteamAvailable152(){
         if(ProtocolAvailable152("steam"))return true;
         try{
