@@ -140,10 +140,16 @@ public partial class Pad
             mock=new MockHome150();
             // Exercise Guide through real SDL, even on players not selected for
             // desktop gyro. Never let test releases reach Windows Game Bar.
+            // Boot can finish in less than 500 ms on a hosted runner. Avoid
+            // negative synthetic timestamps, which mean "not yet opened".
+            for(int i=0;i<players.Length;i++)SDL_SetJoystickVirtualButton(sticks[i],5,0);
+            SDL_UpdateGamepads();
+            foreach(var player in players)player.ReadHome150();
+            System.Threading.Thread.Sleep(HomeGap150+30);
             for(int i=0;i<players.Length;i++){
                 var p=players[i];
-                long now=clock.ElapsedMilliseconds;
-                p.homeOpened150=now-500;p.homeLast150=now;
+                p.ReadHome150();
+                Assert(p.homeOpened150>=0&&!p.homeLatch150&&activeHome150==null,"Guide ready after neutral input");
                 Assert(SDL_SetJoystickVirtualButton(sticks[i],5,1)!=0,"SDL Guide input");
                 SDL_UpdateGamepads();p.ReadHome150();
                 Assert(activeHome150==p&&(p.ButtonState()&32)==0,"each physical Home acts without feeding virtual output");
