@@ -2,7 +2,7 @@
 
 ## Inicio Luma
 
-Con Luma Deck 1.23.1, al abrir Playnite a pantalla completa llegas a **Inicio Luma**. Espera a que termine la presentación. Si los juegos se están sincronizando, las portadas irán apareciendo en esa misma pantalla.
+Con Luma Deck 1.23.2, al abrir Playnite a pantalla completa llegas a **Inicio Luma**. Espera a que termine la presentación. Si los juegos se están sincronizando, las portadas irán apareciendo en esa misma pantalla.
 
 Pulsa **↑** en la primera fila y recorre la barra con **← →**. **Biblioteca** muestra todos los juegos visibles sincronizados, incluidos los que no están instalados. **Buscar** explora los títulos sin cambiar los filtros de Playnite. También puedes abrir **Mi consola**, **Amigos**, **Tienda**, **Música**, el **Menú** de Playnite y el selector de perfil. **↓** vuelve a tus portadas.
 

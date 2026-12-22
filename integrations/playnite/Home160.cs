@@ -180,58 +180,79 @@ public sealed partial class LumaCollections {
         var library=FindElement(view,"PART_ListGameItems");
         return library!=null&&library.IsVisible&&library.IsEnabled&&FindElement(view,"LumaFriends")!=null;
     }
-    bool IsHome160(){
+    bool IsHome160(bool allowInactive=false){
         if(!running||!artActive||center!=null||banner!=null||launchGame!=Guid.Empty||active145!=null)return false;
         var root=ConsoleRoot();
         var window=root==null?null:Window.GetWindow(root);
-        return window!=null&&window.IsActive&&window.IsEnabled&&intro160==null&&HomeSurface160(root)&&
+        return window!=null&&(window.IsActive||allowInactive)&&window.IsEnabled&&intro160==null&&HomeSurface160(root)&&
             api.Database.IsOpen&&!api.Database.Games.Any(g=>g.IsRunning||g.IsLaunching);
     }
+    internal static bool BackgroundHome162(long elapsed,bool enabled,bool otherDialog){
+        // Never activate Playnite. The system shell may cover it for the whole
+        // startup interval, including task view on Xbox full screen.
+        return elapsed>=1500&&enabled&&!otherDialog;
+    }
     async void HomeOnStart160(){
+        if(logger!=null)logger.Info("Luma · Inicio comprobando | perfil="+(roster120!=null)+
+            " | automático="+(roster120!=null&&roster120.Current.start160)+" | omitido="+skipHome160);
         if(requestedHome160||skipHome160||roster120==null||!roster120.Current.start160||!artActive)return;
         requestedHome160=true;
         int player=roster120.active;
         Window observed=null;
-        KeyEventHandler key=(s,e)=>skipHome160=true;
-        MouseButtonEventHandler click=(s,e)=>skipHome160=true;
-        MouseWheelEventHandler wheel=(s,e)=>skipHome160=true;
-        EventHandler blur=(s,e)=>skipHome160=true;
+        bool entered=false,opened=false;
+        KeyEventHandler key=(s,e)=>entered=true;
+        MouseButtonEventHandler click=(s,e)=>entered=true;
+        MouseWheelEventHandler wheel=(s,e)=>entered=true;
+        Action detach=delegate{
+            if(observed==null)return;
+            observed.RemoveHandler(Keyboard.KeyDownEvent,key);
+            observed.RemoveHandler(Mouse.MouseDownEvent,click);
+            observed.RemoveHandler(Mouse.MouseWheelEvent,wheel);
+        };
+        var age=System.Diagnostics.Stopwatch.StartNew();
+        long nextLog=2500;
         try{
             // The splash can be MainWindow, and an empty library has no focused
             // tile. Wait for the actual Luma surface and the end of the intro.
-            var age=System.Diagnostics.Stopwatch.StartNew();
-            while(running&&artActive&&!skipHome160&&age.ElapsedMilliseconds<20000){
+            while(running&&artActive&&!entered&&!skipHome160&&age.ElapsedMilliseconds<20000){
                 if(center!=null||launchGame!=Guid.Empty||active145!=null||roster120==null||
                     roster120.active!=player||!roster120.Current.start160||dispatcher.HasShutdownStarted)return;
                 var root=ConsoleRoot();
-                if(root!=null&&observed==null){
-                    observed=Window.GetWindow(root);
+                var current=root==null?null:Window.GetWindow(root);
+                if(current!=observed){
+                    detach();observed=current;
                     if(observed!=null){
                         observed.AddHandler(Keyboard.KeyDownEvent,key,true);
                         observed.AddHandler(Mouse.MouseDownEvent,click,true);
                         observed.AddHandler(Mouse.MouseWheelEvent,wheel,true);
-                        observed.Deactivated+=blur;
                     }
                 }
-                if(observed!=null&&observed.IsActive&&root!=null&&Window.GetWindow(root)==observed&&
-                   intro160==null&&IsHome160()&&!skipHome160){
+                bool background=observed!=null&&!observed.IsActive&&BackgroundHome162(age.ElapsedMilliseconds,
+                    observed.IsEnabled,Application.Current.Windows.OfType<Window>().Any(w=>w!=observed&&w.IsActive));
+                if(observed!=null&&(observed.IsActive||background)&&intro160==null&&
+                   IsHome160(background)&&!skipHome160&&!entered){
                     // Check and show in the same dispatcher turn. A late import
                     // updates the open shelf without launching a second one.
                     skipHome160=true;
                     ShowCenter(null,15);
-                    if(center!=null&&logger!=null)logger.Info("Luma · Inicio automático");
+                    opened=center!=null;
+                    if(opened&&logger!=null)logger.Info("Luma · Inicio automático | fondo="+background);
                     return;
+                }
+                if(age.ElapsedMilliseconds>=nextLog&&logger!=null){
+                    nextLog+=7500;
+                    logger.Info("Luma · Inicio esperando | ventana="+(observed!=null)+" | activa="+(observed!=null&&observed.IsActive)+
+                        " | habilitada="+(observed!=null&&observed.IsEnabled)+" | intro="+(intro160!=null)+" | vista="+HomeSurface160(root)+
+                        " | paneles="+(root==null?"":String.Join(",",root.Children.OfType<FrameworkElement>().Where(c=>c.IsVisible).Select(c=>c.Name)))+
+                        " | aviso="+(banner!=null)+" | base="+api.Database.IsOpen);
                 }
                 await Task.Delay(125);
             }
         }catch(Exception ex){if(logger!=null)logger.Warn("Luma · inicio "+ex.GetType().Name);}
         finally{
-            if(observed!=null){
-                observed.RemoveHandler(Keyboard.KeyDownEvent,key);
-                observed.RemoveHandler(Mouse.MouseDownEvent,click);
-                observed.RemoveHandler(Mouse.MouseWheelEvent,wheel);
-                observed.Deactivated-=blur;
-            }
+            detach();
+            if(!opened&&logger!=null)logger.Info("Luma · Inicio omitido | interacción="+entered+" | otra solicitud="+skipHome160+
+                " | juego="+(launchGame!=Guid.Empty||active145!=null)+" | ms="+age.ElapsedMilliseconds);
         }
     }
     void SessionStart160(Game g){

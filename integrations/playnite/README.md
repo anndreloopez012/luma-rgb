@@ -1,4 +1,4 @@
-# Luma Deck 1.23.1 para Playnite
+# Luma Deck 1.23.2 para Playnite
 
 ## Inicio Luma
 
@@ -8,7 +8,7 @@ Desde la primera fila, pulsa **↑** y elige **Biblioteca**, **Buscar**, **Mi co
 
 **B** desde una fila lleva al carril de Playnite. Para regresar, inclina la palanca izquierda hacia arriba, pulsa **F2** o elige el logotipo **Inicio**. La cruceta hacia arriba sigue marcando favoritos en el carril. El menú de Playnite y sus ajustes permanecen disponibles con **Back**. Los botones de confirmar y volver pueden estar intercambiados.
 
-El arranque automático solo se intenta una vez, durante los primeros 20 segundos de carga de la vista. Espera a que la biblioteca esté visible y en primer plano. Respeta el modo escritorio, el inicio seguro, las solicitudes directas de juegos, la navegación ya iniciada y las ventanas de diálogo. Volver de una partida o cambiar de ventana no reinicia Inicio.
+El arranque automático solo se intenta una vez, durante los primeros 20 segundos de carga de la vista. Si Xbox conserva el foco, prepara la pantalla sin activar Playnite. Respeta el modo escritorio, el inicio seguro, las solicitudes directas de juegos, la navegación ya iniciada y las ventanas de diálogo. Volver de una partida o cambiar de ventana no reinicia Inicio.
 
 | Fila | Qué aparece |
 | --- | --- |
@@ -49,7 +49,7 @@ La fila navega por índice incluso si el control nativo aún no ha creado el con
 
 [Guía de controles](Guia-Playnite.md#mi-consola) · [Pruebas de la consola](Console90Tests.cs) · [Contrato de biblioteca](Library70.cs)
 
-Luma Deck 1.23.1 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
+Luma Deck 1.23.2 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
 
 | Vista | Acceso desde el mando |
 | --- | --- |
@@ -208,7 +208,7 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 .\manage.ps1 -Action Verify
 ```
 
-Comprueba que el registro contiene `Luma Deck 1.23.1` y, al abrir Inicio automáticamente, `Luma · Inicio automático`. Entra y sal de una ficha. Pulsa **B** desde las filas de Inicio para volver al carril, donde los botones superiores recorren las pestañas. En la primera sesión el carril selecciona Recientes cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
+Comprueba que el registro contiene `Luma Deck 1.23.2` y, al abrir Inicio automáticamente, `Luma · Inicio automático`. Entra y sal de una ficha. Pulsa **B** desde las filas de Inicio para volver al carril, donde los botones superiores recorren las pestañas. En la primera sesión el carril selecciona Recientes cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
 

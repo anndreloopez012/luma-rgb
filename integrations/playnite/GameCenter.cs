@@ -38,12 +38,12 @@ public sealed partial class LumaCollections {
         if(!skipHome160&&HomeRoute160(api.ApplicationInfo.Mode,Environment.GetCommandLineArgs().Skip(1))){
             StartBootScene();
             HomeOnStart160();
-        }
+        }else if(logger!=null)logger.Info("Luma · Inicio omitido por solicitud directa");
         StartManba();
     }
     private Grid rootGrid;
     private Grid ConsoleRoot(){
-        if(rootGrid!=null&&rootGrid.IsLoaded)return rootGrid;
+        if(rootGrid!=null&&rootGrid.IsLoaded&&rootGrid.IsVisible&&Window.GetWindow(rootGrid)!=null)return rootGrid;
         var app=Application.Current;
         if(app==null)return null;
         foreach(Window w in app.Windows){
@@ -279,10 +279,12 @@ public sealed partial class LumaCollections {
                 if(e.Delta!=0){Move(e.Delta>0?-1:1);e.Handled=true;}
             };
             host.Children.Add(layer);
-            layer.Focus();Keyboard.Focus(layer);
+            var window=Window.GetWindow(host);
+            // Xbox may still own the foreground. Build the screen in place
+            // and let Activated restore its input only when Playnite returns.
+            if(window!=null&&window.IsActive&&window.IsEnabled){layer.Focus();Keyboard.Focus(layer);}
             layer.Loaded+=delegate{SavePointer();FocusLayer();};
             host.PreviewGotKeyboardFocus+=KeepFocus;
-            var window=Window.GetWindow(host);
             if(window!=null)window.Activated+=FocusLayer;
             timer.Interval=TimeSpan.FromSeconds(2);
             timer.Tick+=Tick;
@@ -311,6 +313,8 @@ public sealed partial class LumaCollections {
         }
         void RestoreFocus(){
             if(host==null||!host.IsVisible)return;
+            var window=Window.GetWindow(host);
+            if(window==null||!window.IsActive||!window.IsEnabled)return;
             var original=previousFocus as UIElement;
             if(original!=null&&original.IsVisible&&original.IsEnabled&&host.IsAncestorOf(original)&&original.Focus())return;
             // A modal main menu can disappear before the overlay records focus.

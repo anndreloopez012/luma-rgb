@@ -39,6 +39,8 @@ public sealed partial class LumaCollections {
             Check160(HomeRoute160(ApplicationMode.Fullscreen,new string[0])&&
                 HomeRoute160(ApplicationMode.Fullscreen,new[]{"--startfullscreen","--hidesplashscreen"}),"normal and LumaInicio launch");
             Check160(!HomeRoute160(ApplicationMode.Desktop,new string[0]),"desktop unchanged");
+            Check160(!BackgroundHome162(1000,true,false)&&BackgroundHome162(1500,true,false),"Xbox may hold focus while home prepares");
+            Check160(!BackgroundHome162(7000,false,false)&&!BackgroundHome162(7000,true,true),"disabled host and dialogs block startup");
             foreach(string route in new[]{"--safestartup","--startminimized","--startgame","--exec=playnite://playnite/start/1","PLAYNITE://playnite/showgame/1"})
                 Check160(!HomeRoute160(ApplicationMode.Fullscreen,new[]{route}),"explicit action "+route);
             Check160(ShortcutTab("LeftStickUp",true)==15&&ShortcutTab("LeftStickUp",false)<0&&ShortcutTab("F2",true)==15&&
@@ -120,6 +122,14 @@ public sealed partial class LumaCollections {
                 Check160(!HomeSurface160(root),"library still loading");
                 list.IsEnabled=true;
                 Check160(HomeSurface160(root),"library ready");
+                var background=new GameCenter(owner,null);
+                bool activeBefore=surface.IsActive;
+                background.Show(root,15);
+                surface.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(delegate{}));
+                Check160(background.InHome160&&surface.IsActive==activeBefore&&
+                    (activeBefore||!background.layer.IsKeyboardFocusWithin),"deferred home respects window focus");
+                background.Close();
+                Check160(surface.IsActive==activeBefore&&HomeSurface160(root),"background close leaves library and focus alone");
                 surface.Content=host;
                 surface.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(delegate{}));
                 if(ctor!=null)layer.Focus();
