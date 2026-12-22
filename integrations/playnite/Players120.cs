@@ -24,7 +24,9 @@ public sealed partial class LumaCollections {
         public bool favoritesFirst,localOnly;
         public string shelf160="01234567";
         public int hidden160;
-        public bool start160,summary160,oled160,lean160,large160;
+        // Newtonsoft retains this default for pre-1.23 profiles without the field.
+        // An existing saved false is the player's choice, even after an upgrade.
+        public bool start160=true,summary160,oled160,lean160,large160;
         public bool taps160,quietIntro160;
         public HashSet<string> favorites=new HashSet<string>();
         public HashSet<string> finished145=new HashSet<string>(),pending145=new HashSet<string>();

@@ -1,26 +1,35 @@
 # Luma Deck para Playnite
 
-## Prepara tu sala en 1.23
+## Inicio Luma
 
-En pantalla completa, entra en **Extensiones → Inicio Luma**. Si estabas en **Mi consola**, también lo encontrarás en **Actividad**. Cada perfil recuerda el orden de sus filas y sus preferencias. Puedes cambiar de jugador en **Mi consola → Actividad → Perfiles de jugador**.
+Con Luma Deck 1.23.1, al abrir Playnite a pantalla completa llegas a **Inicio Luma**. Espera a que termine la presentación. Si los juegos se están sincronizando, las portadas irán apareciendo en esa misma pantalla.
+
+Pulsa **↑** en la primera fila y recorre la barra con **← →**. **Biblioteca** muestra todos los juegos visibles sincronizados, incluidos los que no están instalados. **Buscar** explora los títulos sin cambiar los filtros de Playnite. También puedes abrir **Mi consola**, **Amigos**, **Tienda**, **Música**, el **Menú** de Playnite y el selector de perfil. **↓** vuelve a tus portadas.
 
 | En Inicio | Con mando |
 | --- | --- |
-| Cambiar de fila | Arriba o abajo |
+| Cambiar de fila o subir a la barra de accesos | Arriba o abajo |
 | Cambiar de juego | Izquierda o derecha |
 | Avanzar una página | LB o RB |
 | Jugar, transmitir o revisar la ficha | A |
+| Ver la ficha, los logros y las opciones del juego | Pulsar la palanca derecha o Start |
+| Buscar en la biblioteca completa | Pulsar la palanca izquierda |
+| Abrir el menú principal de Playnite | Back |
 | Personalizar | X |
 | Activar o salir de Invitados | Y y confirmar |
-| Volver | B |
+| Volver a la vista anterior o al carril de Playnite | B |
 
-La pantalla muestra los símbolos de tu mando y el botón de confirmación configurado. También puedes usar las flechas, Re Pág, Av Pág, Entrar, Esc, X e Y. Con el ratón, haz clic en una portada para seleccionarla y otra vez para ejecutar la acción indicada en la cabecera.
+En **Buscar**, elige letras con la cruceta y confirma cada una con **A**. **X** borra, **Y** muestra los resultados y **B** cierra el teclado. Puedes escribir sin tildes. En los resultados, **X** abre la ficha y **B** regresa a Inicio. Al volver de la ficha se conserva la búsqueda.
+
+Desde el carril de Playnite, inclina la **palanca izquierda hacia arriba**, pulsa **F2** o haz clic en **Inicio** junto al logotipo. También puedes volver por **Mi consola → Actividad → Inicio Luma** o **Extensiones → Inicio Luma**.
+
+Los símbolos respetan el mando y el botón de confirmación configurado. Con teclado usa las flechas, Re Pág, Av Pág, Entrar, Esc, X e Y. **Tab** selecciona la barra, **F3** abre la búsqueda y **F4** la ficha. Con el ratón, haz clic en una portada para seleccionarla y otra vez para ejecutar la acción indicada en la cabecera.
 
 ### Elige qué mostrar
 
 Pulsa **X**. Usa arriba y abajo para elegir una fila, izquierda y derecha para moverla y **A** para ocultarla o recuperarla. Mantén al menos una fila visible. Si queda vacía, vuelve con **X** y activa otra. Con **RB** saltas a las preferencias del jugador y con **LB** regresas al orden. El cambio se guarda al elegirlo.
 
-- **Abrir al iniciar Playnite** muestra Inicio si la biblioteca queda en primer plano tras la intro. Si ya estás navegando, Luma respeta lo que estás haciendo.
+- **Abrir al iniciar Playnite** viene activado para perfiles nuevos o sin preferencia guardada. Si el perfil ya indica «No», pulsa **X → RB → A** en Inicio para cambiarlo. El ajuste se aplica en el siguiente arranque a pantalla completa. El escritorio, el modo seguro y los accesos directos a juegos conservan su comportamiento. Si ya estás navegando o hay otro diálogo en primer plano, Luma espera o deja el control a Playnite.
 - **Resumen al terminar** muestra el tiempo informado por Playnite y los cambios en los logros de la cuenta que se pudieron comprobar. Solo aparece al volver pronto a la biblioteca con el mismo perfil. Algunas tiendas tardan en actualizar los datos.
 - **Modo sofá** amplía los textos principales y pasa de ocho a seis portadas por fila.
 - **Negro OLED** usa negro puro en los fondos de Inicio y de los paneles de Luma.
@@ -91,7 +100,7 @@ La cuadrícula sigue el filtro y el orden de Playnite. Para recorrer la bibliote
 
 ## Mi consola
 
-En pantalla completa abre **Menú → Extensiones → Mi consola**. También puedes entrar desde **Amigos → Configuración → Mi consola** y desde el final de la lista de logros. Cambia de sección con **LB / RB**, recorre la lista con la cruceta y pulsa el botón que indique la barra inferior para elegir o volver. **Y** vuelve a consultar el estado.
+Desde la barra superior de Inicio, abre **Mi consola**. También puedes entrar desde **Amigos → Configuración → Mi consola** y desde el final de la lista de logros. Cambia de sección con **LB / RB**, recorre la lista con la cruceta y pulsa el botón que indique la barra inferior para elegir o volver. **Y** vuelve a consultar el estado.
 
 | Sección | Para qué sirve |
 | --- | --- |
@@ -141,8 +150,9 @@ Con el puente de grupo de Luma, el modo que elijas se aplica a los mandos físic
 
 La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la misma fila de portadas. El número de la cabecera cuenta solo los resultados visibles. El fondo y el resumen cambian al mover la selección. Las tarjetas sin instalar llevan una flecha de descarga y las favoritas muestran un corazón.
 
-| Control en la pantalla principal | Acción |
+| Control en el carril de Playnite | Acción |
 | --- | --- |
+| Inclinar la palanca izquierda hacia arriba | Volver a Inicio Luma |
 | L1 / R1, también marcados LB / RB | Cambiar de colección |
 | Pulsar la palanca izquierda | Elegir una colección por su nombre |
 | Inclinar la palanca derecha hacia arriba | Logros de la portada seleccionada |

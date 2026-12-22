@@ -197,6 +197,7 @@ public sealed partial class LumaCollections {
             if(game==null||game.Hidden||game.IsRunning||game.IsLaunching||game.IsUninstalling)return;
             // Keep a live session in front even if a phone was using an old snapshot.
             if(api.Database.Games.Any(g=>g.IsRunning||g.IsLaunching))return;
+            skipHome160=true;
             try{api.MainView.SelectGame(id);}catch(NotSupportedException){}
             if(artActive&&ConsoleRoot()!=null){
                 var job=TrackingTransfer90(id)||game.IsInstalling||epicJob!=null&&!epicJob.Done&&epicJob.Id==game.GameId;

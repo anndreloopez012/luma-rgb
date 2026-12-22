@@ -102,7 +102,7 @@ public sealed partial class LumaCollections {
                 Load(14);return true;
             }
             if(tab!=14||selected90==null)return false;
-            if(returnRow160>=0){selected90=null;StartSalon160(direct160,false);return true;}
+            if(returnRow160>=0){selected90=null;if(!Resume161())StartSalon160(direct160,false);return true;}
             var returnId=selected90;selected90=null;LibraryPage90(returnId,libraryIndex90);
             return true;
         }

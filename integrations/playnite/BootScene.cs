@@ -11,6 +11,7 @@ using WpfPath=System.Windows.Shapes.Path;
 
 public sealed partial class LumaCollections {
     bool bootRequested;
+    BootScene intro160;
     internal static int Intro129(int bits){
         if((bits&2)!=0)return 2;
         return Math.Min(2,(bits>>5)&3);
@@ -24,8 +25,8 @@ public sealed partial class LumaCollections {
         bootRequested=true;
         if(!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast)return;
         if(SelectedIntro129()==2||LowPower160)return;
-        var scene=new BootScene(this);
-        scene.Begin();
+        intro160=new BootScene(this);
+        intro160.Begin();
     }
 
     // All artwork is local and drawn once. WPF animates the transforms and
@@ -115,7 +116,10 @@ public sealed partial class LumaCollections {
         internal void Stop(){
             if(stopped)return;
             stopped=true;
-            if(owner!=null)owner.bootGlow120=null;
+            if(owner!=null){
+                owner.bootGlow120=null;
+                if(owner.intro160==this)owner.intro160=null;
+            }
             if(chime!=null){
                 try{if(age.ElapsedMilliseconds<1550)chime.Stop();chime.Dispose();}catch(Exception){}
                 chime=null;

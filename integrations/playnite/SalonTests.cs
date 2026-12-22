@@ -6,19 +6,43 @@ using System.Text;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using System.Runtime.Serialization;
 using System.Threading;
 using Newtonsoft.Json;
+using Playnite.SDK;
 using Playnite.SDK.Models;
+
+namespace Playnite.Input {
+    internal sealed class GameControllerInputEventArgs : KeyEventArgs {
+        public string Button {get;private set;}
+        internal GameControllerInputEventArgs(UIElement target,string button)
+            :base(Keyboard.PrimaryDevice,PresentationSource.FromVisual(target),Environment.TickCount,Key.None){
+            Button=button;RoutedEvent=Keyboard.KeyDownEvent;
+        }
+    }
+}
+
 public sealed partial class LumaCollections {
     internal sealed partial class GameCenter {
         static int count160;
         static void Check160(bool pass,string label){if(!pass)throw new Exception("Inicio · "+label);count160++;}
         static int Mapped(string data){return Home160.Seats(Encoding.UTF8.GetBytes(data));}
         static void Unit160(){
+            var defaults=JsonConvert.DeserializeObject<Roster120>("{'players':[{'avatar':2},{'avatar':4,'start160':false}],'active':1}",
+                new JsonSerializerSettings{ObjectCreationHandling=ObjectCreationHandling.Replace});
+            Check160(defaults.Valid()&&!defaults.Current.start160&&defaults.players[0].start160,"preserve opt-out and upgrade old profile");
+            Check160(defaults.Switch(2)&&defaults.Current.start160&&!defaults.Current.summary160,"new player home on, summary opt-in");
+            Check160(HomeRoute160(ApplicationMode.Fullscreen,new string[0])&&
+                HomeRoute160(ApplicationMode.Fullscreen,new[]{"--startfullscreen","--hidesplashscreen"}),"normal and LumaInicio launch");
+            Check160(!HomeRoute160(ApplicationMode.Desktop,new string[0]),"desktop unchanged");
+            foreach(string route in new[]{"--safestartup","--startminimized","--startgame","--exec=playnite://playnite/start/1","PLAYNITE://playnite/showgame/1"})
+                Check160(!HomeRoute160(ApplicationMode.Fullscreen,new[]{route}),"explicit action "+route);
+            Check160(ShortcutTab("LeftStickUp",true)==15&&ShortcutTab("LeftStickUp",false)<0&&ShortcutTab("F2",true)==15&&
+                ShortcutTab("DPadUp",true)<0&&ShortcutTab("RightStickUp",true)==0,"native rail shortcut preserves favorites and awards");
             Check160(Mapped("{'pads':[{'player132':1,'sdl':true,'outputStatus':'ready','outputNeutral':false},{'player132':1,'sdl':true},"+
                 "{'player132':2,'sdl':true,'outputNeutral':true},{'player132':3,'sdl':false}]}")==2,"distinct seats, including muted");
             Check160(Mapped("{'pads':[{'player132':17,'sdl':true},{'player132':0,'sdl':true}]}")==0,"invalid seats");
@@ -61,6 +85,82 @@ public sealed partial class LumaCollections {
             var test=new Result160{initial=2};
             Check160(test.NewAwards(null)==-1&&test.NewAwards(new Game70{total=8,unlocked=1})==-1&&test.NewAwards(new Game70{total=8,unlocked=4})==2,"award increase");
         }
+        void Navigation161(string dir){
+            // Playnite's event class runs locally on an invisible WPF surface.
+            // No process launch, raw system input or controller is required.
+            System.Reflection.ConstructorInfo ctor=null;
+            if(Environment.GetEnvironmentVariable("LUMA_NATIVE_GALLERY")=="1"){
+                var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Playnite");
+                var engine=System.Reflection.Assembly.LoadFrom(Path.Combine(folder,"Playnite.dll"));
+                ctor=engine.GetType("Playnite.Input.GameControllerInputEventArgs",true).GetConstructors().Single(c=>c.GetParameters().Length==3);
+            }
+            Action<string> pad=button=>{
+                KeyEventArgs e;
+                if(ctor==null)e=new Playnite.Input.GameControllerInputEventArgs(layer,button);
+                else{
+                    var ps=ctor.GetParameters();
+                    e=(KeyEventArgs)ctor.Invoke(new object[]{System.Windows.Input.Key.None,
+                        Enum.Parse(ps[1].ParameterType,"Pressed"),Enum.Parse(ps[2].ParameterType,button)});
+                }
+                layer.RaiseEvent(e);Check160(e.Handled,"controller "+button);
+            };
+            var surface=new Window{WindowStyle=WindowStyle.None,ShowActivated=false,ShowInTaskbar=false,Left=-10000,Top=-10000,Width=1280,Height=720};
+            try{
+                var root=new Grid{Name="PART_MainHost"};
+                var view=new Grid{Name="PART_ViewHost"};
+                var list=new ListBox{Name="PART_ListGameItems"};
+                view.Children.Add(list);root.Children.Add(view);
+                surface.Content=root;surface.Show();
+                Check160(!HomeSurface160(root),"other theme ignored");
+                view.Children.Add(new Button{Name="LumaFriends"});
+                Check160(HomeSurface160(root)&&!list.IsKeyboardFocusWithin&&list.Items.Count==0,"loaded empty library without tile focus");
+                var overlay=new Grid{Name="PART_ElemGameDetails"};
+                root.Children.Add(overlay);Check160(!HomeSurface160(root),"do not cover details");
+                overlay.Visibility=Visibility.Collapsed;list.IsEnabled=false;
+                Check160(!HomeSurface160(root),"library still loading");
+                list.IsEnabled=true;
+                Check160(HomeSurface160(root),"library ready");
+                surface.Content=host;
+                surface.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(delegate{}));
+                if(ctor!=null)layer.Focus();
+            pad("DPadUp");Check160(nav161==0,"bar focused");
+            Shot160(dir,"accesos");
+            pad(acceptKey);
+            Check160(scene160==SalonPage160.Catalog&&catalog161.Count==21&&catalog161.Any(g=>!g.installed),"whole visible catalog");
+            pad("RightShoulder");Check160(index161==16,"page 2");
+            pad("LeftShoulder");Check160(index161==0,"page 1");
+            Shot160(dir,"biblioteca");
+            pad("Y");pad("DPadDown");pad(acceptKey);
+            Check160(query161=="A"&&catalog161.Count>0&&catalog161.Count<21,"type with controller");
+            pad("X");Check160(query161=="","delete");
+            Append161("orion");Check160(Selected161.name=="Orión"&&catalog161.Count==1,"accent insensitive");
+            Shot160(dir,"buscar",1280,800);
+            pad("Y");pad("RightStick");
+            Check160(salon160==null&&tab==14&&selected90!=null,"open search result");
+            pad(cancelKey);Check160(scene160==SalonPage160.Catalog&&Selected161.name=="Orión"&&query161=="orion","return to search result");
+            pad(cancelKey);Check160(scene160==SalonPage160.Browse&&Active160.name=="Horizonte orbital","return to home");
+            pad("LeftStick");Check160(scene160==SalonPage160.Search,"quick search");
+            pad(cancelKey);pad(cancelKey);
+            pad("DPadUp");pad("DPadRight");pad("DPadRight");pad(acceptKey);
+            Check160(salon160==null&&tab==10,"console");
+            pad(cancelKey);Check160(salon160!=null&&!resume161,"console returns once");
+            pad("Start");Check160(tab==14&&selected90!=null,"start opens details");
+            pad(cancelKey);Check160(salon160!=null&&!resume161&&Active160.name=="Horizonte orbital","details return once");
+            pad("X");pad("RightShoulder");pad(acceptKey);
+            Check160(!Profile160.start160,"opt out");
+            pad(acceptKey);pad(cancelKey);Check160(Profile160.start160,"opt back in");
+            pad("DPadUp");pad("DPadLeft");pad(acceptKey);
+            Check160(tab==10&&panel120==Panel120.Profiles,"profile selector");
+            pad(cancelKey);pad(cancelKey);Check160(salon160!=null&&!resume161,"profile returns once");
+            pad("Back");Check160(message160.Contains("menú")&&!closed,"unavailable menu is recoverable");
+            owner.shelf70=null;RefreshSalon160();
+            pad("DPadUp");pad(acceptKey);
+            Check160(InCatalog161&&catalog161.Count==0,"catalog during startup");
+            owner.shelf70=Demo160();RefreshSalon160();
+            Check160(InCatalog161&&catalog161.Count==21&&rows160.Count==8,"import fills home and catalog");
+            pad(cancelKey);
+            }finally{surface.Content=null;surface.Close();}
+        }
         static Shelf70 Demo160(){
             var shelf=new Shelf70();
             var titles=new[]{"Horizonte orbital","Estación Boreal","El faro azul","Circuito del alba","Deriva lunar","Casi medianoche","Marea alta","La isla de las estrellas","Plano infinito","Ecos de otra vida","Un último salto","El mar ausente","Viento solar","Destino polar","A contraluz","Orión","Atlántida","La senda de los cometas","Faro del norte","Entre dos mundos","La mirada de Ceres"};
@@ -88,7 +188,7 @@ public sealed partial class LumaCollections {
             using(var file=File.Create(Path.Combine(dir,"salon-"+name+".png")))png.Save(file);
         }
         [STAThread]public static void Main(string[] args){
-            var app=new Application();
+            var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             Unit160();
             var plugin=(LumaCollections)FormatterServices.GetUninitializedObject(typeof(LumaCollections));
@@ -115,6 +215,7 @@ public sealed partial class LumaCollections {
             var root=new Grid();ui.pads160=4;ui.Show(root,15);
             ui.Shot160(dir,"inicio");
             Check160(ui.rows160.Count==8&&ui.Active160.name=="Horizonte orbital","default rows");
+            ui.Navigation161(dir);
             ui.Navigate("Right",true);Check160(ui.index160==1,"gamepad right");
             ui.Change(1);Check160(ui.index160==9,"shoulder paging");
             ui.Navigate("Down",true);ui.Navigate("Down",true);
@@ -141,6 +242,8 @@ public sealed partial class LumaCollections {
             ui.ExtraAction();ui.Navigate("Enter",true);ui.Shot160(dir,"invitados");
             Check160(ui.GuestScreen160,"suppress friend banners");
             ui.Navigate("X",true);Check160(ui.inGuest160&&ui.scene160==SalonPage160.Browse,"guest ignores editor");
+            ui.Navigate("Search",true);ui.Navigate("Bar",true);ui.Navigate("Details",true);
+            Check160(ui.inGuest160&&ui.scene160==SalonPage160.Browse&&ui.nav161<0,"guest cannot expose profile or all library");
             ui.GoBack();ui.Navigate("Enter",true);Check160(!ui.inGuest160&&ui.rows160.Count==7,"leave guest");
             for(int attempt=0;attempt<2;attempt++){
                 ui.returnRow160=2;ui.returnGame160=ui.rows160.First(r=>r.key==2).games[2].id;
@@ -160,7 +263,8 @@ public sealed partial class LumaCollections {
             plugin.shelf70=new Shelf70();ui.RefreshSalon160();ui.Shot160(dir,"vacio");
             Check160(ui.Active160==null,"empty library");
             ui.GoBack();Check160(ui.closed&&root.Children.Count==0,"no overlay leak");
-            Console.WriteLine("PASS Inicio Luma · "+count160+" checks, 8 renders. Gamepad, rows, guests, summary and recovery.");
+            Console.WriteLine("PASS Inicio Luma · "+count160+" checks, 11 renders. Startup, "+(Environment.GetEnvironmentVariable("LUMA_NATIVE_GALLERY")=="1"?
+                "Playnite":"synthetic")+" controller events, search, sections, guests and recovery.");
         }
     }
 }

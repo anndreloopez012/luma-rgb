@@ -50,6 +50,8 @@ public sealed partial class LumaCollections {
                 }
                 CancelWatch();
                 launchGame=id;
+                // An external game request can arrive while Inicio is already open.
+                if(center!=null&&center.InHome160)center.Close();
                 CopyLaunchArt();
                 var w=Application.Current.MainWindow;
                 if(w==null||!w.IsActive||!w.IsVisible||client==""||id!=artSelection)return;

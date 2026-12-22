@@ -35,8 +35,10 @@ public sealed partial class LumaCollections {
             new KeyboardFocusChangedEventHandler(HandleLumaFocus),true);
         StartCategories();
         BindDetails();
-        StartBootScene();
-        HomeOnStart160();
+        if(!skipHome160&&HomeRoute160(api.ApplicationInfo.Mode,Environment.GetCommandLineArgs().Skip(1))){
+            StartBootScene();
+            HomeOnStart160();
+        }
         StartManba();
     }
     private Grid rootGrid;
@@ -57,6 +59,7 @@ public sealed partial class LumaCollections {
         int section;
         switch(button.Name.Replace("LumaRail","Luma")){
             case "LumaCenter":case "LumaAwards":section=0;break;
+            case "LumaHome":section=15;break;
             case "LumaDiscord":section=8;break;
             case "LumaFriends":section=1;break;
             case "LumaStore":section=2;break;
@@ -121,6 +124,7 @@ public sealed partial class LumaCollections {
     bool stickReturning;
     internal static int ShortcutTab(string input,bool library){
         switch(input){
+            case "LeftStickUp":case "F2":return library?15:-1;
             case "RightStickUp":return library?0:-1;
             case "RightStickDown":return library?1:-1;
             case "RightStickRight":return 2;
@@ -131,12 +135,12 @@ public sealed partial class LumaCollections {
     }
     private void CenterShortcut(object sender,KeyEventArgs e){
         if(e.Handled||center!=null||!running||!artActive||Keyboard.Modifiers!=ModifierKeys.None)return;
-        string input=e.Key==System.Windows.Input.Key.Y?"Y":Pad(e);
+        string input=e.Key==System.Windows.Input.Key.Y?"Y":e.Key==System.Windows.Input.Key.F2?"F2":Pad(e);
         int page=ShortcutTab(input,sender is ListBox);
         if(page<0)return;
         e.Handled=true;
         if(e.IsRepeat||waitingForStick)return;
-        if(input!="Y"){
+        if(input!="Y"&&page!=15){
             int now=Environment.TickCount;
             if(stickReturning&&unchecked((uint)(now-lastStickInput))<800){
                 lastStickInput=now;return;
@@ -148,19 +152,21 @@ public sealed partial class LumaCollections {
     }
     private void OpenCenter(Game target,int tab){
         if(!running||!artActive||center!=null||dispatcher.HasShutdownStarted)return;
-        dispatcher.BeginInvoke(new Action(delegate{
-            if(!running||center!=null||tab==16&&!IsHome160())return;
-            try{
-                var game=target??(api.MainView.SelectedGames??new List<Game>()).FirstOrDefault();
-                var host=ConsoleRoot();
-                if(host==null){api.Dialogs.ShowMessage("Para abrir esta vista selecciona el tema Luma Deck en pantalla completa.");return;}
-                center=new GameCenter(this,game);
-                center.Show(host,tab);
-            }catch(Exception ex){
-                if(center!=null)center.Close();
-                logger.Warn("Luma · centro no disponible "+ex.GetType().Name);
-            }finally{waitingForStick=false;}
-        }),DispatcherPriority.ContextIdle);
+        skipHome160=true;
+        dispatcher.BeginInvoke(new Action(()=>ShowCenter(target,tab)),DispatcherPriority.ContextIdle);
+    }
+    private void ShowCenter(Game target,int tab){
+        try{
+            if(!running||!artActive||center!=null||dispatcher.HasShutdownStarted||tab==16&&!IsHome160())return;
+            var game=target??(api.MainView.SelectedGames??new List<Game>()).FirstOrDefault();
+            var host=ConsoleRoot();
+            if(host==null){api.Dialogs.ShowMessage("Para abrir esta vista selecciona el tema Luma Deck en pantalla completa.");return;}
+            center=new GameCenter(this,game);
+            center.Show(host,tab);
+        }catch(Exception ex){
+            if(center!=null)center.Close();
+            logger.Warn("Luma · centro no disponible "+ex.GetType().Name);
+        }finally{waitingForStick=false;}
     }
 
     internal sealed partial class GameCenter {
@@ -262,6 +268,7 @@ public sealed partial class LumaCollections {
             Put(layout,footer,0,4);
             layer.Children.Add(new Viewbox{Stretch=Stretch.Uniform,Child=canvas});
             layer.PreviewKeyDown+=KeyboardNav;
+            layer.PreviewTextInput+=Type161;
             stickHeld=owner.waitingForStick;
             layer.AddHandler(Keyboard.KeyDownEvent,new KeyEventHandler(ControllerNav),true);
             layer.KeyUp+=ReleaseStick;
@@ -363,7 +370,7 @@ public sealed partial class LumaCollections {
             if(tab==4&&BackFromOffer())return;
             if(tab==5&&BackFromMusic())return;
             if(tab==0&&LeaveAwardDetail())return;
-            if(!BackLibrary90())Close();
+            if(!BackLibrary90()&&!Resume161())Close();
         }
         void ExtraAction(){
             if(salon160!=null){SalonInput160("Y");return;}
@@ -424,6 +431,15 @@ public sealed partial class LumaCollections {
             if(input==acceptKey){Navigate("Enter",true);return;}
             if(input==cancelKey){Navigate("Back",true);return;}
             if(viewer!=null&&ViewerButton(input))return;
+            if(salon160!=null){
+                switch(input){
+                    case "Back":Navigate("Menu",true);return;
+                    case "Start":case "RightStick":Navigate("Details",true);return;
+                    case "LeftStick":Navigate("Search",true);return;
+                    case "LeftShoulder":Navigate("PageUp",true);return;
+                    case "RightShoulder":Navigate("PageDown",true);return;
+                }
+            }
             switch(input){
                 case "LeftShoulder":case "RightStickLeft":Change(-1);break;
                 case "RightShoulder":case "RightStickRight":Change(1);break;
@@ -443,6 +459,7 @@ public sealed partial class LumaCollections {
         void KeyboardNav(object sender,KeyEventArgs e){
             SavePointer();
             if(e.Key==System.Windows.Input.Key.None||Keyboard.Modifiers!=ModifierKeys.None)return;
+            if(salon160!=null&&Keyboard161(e))return;
             e.Handled=true;
             if(ManbaKeysBlocked())return;
             if(viewer!=null&&ViewerKey(e))return;

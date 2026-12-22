@@ -33,6 +33,7 @@ public sealed partial class LumaCollections {
     // Never take focus from a dialog or an already open Luma page.
     void ReturnToFriends(){
         if(!artActive)return;
+        skipHome160=true;
         var deadline=DateTime.UtcNow.AddSeconds(12);
         var wait=new DispatcherTimer(DispatcherPriority.Background,dispatcher){Interval=TimeSpan.FromMilliseconds(250)};
         wait.Tick+=delegate{

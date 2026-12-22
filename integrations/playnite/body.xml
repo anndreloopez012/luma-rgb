@@ -122,10 +122,24 @@
   <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
  </Grid.ColumnDefinitions>
  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-  <Path Data="M0,32 L13,0 23,0 10,32 Z M16,32 L29,0 39,0 26,32 Z M32,32 L45,0 55,0 42,32 Z">
+  <Button x:Name="LumaRailHome" Focusable="False" Cursor="Hand" AutomationProperties.Name="Inicio Luma" ToolTip="Inicio Luma · Inclina la palanca izquierda hacia arriba o pulsa F2">
+   <Button.Template><ControlTemplate TargetType="Button">
+    <Border x:Name="home" Background="Transparent" CornerRadius="14" Padding="10,3"><ContentPresenter/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="home" Property="Background" Value="#5836687F"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Button.Template>
+   <StackPanel Orientation="Horizontal">
+  <Path VerticalAlignment="Center" Data="M0,32 L13,0 23,0 10,32 Z M16,32 L29,0 39,0 26,32 Z M32,32 L45,0 55,0 42,32 Z">
    <Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#ACFFF5" Offset="0"/><GradientStop Color="#45F4D4" Offset=".52"/><GradientStop Color="#66AEFF" Offset="1"/></LinearGradientBrush></Path.Fill>
   </Path>
-  <TextBlock Text="L U M A" Margin="15,0,0,0" FontFamily="Segoe UI" Foreground="#F7FFFF" FontWeight="Bold" FontSize="31" VerticalAlignment="Center"/>
+    <StackPanel Margin="15,0,0,0">
+     <TextBlock Text="L U M A" FontFamily="Segoe UI" Foreground="#F7FFFF" FontWeight="Bold" FontSize="28"/>
+     <StackPanel Orientation="Horizontal">
+      <ContentControl Focusable="False" Height="24" ContentTemplate="{DynamicResource ButtonPromptLS}"/>
+      <TextBlock Text="↑  Inicio" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource LumaSecondary62}" Margin="5,0,0,0"/>
+     </StackPanel>
+    </StackPanel>
+   </StackPanel>
+  </Button>
   <Border Width="1.5" Height="33" Background="#50E8FFFF" Margin="33,0"/>
   <TextBlock x:Name="LumaBrowse131" Text="Biblioteca" Foreground="#EDF4FA" FontSize="27" FontWeight="SemiBold" VerticalAlignment="Center"/>
   <Border Background="#26D4FAFF" CornerRadius="10" Margin="15,0,0,0" Padding="12,3" VerticalAlignment="Center">

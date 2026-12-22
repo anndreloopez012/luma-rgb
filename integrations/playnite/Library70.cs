@@ -283,7 +283,10 @@ public sealed partial class LumaCollections {
                 Reconcile70(before,shelf,queued);
                 if(running)SaveShelf70(libraryDir70,shelf);
             });
-            if(running){shelf70=shelf;pending70.RemoveAll(e=>queued.Contains(e));}
+            if(running){
+                shelf70=shelf;pending70.RemoveAll(e=>queued.Contains(e));
+                if(center!=null&&center.InHome160)center.RefreshSalon160();
+            }
         }catch(Exception ex){
             if(logger!=null)logger.Warn("Luma · sincronización de biblioteca "+ex.GetType().Name);
         }finally{

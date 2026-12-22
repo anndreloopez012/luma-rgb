@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Playnite.SDK;
 using Playnite.SDK.Models;
 
 public sealed partial class LumaCollections {
@@ -158,41 +159,80 @@ public sealed partial class LumaCollections {
         if(g!=null)lock(sessions160)if(g.Id==guest160)guest160=Guid.Empty;
     }
     int delivery160;
+    volatile bool skipHome160;
+    bool requestedHome160;
+    internal static bool HomeRoute160(ApplicationMode mode,IEnumerable<string> args){
+        if(mode!=ApplicationMode.Fullscreen)return false;
+        // Both LumaInicio entry points use --startfullscreen --hidesplashscreen.
+        // Playnite's URL handler, safe mode and explicit actions own their launch.
+        foreach(var item in args){
+            string option=(item??"").Trim().ToLowerInvariant();
+            if(option.Contains("playnite:")||option.StartsWith("--exec")||option.StartsWith("--safestartup")||
+                option.StartsWith("--start")&&option!="--startfullscreen"||option.StartsWith("--shutdown"))return false;
+        }
+        return true;
+    }
+    internal static bool HomeSurface160(System.Windows.Controls.Grid root){
+        if(root==null||!root.IsVisible||!root.IsEnabled)return false;
+        var view=root.Children.OfType<FrameworkElement>().FirstOrDefault(c=>c.Name=="PART_ViewHost");
+        if(view==null||!view.IsVisible||!view.IsEnabled)return false;
+        if(root.Children.OfType<FrameworkElement>().Any(c=>c!=view&&c.IsVisible))return false;
+        var library=FindElement(view,"PART_ListGameItems");
+        return library!=null&&library.IsVisible&&library.IsEnabled&&FindElement(view,"LumaFriends")!=null;
+    }
     bool IsHome160(){
         if(!running||!artActive||center!=null||banner!=null||launchGame!=Guid.Empty||active145!=null)return false;
         var root=ConsoleRoot();
         var window=root==null?null:Window.GetWindow(root);
-        if(window==null||!window.IsActive||!window.IsEnabled||!root.IsVisible)return false;
-        var library=FindElement(root,"PART_ListGameItems");
-        return library!=null&&library.IsVisible&&library.IsEnabled&&
-            !api.Database.Games.Any(g=>g.IsRunning||g.IsLaunching);
+        return window!=null&&window.IsActive&&window.IsEnabled&&intro160==null&&HomeSurface160(root)&&
+            api.Database.IsOpen&&!api.Database.Games.Any(g=>g.IsRunning||g.IsLaunching);
     }
     async void HomeOnStart160(){
+        if(requestedHome160||skipHome160||roster120==null||!roster120.Current.start160||!artActive)return;
+        requestedHome160=true;
+        int player=roster120.active;
+        Window observed=null;
+        KeyEventHandler key=(s,e)=>skipHome160=true;
+        MouseButtonEventHandler click=(s,e)=>skipHome160=true;
+        MouseWheelEventHandler wheel=(s,e)=>skipHome160=true;
+        EventHandler blur=(s,e)=>skipHome160=true;
         try{
-            if(roster120==null||!roster120.Current.start160||!artActive)return;
-            int ticket=delivery160,player=roster120.active;
-            var app=Application.Current;
-            var window=app==null?null:app.MainWindow;
-            if(window==null)return;
-            bool entered=false;
-            KeyEventHandler onKey=(s,e)=>entered=true;
-            MouseButtonEventHandler onMouse=(s,e)=>entered=true;
-            EventHandler onBlur=(s,e)=>entered=true;
-            try{
-                window.AddHandler(Keyboard.KeyDownEvent,onKey,true);
-                window.AddHandler(Mouse.MouseDownEvent,onMouse,true);
-                window.Deactivated+=onBlur;
-                await Task.Delay(2300);
-            }finally{
-                window.RemoveHandler(Keyboard.KeyDownEvent,onKey);
-                window.RemoveHandler(Mouse.MouseDownEvent,onMouse);
-                window.Deactivated-=onBlur;
+            // The splash can be MainWindow, and an empty library has no focused
+            // tile. Wait for the actual Luma surface and the end of the intro.
+            var age=System.Diagnostics.Stopwatch.StartNew();
+            while(running&&artActive&&!skipHome160&&age.ElapsedMilliseconds<20000){
+                if(center!=null||launchGame!=Guid.Empty||active145!=null||roster120==null||
+                    roster120.active!=player||!roster120.Current.start160||dispatcher.HasShutdownStarted)return;
+                var root=ConsoleRoot();
+                if(root!=null&&observed==null){
+                    observed=Window.GetWindow(root);
+                    if(observed!=null){
+                        observed.AddHandler(Keyboard.KeyDownEvent,key,true);
+                        observed.AddHandler(Mouse.MouseDownEvent,click,true);
+                        observed.AddHandler(Mouse.MouseWheelEvent,wheel,true);
+                        observed.Deactivated+=blur;
+                    }
+                }
+                if(observed!=null&&observed.IsActive&&root!=null&&Window.GetWindow(root)==observed&&
+                   intro160==null&&IsHome160()&&!skipHome160){
+                    // Check and show in the same dispatcher turn. A late import
+                    // updates the open shelf without launching a second one.
+                    skipHome160=true;
+                    ShowCenter(null,15);
+                    if(center!=null&&logger!=null)logger.Info("Luma · Inicio automático");
+                    return;
+                }
+                await Task.Delay(125);
             }
-            if(entered||roster120==null||roster120.active!=player||!roster120.Current.start160)return;
-            if(ticket!=delivery160||!IsHome160())return;
-            var list=FindElement(ConsoleRoot(),"PART_ListGameItems");
-            if(list!=null&&list.IsKeyboardFocusWithin)OpenCenter(null,15);
         }catch(Exception ex){if(logger!=null)logger.Warn("Luma · inicio "+ex.GetType().Name);}
+        finally{
+            if(observed!=null){
+                observed.RemoveHandler(Keyboard.KeyDownEvent,key);
+                observed.RemoveHandler(Mouse.MouseDownEvent,click);
+                observed.RemoveHandler(Mouse.MouseWheelEvent,wheel);
+                observed.Deactivated-=blur;
+            }
+        }
     }
     void SessionStart160(Game g){
         if(!running||!artActive||g==null||g.Hidden||roster120==null||g.Id==Guid.Empty)return;

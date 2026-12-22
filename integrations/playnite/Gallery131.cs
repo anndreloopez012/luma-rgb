@@ -87,7 +87,7 @@ public sealed partial class LumaCollections {
         bool detached,pending,active,atEnd,insideDetail,changing;
         string query="";
         object anchor,prior;
-        const string Letters="1234567890QWERTYUIOPASDFGHJKLÑZXCVBNM ⌫✓";
+        internal const string Letters="1234567890QWERTYUIOPASDFGHJKLÑZXCVBNM ⌫✓";
         internal FrameworkElement VisibleCards {
             get {return active ? (FrameworkElement)tiles : row.Count>0 ? (FrameworkElement)shelf : Library;}
         }

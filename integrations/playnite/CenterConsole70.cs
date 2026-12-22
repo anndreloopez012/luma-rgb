@@ -145,7 +145,7 @@ public sealed partial class LumaCollections {
             }else Note("Cuando Steam o SuccessStory registren tus logros, aparecerán aquí.");
             ClearList("Tu espacio",Number70(all.Count,"juego visible","juegos visibles"));
             PlayerLinks120(all);
-            Item("\uE80F","Inicio Luma","Filas de portadas, multijugador local y modo de invitados.","Personalizar",()=>StartSalon160(false,false),Mint);
+            Item("\uE80F","Inicio Luma","Filas de portadas, multijugador local y modo de invitados.","Abrir",()=>{if(!Resume161())StartSalon160(false,false);},Mint);
             var current=game==null?null:all.FirstOrDefault(x=>x.id==game.Id.ToString("D"));
             if(current!=null)Item("\uE735",current.name,Progress70(current)+"   ·   "+PlayTime70(current.seconds),"Ver logros",()=>Load(0),Gold);
             Item("\uE8F1","Colección","Instalados, recientes, favoritos, logros y emulación.","Explorar",()=>{selected90=null;Load(14);},Blue);

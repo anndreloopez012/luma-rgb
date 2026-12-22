@@ -54,7 +54,7 @@ public sealed partial class LumaCollections{
                         owner.ToggleMusic();MusicPage();
                     });
             }
-            if(deck==null)Item("\uE72B","Volver a la ficha","Cerrar el centro del juego.","B",Close,Soft);
+            if(deck==null)Item("\uE72B","Volver","Regresa a la pantalla anterior.",cancelKey,GoBack,Soft);
             Hint62="Se pausa al jugar o cambiar de aplicación.";
             Select(focus);
         }
