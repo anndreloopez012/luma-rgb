@@ -28,6 +28,23 @@
 
 **Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [30 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
 
+## En desarrollo · Inicio Luma 15.3
+
+Playnite con Luma Deck 1.23.1 abre **Inicio Luma** al entrar a pantalla completa. Sube desde la primera fila para buscar con el mando, abrir la biblioteca completa o elegir un perfil. Si estás en el carril clásico, inclina la palanca izquierda hacia arriba. La cruceta conserva el atajo de favoritos. Al iniciar sesión en Windows se usa el mismo recorrido si activaste Luma Consola.
+
+En el escritorio, **Inicio** reúne el último juego, la preparación de partida, la sala de jugadores y cuatro accesos editables. Pulsa **Y** para abrir el menú, **LB/RB** para cambiar de grupo y **X** para buscar con el teclado en pantalla.
+
+| Quiero… | Dónde ir |
+| --- | --- |
+| Seguir jugando o preparar una sesión | Jugar |
+| Cambiar de mando, audio, teclado, Deck o teléfono | Controles |
+| Ajustar las luces, escenas o el modo noche | Ambiente |
+| Elegir perfiles, colores y accesos | Personalizar |
+| Revisar rendimiento, espacio o energía | Mi PC |
+| Actualizar, añadir módulos o solucionar un problema | Sistema |
+
+[Guía de escritorio](docs/Guia-Luma.txt) · [Mapa del mando en Playnite](integrations/playnite/Guia-Playnite.md#inicio-luma). La descarga de la cabecera corresponde al canal público 15.2.
+
 ## Luma 15.2 RC  ·  Una partida, de principio a fin
 
 | Cuando quieres… | Abre | Qué puedes hacer |

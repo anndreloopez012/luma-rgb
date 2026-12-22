@@ -1129,7 +1129,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 15.2";
+        Text = "Luma Hub 15.3";
         BackColor = C(KeyColor62(0x111522));
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;

@@ -1,19 +1,23 @@
-LUMA HUB 15.2 RC  ·  Guía rápida
+LUMA HUB 15.3 RC  ·  Guía rápida
 
-Menú  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando  ·  Inicio
+Inicio  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando  ·  Menú
 
 En la PC pulsa Ctrl + K y escribe el nombre de una función. Para buscar dentro de este manual escribe una palabra en el cuadro superior y pulsa Buscar. Repite para ir a la siguiente coincidencia.
 
 En las páginas secundarias, usa la flecha de la cabecera para volver. Puedes configurar el audio, los perfiles, la calibración, el streaming, las partidas, los emuladores y la luz de la consola en la misma ventana. Los selectores de Windows, las confirmaciones, los instaladores y las aplicaciones externas conservan sus ventanas.
 
-DÓNDE ENCONTRAR CADA COSA
+CÓMO EMPEZAR CON EL MANDO
 
-Novedades de Luma 15.2 RC
+Al iniciar sesión con Luma Consola, Playnite abre Inicio Luma a pantalla completa. En la primera fila, sube para acceder a Biblioteca, Buscar, Mi consola, Amigos, Tienda, Música, Menú y perfil. Acepta con A y vuelve con B. Desde el carril de Playnite, inclina la palanca izquierda hacia arriba para regresar a Inicio. La cruceta arriba conserva el acceso a favoritos.
 
-• Jugar → Preparar partida. Elige juego local, en grupo o en streaming. Abre una tarjeta para revisar un aviso. Dispositivos → Sala de jugadores permite identificar los mandos y ordenar los puestos antes de jugar.
-• Personalizar → Galería de escenas. Prueba una de las doce paletas sin tocar el equipo. Decide si aplicarla a la interfaz, a la iluminación o a ambas. Guarda o comparte un archivo .lumascene.
+En la ventana de escritorio, Y abre Menú. Cambia de categoría con LB y RB, abre el teclado con X y recorre las páginas de resultados con LT y RT. Usa el botón Vista o Back para regresar a Inicio. Las pantallas con un modo de mando propio indican sus atajos. Los diálogos del sistema y de otras aplicaciones pueden pedir teclado o ratón.
+
+PREPARAR TU PARTIDA
+
+• Jugar → Preparar partida. Elige juego local, en grupo o en streaming. Abre una tarjeta para revisar un aviso. Controles → Sala de jugadores permite identificar los mandos y ordenar los puestos antes de jugar.
+• Ambiente → Galería de escenas. Prueba una de las doce paletas sin tocar el equipo. Decide si aplicarla a la interfaz, a la iluminación o a ambas. Guarda o comparte un archivo .lumascene.
 • Móvil → Deck → nombre del panel. Crea un panel desde una plantilla y usa Deck por juego para asociarlo a un título de Playnite en ese teléfono.
-• Playnite → Extensiones → Inicio Luma. Usa X para personalizar las filas de cada perfil. Ahí puedes activar el resumen de la partida y el inicio automático. Invitados oculta información de la pantalla, pero comparte los juegos y las partidas de tu usuario.
+• Playnite → Inicio Luma. Usa X para personalizar las filas de cada perfil. Pulsa RB para cambiar «Abrir al iniciar Playnite» o activar el resumen de partida. Invitados oculta información de la pantalla, pero comparte los juegos y las partidas de tu usuario.
 • Emuladores → consola compatible. Usa Guardar ahora para crear una copia antes de importar. Activa el historial automático solo si tienes suficiente espacio. Una copia en el mismo disco no protege contra su pérdida.
 • PC de mano → Streaming → Probar conexión. Revisa la red antes de cambiar de calidad. La prueba es orientativa y no modifica el equipo anfitrión.
 
@@ -32,24 +36,28 @@ En Mi consola → Actividad elige tu perfil para ver tus favoritos y continuar j
 Con el Manba, abre Game Bar con la casa. Usa la cruceta o las palancas y acepta con A. X pide cerrar el juego compatible que estaba al frente. Y abre la biblioteca. Si Windows identifica el icono seleccionado, Inicio y Biblioteca ofrecen las mismas acciones con A. B cancela.
 
 
-• Menú → Jugar. Mi inicio, Perfiles inteligentes, Almacenamiento, Streaming, Emuladores, Partidas, Rendimiento y Monitor.
-• Menú → Personalizar. Experiencia, Apariencia, modos, efectos, vista 3D y hardware RGB.
-• Menú → Dispositivos. Periféricos, Conectar móvil, Mi equipo, Mando y Audio. En PC de mano también verás Energía y Luz de la consola.
+DÓNDE ENCONTRAR CADA COSA
+
+• Menú → Jugar. Inicio Luma, Mis juegos, Preparar partida, Streaming, Emuladores, Partidas guardadas, Descargas y Momentos.
+• Menú → Controles. Mando, Sala de jugadores, Audio, Periféricos, Deck y Conectar móvil.
+• Menú → Ambiente. Luces, Galería de escenas, Vista 3D, Efectos, Luz reactiva, Hardware RGB y Modo noche. En equipos de mano también verás Luz de la consola.
+• Menú → Personalizar. Perfiles inteligentes, Modos rápidos, Apariencia, Experiencia, Mi inicio y Catálogo.
+• Menú → Mi PC. Monitor, Rendimiento, Almacenamiento y Mi equipo. En equipos de mano también verás Energía.
 • Menú → Sistema. Tu primera partida, Centro de módulos, Cambiar de PC, Diagnóstico, Pruebas de equipo, Mantenimiento y Guía de Luma.
 
-Los accesos dependen de la edición y los módulos elegidos. En Menú → Dispositivos → Mi equipo comprueba cuáles tienes. Para añadir otros usa Sistema → Centro de módulos. Prepara el instalador y revisa los cambios propuestos antes de confirmar.
+Los accesos dependen de la edición y los módulos elegidos. En Menú → Mi PC → Mi equipo comprueba cuáles tienes. Para añadir otros usa Sistema → Centro de módulos. Prepara el instalador y revisa los cambios propuestos antes de confirmar.
 
-Pulsa la casa de la cabecera para continuar con un juego reciente. Usa Personalizar y pulsa cada tarjeta para cambiar su función. En Personalizar → Experiencia puedes elegir esa pantalla como inicio, reducir el movimiento, cambiar el tamaño de lectura en paneles adaptables y elegir la intro de Playnite.
+Pulsa Inicio en la cabecera para continuar con un juego reciente. Usa Personalizar y pulsa cada tarjeta para cambiar su función. En Personalizar → Experiencia puedes elegir esa pantalla como inicio, reducir el movimiento, cambiar el tamaño de lectura en paneles adaptables y elegir la intro de Playnite.
 
 En Sistema → Cambiar de PC puedes exportar un espacio cifrado con una frase de 12 caracteres o más. Conserva la frase aparte. La vista previa indica qué perfiles se pueden importar. Los accesos a programas específicos del equipo pueden necesitar reasignación. El archivo no transporta contraseñas ni partidas. Usa Almacenamiento para comparar copias de partidas compatibles y revisa la fecha y el tamaño antes de restaurar.
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 15.2 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-152.exe. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 15.3 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-153.exe. Abre el asistente y elige PC de escritorio o PC de mano.
 
 En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.23.0. Comprueba que la cabecera del teléfono indique 15.2. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.23.1. Comprueba que la cabecera del teléfono indique 15.3. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 En Playnite usa la cruceta o la palanca izquierda para llegar hasta la décima portada y Ver todos. Confirma para abrir la cuadrícula. Al volver mantienes tu posición. En la fila, el gatillo derecho salta a Ver todos y el izquierdo a la primera portada.
 
@@ -60,7 +68,7 @@ Minimizar o pulsar la X oculta los controles. Elige Salir de Luma en el menú de
 
 PERFILES INTELIGENTES
 
-1. En Menú → Jugar → Perfiles inteligentes, pulsa Nuevo perfil → Al jugar.
+1. En Menú → Personalizar → Perfiles inteligentes, pulsa Nuevo perfil → Al jugar.
 2. Elige un juego de Playnite, un programa abierto, un archivo .exe o Todos mis juegos.
 3. Prueba Inmersión para seguir la pantalla, Competitivo para mantener una luz fija o Ahorro para usar respiración. Revisa los ajustes de energía, audio y mando.
 4. Pulsa Crear perfil. Juega y cierra el título para comprobar que se recuperen los ajustes. Usa Pausar perfiles para suspender las reglas.
@@ -102,7 +110,7 @@ JUEGOS Y PLAYNITE
 
 En Playnite abre la biblioteca para sincronizar juegos visibles, portadas, actividad y logros disponibles. El panel web requiere permiso de biblioteca para acceder a estos datos. Los juegos sin instalar se gestionan en la consola de Playnite.
 
-Para jugar con el mando, abre Menú → Jugar → Consola. En Playnite usa A para entrar en una ficha y B para volver. Desde una portada sin instalar, pulsa X. Cuando la tienda permita elegir destino, selecciona la unidad y, si necesitas otra ruta, usa Cambiar. Algunas cuentas, permisos y descargas requieren el cliente de la tienda.
+Para jugar con el mando, abre Menú → Jugar → Inicio Luma. En Playnite usa A para entrar en una ficha y B para volver. Desde una portada sin instalar, pulsa X. Cuando la tienda permita elegir destino, selecciona la unidad y, si necesitas otra ruta, usa Cambiar. Algunas cuentas, permisos y descargas requieren el cliente de la tienda.
 
 STREAMING Y PC DE MANO
 
@@ -110,7 +118,7 @@ STREAMING Y PC DE MANO
 • Portátil. En Menú → Jugar → Streaming selecciona Moonlight y la dirección local del escritorio. Vincula ambos equipos y pulsa Guardar y sincronizar. Actualiza Playnite y abre Juegos en streaming. El juego y sus partidas se quedan en la PC de escritorio.
 
 En una PC de mano, Energía conserva dos ajustes independientes de Windows. El voltaje depende del fabricante. Luma no escribe valores eléctricos en el firmware.
-Para elegir el modo abre Menú → Dispositivos → Energía. En Luz de la consola puedes modificar las zonas que exponga el controlador del fabricante.
+Para elegir el modo abre Menú → Mi PC → Energía. En Luz de la consola puedes modificar las zonas que exponga el controlador del fabricante.
 
 EMULADORES Y PARTIDAS
 
@@ -122,11 +130,11 @@ Conecta todos los mandos antes de abrir el juego desde Playnite. En Emuladores �
 
 Abre Emuladores y pulsa Actualizar biblioteca. Los juegos reciben título y portada en segundo plano. Puedes poner un JPG o PNG junto a un nuevo juego con su mismo nombre. Luma usa GameTDB para Switch y Libretro Thumbnails para el resto. Los pósteres locales mantienen legible la biblioteca si falta arte.
 
-En Menú → Jugar → Partidas elige el destino de las partidas portátiles y conserva una carpeta por emulador. Para Epic y GOG sin sincronización en nube, vincula cada juego compatible por separado. Comprueba la copia antes de trasladar partidas. Conecta la unidad antes de jugar y mantenla conectada hasta que termine la copia al salir.
+En Menú → Jugar → Partidas guardadas elige el destino de las partidas portátiles y conserva una carpeta por emulador. Para Epic y GOG sin sincronización en nube, vincula cada juego compatible por separado. Comprueba la copia antes de trasladar partidas. Conecta la unidad antes de jugar y mantenla conectada hasta que termine la copia al salir.
 
 CONECTAR EL MÓVIL
 
-En Windows abre Menú → Dispositivos → Conectar móvil. Usa la misma red doméstica de confianza en ambos equipos. Si el servidor está apagado, elige Activar en mi red. Evita abrir puertos en el router.
+En Windows abre Menú → Controles → Conectar móvil. Usa la misma red doméstica de confianza en ambos equipos. Si el servidor está apagado, elige Activar en mi red. Evita abrir puertos en el router.
 
 1. Pulsa Ver certificado público. Transfiere únicamente el .crt y compara su huella SHA-256 con la que muestra la PC. Instalar una autoridad modifica la confianza de tu teléfono. Ante una advertencia de certificado, detente y comprueba la dirección y la huella.
 2. Genera el QR, escanéalo y confirma en la PC que coincidan ambos códigos. El QR dura tres minutos y solo se usa una vez.
@@ -141,7 +149,7 @@ En Más → Este dispositivo consulta cómo instalar el panel en la pantalla de 
 
 RATÓN Y TECLADO DESDE EL TELÉFONO
 
-En Control elige Mouse, Teclado o Texto. Con el permiso Ratón y teclado activo puedes usarlos al conectar. Puedes mover el cursor aunque tengas abierta la vinculación. Haz clic en la ventana que quieras controlar antes de escribir. Los clics y teclas dirigidos a Luma se bloquean para proteger tus permisos. Retira el permiso cuando dejes de usarlo desde Menú → Dispositivos → Conectar móvil → Permisos.
+En Control elige Mouse, Teclado o Texto. Con el permiso Ratón y teclado activo puedes usarlos al conectar. Puedes mover el cursor aunque tengas abierta la vinculación. Haz clic en la ventana que quieras controlar antes de escribir. Los clics y teclas dirigidos a Luma se bloquean para proteger tus permisos. Retira el permiso cuando dejes de usarlo desde Menú → Controles → Conectar móvil → Permisos.
 
 En Mouse desliza el dedo sobre el borde derecho para desplazarte. En Teclado pulsa Ctrl, Alt, Win o Shift antes de la tecla para formar un atajo. Mayús mantiene las mayúsculas. Utiliza el teclado físico para las contraseñas.
 
@@ -167,7 +175,7 @@ En el teléfono abre Juegos → Ordenar para organizar tus favoritos.
 
 PERIFÉRICOS
 
-En la PC abre Menú → Dispositivos → Periféricos. En Mi equipo encontrarás el inventario que Windows y los motores de iluminación exponen a Luma. Comprueba que aparezcan los dispositivos al conectarlos. Un receptor USB o un LED de estado pueden ofrecer únicamente configuración.
+En la PC abre Menú → Controles → Periféricos. En Mi equipo encontrarás el inventario que Windows y los motores de iluminación exponen a Luma. Comprueba que aparezcan los dispositivos al conectarlos. Un receptor USB o un LED de estado pueden ofrecer únicamente configuración.
 
 En Iluminación vincula un dispositivo compatible, elige si sigue el color general o asigna uno propio. Si ofrece varios canales, elige la interfaz en su ficha. Abre Mapa de luces, selecciona LED o teclas, elige un color y guarda. Heredar elimina la excepción de las luces seleccionadas.
 
@@ -215,11 +223,11 @@ Elige un color habitual y un brillo para cada zona. Usar general recupera el col
 En Al sincronizar, elige Pantalla, una región, Fijo o Apagar. Apagar afecta también al modo fijo. Para bloquear un color durante el juego, elige Fijo. Restablecer zona recupera la configuración inicial de esa zona.
 Editar una zona devuelve su grupo al modo sincronizado. Un color fijo de grupo prevalece sobre los colores individuales. Los cambios se guardan al instante.
 
-En Menú → Personalizar → Vista 3D, arrastra para girar y utiliza la rueda para acercarte. Selecciona una zona en la ilustración o en la lista. Identificar la enciende en blanco durante dos segundos. La paleta cambia el color habitual. Editar zona y brillo abre el editor completo.
+En Menú → Ambiente → Vista 3D, arrastra para girar y utiliza la rueda para acercarte. Selecciona una zona en la ilustración o en la lista. Identificar la enciende en blanco durante dos segundos. La paleta cambia el color habitual. Editar zona y brillo abre el editor completo.
 
 HARDWARE RGB
 
-En Menú → Personalizar → Hardware RGB comprueba las luces disponibles. Algunas memorias requieren un proveedor adicional y permisos de Windows. Si instalaste el motor de RAM, puede tardar unos segundos en conectarse al iniciar sesión.
+En Menú → Ambiente → Hardware RGB comprueba las luces disponibles. Algunas memorias requieren un proveedor adicional y permisos de Windows. Si instalaste el motor de RAM, puede tardar unos segundos en conectarse al iniciar sesión.
 
 La captura automática utiliza DXGI y vuelve a GDI si la GPU o el monitor no admiten la operación. El menú muestra el método actual mientras hay captura. Puedes desactivar la opción para usar solo GDI.
 El inventario lee los dispositivos que OpenRGB expone. Si ya hay otro servidor OpenRGB local en el puerto 6742 con equipos diferentes, activa OpenRGB adicional y vuelve a abrir Hardware. Enlaza únicamente los accesorios que quieras sincronizar con la gráfica. Desvincularlos detiene los envíos y puede dejar aplicado el último color. Evita duplicar controladores entre servidores.
