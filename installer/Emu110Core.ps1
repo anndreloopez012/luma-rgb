@@ -1,6 +1,7 @@
 ﻿#requires -Version 5.1
 # Runtime for the per-user emulator library. No machine-wide packages.
 . (Join-Path $PSScriptRoot 'SaveVolume110.ps1')
+. (Join-Path $PSScriptRoot 'Emu110History.ps1')
 . (Join-Path $PSScriptRoot 'Emu110Artwork.ps1')
 . (Join-Path $PSScriptRoot 'Emu110Pads.ps1')
 . (Join-Path $PSScriptRoot 'Emu110Language.ps1')
@@ -440,6 +441,8 @@ function Test-EmuRunning112($E){
 function Start-EmuSession($E,[string]$Game){
     if(Test-EmuRunning112 $E){throw 'Cierra la sesión anterior del emulador para cambiar de juego.'}
     $start=Get-EmuStart $E $Game
+    $protect152=$Game -and ($E.core -or $E.id -in 'switch','ps2') -and (Test-Protection152 $E)
+    if($protect152){[void](Invoke-History152 $E)}
     $session=Enter-EmuPads112 $E $Game $start
     try{
         $proc=[Diagnostics.Process]::Start($start)
@@ -448,6 +451,7 @@ function Start-EmuSession($E,[string]$Game){
             if($proc.ExitCode -ne 0){throw 'El emulador terminó con un error. Comprueba las dependencias y los datos del juego.'}
         }finally{$proc.Dispose()}
     }finally{Exit-EmuPads112 $session}
+    if($protect152){[void](Invoke-History152 $E)}
 }
 function Register-EmuModule {
     if([IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\') -ne (Join-Path $env:LOCALAPPDATA 'LumaPC\Modules')){return}

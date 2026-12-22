@@ -9,7 +9,7 @@ function Assert-Emu($Condition,[string]$Name){if(!$Condition){throw $Name};$scri
 function Deny-Emu([scriptblock]$Block,[string]$Name){$rejected=$false;try{& $Block}catch{$rejected=$true};Assert-Emu $rejected $Name}
 try{
     $src=Join-Path (Split-Path $PSScriptRoot -Parent) 'installer'
-    foreach($name in 'Emu110Core.ps1','Emu110Language.ps1','Emu110Artwork.ps1','Emu110BoxArt.ps1','Emu110Poster.ps1','Emu110Pads.ps1','Emu110EdenPads.ps1','Emu110RetroPads.ps1','Emu110SonyPads.ps1','Emu110.lock.json','SaveVolume110.ps1','Emulators110.ps1','Emu110Panel.ps1','Emu110Panel.xaml'){Copy-Item -LiteralPath (Join-Path $src $name) -Destination $base}
+    foreach($name in 'Emu110Core.ps1','Emu110History.ps1','Saves110.ps1','Emu110Language.ps1','Emu110Artwork.ps1','Emu110BoxArt.ps1','Emu110Poster.ps1','Emu110Pads.ps1','Emu110EdenPads.ps1','Emu110RetroPads.ps1','Emu110SonyPads.ps1','Emu110.lock.json','SaveVolume110.ps1','Emulators110.ps1','Emu110Panel.ps1','Emu110Panel.xaml'){Copy-Item -LiteralPath (Join-Path $src $name) -Destination $base}
     . (Join-Path $base 'Emu110Core.ps1')
     # The isolated tree only contains dummy executables. Ignore unrelated live sessions.
     function Get-Process { [CmdletBinding()]param([string[]]$Name) }
@@ -85,6 +85,31 @@ try{
     if(!(Get-Process -Name eden,eden-cli -ErrorAction SilentlyContinue)){
         Import-EdenFirmware110 $firmware
         Deny-Emu {Import-EdenFirmware110 $firmware} 'no system NAND replacement'
+    }
+    & {
+        function Test-EmuRunning112 {return $false}
+        $e=Get-EmuProfile switch
+        $dir=Get-EmuSavePath $e
+        $portable=New-EmuFolder (Join-Path $base 'incoming')
+        Set-Protection152 $e $true
+        Assert-Emu (Test-Protection152 $e) 'Opt in by console'
+        [IO.File]::WriteAllText((Join-Path $portable 'slot.sav'),'old')
+        [void](Invoke-History152 $e Import $portable)
+        Deny-Emu {Invoke-History152 $e Import $portable} 'Never merge saves'
+        [void](Invoke-History152 $e)
+        [void](Invoke-History152 $e)
+        $v=@(Get-Snapshots152 $e)
+        Assert-Emu ($v.Count -eq 1) 'Do not duplicate identical backups'
+        $slot=Join-Path $dir 'slot.sav'
+        [IO.File]::WriteAllText($slot,'new')
+        [void](Invoke-History152 $e Restore $v[0].key)
+        Assert-Emu ([IO.File]::ReadAllText($slot) -ceq 'old' -and @(Get-Snapshots152 $e).Count -eq 2) 'Restore and protect current progress'
+        [IO.File]::WriteAllText((Join-Path (Join-Path (Get-Vault152 $e) $v[0].key) 'slot.sav'),'damaged')
+        Deny-Emu {Invoke-History152 $e Restore $v[0].key} 'Reject corrupted snapshot'
+        Deny-Emu {Invoke-History152 (Get-EmuProfile ps3)} 'No full system disk'
+        Deny-Emu {Invoke-History152 $e Restore '..\invalid'} 'Reject path injection'
+        Set-Protection152 $e $false
+        Assert-Emu (!(Test-Protection152 $e)) 'Disable without deleting backups'
     }
     [IO.File]::WriteAllText((Join-Path $saves '.luma-volume'),'missing')
     Deny-Emu {Get-EmuSavePath (Get-EmuProfile switch)} 'wrong volume'

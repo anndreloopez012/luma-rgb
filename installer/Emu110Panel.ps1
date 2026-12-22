@@ -56,6 +56,15 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
         Update-EmuPadCard112
         $prefs=Get-EmuPreferences
         $e=Get-EmuProfile $view.current
+        $ui.HistoryCard.Visibility=if($e.core -or $e.id -in 'switch','ps2'){'Visible'}else{'Collapsed'}
+        if($ui.HistoryCard.Visibility -eq 'Visible'){
+            $ui.Protect.Content=if(Test-Protection152 $e){'✓ Copia al jugar'}else{'Activar copia al jugar'}
+            $versions=@(Get-Snapshots152 $e)
+            $ui.Versions.ItemsSource=$versions
+            $ui.Versions.SelectedIndex=0
+            $ui.Recover.IsEnabled=$versions.Count -gt 0
+            $ui.CopyHint.Text=if($versions.Count){"$($versions.Count) versiones · Restaurar conserva la anterior."}else{'Sin copias. Importa solo partidas a una carpeta vacía.'}
+        }
         $profile=$prefs.profiles|Where-Object id -eq $e.id
         $ready=$null -ne $profile
         $games=0
@@ -136,7 +145,7 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
         if($view.worker){
             if(!$view.job.IsCompleted){return}
             $timer.Stop()
-            try{[void]$view.worker.EndInvoke($view.job);$ok=!$view.worker.HadErrors}catch{$ok=$false}
+            try{$reply152=$view.worker.EndInvoke($view.job);$ok=!$view.worker.HadErrors}catch{$ok=$false;$message152=$_.Exception.GetBaseException().Message}
             finally{$view.worker.Dispose();$view.worker=$null}
         }else{
             if(!$view.job.HasExited){return}
@@ -147,6 +156,16 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
         $view.busy=$false
         $ui.Working.Visibility='Collapsed'
         $ui.Editor.IsEnabled=$ui.Platforms.IsEnabled=$ui.Saves.IsEnabled=$true
+        if($view.history){
+            $view.history=$false
+            Invoke-EmuUi {
+                Update-EmuPanel
+                if($ok){Show-EmuStatus ([string]$reply152[0])}
+                elseif($message152 -and $message152 -notmatch '[A-Za-z]:\\'){Show-EmuStatus $message152}
+                else{Show-EmuStatus 'No se completó la operación. Verifica el espacio y cierra el emulador.'}
+            }
+            return
+        }
         Invoke-EmuUi {
             Update-EmuList
             Show-EmuStatus $(if($ok){'Listo. Puedes configurar otra consola o volver a Playnite.'}else{'No se completó la acción. Revisa la conexión, la unidad de partidas y los requisitos del emulador.'})
@@ -193,6 +212,36 @@ function Show-EmuPanel([switch]$Inspect,[string]$Preview){
         if(!$view.refresh -and $ui.Platforms.SelectedItem){$view.current=$ui.Platforms.SelectedItem.id;$ui.Details.ScrollToTop();Invoke-EmuUi {Update-EmuPanel}}
     })
     $ui.Saves.Add_Click({Invoke-EmuUi {& (Join-Path $PSScriptRoot 'Saves110.ps1') -Action Configure;Update-EmuPanel;Show-EmuStatus 'La ruta de partidas se comprueba al abrir cada juego.'}})
+    function Start-History152($Operation,[string]$Location){
+        if($view.busy){return}
+        $worker=[PowerShell]::Create()
+        try{
+            [void]$worker.AddScript('param($core,$console,$operation,$location) $ErrorActionPreference="Stop"; . $core; Invoke-History152 (Get-EmuProfile $console) $operation $location').AddArgument((Join-Path $PSScriptRoot 'Emu110Core.ps1')).AddArgument($view.current).AddArgument($Operation).AddArgument($Location)
+            $job=$worker.BeginInvoke()
+            $view.worker=$worker;$view.history=$true
+            Start-EmuWork 'Verificando las partidas. Mantén la unidad conectada…' $job
+        }catch{$worker.Dispose();$view.worker=$null;$view.history=$false;throw}
+    }
+    $ui.Protect.Add_Click({Invoke-EmuUi {
+        $console=Get-EmuProfile $view.current
+        Set-Protection152 $console (!(Test-Protection152 $console))
+        Update-EmuPanel
+        Show-EmuStatus $(if(Test-Protection152 $console){'Se verificará una copia antes de jugar y después de salir normalmente.'}else{'Copia automática desactivada. Conservamos las versiones anteriores.'})
+    }})
+    $ui.Snapshot.Add_Click({Invoke-EmuUi {Start-History152 'Copy'}})
+    $ui.Recover.Add_Click({Invoke-EmuUi {
+        $choice=$ui.Versions.SelectedItem
+        if($choice -and [Windows.MessageBox]::Show("¿Restaurar las partidas de toda esta consola a la versión $($choice.label)? Se conservará la versión actual.",'Luma · Restaurar partidas','YesNo','Question','No') -eq 'Yes'){
+            Start-History152 'Restore' $choice.key
+        }
+    }})
+    $ui.Migrate.Add_Click({Invoke-EmuUi {
+        $folder=[Windows.Forms.FolderBrowserDialog]::new()
+        try{
+            $folder.Description='Elige exclusivamente las partidas de esta consola. El origen se conservará.'
+            if($folder.ShowDialog() -eq 'OK'){Start-History152 'Import' $folder.SelectedPath}
+        }finally{$folder.Dispose()}
+    }})
     $ui.Roms.Add_Click({Invoke-EmuUi {Select-EmuFolder 'games'}})
     $ui.Updates.Add_Click({Invoke-EmuUi {Select-EmuFolder 'Updates'}})
     $ui.Firmware.Add_Click({Invoke-EmuUi {Select-EmuFolder 'Firmware'}})

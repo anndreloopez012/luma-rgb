@@ -173,6 +173,18 @@
           <TextBlock Name="ExtraInfo" Style="{StaticResource Sub}" Foreground="#95EAD8" FontSize="12.5" Margin="0,3,0,0"/>
          </StackPanel>
         </Border>
+        <Border Name="HistoryCard" Background="#172637" CornerRadius="14" Padding="14,12" Margin="0,8,0,5">
+         <StackPanel>
+          <TextBlock Style="{StaticResource Section}" Foreground="#95F5DF" Text="Partidas · Historial local"/>
+          <TextBlock Style="{StaticResource Sub}" Margin="0,5" Text="Guarda en este equipo todo el directorio de partidas de la consola. Hasta 2 GB y 5 000 archivos. Las versiones se conservan hasta que las retires."/>
+          <WrapPanel><Button Name="Protect"/><Button Name="Snapshot" Content="Guardar ahora"/><Button Name="Migrate" Content="Importar carpeta"/></WrapPanel>
+          <DockPanel Margin="0,4">
+           <Button DockPanel.Dock="Right" Name="Recover" Content="Restaurar"/>
+           <ComboBox Name="Versions" DisplayMemberPath="label" MinHeight="34" Margin="0,3,6,3" Foreground="#151827" AutomationProperties.Name="Copias de esta consola"/>
+          </DockPanel>
+          <TextBlock Name="CopyHint" Style="{StaticResource Sub}"/>
+         </StackPanel>
+        </Border>
        </StackPanel>
        <StackPanel Visibility="{Binding ElementName=Controls,Path=IsChecked,Converter={StaticResource TabShown}}">
         <DockPanel>
