@@ -81,11 +81,17 @@ partial class Luz {
         protected override void OnPaint(PaintEventArgs e){
             var g=e.Graphics;g.Clear(Parent==null?Studio117.Base:Parent.BackColor);
             bool hot=(hover||Focused)&&Enabled;
-            if(RenderContent!=null){RenderContent(g,hot);return;}
+            if(RenderContent!=null){RenderContent(g,hot);FocusRing153(g);return;}
             var bg=Enabled?BackColor:Studio117.Tile;
             Studio117.Plate(g,ClientRectangle,Studio117.Tint(bg,Studio117.Violet,held?27:hot?18:0),bg,
                 hot?Studio117.Violet:Studio117.Tint(bg,Studio117.Paper,12),11);
             Studio117.Text(g,Text,Rectangle.Inflate(ClientRectangle,-8,-3),14,Enabled?ForeColor:C(0x9699ac),true,true,true);
+            FocusRing153(g);
+        }
+        void FocusRing153(Graphics g){
+            if(!Focused||Width<10||Height<10)return;
+            using(var line=new Pen(Studio117.Sea,2))
+            using(var shape=Round(2,2,Width-5,Height-5,Math.Min(10,(Height-6)/2)))g.DrawPath(line,shape);
         }
     }
     sealed class StudioForm117:Form{

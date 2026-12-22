@@ -9,11 +9,14 @@ using Microsoft.Win32;
 
 partial class Luz {
     static bool quiet129,large129,tones129;
-    bool start129,autoTone129=true;
+    bool start129=true,autoTone129=true;
     int boot129;
-    int[] pins129={0,1,2,3};
-    static readonly string[] shortcuts129={"Biblioteca","Rendimiento","Audio","Almacenamiento","Perfiles","Deck","Apariencia","Diagnóstico","Mi equipo","Módulos","Monitor","Acceso móvil","Mandos","Iluminación","Emuladores","Streaming"};
-    static readonly int[] marks129={0xe8f1,0xe9d9,0xe767,0xeda2,0xe77b,0xe80a,0xe790,0xe9d9,0xe7f4,0xe74c,0xe9d9,0xe8ea,0xe7fc,0xe793,0xe950,0xe839};
+    // Keep the numeric IDs of saved shortcuts stable across upgrades.
+    int[] pins129={16,17,1,3};
+    static readonly string[] shortcuts129={"Biblioteca","Rendimiento","Audio","Almacenamiento","Perfiles","Deck","Apariencia","Diagnóstico","Mi equipo","Módulos","Monitor","Acceso móvil","Mandos","Iluminación","Emuladores","Streaming","Descargas","Momentos","Partidas"};
+    static readonly int[] marks129={0xe8f1,0xe9d9,0xe767,0xeda2,0xe77b,0xe80a,0xe790,0xe9d9,0xe7f4,0xe74c,0xe9d9,0xe8ea,0xe7fc,0xe793,0xe950,0xe839,0xe896,0xeb9f,0xe74e};
+    static readonly string[] modules129={"mobile","controllers","lighting","emulators","stream","","","saves"};
+    bool Available129(int n){return n<11||modules129[n-11]==""||edition110.Has(modules129[n-11]);}
     static int[] Pins129(string text){
         var ids=(text??"").Split(',').Select(v=>{int n;return Int32.TryParse(v,out n)?n:-1;}).ToArray();
         return ids.Length==4&&ids.Distinct().Count()==4&&ids.All(n=>n>=0&&n<shortcuts129.Length)?ids:new[]{0,1,2,3};
@@ -22,9 +25,11 @@ partial class Luz {
         try{
             using(var r=Registry.CurrentUser.OpenSubKey(key)){
                 if(r==null)return;
-                int bits=(int)r.GetValue("View129",0);
+                int bits=(int)r.GetValue("View129",1);
                 start129=(bits&1)!=0;quiet129=(bits&2)!=0;large129=(bits&4)!=0;tones129=(bits&8)!=0;autoTone129=(bits&16)==0;
-                boot129=Math.Min(2,((bits>>5)&3));pins129=Pins129(r.GetValue("Pins129") as string);
+                boot129=Math.Min(2,((bits>>5)&3));
+                var saved=r.GetValue("Pins129") as string;
+                if(saved!=null)pins129=Pins129(saved);
             }
         }catch{}
     }
@@ -38,8 +43,8 @@ partial class Luz {
         }catch{return false;}
     }
     void Shortcut129(int n){
-        Action[] actions={()=>Navigate57(3),OpenPerformance128,OpenAudio113,OpenStorage125,OpenSmart115,EditDeck,Appearance62,ShowHealth80,OpenModules110,Modules123,()=>Navigate57(1),ShowHub,OpenPad61,()=>Navigate57(0),()=>RunModule110("Emulators110"),()=>RunModule110("Stream110")};
-        if(n>=11&&!Require110(new[]{"mobile","controllers","lighting","emulators","stream"}[n-11]))return;
+        Action[] actions={()=>Navigate57(3),OpenPerformance128,OpenAudio113,OpenStorage125,OpenSmart115,EditDeck,Appearance62,ShowHealth80,OpenModules110,Modules123,()=>Navigate57(1),ShowHub,OpenPad61,()=>Navigate57(0),()=>RunModule110("Emulators110"),()=>RunModule110("Stream110"),()=>OpenCentro145(false),()=>OpenCentro145(true),()=>RunModule110("Saves110")};
+        if(!Available129(n))return;
         actions[n]();
     }
     static void Tone129(){
@@ -56,8 +61,10 @@ partial class Luz {
         return best<.15?fallback:Studio117.Tint(result,Color.White,34);
     }
     static Shortcut[] Recent129(Shortcut[] all){
-        return all.Where(a=>a.game!=null&&a.installed&&!a.downloading&&!String.IsNullOrEmpty(a.last))
-            .OrderByDescending(a=>a.last,StringComparer.Ordinal).Take(8).ToArray();
+        var ready=all.Where(a=>a.installed&&!a.downloading&&(a.game!=null||a.source=="Steam"||a.source=="Epic"));
+        var recent=ready.Where(a=>!String.IsNullOrEmpty(a.last)).OrderByDescending(a=>a.last,StringComparer.Ordinal).Take(8).ToArray();
+        // Newly imported libraries may have no play history yet.
+        return recent.Length>0?recent:ready.OrderByDescending(a=>a.favorite).ThenBy(a=>a.name).Take(8).ToArray();
     }
     async void HomeScreen129(){
         if(!Start57(129))return;
@@ -69,46 +76,66 @@ partial class Luz {
     sealed class StartPage129:Form{
         readonly Luz app;
         readonly Timer motion=new Timer{Interval=45};
-        readonly StudioButton117 hero;
+        readonly StudioButton117 console,hero,prev,next,edit;
         readonly StudioButton117[] tiles=new StudioButton117[4];
-        readonly StudioButton117 prev,next,edit;
+        readonly int[] pins;
+        readonly bool preview;
+        readonly Bitmap landscape;
         Shortcut[] games=new Shortcut[0];
         Bitmap art;
         Color ambient;
-        bool loaded,editing;
+        bool loaded,editing,scanning,playnite;
         int current,revision;
         double phase;
         public Action go;
-        readonly bool preview;
         public StartPage129(Luz host,bool mock=false){
             preview=mock;
             app=host;BackColor=Studio117.Base;ForeColor=Studio117.Paper;Text="Luma · Mi inicio";ClientSize=new Size(884,540);
             AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;KeyPreview=true;
-            hero=new StudioButton117(this,"Continuar jugando",5,70,874,280,()=>{
-                if(games.Length==0){GoTo129(()=>app.Navigate57(3));return;}
-                var title=games[current];
-                if(Smart115.ConsoleGames(stream115).Length>0){MessageBox.Show(this,"Hay una sesión en curso. Vuelve al juego o ciérralo antes de lanzar otro.","Luma");return;}
-                GoTo129(()=>app.Launch42(title.id));
+            console=new StudioButton117(this,"Inicio Luma",5,5,874,210,()=>{
+                if(File.Exists(PlaynitePath))app.Launch42("console");else GoTo129(app.Modules123);
             });
+            landscape=HomeLandscape153(console.ClientSize);
+            console.RenderContent=PaintConsole;
+            ConsoleStatus();
+            hero=new StudioButton117(this,"Continuar jugando",5,228,546,168,()=>{
+                if(games.Length==0){GoTo129(()=>app.Navigate57(3));return;}
+                if(Smart115.ConsoleGames(stream115).Length>0){MessageBox.Show(this,"Hay una sesión en curso. Vuelve al juego o ciérralo antes de lanzar otro.","Luma");return;}
+                app.Launch42(games[current].id);
+            });
+            hero.AccessibleName="Abrir biblioteca";
             hero.RenderContent=PaintHero;
-            prev=new StudioButton117(this,"‹",516,9,52,44,()=>Step(-1)){AccessibleName="Juego anterior"};
-            next=new StudioButton117(this,"›",573,9,52,44,()=>Step(1)){AccessibleName="Juego siguiente"};
-            prev.Enabled=next.Enabled=false;
-            edit=new StudioButton117(this,"Personalizar",639,9,240,44,()=>{editing=!editing;edit.Text=editing?"Terminar edición":"Personalizar";RefreshTiles();});
+            prev=new StudioButton117(this,"‹",501,228,50,79,()=>Step(-1)){AccessibleName="Juego anterior",Visible=false};
+            next=new StudioButton117(this,"›",501,317,50,79,()=>Step(1)){AccessibleName="Juego siguiente",Visible=false};
+            prev.RenderContent=(g,hot)=>Arrow(g,prev,0xe76b,hot);
+            next.RenderContent=(g,hot)=>Arrow(g,next,0xe76c,hot);
+            bool pads=app.edition110.Has("controllers");
+            ActionCard(228,"Preparar partida",pads?"Revisa sonido y mandos":"Revisa sonido y perfiles",0xe73e,Studio117.Sea,app.Prepare152);
+            if(pads)ActionCard(317,"Sala de jugadores","Ordena y prueba tus mandos",0xe716,Studio117.Violet,app.OpenRoom152);
+            else if(app.edition110.Has("mobile"))ActionCard(317,"Conectar móvil","Vincula tu teléfono por QR",0xe8ea,Studio117.Violet,app.ShowHub);
+            else ActionCard(317,"Perfiles inteligentes","Ajustes para cada juego",0xe77b,Studio117.Violet,app.OpenSmart115);
+
+            edit=new StudioButton117(this,"Personalizar",732,408,147,38,()=>{
+                editing=!editing;edit.AccessibleName=edit.Text=editing?"Terminar edición":"Personalizar";RefreshTiles();
+            });
+            // Display a usable alternative for a removed module without changing saved pins.
+            pins=app.pins129.ToArray();
             for(int i=0;i<tiles.Length;i++){
+                if(!app.Available129(pins[i]))pins[i]=new[]{16,17,1,3}.First(id=>!pins.Contains(id));
                 int n=i;
-                var tile=new StudioButton117(this,"",5+i*220,414,214,118,()=>{
-                    if(!editing){GoTo129(()=>app.Shortcut129(app.pins129[n]));return;}
-                    int id=app.pins129[n];
-                    do{id=(id+1)%shortcuts129.Length;}while(app.pins129.Contains(id));
-                    app.pins129[n]=id;app.Save129();RefreshTiles();
+                var tile=new StudioButton117(this,"",5+i*221,458,211,76,()=>{
+                    if(!editing){GoTo129(()=>app.Shortcut129(pins[n]));return;}
+                    int id=pins[n];
+                    do{id=(id+1)%shortcuts129.Length;}while(pins.Contains(id)||!app.Available129(id));
+                    pins[n]=id;app.pins129=pins.ToArray();
+                    if(!app.Save129())MessageBox.Show(this,"El cambio solo se aplicó a esta sesión.","Luma");
+                    RefreshTiles();
                 });
                 tile.RenderContent=(g,hot)=>{
-                    int id=app.pins129[n];var hue=glows115[n];
-                    Studio117.Plate(g,tile.ClientRectangle,Studio117.Tint(Studio117.Tile,hue,hot?28:13),Studio117.Tile,hot?hue:A(100,hue),17);
-                    Studio117.Badge(g,marks129[id],16,15,41,hue);
-                    Studio117.Glyph(g,editing?0xe72c:0xe76c,new Rectangle(166,16,34,33),16,hue);
-                    Studio117.Text(g,shortcuts129[id],new Rectangle(17,64,181,36),18,Studio117.Paper,true);
+                    int id=pins[n];var hue=glows115[n];
+                    Studio117.Plate(g,tile.ClientRectangle,Studio117.Tint(Studio117.Tile,hue,hot?20:6),Studio117.Tile,hot?hue:Studio117.Border,15);
+                    Studio117.Glyph(g,editing?0xe72c:marks129[id],new Rectangle(11,18,38,40),22,hue);
+                    Studio117.Text(g,shortcuts129[id],new Rectangle(56,12,144,52),17,Studio117.Paper,true);
                 };
                 tiles[i]=tile;
             }
@@ -119,92 +146,146 @@ partial class Luz {
             };
             RefreshTiles();
         }
-        void GoTo129(Action action){go=action;Close();}
+        void GoTo129(Action action){
+            // Each embedded destination owns its navigation. Detail pages restore
+            // this selection and its focused control through Page57.
+            if(!app.standalone57){action();return;}
+            go=action;Close();
+        }
+        void ConsoleStatus(){
+            playnite=preview?app.edition110.Has("playnite"):File.Exists(PlaynitePath);
+            console.AccessibleName=playnite?"Abrir Inicio Luma en Playnite a pantalla completa":"Añadir Playnite en el centro de módulos";
+            console.Invalidate();
+        }
+        void ActionCard(int y,string title,string sub,int symbol,Color tone,Action action){
+            var b=new StudioButton117(this,title,563,y,316,79,()=>GoTo129(action)){AccessibleDescription=sub};
+            b.RenderContent=(g,hot)=>{
+                Studio117.Plate(g,b.ClientRectangle,Studio117.Tint(Studio117.Tile,tone,hot?20:7),Studio117.Tile,hot?tone:Studio117.Border,15);
+                Studio117.Badge(g,symbol,14,18,43,tone,21);
+                Studio117.Text(g,title,new Rectangle(70,11,212,30),18,Studio117.Paper,true);
+                Studio117.Text(g,sub,new Rectangle(70,41,220,24),14,Studio117.Dim);
+                Studio117.Glyph(g,0xe76c,new Rectangle(285,17,23,45),13,hot?tone:Studio117.Dim);
+            };
+        }
+        static void Arrow(Graphics g,Button button,int glyph,bool hot){
+            var tone=Studio117.Violet;
+            Studio117.Plate(g,button.ClientRectangle,Studio117.Tint(Studio117.Tile,tone,hot?20:6),Studio117.Tile,hot?tone:Studio117.Border,13);
+            Studio117.Glyph(g,glyph,button.ClientRectangle,18,hot?tone:Studio117.Paper);
+        }
         void RefreshTiles(){
-            for(int i=0;i<4;i++){
-                tiles[i].AccessibleName=(editing?"Cambiar acceso · ":"")+shortcuts129[app.pins129[i]];
+            for(int i=0;i<tiles.Length;i++){
+                tiles[i].AccessibleName=(editing?"Cambiar acceso · ":"")+shortcuts129[pins[i]];
                 tiles[i].Invalidate();
             }
             Invalidate();
         }
-        protected override async void OnShown(EventArgs e){
+        protected override void OnShown(EventArgs e){
             base.OnShown(e);
-            if(preview){games=new[]{new Shortcut{name="Horizonte de cristal",source="Steam",seconds=25740,unlocked=8,total=21}};loaded=true;Step(0);motion.Stop();return;}
+            if(preview){
+                if(playnite)games=new[]{new Shortcut{name="Horizonte de cristal",source="Steam",last="2026-05-02",seconds=25740,unlocked=8,total=21},
+                    new Shortcut{name="El regreso al valle de las estrellas",source="Epic",last="2026-05-01",seconds=1620}};
+                loaded=true;Step(0);return;
+            }
+            app.Activated+=OnReturn;
+            LoadGames();
+        }
+        void OnReturn(object sender,EventArgs e){
+            if(Visible&&!IsDisposed&&!Disposing){ConsoleStatus();LoadGames();}
+        }
+        async void LoadGames(){
+            if(scanning)return;
+            scanning=true;
             try{
                 var shelf=await Task.Run(()=>app.Acquire102(false));
                 if(IsDisposed||Disposing)return;
-                if(shelf!=null)games=Recent129(shelf.items.ToArray());
+                if(shelf!=null){
+                    var prior=games.Length==0?null:games[current].id;
+                    var last=games.Length==0?null:games[0].last;
+                    games=Recent129(shelf.items.Where(a=>playnite||a.target!=null).ToArray());
+                    current=games.Length==0||games[0].last!=last?0:Math.Max(0,Array.FindIndex(games,a=>a.id==prior));
+                }
             }catch{}
+            finally{scanning=false;}
             if(IsDisposed||Disposing)return;
-            loaded=true;prev.Enabled=next.Enabled=games.Length>1;Step(0);
+            loaded=true;Step(0);
         }
-        async void Step(int delta){
-            if(!loaded)return;
+        internal async void Step(int delta){
+            if(!loaded||delta!=0&&games.Length<2)return;
             int token=++revision;
             if(art!=null){art.Dispose();art=null;}
             ambient=Studio117.Violet;phase=0;
             if(games.Length>0)current=(current+games.Length+delta)%games.Length;
             var title=games.Length==0?null:games[current];
+            hero.Width=games.Length>1?486:546;
+            prev.Visible=next.Visible=games.Length>1;
             hero.AccessibleName=title==null?"Abrir biblioteca":"Jugar a "+title.name;
-            Invalidate(true);if(!quiet129)motion.Start();
+            hero.Invalidate();if(!preview&&!quiet129)motion.Start();
             if(title==null||!title.cover)return;
             try{
                 var data=await Task.Run(()=>ConsoleLibrary80.Cover(title.game));
-                if(data==null||IsDisposed||revision!=token)return;
+                if(data==null||IsDisposed||Disposing||revision!=token)return;
                 using(var stream=new MemoryStream(data))using(var img=Image.FromStream(stream))art=new Bitmap(img);
                 if(app.autoTone129)ambient=Cover129(art,ambient);
                 hero.Invalidate();
             }catch{}
         }
         protected override void Dispose(bool disposing){
-            if(disposing){revision++;motion.Dispose();if(art!=null){art.Dispose();art=null;}}
+            if(disposing){
+                app.Activated-=OnReturn;revision++;motion.Dispose();landscape.Dispose();
+                if(art!=null){art.Dispose();art=null;}
+            }
             base.Dispose(disposing);
         }
         protected override void OnPaint(PaintEventArgs e){
             base.OnPaint(e);
-            var g=e.Graphics;
-            Studio117.Heading(g,0xe80f,"Mi inicio",207,386);
-            Studio117.Text(g,games.Length==0?"":(current+1).ToString("00")+"   /   "+games.Length.ToString("00"),new Rectangle(391,7,115,46),15,Studio117.Dim,true,true);
-            Studio117.Text(g,editing?"Pulsa una tarjeta para cambiar su función. Se guarda al instante.":"Accesos rápidos",new Rectangle(7,359,865,48),editing?16:20,editing?Studio117.Sea:Studio117.Paper,true);
+            Studio117.Text(e.Graphics,editing?"Pulsa un acceso para cambiarlo. Se guarda al instante.":"Accesos rápidos",new Rectangle(7,402,710,49),editing?16:20,editing?Studio117.Sea:Studio117.Paper,true);
+        }
+        void PaintConsole(Graphics g,bool hot){
+            var accent=Studio117.Sea;
+            var bounds=console.ClientRectangle;
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            g.DrawImageUnscaled(landscape,0,0);
+            using(var frame=Round(1,1,bounds.Width-2,bounds.Height-2,18))
+            using(var pen=new Pen(hot?accent:A(115,Studio117.Violet),hot?2:1))g.DrawPath(pen,frame);
+            Studio117.Text(g,"Inicio Luma",new Rectangle(28,18,389,63),44,Color.White,true);
+            Studio117.Text(g,playnite?"Tu biblioteca de Playnite a pantalla completa.":"Añade Playnite para jugar a pantalla completa.",new Rectangle(31,82,392,33),17,Studio117.Paper);
+            var fill=hot?Studio117.Tint(accent,Color.White,14):accent;
+            Studio117.Plate(g,new Rectangle(31,135,220,49),fill,fill,fill,13);
+            Studio117.Glyph(g,playnite?0xe768:0xe710,new Rectangle(44,136,39,46),18,C(0x101722));
+            Studio117.Text(g,playnite?"Abrir Inicio Luma":"Añadir Playnite",new Rectangle(87,135,153,48),17,C(0x101722),true);
         }
         void PaintHero(Graphics g,bool hot){
             var tone=ambient.IsEmpty?Studio117.Violet:ambient;
             var title=games.Length==0?null:games[current];
+            var ink=Studio117.Tint(tone,Color.White,20);
+            int width=hero.Width-147;
             g.SmoothingMode=SmoothingMode.AntiAlias;
-            Studio117.Plate(g,hero.ClientRectangle,C(0x10131d),Studio117.Tint(C(0x111321),tone,48),hot?Studio117.Sea:A(134,tone),21);
+            Studio117.Plate(g,hero.ClientRectangle,Studio117.Tint(Studio117.Tile,tone,hot?26:16),Studio117.Tile,hot?tone:A(95,tone),17);
             var state=g.Save();
-            using(var shape=Round(2,2,870,276,20)){
+            using(var shape=Round(15,14,100,140,11)){
                 g.SetClip(shape);
-                for(int i=0;i<16;i++){
-                    var points=new PointF[54];
-                    for(int j=0;j<54;j++){
-                        double t=j/53.0;
-                        points[j]=new PointF(302+600*(float)t, (float)(221-98*t+62*Math.Cos(t*6+phase*.14+i*.072)+i*4.3));
-                    }
-                    using(var p=new Pen(A(48+i*4,tone),1.15f))g.DrawLines(p,points);
-                }
-                using(var fade=new LinearGradientBrush(new Point(231,0),new Point(590,0),C(0x10131d),A(0,C(0x10131d))))g.FillRectangle(fade,231,2,357,276);
-                using(var bg=new SolidBrush(C(0x10131d)))g.FillRectangle(bg,2,2,230,276);
                 if(art!=null){
-                    using(var clip=Round(656,20,174,240,15)){
-                        g.SetClip(clip);
-                        float z=Math.Max(174f/art.Width,240f/art.Height),w=art.Width*z,h=art.Height*z;
-                        g.DrawImage(art,743-w/2,140-h/2,w,h);
-                    }
+                    float z=Math.Max(100f/art.Width,140f/art.Height),w=art.Width*z,h=art.Height*z;
+                    g.DrawImage(art,65-w/2,84-h/2,w,h);
                 }else{
-                    using(var pen=new Pen(A(155,tone),4))for(int i=0;i<5;i++)g.DrawArc(pen,640+i*9,41+i*9,198-i*18,198-i*18,36+23*i,244);
-                    Studio117.Glyph(g,0xe7fc,new Rectangle(687,87,104,104),53,Color.White);
+                    using(var brush=new LinearGradientBrush(new Point(15,14),new Point(115,154),Studio117.Tint(Studio117.Tile,tone,45),C(0x141328)))g.FillPath(brush,shape);
+                    using(var pen=new Pen(A(100,tone),1.5f))
+                        for(int i=0;i<9;i++)g.DrawArc(pen,29-i*5,48-i*5,72+i*10,72+i*10,(float)(36+phase*3)+23*i,244);
+                    Studio117.Glyph(g,title==null?0xe8f1:0xe7fc,new Rectangle(35,54,60,60),34,Color.White);
                 }
             }
             g.Restore(state);
-            Studio117.Text(g,title==null?"LUMA    /    TU BIBLIOTECA":"CONTINUAR JUGANDO    /    "+title.source.ToUpperInvariant(),new Rectangle(35,24,535,29),14,tone,true);
-            Studio117.Text(g,title==null?(loaded?"Elige tu primera aventura":"Buscando tus juegos…"):title.name,new Rectangle(33,55,539,92),34,Color.White,true,false,true);
-            string sub=title==null?"Encuentra tus juegos instalados y favoritos.":(title.seconds<3600?Math.Max(1,title.seconds/60)+" min":(title.seconds/3600d).ToString("0.#")+" h")+" jugados";
-            if(title!=null&&title.total>0&&title.unlocked>=0)sub+="     ·     "+title.unlocked+" de "+title.total+" logros";
-            Studio117.Text(g,sub,new Rectangle(35,149,532,33),16,Studio117.Dim);
-            Studio117.Plate(g,new Rectangle(33,201,218,52),tone,Studio117.Tint(tone,Color.White,18),tone,13);
-            Studio117.Glyph(g,0xe768,new Rectangle(45,205,45,42),18,C(0x111422));
-            Studio117.Text(g,title==null?"Abrir biblioteca":title.source=="Streaming"?"Transmitir":"Jugar",new Rectangle(91,205,149,42),17,C(0x111422),true);
+            string tag=title==null?"JUEGOS":String.IsNullOrEmpty(title.last)?"INSTALADOS":"CONTINUAR JUGANDO";
+            if(games.Length>1)tag+="     "+(current+1)+" / "+games.Length;
+            Studio117.Text(g,tag,new Rectangle(132,10,width,24),13,ink,true);
+            g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            Title54(g,title==null?(loaded?"Tu biblioteca":"Buscando tus juegos…"):title.name,new Rectangle(128,33,width,54),large129?26:24,Color.White);
+            string sub=title==null?"Consulta tus juegos instalados y favoritos.":Fit42(title.source??"",22);
+            if(title!=null&&title.seconds>0)sub+="    ·    "+(title.seconds<3600?Math.Max(1,title.seconds/60)+" min":(title.seconds/3600d).ToString("0.#")+" h");
+            if(title!=null&&title.total>0&&title.unlocked>=0)sub+="    ·    "+title.unlocked+" de "+title.total+" logros";
+            Studio117.Text(g,sub,new Rectangle(132,88,width,23),14,Studio117.Dim);
+            Studio117.Glyph(g,0xe768,new Rectangle(128,114,26,43),16,ink);
+            Studio117.Text(g,title==null?"Abrir biblioteca":title.source=="Streaming"?"Transmitir":"Jugar",new Rectangle(161,114,width-30,43),17,ink,true);
         }
     }
     async void Preferences129(){
@@ -252,27 +333,5 @@ partial class Luz {
         new StudioButton117(page,"Ver mi inicio",5,477,430,50,()=>{page.Close();HomeScreen129();});
         new StudioButton117(page,"Paletas y botones",445,477,431,50,Appearance62);
         return page;
-    }
-    // D-pad navigation is confined to Luma's active embedded pages. Leave games,
-    // text fields, confirmations and custom pad readers entirely alone.
-    void PadNavigation129(){
-        var tick=new Timer{Interval=45};int before=-1;
-        tick.Tick+=delegate{
-            if(!Visible||Front57==null||!(Current57==123||Current57==125||Current57==128||Current57==129||Current57==130||Current57==MenuTab115)||GetForegroundWindow()!=Handle){before=-1;return;}
-            var form=Front57.View;
-            int now;
-            try{now=PadInput60();}catch{tick.Stop();return;}
-            int prior=before;before=now;
-            if(prior<0||now==0||now==prior)return;
-            if((now&8192)!=0){Back57();return;}
-            if((now&4096)!=0){
-                var button=form.ActiveControl as Button;
-                if(button!=null&&button.Enabled)button.PerformClick();
-                return;
-            }
-            if((now&15)!=0)form.SelectNextControl(form.ActiveControl,(now&10)!=0,true,true,true);
-        };
-        VisibleChanged+=delegate{if(Visible){before=-1;tick.Start();}else tick.Stop();};
-        Disposed+=delegate{tick.Dispose();};
     }
 }

@@ -230,7 +230,7 @@ partial class Luz
     async void PadCalibrate61(){
         string target=Id62;
         if(CurrentPad62==null){MessageBox.Show(this,"Enciende o elige un mando en Ajustes.","Luma");return;}
-        using(var dialog=new StudioForm117{Text="Luma   ·   Calibrar mando",FormBorderStyle=FormBorderStyle.FixedDialog,
+        using(var dialog=new StudioForm117{Name="PadCalibration61",Text="Luma   ·   Calibrar mando",FormBorderStyle=FormBorderStyle.FixedDialog,
             StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(884,540),MaximizeBox=false,MinimizeBox=false,
             AutoScaleMode=AutoScaleMode.None,ShowInTaskbar=false,KeyPreview=true,BackColor=Studio117.Base,ForeColor=Color.White})
         using(var timer=new System.Windows.Forms.Timer{Interval=25}){

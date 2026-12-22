@@ -89,7 +89,8 @@ partial class Luz
             local.Click+=delegate{view.DialogResult=local.DialogResult;view.Close();};
         }
         Tone129();Layout57();view.Show();view.BringToFront();
-        view.SelectNextControl(null,true,true,true,true);
+        if(view is ExplorePage115)((ExplorePage115)view).Ready153();
+        else view.SelectNextControl(null,true,true,true,true);
         return tcs.Task;
     }
     static Task<DialogResult> Detail57(Form child,Form owner){

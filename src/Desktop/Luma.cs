@@ -1043,6 +1043,8 @@ partial class Luz : Form
             if (e.Item is ToolStripMenuItem)
                 e.Item.Padding = new Padding(8, 6, 8, 6);
         };
+        ctx.Opened += delegate { popup153 = ctx; };
+        ctx.Closed += delegate { if (popup153 == ctx) popup153 = null; };
         return ctx;
     }
 
@@ -1104,12 +1106,16 @@ partial class Luz : Form
         Save();
     }
 
+    void OpenWindow153(){
+        bool showHome=!Visible&&start129&&Front57==null;
+        Reveal();
+        if(showHome)HomeScreen129();
+    }
+
     void Reveal()
     {
         WindowState = FormWindowState.Normal;
-        bool open129=!Visible&&start129&&Front57==null;
         Show();
-        if(open129)HomeScreen129();
         Activate();
         BringToFront();
     }
@@ -1118,7 +1124,7 @@ partial class Luz : Form
     {
         Read129();
         LoadNight145();
-        PadNavigation129();
+        PadNavigation153();
         ReadLook62();
         LoadValues();
         Publish();
@@ -1160,14 +1166,14 @@ partial class Luz : Form
         tray = new NotifyIcon
         {
             Icon = Icon,
-            Text = "Luma · Iluminación",
+            Text = "Luma · Juegos y dispositivos",
             Visible = true,
             ContextMenuStrip = ctx
         };
         tray.MouseClick += (s, e) =>
         {
             if (e.Button == MouseButtons.Left)
-                Reveal();
+                OpenWindow153();
         };
         timer.Interval = 350;
         timer.Tick += delegate
@@ -1188,7 +1194,7 @@ partial class Luz : Form
 
             ReadRoute116();
             if (show.WaitOne(0))
-                Reveal();
+                OpenWindow153();
             if (Visible && Front57==null && desktopTab == 0 && (identify < 0 && (preview != null || runningEffect > 0) || status != lastStatus || counts.Sum() + ramLeds != lastCount || identify != lastIdentify))
             {
                 Render();
@@ -1683,10 +1689,11 @@ partial class Luz : Form
         Box(0, 0, 919, Height-1, 15, bg, stroke);
         using (var b = new LinearGradientBrush(new Point(27, 15), new Point(58, 42), C(0x43ecfb), C(0xd85cff)))
         using (var p = new Pen(b, 6))
-            g.DrawEllipse(p, 29, 19, 23, 23);
-        Txt("Luma", 66, 30, 23, white, true);
-        Txt("15.2", 126, 32, 11, lav, true);
+            g.DrawEllipse(p, 21, 19, 23, 23);
+        Txt("Luma", 56, 30, 22, white, true);
+        Line(121,20,121,42,stroke);
         Header42();
+        headerCount153 = hits.Count;
         using(var edge56=new LinearGradientBrush(new Point(22,55),new Point(900,55),A(160,C(normal)),A(64,mint)))
             g.FillRectangle(edge56,25,58,868,1);
         Line(817, 20, 817, 42, stroke);
@@ -1700,6 +1707,7 @@ partial class Luz : Form
 
         if(Front57!=null){
             // La cabecera ya ofrece volver en una posición común.
+            PadRing153();
             return;
         }
         if(desktopTab==4&&modules110)ModulesView110();
@@ -1710,11 +1718,7 @@ partial class Luz : Form
         else if (desktopTab == 4) Tools42();
         else PaintLights42();
         Footer42();
-        if (keys && focus >= 0 && focus < hits.Count)
-        {
-            var r = hits[focus].Item1;
-            Box(r.X, r.Y, r.Width, r.Height, 8, Color.Transparent, white);
-        }
+        PadRing153();
     }
 
     void PaintLights42()
@@ -1855,11 +1859,11 @@ partial class Luz : Form
     protected override bool ProcessCmdKey(ref Message msg, Keys k)
     {
         if(Front57!=null){
-            if(k==(Keys.Control|Keys.K)){Explore115();return true;}
+            if(k==(Keys.Control|Keys.K)){Explore153(true);return true;}
             if(k==Keys.Escape){Back57();return true;}
             return base.ProcessCmdKey(ref msg,k);
         }
-        if(k==(Keys.Control|Keys.K)){Explore115();return true;}
+        if(k==(Keys.Control|Keys.K)){Explore153(true);return true;}
         if (k == (Keys.Control | Keys.F)){
             if(desktopTab!=3)Tab42(3);
             StartSearch42();return true;

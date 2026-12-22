@@ -67,19 +67,20 @@ partial class Luz {
     }
     [DllImport("winmm.dll")]static extern int joyGetPosEx(uint id,[In,Out]uint[] state);
     [DllImport("xinput1_4.dll")]static extern int XInputGetState(uint id,[Out]byte[] data);
-    static int PadInput60(){
+    static int PadInput60(bool navigation=false){
         var b=new byte[16];
         for(uint i=0;i<4;i++)if(XInputGetState(i,b)==0){
             int buttons=BitConverter.ToUInt16(b,4),x=BitConverter.ToInt16(b,8),y=BitConverter.ToInt16(b,10);
+            if(navigation)return PadMask153(buttons,x,y,b[6],b[7]);
             return buttons|(x>19000?8:x< -19000?4:y>19000?1:y< -19000?2:0);
         }
         var j=new uint[13];j[0]=52;j[1]=255;
         for(uint i=0;i<4;i++)if(joyGetPosEx(i,j)==0){
             uint pov=j[10],buttons=j[8];
             int dir=pov==0?1:pov==9000?8:pov==18000?2:pov==27000?4:j[2]<14000?4:j[2]>52000?8:j[3]<14000?1:j[3]>52000?2:0;
-            return dir|((buttons&1)>0?4096:0)|((buttons&2)>0?8192:0)|((buttons&4)>0?16384:0)|((buttons&8)>0?32768:0)|((buttons&16)>0?256:0)|((buttons&32)>0?512:0);
+            return dir|((buttons&1)>0?4096:0)|((buttons&2)>0?8192:0)|((buttons&4)>0?16384:0)|((buttons&8)>0?32768:0)|((buttons&16)>0?256:0)|((buttons&32)>0?512:0)|(navigation&&(buttons&64)>0?32:0);
         }
-        return 0;
+        return navigation?-1:0;
     }
     internal static int Move60(HubServer.Pad p,int at,int dx,int dy){
         int count=p.cols*p.rows,start=at/count*count;

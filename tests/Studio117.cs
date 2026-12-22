@@ -65,12 +65,33 @@ partial class Luz {
                 app.edition110=new Edition110("desktop","mobile");
                 check(String.Join(",",app.Steps123().Select(x=>x.id))=="audio,mobile","Asistente adaptado a móvil");
                 app.edition110=new Edition110("handheld","lighting,controllers,emulators,stream,playnite,mobile,saves");
-                for(int i=0;i<4;i++)using(var menu=new ExplorePage115(app.Sections115(),i)){
+                var choices=app.Sections115();
+                check(choices.Select(c=>c.name).Distinct().Count()==choices.Length,"Un único destino por tarjeta");
+                check(choices.GroupBy(c=>c.group).All(s=>s.Count()<=8),"Todas las categorías caben sin desplazamiento");
+                for(int i=0;i<shelves115.Length;i++)using(var menu=new ExplorePage115(choices,i)){
                     scan(menu,"menu117-"+i);
+                    check(menu.pages153==1&&menu.page153==0,"Categoría visible de una vez");
+                    large129=true;scan(menu,"bigmenu153-"+i);large129=false;
                     if(i==0){
                         var search=menu.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<TextBox>()).Single();
                         search.Text="a";Application.DoEvents();scan(menu,"results117");
+                        int total=menu.pages153;
+                        check(total>1,"La búsqueda se divide en páginas");
+                        for(int n=1;n<total;n++){menu.ChangePage153(1);Application.DoEvents();scan(menu,"buscar153-"+n);}
+                        check(menu.page153==total-1,"Navegar hasta el último resultado");
                         search.Text="auriculares";Application.DoEvents();scan(menu,"audio-search117");
+                        check(menu.page153==0,"Búsqueda nueva vuelve al inicio");
+                        search.Text="zzzz-notfound";Application.DoEvents();scan(menu,"vacio153");
+                        menu.SelectGroup153(0);check(search.Text==""&&menu.page153==0,"Volver a jugar");
+                        menu.PadMenu153(Keys.X);Application.DoEvents();scan(menu,"teclado153");
+                        menu.PadMenu153(Keys.Down);menu.PadMenu153(Keys.Enter);
+                        check(search.Text=="a","Escribir A desde el mando");
+                        menu.PadMenu153(Keys.X);Application.DoEvents();
+                        check(menu.pages153>1,"Conservar búsqueda al cerrar el teclado");
+                        menu.PadMenu153(Keys.BrowserForward);check(menu.page153==1,"Gatillo a la página siguiente");
+                        menu.PadMenu153(Keys.Escape);check(search.Text==""&&menu.page153==0,"B vuelve a la categoría");
+                        menu.PadMenu153(Keys.PageUp);check(menu.shelf==shelves115.Length-1,"LB desde jugar");
+                        menu.PadMenu153(Keys.PageDown);check(menu.shelf==0,"RB vuelve a jugar");
                     }
                 }
             }
