@@ -9,6 +9,23 @@ En **Luma → Mando**, elige Xbox, PlayStation o Nintendo. La distribución y la
 3. Comprueba la salida en el PC. En el móvil, la misma sección muestra los jugadores, el estado de cada mando y sus posibles errores. Al seleccionar otro mando para editarlo se mantienen los números de todos los jugadores. Si se desconecta J2, J3 conserva su plaza. El juego decide su propio orden.
 4. Para cambiar durante la sesión usa el móvil o **Win + G → Luma RGB**. **Auto** devuelve el control de la distribución al perfil. Suelta los botones antes de cambiar de modo. Algunos títulos solo enumeran correctamente los mandos al iniciar.
 
+## Sala de jugadores
+
+En **Luma → Mando → Jugadores**, pulsa **A** en cada mando para identificarlo. La tarjeta correspondiente se ilumina, registra la confirmación una vez y muestra la familia de salida. La batería solo aparece cuando el dispositivo comunica su nivel. La selección de la sala es independiente de la calibración y de los perfiles.
+
+| Control | En la sala |
+| --- | --- |
+| Cruceta o palanca izquierda | Seleccionar una tarjeta |
+| X | Solicitar dos pulsos de vibración al mando seleccionado |
+| Y | Abrir la prueba individual de cruceta, movimiento, motores y reconexión |
+| LB / RB | Adelantar o atrasar el mando seleccionado en el borrador |
+| Start | Guardar la prioridad para la próxima conexión del grupo |
+| B | Volver |
+
+Luma muestra hasta ocho tarjetas. Al guardar, el puente comprueba las conexiones y confirma la escritura. Las salidas activas permanecen intactas. Fuera de una partida, desconecta todos los mandos del grupo y vuelve a conectarlos para aplicar la nueva prioridad. La sala distingue el puesto actual y la preferencia. Windows, los emuladores y cada juego pueden enumerar sus propios jugadores en otro orden.
+
+El puente guarda referencias opacas en `%LOCALAPPDATA%\LumaPC\Players152.txt` para reconocer los mandos al reiniciar. Cuando dos receptores tienen la misma serie, la asociación puede depender del puerto. Usa los mismos puertos y comprueba las tarjetas tras un cambio de conexión. Un dispositivo sin identificación estable puede jugar y probarse, aunque se desactiva el guardado de orden para ese grupo. Si un archivo de puestos está dañado, se conserva y el guardado se suspende. Las pulsaciones permanecen en memoria, sin historial en el archivo de puestos.
+
 ## Qué recibe Windows
 
 | Distribución | Comportamiento en Seguir modo |
@@ -23,7 +40,7 @@ Un mando totalmente físico puede ignorar las transformaciones que se aplican en
 
 [XInput clásico admite cuatro mandos](https://learn.microsoft.com/windows/win32/xinput/getting-started-with-xinput#multiple-controllers). Para ocho Manba en modo Switch, usa un juego con multijugador local para ocho jugadores y compatibilidad con mandos HID. Si acepta los Switch directamente, selecciona **Original**. Si acepta Xbox y DualShock 4 a la vez, **Seguir modo → Xbox** puede enviar cuatro de cada tipo. Las salidas adicionales conservan su distribución de botones. Un jugador que use DualShock 4 conserva esa salida cuando se desconecta otro jugador.
 
-Confirma en **Mando → Probar mandos** que cada cruceta responde por separado y añade cada jugador en el menú del juego. La aplicación Xbox y las sesiones de emulador que exigen una familia concreta tienen prioridad sobre la combinación de salidas.
+Confirma en **Mando → Jugadores → Probar mando** que cada cruceta responde por separado y añade cada jugador en el menú del juego. La aplicación Xbox y las sesiones de emulador que exigen una familia concreta tienen prioridad sobre la combinación de salidas.
 
 Al activar la aplicación Xbox, su juego en la nube o un juego identificado por su ruta en XboxGames, se solicita temporalmente Xbox para todos. Una aplicación minimizada no controla los demás juegos. Game Bar conserva la preferencia mientras tiene el foco. Al salir se restaura la selección que corresponda. En un navegador externo, selecciona Xbox manualmente.
 

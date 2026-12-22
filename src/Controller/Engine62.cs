@@ -166,17 +166,27 @@ public partial class Pad
         // reconnect instead of giving it the absent player's calibration.
         if(reliable&&path!=""){
             string alias=HashKey(seed+"|"+path+"|1");
-            if(collisions132.Contains(alias)){key=alias;reliable=false;n=1;}
+            string owner;
+            // Once a repeated serial has been observed, only the original
+            // physical path can inherit its primary calibration.
+            if(collisions132.Contains(alias)||owners152.TryGetValue(key,out owner)&&owner!=alias){
+                key=alias;reliable=false;n=1;
+            }else{
+                var primary=pads.Values.FirstOrDefault(p=>p.key==key);
+                if(primary!=null&&!String.IsNullOrEmpty(primary.path)&&primary.path!=path&&owners152.Count<128){
+                    owners152[key]=HashKey(seed+"|"+primary.path+"|1");roomDirty152=true;
+                }
+            }
         }
         while(pads.Values.Any(p=>p.key==key)){
             reliable=false;
             key=HashKey(seed+"|"+path+"|"+(++n).ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if(n==1&&path!=""&&collisions132.Count<128)collisions132.Add(key);
+            if(n==1&&path!=""&&collisions132.Count<128&&collisions132.Add(key))roomDirty152=true;
         }
         return key;
     }
     static readonly HashSet<string> collisions132=new HashSet<string>();
-    // Luma player numbers are local to this bridge session. XInput owns
+    // Luma player numbers persist for identifiable controllers. XInput owns
     // its own user indices. Never change another player's number when a
     // controller sleeps, returns or becomes the one being edited.
     const int MaxPlayers132=16;
@@ -184,15 +194,7 @@ public partial class Pad
     int player132;
     static int Player132(string key)
     {
-        int vacant=-1;
-        for(int i=0;i<previousPlayers132.Length;i++){
-            if(pads.Values.Any(p=>p.player132==i+1))continue;
-            if(previousPlayers132[i]==key)return i+1;
-            if(vacant<0)vacant=i;
-        }
-        if(vacant<0)throw new InvalidOperationException("No hay una plaza de mando libre.");
-        previousPlayers132[vacant]=key;
-        return vacant+1;
+        return Assign152(key,true);
     }
 
     static Pad OpenPad(uint index)
@@ -234,7 +236,9 @@ public partial class Pad
             pad.hasRt=SDL_GamepadHasAxis(dev,5)!=0;
             pad.hasFace=Enumerable.Range(0,4).All(i=>SDL_GamepadHasButton(dev,i)!=0);
             pad.hasDown81=SDL_GamepadHasButton(dev,12)!=0;
-            pad.player132=Player132(pad.key);
+            pad.remember152=pad.hasSerial||Collection65(path)!=""||
+                (!String.IsNullOrEmpty(path)&&HasPhysicalParent(path));
+            pad.player132=pad.remember152?Player132(pad.key):Assign152(pad.key,false);
             return pad;
         }catch{SDL_CloseGamepad(dev);throw;}
     }
@@ -371,6 +375,7 @@ public partial class Pad
         down81=downNow;
         bits=0;
         for(int i=0;i<4;i++)if(SDL_GetGamepadButton(dev,i)!=0)bits|=1<<i;
+        ReadRoom152(clock.ElapsedMilliseconds);
         ax=SDL_GetGamepadAxis(dev,0);ay=SDL_GetGamepadAxis(dev,1);
         cx=SDL_GetGamepadAxis(dev,2);cy=SDL_GetGamepadAxis(dev,3);
         ltRaw=Math.Max(0,(int)SDL_GetGamepadAxis(dev,4));
@@ -569,6 +574,7 @@ public partial class Pad
     object Snapshot()
     {
         return new{
+            accept152,menu152,press152,sequence152,battery152,remember152,preferred152=Preferred152,
             player132,session81,hasDown81,down81,downEdges81,edgeAt81,motion81,gz81,accel101,
             feedback81,motor81,motorStops81,motorErrors81,rumbleLink81,
             route81=Live?worker.session81:0,
@@ -599,7 +605,7 @@ public partial class Pad
         var list=pads.Values.OrderBy(p=>p.player132).Take(MaxPlayers132)
             .Select(p=>p.Snapshot()).ToArray();
         return serializer.Serialize(new{emulator112,id=selected==null?"":selected.key,pads=list,virtualAvailable=busPresent||vigemAvailable,
-            pulseAck81,pulseAccepted81,
+            pulseAck81,pulseAccepted81,roomAck152,roomSaved152,roomOnline152=roomOnline152&&!roomReadOnly152,
             hideStatus=filterStatus65(),hidden=selected!=null&&selected.hidden65,compatibleHide=selected!=null&&selected.collection65!="",
             output=settings.output,activeOutput=activeOutput,outputStatus=outputStatus,
             outputNeutral=outputNeutral,vigemAvailable=vigemAvailable,ds4Available=vigemAvailable||busPresent,xboxForced=xboxForced,
@@ -640,6 +646,7 @@ public partial class Pad
 
     static void EndTelemetry()
     {
+        CloseRoom152();
         if(stateView!=null){stateView.Write(0,0L);stateView.Dispose();}
         if(stateMap!=null)stateMap.Dispose();
         if(probeView81!=null)probeView81.Dispose();

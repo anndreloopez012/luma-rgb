@@ -10,6 +10,7 @@ partial class Luz {
     internal static void Check62(Action<bool,string> check,string folder){
         CheckPad68(check);
         CheckPad81(check);
+        CheckRoom152(check);
         var a=new LivePad62{id="0000aaaa0000bbbb0000cccc",name="Manba  ·  Switch",family="switch",leftStick=true,rightStick=true,
             lt=true,rt=true,gyro=true,face=true,rumble=true,lx=41,ly=-28,rx=17,ry=33,l=66,r=20,gx=28,gy=-36};
         var b=new LivePad62{id="ffffaaaa0000bbbb0000dddd",name="Wireless",family="ps"};
@@ -88,6 +89,14 @@ partial class Luz {
         host.padWriting61=true;
         a.session81=3;a.route81=4;a.hasDown81=true;
         using(var f=new PadCheck81(host)){render(f,"Prueba81");f.Close();}
+        var fallback=frame;
+        frame=new Pads62{roomOnline152=true,pads=RoomFixtures152(2)};
+        using(var f=new Lobby152(host)){render(f,"SalaDos");f.Close();}
+        frame.pads=RoomFixtures152(8);
+        using(var f=new Lobby152(host)){render(f,"SalaOcho");f.Close();}
+        frame.pads=new LivePad62[0];
+        using(var f=new Lobby152(host)){render(f,"SalaVacia");f.Close();}
+        frame=fallback;
         host.padWriting61=false;
         var orig=frame.pads;
         frame.pads=new[]{a,b,new LivePad62{outputStatus="shared"},new LivePad62{outputStatus="waiting"}};

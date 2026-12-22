@@ -16,10 +16,13 @@ partial class Luz {
         PadEvidence81 selected;
         bool lease,steam;
         long copiedUntil;
-        public PadCheck81(Luz owner){
+        readonly string focusId;
+        readonly RoomInput152 input=new RoomInput152();
+        public PadCheck81(Luz owner,string initialId=""){
             this.owner=owner;
+            focusId=initialId;
             Text="Luma · Prueba de mandos";
-            Chip("‹  Mando",3,10,99,43,Close);
+            Chip(initialId==""?"‹  Mando":"‹  Sala",3,10,99,43,Close);
             previous=Chip("‹  Anterior",602,10,131,43,()=>Cycle(-1));
             next=Chip("Siguiente  ›",743,10,137,43,()=>Cycle(1));
             retry=Chip("Repetir toque",20,396,175,44,()=>{
@@ -29,7 +32,22 @@ partial class Luz {
             pulse=Chip("Probar motores",448,305,167,43,RequestPulse);
             yes=Chip("Lo sentí",627,305,108,43,()=>Confirm(true),()=>selected!=null&&selected.vibration==3);
             no=Chip("No lo sentí",747,305,112,43,()=>Confirm(false),()=>selected!=null&&selected.vibration==4);
-            refresh.Tick+=delegate{if(Visible)Read(true);};
+            refresh.Tick+=delegate{
+                if(!Visible)return;
+                Read(true);
+                var frame=owner.GetPads62();
+                var action=input.Step(frame.pads,TopLevelControl!=null&&GetForegroundWindow()==TopLevelControl.Handle);
+                if(action==null)return;
+                switch(action.button){
+                    case 2:Close();break;
+                    case 4:if(pulse.Enabled)RequestPulse();break;
+                    case 8:if(retry.Enabled)retry.PerformClick();break;
+                    case 256:Cycle(-1);break;
+                    case 512:Cycle(1);break;
+                    case 64:Confirm(true);break;
+                    case 128:Confirm(false);break;
+                }
+            };
             // Inline pages are reparented by the main shell. VisibleChanged
             // handles both hosting modes, including navigation away and back.
             VisibleChanged+=delegate{
@@ -64,7 +82,7 @@ partial class Luz {
                 }
                 players.Add(new PadEvidence81(p.id));
             }
-            if(selected==null)selected=players.FirstOrDefault(q=>q.id==owner.Id62)??players.FirstOrDefault();
+            if(selected==null)selected=players.FirstOrDefault(q=>q.id==focusId)??players.FirstOrDefault(q=>q.id==owner.Id62)??players.FirstOrDefault();
             var ms=elapsed.ElapsedMilliseconds;long utc=DateTime.UtcNow.Ticks;
             foreach(var p in players)p.Read(frame,ms,utc,selected==p);
             bool valid=selected!=null&&selected.Supported;
@@ -122,7 +140,7 @@ partial class Luz {
             var p=valid?q.live:null;
             Color warn=C(0xffc084);
             Label62(g,"Prueba de mandos",120,0,432,36,24,White);
-            Label62(g,"Comprueba un jugador a la vez fuera de la partida.",121,35,457,24,14,Muted);
+            Label62(g,"LB / RB   Cambiar     X   Vibrar     Y   Repetir     B   Volver",121,35,457,24,14,Muted);
             Box62(g,3,71,877,60,15,Surface,Edge);
             string number=p==null?"—":"J"+Player132(p,players.IndexOf(q));
             Box62(g,17,80,49,42,12,Accent62,Accent62);
@@ -160,7 +178,7 @@ partial class Luz {
             Label62(g,q==null?"—":q.reconnects+" observadas",669,382,185,26,15,Sea,true);
             Label62(g,p==null?"Vuelve a conectar el mismo dispositivo.":"Opcional · desconecta y vuelve al mismo puerto.",446,412,415,32,14,White);
             Label62(g,copiedUntil>elapsed.ElapsedMilliseconds?feedback:steam?"Steam puede recibir las dos entradas. Revisa sus excepciones en HidHide.":"Prueba local · el bus informa de los envíos. El juego puede procesarlos de otra manera.",5,474,870,25,14,steam?warn:Sea);
-            Label62(g,valid?q.MotorPath:"En el menú del juego, un toque de la cruceta debe avanzar una sola opción.",5,503,870,26,14,Muted);
+            Label62(g,yes.Enabled&&q!=null&&q.vibration==2?"¿Sentiste ambos pulsos?  ←  Sí         →  No":valid?q.MotorPath:"En el menú del juego, un toque de la cruceta debe avanzar una sola opción.",5,503,870,26,14,Muted);
         }
     }
 }

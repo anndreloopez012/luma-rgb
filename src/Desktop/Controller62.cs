@@ -13,6 +13,8 @@ partial class Luz {
     internal sealed class LivePad62 {
         public long session81=0,route81=0,edgeAt81=-1;
         public int player132=0;
+        public int preferred152=0,menu152=0,accept152=0,battery152=-1,press152=0,sequence152=0;
+        public bool remember152=false;
         public int downEdges81=0,sentEdges81=0,motion81=0,gz81=0;
         public int feedback81=0,motor81=0,motorErrors81=0,motorStops81=0,accel101=-1;
         public string rumbleLink81="";
@@ -26,6 +28,8 @@ partial class Luz {
     internal sealed class Pads62 {
         public long pulseAck81=0;
         public bool pulseAccepted81=false;
+        public long roomAck152=0;
+        public bool roomSaved152=false,roomOnline152=false;
         public string id="";
         [ScriptIgnore] public long sample68;
         public LivePad62[] pads=new LivePad62[0];

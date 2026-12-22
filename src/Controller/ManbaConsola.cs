@@ -576,6 +576,7 @@ static void Loop(){
  }
  if(pads.Count==0&&now>=retry){SDL_Quit();Init();win.RegisterPads133();retry=clock.ElapsedMilliseconds+24000;nextScan=0;}
  if(now>=nextScan){Scan();nextScan=now+2000;}
+ RoomTick152(now);
  LoadTuning(now);
  SelectDevice(Choose(settings.id)??(settings.devices!=null?Choose(""):null));
  foreach(var p in pads.Values)p.Sample(p.TuningFor());
@@ -600,6 +601,7 @@ static string prev="";
  bool fresh;using(var mutex=new Mutex(true,@"Local\ManbaConsolaSwitch",out fresh)){
  if(!fresh)return;
  try{
+ LoadRoom152(Path.Combine(profileDir,"Players152.txt"));
  Init();win=new GamepadWindow();
  tray=new NotifyIcon{Icon=SystemIcons.Application,Text="Luma Mando",Visible=true};
  var menu=new ContextMenu();gyro=menu.MenuItems.Add("Giroscopio con LT / ZL",delegate{gyro.Checked=!gyro.Checked;Properties(gyro.Checked);});

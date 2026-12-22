@@ -54,6 +54,7 @@ partial class Luz {
         add(1,0xe8f1,"Catálogo","Recursos de Luma","coleccion plantillas",Catalog80);
         add(2,0xe767,"Audio","Perfiles, ecualizador y sincronía","sonido salidas latencia altavoces bluetooth auriculares volumen",OpenAudio113);
         if(edition110.Has("controllers"))add(2,0xe7fc,"Mando","Botones, vibración y calibración","sensibilidad xbox playstation nintendo giroscopio",OpenPad61);
+        if(edition110.Has("controllers"))add(2,0xe716,"Sala de jugadores","Orden, prueba e identificación","mando mandos jugador multijugador cooperativo puestos vibracion localizar",OpenRoom152);
         add(2,0xe765,"Periféricos","Teclado, mouse y micrófono","raton macros botones microfonos auriculares",Devices51);
         if(mobile)add(2,0xe8ea,"Conectar móvil","Vínculos, QR y permisos","telefono celular dispositivos app red pwa",ShowHub);
         add(2,0xe7f4,"Mi equipo","Edición y módulos instalados","pc hardware portatil",OpenModules110);

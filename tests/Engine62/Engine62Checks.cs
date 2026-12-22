@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.IO;
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -659,6 +660,16 @@ public partial class Pad
             Assert(json.IndexOf("\"player132\":1",StringComparison.Ordinal)<json.IndexOf("\"player132\":8",StringComparison.Ordinal)&&
                 !json.Contains("fixture"),"selection does not reorder or expose HID identifiers");
             var routes=players.Select(p=>p.worker).ToArray();
+            int pressed=players[6].accept152;
+            SDL_SetJoystickVirtualButton(sticks[6],0,1);
+            Until(()=>players[6].accept152==pressed+1,"only J7 confirms with A");
+            SDL_SetJoystickVirtualButton(sticks[6],0,0);
+            Until(()=>players[6].menu152==0,"J7 releases A");
+            int stamp152=players[6].sequence152;
+            SDL_SetJoystickVirtualButton(sticks[6],6,1);
+            Until(()=>players[6].sequence152==stamp152+1&&players[6].press152==1024,"J7 Start edge");
+            SDL_SetJoystickVirtualButton(sticks[6],6,0);
+            Until(()=>players[6].menu152==0&&players[6].accept152==pressed+1,"A was acknowledged once through the whole gesture");
             for(int i=0;i<8;i++){
                 SDL_SetJoystickVirtualAxis(sticks[i],0,(short)(2048*(i+1)));
                 for(int bit=0;bit<4;bit++)
@@ -831,6 +842,49 @@ public partial class Pad
         }
     }
 
+    static void CheckRoom152(){
+        string root=Path.Combine(Path.GetTempPath(),"Room152-"+Guid.NewGuid().ToString("N"));
+        string path=Path.Combine(root,"Players152.txt");
+        bool reliable;
+        try{
+            LoadRoom152(path);
+            string a=DeviceKey("receiver","LumaTest999","port-1",out reliable);
+            var p=new Pad{key=a,id=1,path="port-1",remember152=true};
+            p.player132=Player132(a);pads[p.id]=p;
+            string b=DeviceKey("receiver","LumaTest999","port-2",out reliable);
+            var q=new Pad{key=b,id=2,path="port-2",remember152=true};
+            q.player132=Player132(b);pads[q.id]=q;
+            Assert(!reliable&&a!=b&&p.player132==1&&q.player132==2,"two identical receivers remain distinct");
+            Assert(SaveRoom152()&&!File.ReadAllText(path).Contains("port-")&&!File.ReadAllText(path).Contains("LumaTest"),
+                "persisted room has neither serials nor paths");
+            pads.Clear();LoadRoom152(path);
+            Assert(DeviceKey("receiver","LumaTest999","port-2",out reliable)==b&&Player132(b)==2,
+                "first receiver after a cold restart can still be player two");
+            Assert(DeviceKey("receiver","LumaTest999","port-1",out reliable)==a&&Player132(a)==1,
+                "original receiver keeps player one");
+            var c=DeviceKey("receiver","LumaTest999","port-3",out reliable);
+            Assert(!reliable&&c!=a&&c!=b&&Player132(c)==3,"unknown duplicate path inherits neither calibration");
+            pads[q.id]=q;pads[p.id]=p;
+            Assert(!StoreOrder152(new[]{p.session81,p.session81})&&!StoreOrder152(new[]{p.session81})&&
+                !StoreOrder152(new[]{p.session81,-1L}),"reject duplicates, stale sessions and incomplete rosters");
+            q.remember152=false;
+            Assert(!StoreOrder152(new[]{q.session81,p.session81}),"reject unidentifiable input");
+            q.remember152=true;
+            Assert(StoreOrder152(new[]{q.session81,p.session81})&&p.player132==1&&q.player132==2&&
+                p.Preferred152==2&&q.Preferred152==1,"order saved without changing live players");
+            pads.Clear();LoadRoom152(path);
+            Assert(Player132(a)==2&&Player132(b)==1&&Player132(c)==3,"explicit order survives restart and keeps sleeping players");
+            File.WriteAllText(path,"LUMA152\n"+String.Join("\n",Enumerable.Repeat(a,16)));
+            LoadRoom152(path);
+            Assert(roomReadOnly152&&previousPlayers132.All(x=>x==null)&&!SaveRoom152(),"never overwrite a malformed player file");
+        }finally{
+            pads.Clear();
+            if(File.Exists(path))File.Delete(path);
+            if(Directory.Exists(root))Directory.Delete(root);
+            LoadRoom152(path);roomFile152=null;
+        }
+    }
+
     public static int TestEngine()
     {
         try{
@@ -855,6 +909,7 @@ public partial class Pad
             closeFilter65=()=>{};
             CheckFeedback81(Assert);
             Algorithms();
+            CheckRoom152();
             OutputRoutes();
             VirtualSDL();
             EightPlayers132();
