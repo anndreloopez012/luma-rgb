@@ -1804,8 +1804,20 @@ partial class Luz : Form
     static extern bool ReleaseCapture();
     [DllImport("user32.dll")]
     static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+    Point lastPointer153;
+    void BeginNavigation153(){
+        lastPointer153=Control.MousePosition;
+        mouse=new Point(-1,-1);
+        keys=true;
+    }
     protected override void OnMouseMove(MouseEventArgs e)
     {
+        // Xbox fullscreen may move or maximize the window under a stationary
+        // pointer. Keep the pad ring until the pointer really moves or clicks.
+        if(keys&&dragY<0&&e.Button==MouseButtons.None){
+            var point=PointToScreen(e.Location);
+            if(Math.Abs(point.X-lastPointer153.X)<=3&&Math.Abs(point.Y-lastPointer153.Y)<=3)return;
+        }
         if (mouse == e.Location)
             return;
         bool update56=keys||dragY>=0||hits.Exists(h=>h.Item1.Contains(mouse)!=h.Item1.Contains(e.Location));
@@ -1887,7 +1899,7 @@ partial class Luz : Form
         if (k == Keys.Tab || k == (Keys.Shift | Keys.Tab) || k == Keys.Right || k == Keys.Left || k == Keys.Down || k == Keys.Up)
         {
             bool back = k == Keys.Left || k == Keys.Up || k == (Keys.Shift | Keys.Tab);
-            keys = true;
+            BeginNavigation153();
             if (focus >= 0 && focus < n && hits[focus].Item1.Width == 361 && (k == Keys.Left || k == Keys.Right))
             {
                 int v = zone < 0 ? brightness : gain[zone];
@@ -1902,7 +1914,7 @@ partial class Luz : Form
 
         if ((k == Keys.Enter || k == Keys.Space) && focus >= 0 && focus < n)
         {
-            keys = true;
+            BeginNavigation153();
             hits[focus].Item2();
             return true;
         }

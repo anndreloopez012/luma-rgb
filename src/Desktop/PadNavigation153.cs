@@ -106,7 +106,7 @@ partial class Luz {
     void FocusHit153(int index){
         if(index<0||index>=hits.Count)return;
         ActiveControl=null;
-        mouse=new Point(-1,-1);keys=true;focus=index;
+        BeginNavigation153();focus=index;
         Render();
     }
     void CycleHeader153(int delta){
@@ -248,6 +248,14 @@ partial class Luz {
         if(host!=null)return MoveModule153(host,key);
         var choices=PadControls153(view).ToArray();
         var active=choices.FirstOrDefault(c=>c.ContainsFocus);
+        // An embedded view can have a selection before WinForms transfers native
+        // focus, especially during a switch from the Xbox shell. Use only the
+        // current page's enabled, visible controls. The foreground guard still
+        // runs before any live pad event is dispatched.
+        if(active==null&&Arrow153(key)){
+            var container=view as ContainerControl;
+            if(container!=null)active=choices.FirstOrDefault(c=>c==container.ActiveControl);
+        }
         if(active==null){
             if(choices.Length==0)return false;
             PadFocus153(choices[0]);return true;

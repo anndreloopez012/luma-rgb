@@ -43,7 +43,13 @@ partial class Luz {
                 Application.DoEvents();host.Refresh();
             };
             press(Keys.PageDown);
-            check(host.keys&&host.focus==0,"RB selecciona el inicio de la cabecera");
+            check(host.keys&&host.focus==0,"RB selecciona el inicio de la cabecera. Foco="+host.focus+", teclas="+host.keys+", botones="+host.hits.Count+", cabecera="+host.headerCount153+", activo="+host.ContainsFocus+", visible="+host.Visible+", modo="+host.WindowState+", tamaño="+host.ClientSize);
+            Point cursor=host.PointToClient(host.lastPointer153);
+            host.OnMouseMove(new MouseEventArgs(MouseButtons.None,0,cursor.X,cursor.Y,0));
+            check(host.keys&&host.focus==0,"El ratón quieto conserva el foco del mando");
+            host.OnMouseMove(new MouseEventArgs(MouseButtons.None,0,cursor.X+8,cursor.Y,0));
+            check(!host.keys,"Mover el ratón devuelve el control al puntero");
+            host.FocusHit153(0);
             press(Keys.Down);
             check(host.focus>=0&&host.hits[host.focus].Item1.Top>60,"Bajar desde la cabecera a la biblioteca");
             int count=0;
