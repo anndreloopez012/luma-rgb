@@ -184,6 +184,10 @@ async function review(browser, width, height) {
 
   try {
     await page.goto(site, {waitUntil:'load'});
+    const {current} = JSON.parse(fs.readFileSync(path.join(root,'updates/windows.json'),'utf8'));
+    const link = 'https://github.com/anndreloopez012/luma-rgb/archive/refs/heads/'+current.branch+'.zip';
+    assert.equal(await $(`a[href="${link}"]`).count()>0,true,'La descarga no coincide con el canal');
+    assert.ok((await $('body').innerText()).includes(current.files[0].name),'Nombre incorrecto del instalador');
     await $('#station svg').first().waitFor();
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await $('html').getAttribute('data-motion'),[1350,390,412,1280].includes(width) ? 'on' : 'off');

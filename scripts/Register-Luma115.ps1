@@ -11,7 +11,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $installer=[IO.File]::ReadAllText((Join-Path $repo 'installer\Luma.iss'))
-$label=[regex]::Match($installer,'(?m)^AppVersion=([1-9][0-9]?\.[0-9])\r?$').Groups[1].Value
+$label=[regex]::Match($installer,'(?m)^AppVersion=([1-9][0-9]?\.[0-9](?:\.[1-9][0-9]{0,3})?)\r?$').Groups[1].Value
 if(!$label){throw 'No se pudo identificar la versión del instalador.'}
 $shouldWrite=$Apply -and $PSCmdlet.ShouldProcess("Luma Hub $label · HKCU","Sincronizar la versión")
 if($WhatIfPreference){return}
