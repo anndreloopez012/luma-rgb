@@ -1,6 +1,6 @@
 # Rendimiento en Xbox Game Bar
 
-Abre **Windows + G → Widgets → Luma RGB**. En la misma vista puedes consultar las métricas y cambiar color, sincronización, mando y salida o perfil de audio. Si la ventana conserva un tamaño antiguo, amplíala desde una esquina para ver más contenido. Con muchos perfiles puedes desplazarte por el mismo panel.
+Abre **Windows + G → Widgets → Luma RGB**. En la misma vista puedes consultar las métricas y cambiar color, sincronización, mando y salida o perfil de audio. Luma solicita 500 × 520 unidades de contenido al recuperar una ventana pequeña y adapta el panel al espacio de pantalla disponible. Puedes ampliarlo desde una esquina. Con muchos perfiles puedes desplazarte por el mismo panel.
 
 ### Personalizar el panel
 

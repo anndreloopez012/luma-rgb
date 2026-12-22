@@ -29,7 +29,14 @@ namespace LumaPanel
         readonly Dictionary<string,Grid> itemGroups151=new Dictionary<string,Grid>();
         readonly Dictionary<string,FontIcon> checks151=new Dictionary<string,FontIcon>();
         readonly StackPanel settingsBody151=new StackPanel{Margin=new Thickness(3,4,3,6)};
-        readonly StackPanel switches151=new StackPanel();
+        readonly Grid switches151=new Grid();
+        readonly Grid[] preferenceRows151=new Grid[4];
+        static readonly string[] groupNames151={"stats","lights","pads","audio"};
+        readonly TextBlock panelPrompt151=Text("En el panel",14);
+        readonly Grid settingsTitle151=new Grid();
+        readonly Border swatchCard151=new Border();
+        bool compactPreferences151;
+        internal double SettingsOverflow151 {get{return settingsPanel151.ScrollableHeight;}}
         readonly ScrollViewer settingsPanel151=Scroller151();
         readonly Border fpsBox151=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(14)};
         readonly TextBlock fpsTitle151=Text("",13),fpsHelp151=Text("",12);
@@ -108,7 +115,7 @@ namespace LumaPanel
             settingsPanel151.Content=settingsBody151;
             settingsPanel151.Visibility=Visibility.Collapsed;
             Add(Root,settingsPanel151,0,1);
-            var title=new Grid{Margin=new Thickness(2,0,2,8)};
+            var title=settingsTitle151;
             Col(title);Col(title,0);
             var label=Text("Personalizar",19);
             label.FontWeight=Windows.UI.Text.FontWeights.Bold;
@@ -120,7 +127,7 @@ namespace LumaPanel
             Reset151.Click+=delegate{ChangeVisibility151(null);};
             Add(title,Reset151,1);settingsBody151.Children.Add(title);
             BuildFpsSettings151();
-            var prompt=Text("En el panel",14);
+            var prompt=panelPrompt151;
             prompt.Margin=new Thickness(2,12,0,5);
             settingsBody151.Children.Add(prompt);
             settingsBody151.Children.Add(switches151);
@@ -141,7 +148,7 @@ namespace LumaPanel
                 if(monitorOpen145)ShowMonitor145(false);
                 settingsOpen151=true;
                 RebuildVisibility151();
-            }else settingsOpen151=false;
+            }else{settingsOpen151=false;expanded151=null;}
             SetDashboard151(!open);
             settingsPanel151.Visibility=When151(open);
             StyleFps151();
@@ -158,8 +165,9 @@ namespace LumaPanel
         }
         readonly Grid settingsCard151=new Grid();
         void BuildFpsSettings151(){
-            var card=new Border{CornerRadius=new CornerRadius(14),Background=Prism(0x1a3645,0x162638,0x272241),
-                BorderThickness=new Thickness(1),BorderBrush=Blend(0x30535c,0x443b69),Padding=new Thickness(11,9,11,10)};
+            var card=swatchCard151;
+            card.CornerRadius=new CornerRadius(14);card.Background=Prism(0x1a3645,0x162638,0x272241);
+            card.BorderThickness=new Thickness(1);card.BorderBrush=Blend(0x30535c,0x443b69);
             card.Child=settingsCard151;
             settingsBody151.Children.Add(card);
             var stack=new StackPanel();
@@ -243,7 +251,7 @@ namespace LumaPanel
                 empty.Margin=new Thickness(6,5,4,7);
                 itemGroups151["audio"].Children.Add(empty);
             }
-            ExpandGroup151(expanded151);PaintVisibility151();
+            LayoutSettings151();ExpandGroup151(expanded151);PaintVisibility151();
             switches151.Visibility=old;
         }
         Button Toggle151(string key,string caption,bool group){
@@ -280,6 +288,7 @@ namespace LumaPanel
             b.Content=label;
             b.Click+=delegate{ ExpandGroup151(expanded151==key?null:key);};
             Expand151.Add(key,b);Add(row,b,1);
+            preferenceRows151[Array.IndexOf(groupNames151,key)]=row;
             switches151.Children.Add(row);
             var items=new Grid{Margin=new Thickness(5,0,0,8)};
             itemGroups151.Add(key,items);switches151.Children.Add(items);
@@ -295,7 +304,7 @@ namespace LumaPanel
             expanded151=key;
             foreach(var pair in Expand151){
                 bool active=pair.Key==key;
-                ((TextBlock)pair.Value.Content).Text=active?"Ocultar lista":"Elegir";
+                Disclosure151(pair.Value,active);
                 itemGroups151[pair.Key].Visibility=When151(active);
                 AutomationProperties.SetItemStatus(pair.Value,active?"Abierto":"Cerrado");
             }
@@ -316,7 +325,40 @@ namespace LumaPanel
                 AutomationProperties.SetItemStatus(pair.Value,on?"Visible":"Oculto");
             }
         }
+        void Disclosure151(Button b,bool active){
+            var label=(TextBlock)b.Content;
+            label.FontFamily=new FontFamily(compactPreferences151?"Segoe MDL2 Assets":"Segoe UI");
+            label.Text=compactPreferences151?(active?"\uE70E":"\uE70D"):(active?"Ocultar lista":"Elegir");
+        }
+        void LayoutSettings151(){
+            if(Expand151.Count!=4)return;
+            int columns=compactPreferences151?2:1;
+            switches151.ColumnDefinitions.Clear();switches151.RowDefinitions.Clear();
+            for(int i=0;i<columns;i++)Col(switches151);
+            for(int j=0;j<8/columns;j++)switches151.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+            for(int i=0;i<4;i++){
+                string key=groupNames151[i];
+                var b=Expand151[key];
+                b.Width=compactPreferences151?34:97;
+                Disclosure151(b,expanded151==key);
+                PreferenceKeys151[key].MinHeight=compactPreferences151?34:40;
+                var row=preferenceRows151[i];
+                Slot151(row,i%columns,2*(i/columns));
+                row.Margin=new Thickness(0,0,compactPreferences151?3:0,3);
+                Slot151(itemGroups151[key],0,2*(i/columns)+1);
+                Grid.SetColumnSpan(itemGroups151[key],columns);
+            }
+        }
         void ResizeSettings151(double width,double height){
+            compactPreferences151=height<490;
+            int spacing=compactPreferences151?3:9;
+            settingsBody151.Margin=new Thickness(3,spacing/2,3,spacing/2);
+            settingsTitle151.Margin=new Thickness(2,0,2,spacing);
+            swatchCard151.Padding=new Thickness(11,spacing+1,11,spacing+1);
+            swatchCard151.Margin=new Thickness(0,0,0,compactPreferences151?5:0);
+            panelPrompt151.Visibility=When151(!compactPreferences151);
+            fpsHelp151.Margin=new Thickness(0,2,0,spacing);
+            LayoutSettings151();
             FpsButton151.MaxHeight=Settings151.MaxHeight=height<210?30:35;
             FpsButton151.Width=width<385?98:112;
             fpsTitle151.FontSize=width<385?12:13;
@@ -401,7 +443,7 @@ namespace LumaPanel
             AutomationProperties.SetName(Settings151,settingsOpen151?"Listo":"Personalizar panel y contador de FPS");
             ToolTipService.SetToolTip(Settings151,settingsOpen151?"Listo":"Personalizar");
             fpsHelp151.Text=!connected151?"Abre Luma para personalizar el contador.":failed151?"Sin respuesta. Vuelve a intentarlo.":waiting151?"Aplicando…":
-                fpsOn151?"Elige una esquina, el tamaño y el color del contador.":"Elige la esquina y activa FPS arriba para verlo en el juego.";
+                fpsOn151?"Elige esquina, tamaño y color.":"Elige una esquina y activa FPS arriba.";
             fpsHelp151.Foreground=Ink(failed151?0xffbd77:0xc3d2e8);
             preview151.Foreground=Ink(Convert.ToInt32(color151,16));
             preview151.HorizontalAlignment=corner151[1]=='l'?HorizontalAlignment.Left:HorizontalAlignment.Right;

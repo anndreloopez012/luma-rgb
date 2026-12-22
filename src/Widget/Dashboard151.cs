@@ -41,7 +41,10 @@ namespace LumaPanel
         internal Button[] AudioShortcuts151 {get{return quickKeys151.ToArray();}}
         string quickSignature151;
         bool initialized151,short151,narrow151,pocket151,battery151;
-        double available151,scale151=1;
+        double available151,viewport151,scale151=1;
+        int soundColumns151=2;
+        bool tight151;
+        internal bool ClippedAudio151 {get{return quickLabels151.Exists(t=>t.IsTextTrimmed);}}
         int meterColumns151;
         internal string Display129 {get;private set;}
         bool WantsMetrics151 {get{return !settingsOpen151&&!audioOpen&&visibleMeters151.Count>0;}}
@@ -140,12 +143,13 @@ namespace LumaPanel
         }
         void Resize(double width,double height){
             if(!(width>0&&height>0))return;
-            short151=height<455;narrow151=width<410;pocket151=height<410;
+            short151=height<455;narrow151=width<410;pocket151=height<410;tight151=height<380;
             int pad=narrow151?8:12;
-            int top=short151?3:5;
-            Root.Padding=new Thickness(pad,top,pad,short151?4:8);
+            int top=tight151?2:short151?3:5;
+            Root.Padding=new Thickness(pad,top,pad,tight151?2:short151?4:8);
             line67.Margin=new Thickness(-pad,-top,-pad,0);
-            header.Height=pocket151?35:short151?39:46;
+            header.Height=tight151?33:pocket151?35:short151?39:46;
+            viewport151=height-header.Height-top-Root.Padding.Bottom;
             Root.RowDefinitions[0].Height=new GridLength(header.Height);
             header.Margin=new Thickness(3,0,3,0);
             mark.Width=narrow151?22:27;mark.Height=narrow151?15:19;
@@ -153,7 +157,7 @@ namespace LumaPanel
             available151=Math.Max(260,width-2*pad);
             scale151=Math.Min(1.22,Math.Max(.83,(height-header.Height-14)/435));
             HomeScroll151.Padding=new Thickness(0,0,0,0);
-            sections151.Margin=new Thickness(0,0,0,3);
+            sections151.Margin=new Thickness(0,0,0,tight151?0:3);
             ResizeAudio113(width,height);
             ResizeMonitor145(width,height);
             ResizeSettings151(width,height);
@@ -161,8 +165,8 @@ namespace LumaPanel
         }
         void Layout151(){
             if(!initialized151||available151<=0)return;
-            int gap=pocket151?1:short151?3:5;
-            int headerSize=pocket151?21:short151?22:26;
+            int gap=tight151?0:pocket151?1:short151?3:5;
+            int headerSize=tight151?20:pocket151?21:short151?22:26;
             for(int i=0;i<4;i++){
                 captions151[i].Height=headerSize;
                 headings151[i].FontSize=short151?13:14;
@@ -206,6 +210,7 @@ namespace LumaPanel
             }
             ArrangeMeters151();
             ArrangeSound151();
+            FitDashboard151();
             bool any=false;foreach(var s in section151)if(s.Visibility==Visibility.Visible)any=true;
             noItems151.Visibility=When151(!any);
             if(!settingsOpen151&&!audioOpen&&!monitorOpen145)Route151();
@@ -254,9 +259,8 @@ namespace LumaPanel
             if(section151[2].Visibility==Visibility.Visible)RowLinks151(PadKeys);
             if(section151[3].Visibility==Visibility.Visible){
                 RowLinks151(new[]{AudioOpen});
-                for(int n=0;n<quickKeys151.Count;n+=2){
-                    var list=new List<Button>{quickKeys151[n]};
-                    if(n+1<quickKeys151.Count)list.Add(quickKeys151[n+1]);
+                for(int n=0;n<quickKeys151.Count;n+=soundColumns151){
+                    var list=quickKeys151.GetRange(n,Math.Min(soundColumns151,quickKeys151.Count-n));
                     RowLinks151(list);
                 }
             }
@@ -323,7 +327,7 @@ namespace LumaPanel
             int rows=Math.Max(1,(n+4)/5);
             meterColumns151=Math.Max(1,(n+rows-1)/rows);
             SetColumns151(meters151,meterColumns151,rows);
-            meters151.Height=rows*(pocket151?35:Math.Round(50*scale151));
+            meters151.Height=rows*(tight151?33:pocket151?35:Math.Round(50*scale151));
             foreach(int id in visibleMeters151){
                 tinyCharts151[id].Visibility=When151(!short151);
                 quickValues151[id].FontSize=short151?14:16;
@@ -442,17 +446,79 @@ namespace LumaPanel
             int count=quickKeys151.Count;
             section151[3].Visibility=When151(!Hidden151("audio")&&(count>0||choices.Count==0));
             noAudio151.Visibility=When151(choices.Count==0);
-            int rows=(count+1)/2;
-            SetColumns151(quickSound151,2,rows);
+            soundColumns151=count>=5&&available151>=328?3:2;
+            int rows=(count+soundColumns151-1)/soundColumns151;
+            SetColumns151(quickSound151,soundColumns151,rows);
             int max=0;
+            bool dense=soundColumns151==3||tight151;
             for(int k=0;k<count;k++){
-                var b=quickKeys151[k];Slot151(b,k%2,k/2);Grid.SetColumnSpan(b,k%2==0&&k+1==count?2:1);
+                var b=quickKeys151[k];
+                int col=k%soundColumns151;
+                int span=k==count-1?soundColumns151-col:1;
+                Slot151(b,col,k/soundColumns151);
+                Grid.SetColumnSpan(b,span);
                 var label=quickLabels151[k];
-                label.FontSize=narrow151?12:13;
-                label.Measure(new Size(available151/2-51,120));
-                max=Math.Max(max,(int)Math.Ceiling(label.DesiredSize.Height)+8);
+                var icon=quickGlyphs151[k];
+                var face=(Grid)quickTiles151[k].Child;
+                int pad=dense?5:8;
+                b.Margin=new Thickness(2,1,2,1);
+                face.Margin=new Thickness(pad,0,pad,0);
+                icon.Margin=new Thickness(0,0,dense?4:7,0);
+                icon.FontSize=dense?13:15;
+                label.FontSize=narrow151||dense?12:13;
+                label.MaxLines=0;
+                double textWidth=Math.Floor(available151*span/soundColumns151)-2*pad-8;
+                label.Measure(new Size(Math.Max(42,textWidth-icon.FontSize-icon.Margin.Right),150));
+                bool hideIcon=label.DesiredSize.Height>34;
+                icon.Visibility=When151(!hideIcon);
+                label.HorizontalAlignment=hideIcon?HorizontalAlignment.Center:HorizontalAlignment.Stretch;
+                if(hideIcon)label.Measure(new Size(textWidth,150));
+                if(label.DesiredSize.Height>(tight151?29:34)){
+                    label.FontSize=11;
+                    label.Measure(new Size(Math.Max(42,textWidth-(hideIcon?0:icon.FontSize+icon.Margin.Right)),150));
+                }
+                max=Math.Max(max,(int)Math.Ceiling(label.DesiredSize.Height)+4);
             }
             quickSound151.Height=rows*Math.Max(max,pocket151?33:Math.Round(43*scale151));
+        }
+
+        // Measure the actual content area supplied by the Game Bar host. Its
+        // caption and per-monitor rounding can take a few DIPs off the request.
+        // Recover those DIPs from spacing first, then from comfortable rows.
+        // The scrolling surface remains accessible for legacy frames and long lists.
+        void FitDashboard151(){
+            if(viewport151<305||quickSound151.RowDefinitions.Count>3)return;
+            sections151.Measure(new Size(available151,Double.PositiveInfinity));
+            double over=Math.Ceiling(sections151.DesiredSize.Height-viewport151+2);
+            if(over<=0)return;
+            for(int i=0;i<4;i++){
+                if(section151[i].Visibility!=Visibility.Visible)continue;
+                over-=section151[i].Margin.Top;
+                section151[i].Margin=new Thickness(0);
+            }
+            while(over>0){
+                bool changed=false;
+                for(int i=0;i<4;i++){
+                    if(section151[i].Visibility!=Visibility.Visible||captions151[i].Height<=(i==0||i==3?20:19))continue;
+                    captions151[i].Height--;
+                    changed=true;over--;
+                }
+                if(!changed)break;
+            }
+            if(over<=0)return;
+            if(section151[1].Visibility==Visibility.Visible){
+                if(modes.Visibility==Visibility.Visible){
+                    var shave=Math.Min(over,Math.Max(0,modes.Height-34));
+                    modes.Height-=shave;over-=shave;
+                }
+                if(palette.Visibility==Visibility.Visible){
+                    var shave=Math.Min(over,Math.Max(0,palette.Height-32));
+                    palette.Height-=shave;over-=shave;
+                    foreach(var ring in rings)ring.Height=Math.Min(ring.Width,palette.Height-2);
+                }
+            }
+            if(over>0&&section151[2].Visibility==Visibility.Visible)
+                pads.Height=Math.Max(34,pads.Height-over);
         }
     }
 }

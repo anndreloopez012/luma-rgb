@@ -38,6 +38,7 @@ class Review {
             var ui=new LumaPanel.LightPanel(dir,m=>{throw new Exception(m);});
             root.Children.Add(ui.Root);
             await Shot(root,"widget-offline");
+            await CheckHeader151(ui,root,dir);
             File.WriteAllText(state,"7950847 2");
             ui.Poll();
             await Shot(root,"widget-on");
@@ -159,6 +160,77 @@ class Review {
         origin.X+b.ActualWidth>root.ActualWidth+1||origin.Y+b.ActualHeight>root.ActualHeight+1)
       throw new Exception("Invalid button "+b.TabIndex+" "+origin+" "+b.ActualWidth+"x"+b.ActualHeight);
   }
+  // Hit test the actual topmost visual. Invoking a known automation peer
+  // alone bypasses disabled parents and any transparent control above it.
+  static Button HeaderHit151(Grid root,Button expected,string name){
+    root.UpdateLayout();
+    CheckBox(root,expected);
+    if(!expected.IsEnabled||!expected.IsHitTestVisible||expected.Visibility!=Visibility.Visible)
+      throw new Exception(name+" unavailable");
+    var visual=expected.TransformToVisual(sheet);
+    Button reached=null;
+    foreach(double x in new[]{.5,.21,.79})foreach(double y in new[]{.5,.27,.73}){
+      var point=visual.TransformPoint(new Windows.Foundation.Point(expected.ActualWidth*x,expected.ActualHeight*y));
+      var hits=Windows.UI.Xaml.Media.VisualTreeHelper.FindElementsInHostCoordinates(point,sheet,false);
+      UIElement front=null;
+      foreach(var element in hits){front=element;break;}
+      DependencyObject node=front;
+      while(node!=null&&!(node is Button))node=Windows.UI.Xaml.Media.VisualTreeHelper.GetParent(node);
+      reached=node as Button;
+      if(!Object.ReferenceEquals(reached,expected))throw new Exception(name+" failed at "+point+" front="+
+          (front==null?"empty":front.GetType().Name)+" target="+(reached==null?"none":Windows.UI.Xaml.Automation.AutomationProperties.GetName(reached)));
+    }
+    return reached;
+  }
+  static async Task HeaderTicks151(LumaPanel.LightPanel ui,Grid root,bool settings){
+    for(int tick=0;tick<2;tick++){
+      await Task.Delay(510);
+      ui.Poll();
+      root.UpdateLayout();
+      if(ui.PreferencesVisible151!=settings||ui.HomeScroll151.Visibility!=(settings?Visibility.Collapsed:Visibility.Visible))
+        throw new Exception("Wrong visible pane after tick "+tick);
+      HeaderHit151(root,ui.Settings151,"Settings");
+      if(settings)HeaderHit151(root,ui.Reset151,"Settings content");
+    }
+  }
+  static async Task CheckHeader151(LumaPanel.LightPanel ui,Grid root,string dir){
+    string state=Path.Combine(dir,"fps-state151.txt"),cmd=Path.Combine(dir,"fps-select151.txt");
+    try{
+      root.Width=sheet.Width=500;root.Height=sheet.Height=520;
+      root.UpdateLayout();await Task.Delay(120);
+      if(ui.FpsButton151.IsEnabled)throw new Exception("FPS online without desktop");
+      await Click(HeaderHit151(root,ui.Settings151,"Settings offline"));
+      await HeaderTicks151(ui,root,true);
+      await Click(HeaderHit151(root,ui.Settings151,"Return from offline settings"));
+      var previous=ui.FpsButton151.IsEnabled;
+      File.WriteAllText(state,DateTime.UtcNow.Ticks+" 0 tl 69FFDB 24");ui.Poll();
+      await HeaderTicks151(ui,root,false);
+      if(previous||!ui.FpsButton151.IsEnabled)throw new Exception("FPS did not reconnect");
+      for(int pass=0;pass<2;pass++){
+        bool panel=pass==1,on=pass==0;
+        if(panel){
+          await Click(HeaderHit151(root,ui.Settings151,"Settings online"));
+          await HeaderTicks151(ui,root,true);
+        }
+        await Click(HeaderHit151(root,ui.FpsButton151,"Toggle FPS"));
+        if(!File.Exists(cmd)||!File.ReadAllText(cmd).EndsWith((on?" 1":" 0")+" tl 69FFDB 24"))
+          throw new Exception("Topmost FPS button did not write desired request");
+        if(ui.FpsOn151==on)throw new Exception("Unconfirmed FPS shown as active");
+        File.WriteAllText(state,DateTime.UtcNow.Ticks+(on?" 1":" 0")+" tl 69FFDB 24");
+        await HeaderTicks151(ui,root,panel);
+        var b=HeaderHit151(root,ui.FpsButton151,"FPS after refresh");
+        if(ui.FpsOn151!=on||Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(b)!=(on?"Activo":"Apagado"))
+          throw new Exception("Visible FPS state lost after polling");
+        await Shot(root,panel?"header151-settings":"header151-home");
+      }
+      await Click(HeaderHit151(root,ui.Settings151,"Return from settings"));
+      await HeaderTicks151(ui,root,false);
+      Console.WriteLine("15.1 · 9-point header hit tests, actual XAML buttons, offline settings, FPS confirmation and polling OK");
+    }finally{
+      File.Delete(state);File.Delete(cmd);ui.Poll();
+      root.Width=sheet.Width=478;root.Height=sheet.Height=500;
+    }
+  }
   static async Task CheckDashboard151(LumaPanel.LightPanel ui,Grid root,string dir){
     string fps=Path.Combine(dir,"fps-state151.txt"),send=Path.Combine(dir,"fps-select151.txt"),file=Path.Combine(dir,"monitor145.txt"),
       prefs=Path.Combine(dir,"dashboard151.txt"),sound=Path.Combine(dir,"audio113.txt");
@@ -222,6 +294,7 @@ class Review {
       if(ui.AudioShortcuts151.Length!=5)throw new Exception("All profiles on single dashboard");
       await Click(ui.AudioShortcuts151[4]);
       if(!File.ReadAllText(Path.Combine(dir,"audio-select113.txt")).EndsWith(new string('c',32)))throw new Exception("Fifth output");
+      await FitDashboard151(ui,root,dir,audioBody);
       await Click(ui.ReadingButtons151[2]);
       if(ui.MonitorDetail145!=1)throw new Exception("Direct sensor detail");
       await Click(ui.MonitorBack);await Click(ui.MonitorBack);
@@ -234,6 +307,37 @@ class Review {
       foreach(var path in new[]{fps,file,send,prefs,sound,Path.Combine(dir,"audio-select113.txt")})File.Delete(path);
       root.Width=478;root.Height=500;ui.Poll();
     }
+  }
+  static async Task FitDashboard151(LumaPanel.LightPanel ui,Grid root,string dir,string audioBody){
+    var sound=Path.Combine(dir,"audio113.txt");
+    var fps=Path.Combine(dir,"fps-state151.txt");
+    string body=audioBody.Replace("1\tsystem","1\t"+new string('c',32))+"\n"+new string('c',32)+"\tAuriculares de mi cuarto\tEn línea\t1\n"+new string('d',32)+"\tPantalla de la sala\tEn línea\t1";
+    File.WriteAllText(sound,body);ui.Poll();
+    if(ui.AudioShortcuts151.Length!=6)throw new Exception("Missing sixth output");
+    foreach(var size in new[]{new[]{478,460},new[]{478,500},new[]{386,350},new[]{460,394},new[]{500,510},new[]{442,176}}){
+      root.Width=size[0];root.Height=size[1];
+      string id=size[0]+"-"+size[1];
+      File.WriteAllText(fps,DateTime.UtcNow.Ticks+" 1 br FFC96B 32");ui.Poll();
+      await Shot(root,"fit151-"+id,2);
+      Console.WriteLine(id+" home overflow "+ui.HomeScroll151.ScrollableHeight+" trimmed "+ui.ClippedAudio151);
+      if(size[1]>=350){
+        foreach(var row in new[]{ui.Keys,ui.PadKeys,ui.AudioShortcuts151})foreach(var button in row)CheckBox(root,button);
+        if(ui.ClippedAudio151||ui.HomeScroll151.ScrollableHeight>1)throw new Exception("Dashboard has overflow at "+id);
+        if(ui.AudioShortcuts151[2].XYFocusDown!=ui.AudioShortcuts151[5])throw new Exception("Grid focus");
+      }
+      CheckBox(root,ui.Settings151);CheckBox(root,ui.FpsButton151);
+      await Click(ui.Settings151);
+      await Shot(root,"fit151-settings-"+id,2);
+      Console.WriteLine(id+" settings overflow "+ui.SettingsOverflow151);
+      if(size[1]>=350){
+        foreach(var pair in ui.Expand151)CheckBox(root,pair.Value);
+        if(ui.SettingsOverflow151>1)throw new Exception("Settings overflow "+id);
+      }
+      CheckBox(root,ui.Settings151);
+      await Click(ui.Settings151);
+    }
+    root.Width=478;root.Height=500;
+    File.WriteAllText(sound,audioBody);ui.Poll();
   }
   static async Task CheckAudio(LumaPanel.LightPanel ui,Grid root,string dir,string cmd,string padCommand) {
     string oldLight=File.ReadAllText(cmd),oldPad=File.ReadAllText(padCommand);
