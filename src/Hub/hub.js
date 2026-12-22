@@ -20,6 +20,22 @@ async function post(path, value='') {
     return await res.json();
   } finally { clearTimeout(timeout); }
 }
+let attempts152=0,lastSeen152=0;
+function offline152(error,fromQr=false){
+  notice('PC sin conexión',fromQr?'No se pudo verificar el QR en '+location.host+'. Revisa la red local y vuelve a escanear.':
+    'Buscando '+location.host+'. Comprueba tu Wi-Fi y que Luma esté abierto. Si ves una alerta de certificado, detente.');
+  const net=$('net152');
+  if(net){
+    net.hidden=false;attempts152++;
+    $('host152').textContent=location.host;
+    $('retry152').textContent='Intento '+attempts152+' · Nuevo intento en 5 s'+(lastSeen152?' · Última conexión '+new Date(lastSeen152).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'');
+    $('reason152').textContent=navigator.onLine===false?'El teléfono indica que está sin conexión. Conéctalo a la misma red que la PC.':
+      error?.message==='429'?'La PC recibió demasiadas solicitudes. Espera unos segundos.':
+      error?.name==='AbortError'?'La PC tardó en responder. Si cambió de red, escanea un nuevo QR desde Luma.':
+      'Sin respuesta de Luma. Revisa que la PC esté encendida y que su dirección coincida. Si cambió, escanea un nuevo QR. No aceptes advertencias de certificado.';
+  }
+  poll=setTimeout(refresh,5000);
+}
 function notice(title, hint, pin='') {
   commandSession++;editing=false;state=null;Suite.pause();
   // Keep the offline Wake-on-LAN instructions open across retry attempts.
@@ -28,9 +44,11 @@ function notice(title, hint, pin='') {
   $('controls').hidden=true; $('gate').hidden=false;
   $('status').className=''; $('status').textContent=pin?'Vinculando':'Sin conexión';
   $('title').textContent=title; $('hint').textContent=hint;
+  if($('net152'))$('net152').hidden=true;
   $('pin').textContent=pin; $('scan').hidden=!!pin; $('retry').hidden=!!pin;
 }
 function unpaired(){
+  attempts152=lastSeen152=0;
   serial++;clearTimeout(poll);Suite.reset();
   notice('Conecta tu PC','Abre Conectar móvil en Luma y escanea el QR para vincular este dispositivo.');
 }
@@ -39,6 +57,8 @@ function show(s) {
     notice('Confirma en la PC','Comprueba que el código coincide en Luma y pulsa Autorizar.',s.pending);return;
   }
   state=s;waiting120=false;
+  attempts152=0;lastSeen152=Date.now();
+  if($('net152')){$('net152').hidden=true;$('net152').open=false;}
   $('pin').textContent='';$('controls').inert=false;
   $('status').className='online'; $('status').textContent='En línea';
   $('gate').hidden=true; $('controls').hidden=false;Suite.update(s);
@@ -55,7 +75,7 @@ function show(s) {
   document.documentElement.style.setProperty('--scene',hex);
   [...$('palette').children].forEach((el,i)=>el.setAttribute('aria-pressed',parseInt(colors[i],16)===s.color));
   if(!editing){$('brightness').value=s.brightness;$('level').textContent=s.brightness+' %';}
-  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 15.0  ·  '+s.backend;
+  if(document.activeElement!==$('effect'))$('effect').value=s.mode===0?s.effect:0; $('stats').textContent='Luma 15.2  ·  '+s.backend;
 }
 async function refresh() {
   if(LinkHub.active()||pairing||document.hidden)return;
@@ -70,7 +90,7 @@ async function refresh() {
       const wasPending=waiting120;waiting120=false;unpaired();
       if(wasPending)notice('Vinculación interrumpida','El código caducó, se rechazó o el navegador bloqueó la sesión. Genera otro QR y ábrelo en Safari o Chrome.');
     }
-    else {notice('PC sin conexión','Buscando '+location.host+'. Comprueba tu Wi-Fi y que Luma esté abierto. Si ves una alerta de certificado, detente.');poll=setTimeout(refresh,5000);}
+    else offline152(e);
   }
 }
 function send(path,value) {
@@ -157,7 +177,7 @@ async function connectTicket(code){
   }catch(e){
     if(e.message==='429')notice('Demasiados intentos','Espera cinco segundos y vuelve a escanear el QR de tu PC.');
     else if(e.message==='403')notice('QR vencido o ya usado','Pulsa Generar otro QR en Luma y vuelve a escanear.');
-    else{notice('PC sin conexión','No se pudo verificar el QR en '+location.host+'. Revisa la red local y vuelve a escanear.');poll=setTimeout(refresh,5000);}
+    else offline152(e,true);
   }finally{pairing=false;if(ticket)sync120();}
 }
 if('serviceWorker' in navigator){

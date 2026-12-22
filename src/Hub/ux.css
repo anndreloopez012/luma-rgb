@@ -1270,3 +1270,49 @@ progress.meter127::-webkit-progress-value{background:linear-gradient(90deg,var(-
 @media(hover:hover){
   #suite .hub52 .assign132 :is(.keys132,.types132,.programs132,.quick58) button:hover{border-color:var(--light);filter:brightness(1.12)}
 }
+/* The contextual controls live in the panel chooser. The pad keeps its full
+   height and neither a status update nor a game change adds a row to it. */
+.sheet.choosePanel100,.sheet.link152{width:min(100%,490px);overflow-wrap:anywhere}
+.sheet:is(.choosePanel100,.link152)>button{margin-right:0}
+.sheet:is(.choosePanel100,.link152) .dialog55{margin-bottom:16px}
+.sheet.choosePanel100 .pick52{display:flex}
+.sheet.choosePanel100>button.autoPanel152,.sheet .template152,.sheet.link152 .linked152{
+  display:flex;align-items:center;min-width:0;width:100%;gap:13px;
+  padding:12px;text-align:left;border-radius:17px;white-space:normal;overflow-wrap:anywhere;
+  border:1px solid #ffffff1c;background:linear-gradient(118deg,#ffffff0b,transparent),#191c30
+}
+.sheet.choosePanel100>button.autoPanel152{
+  color:var(--pop62);border-color:color-mix(in srgb,currentColor 35%,transparent);
+  background:linear-gradient(118deg,color-mix(in srgb,currentColor 11%,#141828),#191d33)
+}
+.autoPanel152 svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sheet :is(.template152,.autoPanel152)>span:first-of-type{flex:1;min-width:0}
+.sheet :is(.template152,.autoPanel152)>span:last-of-type{font-size:22px;color:var(--pop62)}
+.sheet :is(.template152,.autoPanel152,.linked152) strong{color:#f7f8ff;display:block;font-size:16px;line-height:1.32}
+.sheet :is(.templates152,.autoPanel152,.linked152) small{display:block;font-weight:500;color:#c1c8e3;font-size:13px;line-height:1.42;margin-top:3px}
+.sheet .templates152{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin:20px auto 10px}
+.sheet .templates152 h3{font-size:16px;margin:0}
+.sheet .templates152>small{margin:-4px 0 4px}
+.sheet :is(.template152,.linked152) .miniature60{display:grid;width:62px;height:54px;flex:none;padding:5px;gap:3px;border-radius:11px;background:#0d1022}
+.sheet :is(.template152,.linked152) .miniature60 i{display:block;border-radius:3px;background:#2e334b}
+.sheet :is(.template152,.linked152) .miniature60 [data-tone]{background:linear-gradient(138deg,var(--inkpad),var(--base));box-shadow:inset 0 1px #fff4}
+.sheet.choosePanel100>button.pulse152{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;line-height:1.36}
+.pulse152:after{content:'';width:42px;height:25px;border-radius:15px;flex:none;background:radial-gradient(circle at 12px center,white 8px,transparent 9px),#464c68}
+.pulse152[aria-checked=true]:after{background:radial-gradient(circle at 30px center,#10182a 8px,transparent 9px),var(--pop62)}
+.sheet.link152 .linked152{margin:7px 0 16px;min-height:70px}
+.sheet.link152>button.primary{width:100%;white-space:normal;line-height:1.34;min-height:48px;height:auto}
+#suite .resume127.active127 .buttons127 button:first-child:nth-last-child(odd){grid-column:1/-1;color:#101728;background:var(--pop62)}
+#gate #net152{padding:0 14px;border-radius:16px;margin:8px auto 16px;text-align:left;max-width:420px;background:#ffffff08;border:1px solid #ffffff19;overflow-wrap:anywhere}
+#gate #net152 summary{line-height:1.4;padding:13px 0;font-weight:650;cursor:pointer;color:var(--pop62)}
+#gate #net152 :is(strong,small,p){display:block;margin:0 0 10px;line-height:1.42}
+#gate #net152 strong{font-size:16px;letter-spacing:0;color:#fafbff}
+#gate #net152 :is(small,p){color:#cbd2ee;font-size:13px}
+#gate.scanning120 #net152,#gate:has(#scanner:not([hidden]),#alternatives:not([hidden])) #net152{display:none}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.still129) .sheet .template152 .miniature60{transition:transform .18s ease-out}
+  html:not(.still129) .sheet .template152:is(:focus-visible,:hover) .miniature60{transform:translateY(-2px) rotate(-3deg)}
+}
+@media(max-width:355px){
+  .sheet .template152,.sheet.choosePanel100>button.autoPanel152{gap:9px;padding:10px}
+  .sheet :is(.template152,.linked152) .miniature60{width:48px;height:45px}
+}

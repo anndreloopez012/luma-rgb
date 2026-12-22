@@ -334,13 +334,13 @@ const Suite=(()=>{
     const session=feedVersion71;
     polling71=true;lastPoll71=Date.now();
     try{
-      const data=await api('events',page===3?'games':'',undefined,6500);
+      const data=await api('events',page===3||page===2?'games':'',undefined,6500);
       if(session!==feedVersion71||!can(2)||paused||document.hidden)return;
       if(!Array.isArray(data?.events)){
         supported71=false;stale100=false;stream100=null;activity100=[];updateConsole100();
         document.querySelector('dialog.feed71[open]')?.dispatchEvent(new Event('notice71'));return;
       }
-      supported71=true;readEvents100(data);
+      supported71=true;readEvents100(data);context152(data);
       if(page===3&&typeof data.playing127==='string'&&Array.isArray(data.transfers)){
         view.querySelector('.resume127')?.dispatchEvent(new CustomEvent('activity127',{detail:data}));
       }
@@ -651,7 +651,7 @@ const Suite=(()=>{
       }
       if(page===1)draw();
       freshness60();if(page===2)updateTiles57();
-      if(page===2&&different&&!edit){override='';padPage=0;renderDeck();}
+      if(page===2&&different&&!links152.has(active152?.id)&&!edit&&!running5&&!document.querySelector('dialog[open]')){override='';padPage=0;trail.length=0;renderDeck();}
       if(el('padState'))el('padState').textContent=s.pad||'Buscando mando…';
     }catch{}finally{if(generation===generation60)reading=false;}
   }
@@ -661,7 +661,7 @@ const Suite=(()=>{
     capture:['Captura','capture','',8],clip:['Últimos segundos','clip','',2],record:['Grabar / parar','record','',2],
     spotify:['Spotify','open','spotify',2],next:['Siguiente','media','next',0],play:['Play / pausa','media','play',0],
     down:['Volumen −','media','down',0],up:['Volumen +','media','up',0],lights:['Iluminación','tab','',0],
-    discord:['Discord','open','discord',2],console:['Winhanced','open','console',2],xbox:['Xbox','open','xbox',2],desktop:['Escritorio','desktop','',2],
+    discord:['Discord','open','discord',2],console:['Playnite','open','console',2],xbox:['Xbox','open','xbox',2],desktop:['Escritorio','desktop','',2],
     obs:['OBS','open','obs',2],code:['VS Code','open','code',2],steam:['Steam','open','steam',2],
     find:['Buscar mando','find','',2],monitor:['Estadísticas','tab','1',1]
   };
@@ -828,7 +828,7 @@ const Suite=(()=>{
         }catch{}
       }
       if(session!==generation60||saving||edit)return;
-      layout=data;
+      layout=resolve152(data);
       if(!edit&&(page===2||page===3))go(page,true);
     }catch(e){if(session===generation60)toast(e.message);}
     finally{if(session===generation60)loading=false;}
@@ -841,6 +841,7 @@ const Suite=(()=>{
     const scope=typeof s==='string'&&/^[\w.-]{8,128}$/.test(s)?s:'';
     if(scope===scope60)return;
     eraseArt102();generation60++;reading=loading=saving=false;clearSamples60();stats={};scope60=scope;memory60.clear();clearHistory60();
+    resetContext152();
     cancel59?.();stop5();flipped.clear();trail.length=0;
     layout=draft=null;override='';edit=false;moving=-1;padPage=0;
     document.querySelectorAll('dialog.sheet').forEach(d=>d.close());
@@ -981,7 +982,7 @@ const Suite=(()=>{
   async function writeLayout(value){
     if(saving)throw Error('Espera a que termine el guardado.');
     const session=generation60;
-    const body=JSON.stringify(validateDeck60(value));
+    const body=JSON.stringify(validateDeck60(resolve152(clone(value))));
     if(new TextEncoder().encode(body).length>65000)throw Error('El Deck excede 65 kB. Exporta un panel y libera espacio.');
     saving=true;const surface=el('deckBody');if(surface)surface.inert=true;
     try{
@@ -1008,14 +1009,73 @@ const Suite=(()=>{
     d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close();};
     d.showModal();return d;
   }
+  // Links belong to this pairing. Store only a catalogue key and panel name,
+  // never game titles, application paths, commands or the activity feed.
+  const links152=new Map(),aliases152=new Map();
+  const namedIds152=['console','xbox','steam','obs','discord','code'];
+  const key152=x=>typeof x==='string'&&/^[\w-]{1,48}$/.test(x);
+  let active152=null,named152=null,haptics152=false;
+  function resetContext152(){
+    active152=named152=null;links152.clear();aliases152.clear();
+    haptics152=!!scope60&&stored(slot60('pulse152'),null)?.data===true;
+    const saved=scope60&&stored(slot60('links152'),null)?.data;
+    if(Array.isArray(saved))for(const pair of saved.slice(0,250)){
+      if(Array.isArray(pair)&&key152(pair[0])&&typeof pair[1]==='string'&&pair[1].length<=96)links152.set(pair[0],pair[1]);
+    }
+  }
+  function vibrate152(){
+    if(haptics152&&!paused&&!document.hidden)try{navigator.vibrate?.(12);}catch{}
+  }
+  function resolve152(data){
+    if(!data||!aliases152.size)return data;
+    const resolve=id=>aliases152.get(id)||id;
+    const command=id=>id?.startsWith('app')?'app'+resolve(id.slice(3)):id;
+    data.favorites=[...new Set(data.favorites.map(resolve))];
+    for(const p of data.panels)for(const k of p.keys){
+      if(!k)continue;
+      for(const field of ['id','alternate','hold'])if(k[field])k[field]=command(k[field]);
+      if(k.steps)k.steps=k.steps.map(command);
+    }
+    return data;
+  }
+  function catalogue152(data){
+    if(!data.aliases152||!can(2))return;
+    const known=new Set(data.apps.filter(a=>a.installed!==false&&!a.downloading).map(a=>a.id));
+    named152=new Set(namedIds152.filter(id=>known.has(id)));
+    const canonical=new Set(data.apps.map(a=>a.id));
+    aliases152.clear();
+    for(const [from,to] of Object.entries(data.aliases152)){
+      if(!key152(from)||!key152(to)||canonical.has(from)||!canonical.has(to))continue;
+      aliases152.set(from,to);
+    }
+    if(!edit&&!saving)resolve152(layout);
+  }
+  function context152(data){
+    if(!can(2)||!Array.isArray(data.named152))return;
+    const next=new Set(data.named152);
+    const changed=namedIds152.some(id=>(named152?.has(id)??true)!==next.has(id));
+    const before=active152?.id;
+    const game=data.game152;
+    // Never replace a panel under a finger, during a sequence or an edit.
+    // The next activity poll reconciles a session that changed in the meantime.
+    if(page===2&&(running5||edit||saving||document.querySelector('dialog[open],.padKey:active')))return;
+    named152=next;
+    active152=key152(game?.id)&&typeof game.name==='string'?game:null;
+    const switched=before!==active152?.id&&(links152.has(before)||links152.has(active152?.id));
+    if(switched){override='';padPage=0;trail.length=0;}
+    if(page===2&&(switched||changed))renderDeck();
+  }
   function panelFor(data){
     const match=name=>data.panels.find(p=>p.name.toLowerCase()===name.toLowerCase());
-    return match(override||profile)||data.panels[0];
+    const linked=can(2)&&active152&&links152.get(active152.id);
+    return (override&&match(override))||(linked&&match(linked))||match(profile)||data.panels[0];
   }
   function available(id){
     const a=actions[id];
     if(id.startsWith('app'))return can(2);
     if(!a||!can(a[3]))return false;
+    if(id==='console'&&online.consoleName==='Biblioteca')return false;
+    if(named152&&namedIds152.includes(id))return named152.has(id);
     if(a[1]==='media')return online.media;
     if(a[1]==='mode'||a[1]==='power'||id==='lights')return online.rgb;
     return true;
@@ -1042,12 +1102,14 @@ const Suite=(()=>{
       return;
     }
     if(!hold&&k.folder){
+      vibrate152();
       if(trail.length>=16)trail.shift();
       trail.push([override,padPage]);override=k.folder;padPage=0;renderDeck();return;
     }
     const alternate=k.alternate&&flipped.has(slot);
     const list=hold?[k.hold]:alternate?[k.alternate]:[k.id,...(k.steps||[])];
     if(list.some(id=>!id.startsWith('wait')&&!available(id)))return toast('Faltan permisos o una acción no está disponible.');
+    vibrate152();
     const job={cancel:false};running5=job;
     const cancel=list.length>1?button(body,'Detener secuencia',stop5,'danger'):null;
     tile.classList.add('firing');
@@ -1611,6 +1673,7 @@ const Suite=(()=>{
       try{
         const list=await api('library');
         if(!d.isConnected||!can(2)||paused)return;
+        catalogue152(list);
         appLibrary=choices102(list.apps);
         for(const b of [picker,hold,alternate,...steps])attachActions(b);
         if(jump)jump.disabled=!appLibrary.apps.size;
@@ -1886,6 +1949,92 @@ const Suite=(()=>{
       add.setAttribute('aria-label','Añadir página');
     }
   }
+  function templateMenu152(d,p,data){
+    if(data.panels.length>=32)return;
+    const showcase=node(d,'div','','templates152');
+    node(showcase,'h3','Crear desde una plantilla');
+    node(showcase,'small','Revisa el borrador antes de guardarlo en la PC.');
+    const offerings=[
+      ['Partida','time',['monitor','games','mix','mic','find','clip','capture','keyboard','screen','lights','tools'],[0,3,4,2,3,1,1,5]],
+      ['En equipo','micStatus',['mic','discord','mute','deaf','mix','up','down','clip','keyboard','tools'],[3,1,1,2,4,4,4,0]],
+      ['Cine','clock',['play','silent','previous','lights','next','down','mix','up','toggle','tools'],[4,5,0,3,0,1,1,1]]
+    ];
+    for(const [name,metric,possible,tones] of offerings){
+      const ids=possible.filter(available).slice(0,8);
+      if(ids.length<3||!ids.includes(possible[0])&&name!=='Partida')continue;
+      const keys=ids.map((id,i)=>({id,title:actions[id][0],tone:tones[i]}));
+      keys[0].wide=2;
+      if(can(1)&&ids[0]===possible[0])keys[0].metric=metric;
+      keys.splice(1,0,null);
+      const template={name,cols:3,rows:3,keys};
+      const b=button(showcase,'',()=>{
+        if(!d.open||layout!==data||edit||paused)return;
+        if(begin60(p,()=>{
+          override=unique60(name);padPage=0;
+          draft.panels.push({...template,name:override});
+        }))d.close();
+      },'template152');
+      b.setAttribute('aria-label','Crear panel · '+name);
+      miniature60(b,template,0);
+      const text=node(b,'span');
+      node(text,'strong',name);
+      node(text,'small',ids.slice(0,3).map(id=>actions[id][0]).join(' · '));
+      node(b,'span','＋').setAttribute('aria-hidden','true');
+    }
+    if(!showcase.querySelector('button'))showcase.remove();
+  }
+  async function gameLink152(){
+    const d=sheet('Deck por juego');d.classList.add('link152');
+    const status=node(d,'p','Consultando los juegos de Playnite…');status.setAttribute('role','status');
+    try{
+      const data=await api('library','',undefined,10000);
+      if(!d.open||paused||!can(2)||!layout)return;
+      catalogue152(data);
+      const games=data.apps.filter(g=>key152(g.id)&&/^pn[0-9a-f]{32}$/.test(g.session127)&&g.source!=='Aplicaciones');
+      if(!games.length){status.textContent='Sin juegos de Playnite. Actualiza tu biblioteca en la PC y vuelve a intentarlo.';return;}
+      games.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
+      const playing=games.find(g=>data.playing127===g.session127||data.playing127===g.id);
+      status.textContent='Cuando Playnite detecte el juego, este dispositivo mostrará tu panel. Al salir, volverás al panel habitual.';
+      node(d,'label','Juego de Playnite');
+      const game=select(d,{},'Juego de Playnite');
+      for(const g of games){
+        const note=[g.source,g.platform,playing===g?'En juego':'',links152.has(g.id)?'Vinculado':''].filter(Boolean).join(' · ');
+        game.add(new Option(g.name+(note?'  ·  '+note:''),g.id));
+      }
+      game.value=(playing||games.find(g=>links152.has(g.id))||games[0]).id;
+      node(d,'label','Panel al jugar');
+      const target=select(d,{'':'Sin vínculo',...Object.fromEntries(layout.panels.map(x=>[x.name,panelName60(x)]))},'Panel al jugar');
+      const preview=node(d,'div','','linked152');
+      function draw(){
+        preview.replaceChildren();
+        const p=layout.panels.find(x=>x.name===target.value);
+        if(!p){node(preview,'small','Se usará tu selección habitual.');return;}
+        miniature60(preview,p,0);
+        const text=node(preview,'div');node(text,'strong',panelName60(p));
+        node(text,'small',p.cols+' × '+p.rows+'   ·   '+p.keys.filter(Boolean).length+' teclas');
+      }
+      target.onchange=draw;
+      game.onchange=()=>{
+        target.value=links152.get(game.value)||'';
+        if(target.selectedIndex===-1)target.value='';
+        target.dispatchEvent(new Event('change',{bubbles:true}));
+      };
+      game.onchange();
+      button(d,'Guardar en este dispositivo',()=>{
+        if(paused||!can(2)||!d.open)return;
+        if(!target.value)links152.delete(game.value);
+        else{
+          if(links152.size>=250&&!links152.has(game.value)){status.textContent='Ya tienes 250 juegos vinculados. Quita un vínculo para añadir otro.';return;}
+          links152.set(game.value,target.value);
+        }
+        const saved=keep60('links152',links152.size?[...links152]:null);
+        if(playing?.id===game.value||active152?.id===game.value){
+          active152=playing||null;override='';padPage=0;trail.length=0;renderDeck();
+        }
+        d.close();toast(saved?(target.value?'Panel vinculado':'Vínculo eliminado'):'Cambio disponible solo durante esta sesión.');
+      },'primary');
+    }catch{if(d.open)status.textContent='No se pudo consultar la biblioteca. Vuelve a probar con Luma conectado.';}
+  }
   function choosePanel100(p,data){
     const d=sheet('Mi Deck');d.classList.add('choosePanel100');
     node(d,'strong',p.name==='home'?'General':p.name);
@@ -1895,10 +2044,27 @@ const Suite=(()=>{
     picker.onchange=()=>{
       override=picker.value;trail.length=0;padPage=0;d.close();renderDeck();
     };
+    if(can(2)){
+      const link=button(d,'',()=>{d.close();return gameLink152();},'autoPanel152');
+      link.setAttribute('aria-label','Deck por juego');
+      navigationIcon115(link,paths[3]);
+      const label=node(link,'span');
+      node(label,'strong','Deck por juego');
+      node(label,'small',active152?.name||'Elige qué panel abrir en cada partida');
+      node(link,'span','›').setAttribute('aria-hidden','true');
+    }
+    if(typeof navigator.vibrate==='function'){
+      const pulse=button(d,'Vibración al pulsar',()=>{
+        haptics152=!haptics152;pulse.setAttribute('aria-checked',haptics152);
+        keep60('pulse152',haptics152||null);vibrate152();
+      },'pulse152');
+      pulse.setAttribute('role','switch');pulse.setAttribute('aria-checked',haptics152);
+    }
     if(profile&&profile.trim()&&!['home','auto'].includes(profile.toLowerCase())&&profile.length<=96&&!data.panels.some(x=>x.name.toLowerCase()===profile.toLowerCase())&&data.panels.length<32)
       button(d,'Crear para '+profile,()=>{d.close();begin60(p,()=>{override=profile;draft.panels.push({...clone(p),name:profile});padPage=0;});});
     if(['draft','apartado','saved','conflict'].some(k=>recover60(k)))
       button(d,'Historial de copias',()=>{d.close();history60();});
+    templateMenu152(d,p,data);
     if(p.keys.some(k=>k?.metric&&!k.hold))node(d,'p','Mantén pulsado un widget para ampliar la lectura.');
   }
   function renderDeck(){
@@ -2099,7 +2265,7 @@ const Suite=(()=>{
     else toast('Modo '+presets[k]+' activado');
   }
   function modes4(){
-    const card=section('Modos inteligentes','El modo nocturno ajusta el volumen al 15 %. Consola abre '+actions.console[0]+'.');
+    const card=section('Modos inteligentes','El modo nocturno ajusta el volumen al 15 %.'+(available('console')?' Consola abre Playnite.':''));
     const box=grid(card);box.classList.add('modes55');
     Object.entries(presets).forEach(([id,name],i)=>mark55(button(box,name,async()=>{await run('automation',id);afterMode(id);}),[6,2,4,1,7,0,8][i]));
     const signal=section('Luz reactiva','Temporales. Elige Normal para detener la reacción.');
@@ -2294,7 +2460,7 @@ const Suite=(()=>{
     const title=node(info,'strong'),detail=node(info,'small');
     const help=node(d,'p');
     const steps=node(d,'ol','','stepsStream100');
-    for(const text of ['Conecta el móvil y la PC a la misma red.','Abre Moonlight y elige la PC. Si te pide un PIN, confírmalo en el servidor de la PC.','Selecciona '+actions.console[0]+' si ya aparece en el catálogo de Moonlight.'])node(steps,'li',text);
+    for(const text of ['Conecta el móvil y la PC a la misma red.','Abre Moonlight y elige la PC. Si te pide un PIN, confírmalo en el servidor de la PC.',available('console')?'Selecciona Playnite si ya aparece en el catálogo de Moonlight.':'Selecciona un juego compartido en Moonlight.'])node(steps,'li',text);
     const retry=button(d,'Comprobar servicio',async()=>{
       if(polling71)return;
       lastPoll71=0;await pollFeed71();draw();
@@ -2423,6 +2589,8 @@ const Suite=(()=>{
       meter.hidden=!game.downloading;
       if(percent)meter.value=game.percent127;else meter.removeAttribute('value');
       review.textContent=game.review127?(game.downloading?'Ver en Playnite':'Revisar en Playnite'):'Abrir '+actions.console[0];
+      review.hidden=!game.review127&&!available('console');
+      if(review.hidden&&!game.downloading)detail.textContent='Abre la tienda del juego en tu PC para instalarlo. El acceso desde Luma requiere Playnite.';
     }
     d.addEventListener('transfers127',e=>{
       const item=e.detail.find(x=>x.id===game.id||x.session127&&x.session127===game.session127);
@@ -2434,7 +2602,8 @@ const Suite=(()=>{
   function games(){
     const title=node(view,'div','','row wide');title.classList.add('library55');mark55(title,6);
     node(title,'h2','Juegos','heading42');
-    button(title,actions.console[0],()=>run('open','console'),'primary');
+    const launcher=button(title,actions.console[0],()=>run('open','console'),'primary');
+    launcher.hidden=!available('console');
     const resume=node(view,'div','','wide resume127');resume.hidden=true;
     const transfers=node(view,'div','','wide transfers127');transfers.hidden=true;
     const bar=node(view,'div','','wide consoleBar100');
@@ -2506,6 +2675,7 @@ const Suite=(()=>{
         navigationIcon115(b,path);return b;
       };
       if(active){
+        action('Deck',()=>{active152=recent;override='';padPage=0;trail.length=0;go(2);},paths[2]);
         if(can(1))action('Monitor',()=>go(1),paths[1]);
         if(can(4))action('Audio',mixer,'M4 10v4h4l5 4V6l-5 4H4ZM17 8q4 4 0 8');
         if(can(64))action('Control',()=>go(5),paths[5]);
@@ -2530,7 +2700,7 @@ const Suite=(()=>{
       const downloading=queue.find(item=>item.id===x.id||item.session127&&item.session127===x.session127);
       if(x.installed===false||x.downloading||downloading){
         // Older hubs have no review operation.
-        if(x.review127===undefined&&!downloading?.review127)return run('open','console');
+        if(x.review127===undefined&&!downloading?.review127&&available('console'))return run('open','console');
         return review127(downloading?{...x,...downloading,downloading:true}:x);
       }
       await run('open',x.id);toast('Inicio solicitado · '+x.name);
@@ -2589,7 +2759,7 @@ const Suite=(()=>{
           }
           const blocked=x.installed===false||x.downloading===true;
           const launch=button(pair,'',()=>launch127(x),'launch42');
-          if(blocked)launch.setAttribute('aria-label',(x.review127?x.downloading?'Ver descarga':'Ver instalación':'Abrir Playnite')+' · '+x.name);
+          if(blocked)launch.setAttribute('aria-label',(x.review127||!available('console')?x.downloading?'Ver descarga':'Ver instalación':'Abrir Playnite')+' · '+x.name);
           const icon=caseArt120(pair,launch,x);mark55(icon,x.source==='Aplicaciones'?8:x.source==='Epic'?1:6);
           launch.dataset.store=x.source;launch.dataset.game=x.id;
           if(x.icon102||['Aplicaciones','Mis accesos'].includes(x.source))includeArt102(icon,x.id);
@@ -2613,6 +2783,7 @@ const Suite=(()=>{
     async function reload(){
       const reading=++reading127;
       const data=await api('library');if(!card.isConnected||!can(2)||reading!==reading127)return;
+      catalogue152(data);fav=layout.favorites.slice();launcher.hidden=!available('console');
       apps=data.apps;filter.replaceChildren();sorting=false;
       from127=data.from127;to127=/^pn[0-9a-f]{32}$/.test(data.to127)?data.to127:'';
       if(incoming127&&!apps.some(x=>isRemote(x)&&x.session127===incoming127)){
@@ -3112,7 +3283,7 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 15.0 · '+online.backend);
+    node(info,'small','Luma Hub 15.2 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,3,4].includes(page))poll();},2500);
@@ -3132,8 +3303,8 @@ const Suite=(()=>{
     paused=true;stale100=true;updateConsole100();alert71.hidden=true;pauseId++;stop5();cancel59?.();Pad62.pause();
   },reset(){
     eraseArt102();generation60++;clearFeed71();reading=loading=saving=false;
-    for(const key of ['draft','apartado','saved','conflict'])keep60(key,null);
-    memory60.clear();scope60='';clearHistory60();
+    for(const key of ['draft','apartado','saved','conflict','links152','pulse152'])keep60(key,null);
+    memory60.clear();scope60='';clearHistory60();resetContext152();
     forgetWake();
     document.querySelectorAll('dialog.sheet[open]').forEach(d=>d.close());
     activeGroup115=0;hardware511.hidden=true;Pad62.reset();
@@ -3160,10 +3331,10 @@ const Suite=(()=>{
     }
     if(can(32)&&(first||resumed||(changed&32)||Date.now()>=wakeTime))checkWake();
     if(resumed)drainArt102();
-    actions.console[0]=s.consoleName==='Playnite'?'Playnite':'Winhanced';
+    actions.console[0]=s.consoleName==='Biblioteca'?'Biblioteca':'Playnite';
     if(permissions66){
       stop5();
-      if(!can(2)){clearFeed71();eraseArt102();}
+      if(!can(2)){clearFeed71();eraseArt102();active152=named152=null;aliases152.clear();}
       if(!can(4))document.querySelectorAll('dialog.mixer100[open],dialog.console100[open]').forEach(d=>d.close());
       if(!can(1)){document.querySelector('dialog.metric71[open]')?.close();document.querySelector('dialog.health71[open]')?.close();profile='';stats={};clearSamples60();}
       if(!can(32))forgetWake();
