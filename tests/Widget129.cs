@@ -64,6 +64,26 @@ partial class Luz {
     }
     internal static void CheckWidget129(Action<bool,string> check){
         CheckCounter151(check);
+        // Inspect the child verifier definition only. No external programs or
+        // consent prompts are permitted in the desktop tests.
+        var verifier=VerifyRtss151();
+        string moduleRoot=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\Modules");
+        check(!verifier.UseShellExecute&&verifier.CreateNoWindow&&
+            verifier.FileName==Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe")&&
+            verifier.EnvironmentVariables["PSModulePath"]==moduleRoot&&
+            verifier.EnvironmentVariables["LUMA_RTSS_FILE"]==RtssFile151()&&
+            verifier.Arguments.Contains("Microsoft.PowerShell.Security.psd1")&&
+            verifier.Arguments.Contains("Get-AuthenticodeSignature")&&verifier.Arguments.Contains("'Valid'")&&
+            verifier.Arguments.Contains("MICRO-STAR INTERNATIONAL CO., LTD."),"RTSS check uses Windows PowerShell and only inbox modules");
+        check(FpsInfo151(false,true,true,true,true,"failed")=="off","Disabled FPS wins over a stale sample");
+        check(FpsInfo151(true,true,false,false,false,"")=="live","Live FPS also supports existing telemetry");
+        check(FpsInfo151(true,false,false,true,false,"failed")=="idle","Revoked consent suppresses an obsolete request");
+        check(FpsInfo151(true,false,true,true,false,"failed")=="starting","Explicit retry takes precedence over an error");
+        check(FpsInfo151(true,false,false,false,true,"")=="running","Already open RTSS waits for compatible game data");
+        foreach(string issue in new[]{"missing","failed","blocked","consent"})
+            check(FpsInfo151(true,false,true,false,false,issue)==issue&&FpsTip151(issue)!=FpsTip151("idle"),
+                "Distinct RTSS feedback for "+issue);
+        check(FpsInfo151(true,false,true,false,false,@"C:\test\not-shared.exe")=="idle","Status file never contains arbitrary diagnostic text");
         long last=0,at=DateTime.UtcNow.Ticks;
         var hud=FpsStyle151.Command(at+" 1 bl 69ffdb 24",at,ref last);
         check(hud!=null&&hud.Fields=="1 bl 69FFDB 24"&&hud.Toggle().Fields=="0 bl 69FFDB 24","Widget FPS roundtrip");

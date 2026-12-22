@@ -10,7 +10,9 @@ El botón de ajustes está junto a **FPS**. Desmarca una sección para ocultarla
 
 Pulsa **FPS** en la cabecera para mostrar u ocultar el contador. Cierra Game Bar y sigue jugando. En ajustes tienes una vista previa, cuatro esquinas, seis colores y tres tamaños. También puedes desactivarlo desde el menú del icono de Luma junto al reloj. El contador sigue al monitor de la ventana activa y permite pulsar a través de él.
 
-Un guion indica que falta una medición reciente de ese proceso. Luma lee RTSS o la telemetría compatible del juego. Si están instalados tanto Luma como RTSS en su ubicación habitual, puedes habilitar **Abrir RTSS al activar los FPS** en el menú de bandeja. Es opcional y puede requerir autorización de Windows. La opción comprueba el editor del programa local. Solo intenta abrirlo al pasar de apagado a encendido. El contador se puede ocultar sin cerrar RTSS.
+Un guion indica que falta una medición reciente de la ventana activa. Luma lee RTSS o la telemetría compatible del juego. Si RTSS está instalado en su ubicación habitual, puedes habilitar **Abrir RTSS al activar los FPS** en el menú de bandeja. Al pasar de apagado a encendido, Luma comprueba la firma y el editor antes de abrir RTSS, siempre que falte una lectura. Windows puede pedir autorización. Recuperar la preferencia al arrancar Luma no abre RTSS.
+
+Si cancelaste el aviso, usa **Reintentar inicio de RTSS** en el menú de bandeja o apaga y enciende **FPS**. Al ocultar el contador, RTSS permanece abierto. Cada vez que se activa el widget, el escritorio renueva `fps-info151.txt` y `fps-state151.txt` en LocalState. El primero contiene una marca de tiempo y un estado de la medición. El segundo guarda la misma marca, la visibilidad, la esquina, el color y el tamaño. Ninguno contiene nombres de juegos, procesos ni rutas.
 
 En juegos con pantalla completa exclusiva puede quedar detrás del juego. Prueba el modo ventana sin bordes. Respeta las restricciones de cada título y de sus sistemas antitrampas.
 

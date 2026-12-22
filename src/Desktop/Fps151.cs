@@ -99,12 +99,16 @@ partial class Luz {
             }
         }
     }
-    FpsStyle151 fps151=new FpsStyle151();
+    volatile FpsStyle151 fps151=new FpsStyle151();
     Counter151 counter151;
-    ToolStripMenuItem fpsToggle151,rtssToggle151;
+    ToolStripMenuItem fpsToggle151,rtssToggle151,retryRtss151;
     long seen151=DateTime.UtcNow.Ticks,send151,read151;
-    int launch151;
-    volatile bool permission151;
+    int launch151,busyRtss151;
+    volatile bool permission151,runningRtss151;
+    long probeRtss151;
+    string errorRtss151="",publishedInfo151="";
+    sealed class RtssReply151 {internal int ticket;internal string status;}
+    RtssReply151 reply151;
     sealed class Frame151 {
         internal long time;
         internal IntPtr window;
@@ -120,13 +124,16 @@ partial class Luz {
         fpsToggle151=new ToolStripMenuItem("Mostrar FPS"){Checked=fps151.on};
         fpsToggle151.Click+=delegate{SetCounter151(fps151.Toggle());};
         rtssToggle151=new ToolStripMenuItem("Abrir RTSS al activar los FPS"){Checked=allow,CheckOnClick=true};
+        retryRtss151=new ToolStripMenuItem("Reintentar inicio de RTSS"){Enabled=false};
+        retryRtss151.Click+=delegate{TryRtss151();};
         permission151=allow;
         rtssToggle151.CheckedChanged+=delegate{
             permission151=rtssToggle151.Checked;
-            if(!permission151)Interlocked.Increment(ref launch151);
+            if(!permission151){Interlocked.Increment(ref launch151);errorRtss151="";}
+            send151=0;
             try{using(var k=Registry.CurrentUser.CreateSubKey(key))k.SetValue("FpsStartRtss151",rtssToggle151.Checked?1:0);}catch{}
         };
-        menu.Items.Add(fpsToggle151);menu.Items.Add(rtssToggle151);
+        menu.Items.Add(fpsToggle151);menu.Items.Add(rtssToggle151);menu.Items.Add(retryRtss151);
     }
     void SetCounter151(FpsStyle151 next){
         bool starting=!fps151.on&&next.on;
@@ -134,71 +141,163 @@ partial class Luz {
         fpsToggle151.Checked=next.on;
         try{using(var k=Registry.CurrentUser.CreateSubKey(key))k.SetValue("Fps151",next.Fields);}catch{}
         if(!next.on){
-            Interlocked.Increment(ref launch151);display151=null;
+            Interlocked.Increment(ref launch151);display151=null;errorRtss151="";
             if(counter151!=null){counter151.Dispose();counter151=null;}
         }
         // A restored preference never starts a second program on login.
-        if(starting&&rtssToggle151.Checked)TryRtss151();
+        if(starting&&permission151)TryRtss151();
     }
     static string RtssFile151(){
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
             @"RivaTuner Statistics Server\RTSS.exe");
     }
-    bool NeedsRtss151(){
+    static bool RunningRtss151(){
         var processes=Process.GetProcessesByName("RTSS");
-        foreach(var running in processes)running.Dispose();
-        if(processes.Length>0)return false;
+        try{
+            if(processes.Length==0)return false;
+            using(var self=Process.GetCurrentProcess())
+                foreach(var p in processes)if(p.SessionId==self.SessionId)return true;
+            return false;
+        }finally{foreach(var p in processes)p.Dispose();}
+    }
+    static ProcessStartInfo VerifyRtss151(){
+        // Explicitly bind the inbox security module. A parent pwsh process can
+        // export PSModulePath entries incompatible with Windows PowerShell 5.1.
+        string root=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0");
+        const string check=@"$ErrorActionPreference='Stop';Import-Module ($PSHOME+'\Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1');$s=Microsoft.PowerShell.Security\Get-AuthenticodeSignature -LiteralPath $env:LUMA_RTSS_FILE;if($s.Status -eq 'Valid' -and $s.SignerCertificate.GetNameInfo('SimpleName',$false) -ceq 'MICRO-STAR INTERNATIONAL CO., LTD.'){exit 0};exit 1";
+        var test=new ProcessStartInfo(Path.Combine(root,"powershell.exe"),
+            "-NoProfile -NonInteractive -Command \""+check+"\""){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=root};
+        test.EnvironmentVariables["PSModulePath"]=Path.Combine(root,"Modules");
+        test.EnvironmentVariables["LUMA_RTSS_FILE"]=RtssFile151();
+        return test;
+    }
+    bool Reading151(){
         var current=display151;
-        return current==null||current.value==0||current.window!=GetForegroundWindow()||rhythm.ElapsedMilliseconds-current.time>=3200;
+        return current!=null&&current.value>0&&current.window==GetForegroundWindow()&&
+            rhythm.ElapsedMilliseconds-current.time<3400;
+    }
+    bool CurrentRequest151(int ticket){
+        return !stop&&ticket==Volatile.Read(ref launch151)&&fps151.on&&permission151&&!Reading151();
+    }
+    string OpenRtss151(int ticket){
+        if(!CurrentRequest151(ticket))return "idle";
+        if(RunningRtss151())return "running";
+        string file=RtssFile151();
+        if(!Path.IsPathRooted(file)||!File.Exists(file))return "missing";
+        string folder=Path.GetDirectoryName(file);
+        if(((File.GetAttributes(folder)|File.GetAttributes(file))&FileAttributes.ReparsePoint)!=0)return "blocked";
+        // Keep the same image read-locked through signature verification and
+        // ShellExecute. Windows handles consent according to RTSS's manifest.
+        using(var held=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read)){
+            try{
+                using(var p=Process.Start(VerifyRtss151()))
+                    if(p==null||!p.WaitForExit(15000)||p.ExitCode!=0)return "blocked";
+            }catch(Exception){return "blocked";}
+            if(RunningRtss151())return "running";
+            if(!CurrentRequest151(ticket))return "idle";
+            using(var p=Process.Start(new ProcessStartInfo(file){UseShellExecute=true,WorkingDirectory=folder,
+                WindowStyle=ProcessWindowStyle.Hidden})){}
+        }
+        // A shell call can return before RTSS is ready or be delegated to an
+        // existing instance. Confirm a running process in this session.
+        for(int n=0;n<10&&!stop;n++){
+            Thread.Sleep(180);
+            if(RunningRtss151())return "running";
+        }
+        return "failed";
     }
     void TryRtss151(){
+        if(stop||!fps151.on||!permission151||Reading151()||
+            Interlocked.CompareExchange(ref busyRtss151,1,0)!=0)return;
         int ticket=Interlocked.Increment(ref launch151);
+        send151=0;errorRtss151="";
         ThreadPool.QueueUserWorkItem(delegate{
-            try{
-                string file=RtssFile151();
-                if(!Path.IsPathRooted(file)||!File.Exists(file))return;
-                if(!NeedsRtss151())return;
-                string folder=Path.GetDirectoryName(file);
-                if(((File.GetAttributes(folder)|File.GetAttributes(file))&FileAttributes.ReparsePoint)!=0)return;
-                // Verify the installed vendor image first. The shell honours its
-                // manifest (including a possible Windows consent prompt).
-                using(var held=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read)){
-                    const string check=@"$s=Microsoft.PowerShell.Security\Get-AuthenticodeSignature -LiteralPath $env:LUMA_RTSS_FILE -ErrorAction Stop;if($s.Status -eq 'Valid' -and $s.SignerCertificate.GetNameInfo('SimpleName',$false) -ceq 'MICRO-STAR INTERNATIONAL CO., LTD.'){exit 0};exit 1";
-                    var test=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),
-                        "-NoProfile -NonInteractive -Command \""+check+"\""){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=folder};
-                    test.EnvironmentVariables["LUMA_RTSS_FILE"]=file;
-                    using(var p=Process.Start(test))if(!p.WaitForExit(15000)||p.ExitCode!=0)return;
-                    if(stop||ticket!=Volatile.Read(ref launch151)||!fps151.on||!permission151||!NeedsRtss151())return;
-                    using(var p=Process.Start(new ProcessStartInfo(file){UseShellExecute=true,WorkingDirectory=folder,
-                        WindowStyle=ProcessWindowStyle.Hidden})){}
-                }
-            }catch(Exception){
-                try{BeginInvoke((Action)delegate{
-                    if(!stop&&fps151.on&&tray!=null)tray.ShowBalloonTip(3500,"Luma · FPS",
-                        "RTSS no se abrió. El contador espera una lectura compatible.",ToolTipIcon.Info);
-                });}catch(InvalidOperationException){}
+            var reply=new RtssReply151{ticket=ticket,status="failed"};
+            try{reply.status=OpenRtss151(ticket);}
+            catch(System.ComponentModel.Win32Exception ex){reply.status=ex.NativeErrorCode==1223?"consent":"failed";}
+            catch(Exception){reply.status="failed";}
+            finally{
+                // Consume on the tray timer. The main Form can lack a handle
+                // when the app was started directly in the notification area.
+                Interlocked.Exchange(ref reply151,reply);
+                Interlocked.Exchange(ref busyRtss151,0);
             }
         });
     }
+    static string FpsInfo151(bool enabled,bool live,bool permitted,bool busy,bool running,string error){
+        if(!enabled)return "off";
+        if(live)return "live";
+        if(running)return "running";
+        if(!permitted)return "idle";
+        if(busy)return "starting";
+        switch(error){
+            case "missing":case "blocked":case "consent":case "failed":return error;
+            default:return "idle";
+        }
+    }
+    static string FpsTip151(string state){
+        switch(state){
+            case "missing":return "RTSS no está instalado en la carpeta habitual.";
+            case "blocked":return "No se pudo validar la firma de RTSS. Luma canceló el inicio.";
+            case "consent":return "Se canceló el permiso de Windows. Puedes reintentar desde la bandeja de Luma.";
+            case "failed":return "RTSS no se abrió. Puedes reintentar desde la bandeja de Luma.";
+            case "running":return "RTSS activo. Esperando datos de un juego compatible.";
+            case "starting":return "Verificando RTSS. Windows puede pedir autorización.";
+            case "live":return "Luma está recibiendo los FPS del juego.";
+            case "off":return "Activa el contador de FPS para continuar.";
+            default:return "Sin datos. Habilita el inicio de RTSS y pulsa Reintentar.";
+        }
+    }
+    string CounterStatus151(){
+        var reply=Interlocked.Exchange(ref reply151,null);
+        if(reply!=null&&reply.ticket==Volatile.Read(ref launch151)){
+            if(reply.status=="running")runningRtss151=true;
+            errorRtss151=reply.status;
+        }
+        string state=FpsInfo151(fps151.on,Reading151(),permission151,
+            Volatile.Read(ref busyRtss151)!=0,runningRtss151,errorRtss151);
+        if(state=="live"||state=="running")errorRtss151="";
+        retryRtss151.Enabled=permission151&&fps151.on&&state!="running"&&state!="live"&&state!="starting";
+        retryRtss151.ToolTipText=FpsTip151(state);
+        fpsToggle151.ToolTipText=FpsTip151(state);
+        if(reply!=null&&state==errorRtss151&&state!="idle"&&tray!=null){
+            try{tray.ShowBalloonTip(4500,"Luma · FPS",FpsTip151(state),ToolTipIcon.Warning);}catch{}
+        }
+        return state;
+    }
     void RememberFps151(IntPtr window,int pid,double fps){
-        display151=new Frame151{time=rhythm.ElapsedMilliseconds,window=window,pid=pid,
+        long t=rhythm.ElapsedMilliseconds;
+        display151=new Frame151{time=t,window=window,pid=pid,
             value=fps>=.5&&fps<=10000?(int)Math.Round(fps,MidpointRounding.AwayFromZero):0};
+        // Already on the metrics worker. Never enumerate system processes on
+        // the UI thread. Pick up RTSS opened or closed outside Luma.
+        if(fps151.on&&t>=probeRtss151&&Volatile.Read(ref busyRtss151)==0){
+            probeRtss151=t+2400;
+            try{runningRtss151=RunningRtss151();}catch{runningRtss151=false;}
+        }
     }
     void TickCounter151(){
         try{
             long t=rhythm.ElapsedMilliseconds;
             if(t>=read151){
                 read151=t+300;
-                if(WidgetWants129()){
-                    long now=DateTime.UtcNow.Ticks;
+                bool listening=WidgetWants129();
+                long now=DateTime.UtcNow.Ticks;
+                if(listening)try{
                     string file=Path.Combine(wd,"fps-select151.txt");
                     var req=new FileInfo(file);
                     if(req.Exists&&req.Length<=96&&(req.Attributes&FileAttributes.ReparsePoint)==0){
                         var next=FpsStyle151.Command(File.ReadAllText(file),now,ref seen151);
                         if(next!=null)SetCounter151(next);
                     }
-                    if(t>=send151&&PadWrite61(wd,"fps-state151.txt",now.ToString(CultureInfo.InvariantCulture)+" "+fps151.Fields))
-                        send151=t+1800;
+                }catch(IOException){}catch(UnauthorizedAccessException){}
+                string state=CounterStatus151();
+                if(listening&&(t>=send151||publishedInfo151!=state)){
+                    string stamp=now.ToString(CultureInfo.InvariantCulture)+" ";
+                    bool infoSent=PadWrite61(wd,"fps-info151.txt",stamp+state);
+                    if(PadWrite61(wd,"fps-state151.txt",stamp+fps151.Fields)&&infoSent){
+                        send151=t+1800;publishedInfo151=state;
+                    }
                 }
             }
             if(!fps151.on)return;
