@@ -38,6 +38,7 @@ $original=Join-Path $folder 'Original'
 $sample=[pscustomobject]@{Name='Luma.RGB.Widget';InstallLocation='other';Status='Ok';IsDevelopmentMode=$true}
 function Get-AppxPackage([string]$Name){if($Name -ne 'Luma.RGB.Widget'){throw 'Unexpected application lookup'};if($script:sample){return $script:sample}}
 function Add-AppxPackage {throw 'Unexpected installation'}
+function Set-Widget151Owner {throw 'Unexpected owner update'}
 function Remove-AppxPackage {throw 'Unexpected removal'}
 function Save-Widget122Package($Pin,[string]$Path){
     if(!$CheckBuild){throw 'No packages available'}
@@ -86,7 +87,7 @@ try{
         Confirm-Widget122 ((Get-FileHash -LiteralPath "$runtime\Microsoft.NET.CoreRuntime.2.2.appx").Hash -ceq (Get-FileHash -LiteralPath "$repo\.cache\runtime\tools\Appx\Microsoft.NET.CoreRuntime.2.2.appx").Hash) 'Runtime AppX intact'
         # Simulate a previous release solely in this temporary folder. The
         # registration and all package operations are fakes defined above.
-        $sample=[pscustomobject]@{Name='Luma.RGB.Widget';InstallLocation="$runtime\Widget";Status='Ok';IsDevelopmentMode=$true;Version='6.7.0.0';PackageFullName='Luma.RGB.Widget_test'}
+        $sample=[pscustomobject]@{Name='Luma.RGB.Widget';InstallLocation="$runtime\Widget";Status='Ok';IsDevelopmentMode=$true;Version='6.7.1.0';PackageFullName='Luma.RGB.Widget_6.7.1.0_x64__0123456789abc';PackageFamilyName='Luma.RGB.Widget_0123456789abc'}
         function Get-Widget122Requirements {0}
         function Get-Widget129Owner {$script:owner129}
         $owner129='other'
@@ -141,7 +142,9 @@ try{
     $scenario=Join-Path $folder 'migration'
     $runtime=Join-Path $scenario 'Runtime'
     $original=Join-Path $scenario 'Original'
-    $sample=[pscustomobject]@{Name='Luma.RGB.Widget';InstallLocation="$runtime\Widget";Status='Ok';IsDevelopmentMode=$true;Version='6.7.0.0';PackageFullName='Luma.RGB.Widget_test'}
+    $before151=[pscustomobject]@{Name='Luma.RGB.Widget';InstallLocation="$runtime\Widget";Status='Ok';IsDevelopmentMode=$true;Version='6.7.0.0';PackageFullName='Luma.RGB.Widget_6.7.0.0_x64__0123456789abc';PackageFamilyName='Luma.RGB.Widget_0123456789abc'}
+    $after151=[pscustomobject]@{Name='Luma.RGB.Widget';InstallLocation="$runtime\Widget";Status='Ok';IsDevelopmentMode=$true;Version='6.7.1.0';PackageFullName='Luma.RGB.Widget_6.7.1.0_x64__0123456789abc';PackageFamilyName='Luma.RGB.Widget_0123456789abc'}
+    $sample=$before151
     $owner151=$sample.PackageFullName
     $attempts151=@()
     $mode151='ok'
@@ -152,15 +155,24 @@ try{
     $incoming151=Join-Path $original 'Widget\entrypoint\LumaPanel.exe'
     function Get-Widget129Owner {$script:owner151}
     function Get-Widget122Requirements {0}
-    function Add-AppxPackage([string]$Register,[switch]$ForceTargetApplicationShutdown){
-        if($Register -cne $script:testManifest151 -or !$ForceTargetApplicationShutdown){throw 'Unexpected registration'}
-        $hash=(Get-FileHash -LiteralPath $Register).Hash
+    function Set-Widget151Owner([string]$Before,[string]$After){
+        if($Before -cne $script:owner151 -or $script:mode151 -eq 'owner'){throw 'Owner update rejected'}
+        $script:owner151=$After
+    }
+    function Add-AppxPackage([switch]$Register,[string]$Path,[switch]$ForceTargetApplicationShutdown,[switch]$ForceUpdateFromAnyVersion){
+        if(!$Register -or $Path -cne $script:testManifest151 -or !$ForceTargetApplicationShutdown){throw 'Unexpected registration'}
+        $hash=(Get-FileHash -LiteralPath $Path).Hash
         $script:attempts151+=$hash
         if($hash -ceq (Get-Widget151ManifestHash)){
+            if($ForceUpdateFromAnyVersion){throw 'Downgrade flag used on upgrade'}
             if($script:mode151 -eq 'fail'){throw 'Simulation of a registration error'}
+            $script:sample=$script:after151
             if($script:mode151 -eq 'stale'){return}
+        }else{
+            if(!$ForceUpdateFromAnyVersion){throw 'Missing rollback flag'}
+            $script:sample=$script:before151
         }
-        $script:registered151=[IO.File]::ReadAllText($Register)
+        $script:registered151=[IO.File]::ReadAllText($Path)
     }
     function Get-AppxPackageManifest([string]$Package){
         if($Package -cne $script:sample.PackageFullName){throw 'Wrong registration'}
@@ -176,7 +188,7 @@ try{
     }
     foreach($dir in $runtime,$original){[void][IO.Directory]::CreateDirectory("$dir\Widget\entrypoint")}
     $new151=[IO.File]::ReadAllText("$repo\src\Widget\AppxManifest.xml")
-    $old151=$new151.Replace('Iluminación, mando, audio y FPS','Iluminación, mando y audio').Replace(
+    $old151=$new151.Replace('Version="6.7.1.0"','Version="6.7.0.0"').Replace('Iluminación, mando, audio y FPS','Iluminación, mando y audio').Replace(
         'Iluminación, mando, audio, rendimiento y contador FPS','Color, modos de iluminación, mando y perfiles de audio').Replace(
         '<Height>500','<Height>176').Replace('<Width>478','<Width>442').Replace('<MinHeight>365','<MinHeight>112').Replace(
         '<MaxHeight>690','<MaxHeight>204').Replace('<MaxWidth>640','<MaxWidth>540')
@@ -187,7 +199,14 @@ try{
     Confirm-Widget122 ((Get-FileHash -LiteralPath $testManifest151).Hash -ceq (Get-Widget151ManifestHash -Previous)) 'Original release manifest'
     [IO.File]::WriteAllText($binary,'old panel')
     [IO.File]::WriteAllText($incoming151,'dashboard')
-    foreach($i in 1..184){[IO.File]::WriteAllText("$runtime\fixture$i.txt",'test')}
+    $support151=[IO.File]::ReadAllText("$repo\installer\GameBar.ps1")
+    $oldSupport151=$support151.Replace("'6.7.1.0'","'6.7.0.0'")
+    $start151=$oldSupport151.IndexOf('    }elseif($current.Count -and [version]$current[0].Version -eq $version){')
+    $end151=$oldSupport151.IndexOf('    }else{',$start151)
+    $oldSupport151=$oldSupport151.Remove($start151,$end151-$start151)
+    [IO.File]::WriteAllText("$runtime\GameBar.ps1",$oldSupport151,[Text.Encoding]::UTF8)
+    [IO.File]::WriteAllText("$original\GameBar.ps1",$support151,[Text.Encoding]::UTF8)
+    foreach($i in 1..183){[IO.File]::WriteAllText("$runtime\fixture$i.txt",'test')}
     Save-FixtureReceipt151
     $initialReceipt=(Get-FileHash -LiteralPath $receipt).Hash
     $owner151='other'
@@ -209,13 +228,16 @@ try{
     try{Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 16) 'Busy manifest cancels migration'}
     finally{$lease.Dispose()}
     Confirm-Widget122 (!$attempts151.Count -and [IO.File]::ReadAllText($binary) -ceq 'old panel') 'No registration or binary change on rejected inputs'
-    foreach($mode151 in 'fail','stale','receipt'){
+    foreach($mode151 in 'fail','stale','owner','receipt'){
         $attempts151=@()
         if($mode151 -eq 'receipt'){$lease=[IO.File]::Open($receipt,'Open','Read','Read')}
         try{Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 16) "Reject failed migration $mode151"}
         finally{if($mode151 -eq 'receipt'){$lease.Dispose()}}
-        Confirm-Widget122 ($attempts151.Count -eq 2 -and $attempts151[0] -ceq (Get-Widget151ManifestHash) -and
-            $attempts151[1] -ceq (Get-Widget151ManifestHash -Previous)) "Restore only the registered previous manifest $mode151"
+        Confirm-Widget122 ($attempts151[0] -ceq (Get-Widget151ManifestHash) -and
+            (($mode151 -eq 'fail' -and $attempts151.Count -eq 1) -or ($attempts151.Count -eq 2 -and
+             $attempts151[1] -ceq (Get-Widget151ManifestHash -Previous)))) "Restore only the registered previous manifest $mode151"
+        Confirm-Widget122 ($sample.PackageFullName -ceq $before151.PackageFullName -and $owner151 -ceq $before151.PackageFullName -and
+            [IO.File]::ReadAllText("$runtime\GameBar.ps1") -ceq $oldSupport151) "Restore original package ownership and helper $mode151"
         Confirm-Widget122 ($registered151 -ceq $old151 -and [IO.File]::ReadAllText($testManifest151) -ceq $old151 -and
             [IO.File]::ReadAllText($binary) -ceq 'old panel' -and (Get-FileHash -LiteralPath $receipt).Hash -ceq $initialReceipt) "Restore old package and receipt $mode151"
     }
@@ -223,7 +245,13 @@ try{
     $attempts151=@()
     Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 3 -and $registered151 -ceq $new151 -and
         [IO.File]::ReadAllText($binary) -ceq 'dashboard') 'Migrate verified panel and window size together'
+    Confirm-Widget122 ($owner151 -ceq $after151.PackageFullName -and $sample.PackageFullName -ceq $owner151 -and
+        [IO.File]::ReadAllText("$runtime\GameBar.ps1") -ceq $support151) 'Transferred ownership to 6.7.1.0 in the original folder'
     Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 0 -and $attempts151.Count -eq 1) 'Idempotent update with valid receipt'
+    $sample=$before151
+    $owner151=$before151.PackageFullName
+    $registered151=$old151
+    [IO.File]::WriteAllText("$runtime\GameBar.ps1",$oldSupport151,[Text.Encoding]::UTF8)
     [IO.File]::WriteAllText($testManifest151,$old151,[Text.Encoding]::UTF8)
     Save-FixtureReceipt151
     Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 3 -and $attempts151.Count -eq 2) 'Manifest-only update even when binary already matches'

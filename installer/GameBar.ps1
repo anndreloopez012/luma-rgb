@@ -7,7 +7,7 @@ $dev=Join-Path $root 'Widget'
 $msix=Join-Path $root 'LumaWidget.msix'
 $runtime=Join-Path $root 'Microsoft.NET.CoreRuntime.2.2.appx'
 $name='Luma.RGB.Widget'
-$version=[version]'6.7.0.0'
+$version=[version]'6.7.1.0'
 function Test-Widget133Read([string]$file){
     $acl=Get-Acl -LiteralPath $file
     if(!$acl.AreAccessRulesProtected){return $true}
@@ -80,6 +80,13 @@ try{
     if($needRuntime){Add-AppxPackage -Path $runtime}
     if($signed){
         Add-AppxPackage -Path $msix -ForceTargetApplicationShutdown
+    }elseif($current.Count -and [version]$current[0].Version -eq $version){
+        # A same-version development package cannot be registered twice.
+        # Only accept the working local registration in the intended directory.
+        if($current[0].InstallLocation -ine $dev -or $current[0].Status -ne 'Ok' -or
+           $current[0].PackageFullName -cne (Get-ItemPropertyValue $reg 'WidgetOwner57' -ErrorAction SilentlyContinue)){
+            Finish-Widget 16 'Ya hay un registro de Game Bar que requiere revisión.'
+        }
     }else{
         Add-AppxPackage -Register "$dev\AppxManifest.xml" -ForceTargetApplicationShutdown
     }

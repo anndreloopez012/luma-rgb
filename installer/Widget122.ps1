@@ -83,10 +83,10 @@ function Save-Widget122Package($Pin,[string]$Path){
     if($LASTEXITCODE){throw 'No se completó la descarga.'}
 }
 # Reviewed UTF-8/LF development manifests, pinned independently of the user's
-# receipt. Only the dimensions and two display descriptions changed in 15.1.
+# receipt. The larger panel requires an AppX version change in the same family.
 function Get-Widget151ManifestHash([switch]$Previous){
     if($Previous){return '86D41B115E1326310148C8A6118DF3F800FE3C2A9D7322990518D45A89A505FF'}
-    return '458A19F17A9975DC9945DBC086F3D2FBF8C60FBC74965825E3E7EA24AE9E2491'
+    return 'F458390EE1A3EB81E1BC0D9C8EFD60CE9636021A3AEB3E178BB51526D000C423'
 }
 function New-Widget122Runtime([string]$Original,[string]$Stage){
     Assert-Widget122Plain $Original
@@ -103,7 +103,7 @@ function New-Widget122Runtime([string]$Original,[string]$Stage){
     if((Get-FileHash -LiteralPath $xmlPath).Hash -cne (Get-Widget151ManifestHash)){throw 'Manifiesto sin verificar.'}
     [xml]$manifest=[IO.File]::ReadAllText($xmlPath)
     $identity=$manifest.Package.Identity
-    if($identity.Name -cne 'Luma.RGB.Widget' -or $identity.Version -ne '6.7.0.0' -or $identity.Publisher -cne 'CN=LumaLocal' -or $identity.ProcessorArchitecture -ne 'x64' -or $manifest.Package.Applications.Application.Executable -cne 'LumaPanel.exe'){throw 'Manifiesto no compatible.'}
+    if($identity.Name -cne 'Luma.RGB.Widget' -or $identity.Version -ne '6.7.1.0' -or $identity.Publisher -cne 'CN=LumaLocal' -or $identity.ProcessorArchitecture -ne 'x64' -or $manifest.Package.Applications.Application.Executable -cne 'LumaPanel.exe'){throw 'Manifiesto no compatible.'}
     foreach($pin in Get-Widget122Packages){
         $package=Join-Path $Stage ($pin.Alias+'.nupkg')
         try{
@@ -171,24 +171,46 @@ function Test-Widget133Detached([string]$Path){
     }
     return $false
 }
-function Test-Widget151Registration($Package,[switch]$Recover){
-    if((Get-Widget129Owner) -cne $Package.PackageFullName){return $false}
+function Set-Widget151Owner([string]$Before,[string]$After){
+    if((Get-Widget129Owner) -cne $Before){throw 'Cambió el propietario del widget.'}
+    Set-ItemProperty -LiteralPath 'HKCU:\Software\LumaPC' -Name WidgetOwner57 -Value $After -ErrorAction Stop
+}
+function Test-Widget151Registration($Package,[switch]$Recover,[switch]$Upgraded){
+    $next=$Package.PackageFullName.Replace('_6.7.0.0_','_6.7.1.0_')
+    $owner=Get-Widget129Owner
+    if($owner -cne $Package.PackageFullName -and !($Recover -and $owner -ceq $next)){return $false}
     $now=@(Get-AppxPackage Luma.RGB.Widget -ErrorAction Stop)
     if($Recover -and !$now.Count){return $true}
+    $newVersion=$Upgraded -or ($Recover -and $now.Count -eq 1 -and $now[0].PackageFullName -ceq $next)
+    $expected=if($newVersion){$next}else{$Package.PackageFullName}
+    $version=if($newVersion){'6.7.1.0'}else{"$($Package.Version)"}
     return $now.Count -eq 1 -and $now[0].IsDevelopmentMode -and
-        $now[0].PackageFullName -ceq $Package.PackageFullName -and $now[0].Name -ceq 'Luma.RGB.Widget' -and
-        "$($now[0].Version)" -ceq '6.7.0.0' -and $now[0].InstallLocation -ieq $Package.InstallLocation -and
+        $now[0].PackageFullName -ceq $expected -and $now[0].Name -ceq 'Luma.RGB.Widget' -and
+        $now[0].PackageFamilyName -ceq $Package.PackageFamilyName -and "$($now[0].Version)" -ceq $version -and
+        $now[0].InstallLocation -ieq $Package.InstallLocation -and
         ($Recover -or $now[0].Status -eq 'Ok')
 }
 function Register-Widget151Manifest($Package,[string]$Path,[switch]$Recover){
     $approved=Get-Widget151ManifestHash -Previous:$Recover
+    $next=$Package.PackageFullName.Replace('_6.7.0.0_','_6.7.1.0_')
     Assert-Widget122Plain $Path
     if(!(Test-Widget151Registration $Package -Recover:$Recover) -or
        (Get-FileHash -LiteralPath $Path).Hash -cne $approved){throw 'Cambió el registro del widget.'}
-    Add-AppxPackage -Register $Path -ForceTargetApplicationShutdown -ErrorAction Stop | Out-Null
-    if(!(Test-Widget151Registration $Package)){throw 'No se confirmó el registro del widget.'}
-    [xml]$registered=Get-AppxPackageManifest -Package $Package.PackageFullName -ErrorAction Stop
+    if($Recover){
+        if((Get-Widget129Owner) -ceq $next){Set-Widget151Owner $next $Package.PackageFullName}
+        # A rejected upgrade normally leaves the original registration intact.
+        if(!(Test-Widget151Registration $Package)){
+            Add-AppxPackage -Register -Path $Path -ForceTargetApplicationShutdown -ForceUpdateFromAnyVersion -ErrorAction Stop | Out-Null
+        }
+        $fullName=$Package.PackageFullName
+    }else{
+        Add-AppxPackage -Register -Path $Path -ForceTargetApplicationShutdown -ErrorAction Stop | Out-Null
+        $fullName=$next
+    }
+    if(!(Test-Widget151Registration $Package -Upgraded:(!$Recover))){throw 'No se confirmó el registro del widget.'}
+    [xml]$registered=Get-AppxPackageManifest -Package $fullName -ErrorAction Stop
     [xml]$expected=[IO.File]::ReadAllText($Path)
+    if($registered.Package.Identity.Version -cne $expected.Package.Identity.Version){throw 'Versión de panel inesperada.'}
     $xpath='//*[local-name()="GameBarWidget"]/*[local-name()="Window"]/*[local-name()="Size"]'
     $size=$registered.SelectSingleNode($xpath)
     $wanted=$expected.SelectSingleNode($xpath)
@@ -196,6 +218,10 @@ function Register-Widget151Manifest($Package,[string]$Path,[switch]$Recover){
         if(!$size -or !$wanted.$dimension -or $size.$dimension -cne $wanted.$dimension){
             throw 'Windows no confirmó el tamaño del panel.'
         }
+    }
+    if(!$Recover){
+        Set-Widget151Owner $Package.PackageFullName $next
+        if((Get-Widget129Owner) -cne $next){throw 'No se confirmó el propietario del panel.'}
     }
 }
 function Update-Widget129Runtime([string]$Base,$Package){
@@ -208,9 +234,13 @@ function Update-Widget129Runtime([string]$Base,$Package){
     $xml='Widget\AppxManifest.xml'
     $manifest=Join-Path $runtime $xml
     $incoming=Join-Path $original $xml
+    $helper=Join-Path $runtime 'GameBar.ps1'
+    $newHelper=Join-Path $original 'GameBar.ps1'
     if(!$Package.IsDevelopmentMode -or $Package.Name -cne 'Luma.RGB.Widget' -or
         $Package.InstallLocation -ine (Join-Path $runtime 'Widget') -or
-        "$($Package.Version)" -cne '6.7.0.0' -or !$Package.PackageFullName -or
+        "$($Package.Version)" -cnotin '6.7.0.0','6.7.1.0' -or
+        $Package.PackageFullName -cnotmatch '\ALuma\.RGB\.Widget_6\.7\.[01]\.0_x64__[a-z0-9]{13}\z' -or
+        $Package.PackageFullName.Replace(('_'+$Package.Version+'_x64__'),'_') -cne $Package.PackageFamilyName -or
         (Get-Widget129Owner) -cne $Package.PackageFullName -or ![IO.File]::Exists($receipt)){return 0}
     $stage=Join-Path $Base ('refresh-'+[guid]::NewGuid().ToString('N'))
     $target=Join-Path $runtime $entry
@@ -221,6 +251,7 @@ function Update-Widget129Runtime([string]$Base,$Package){
     $nextXml=Join-Path $stage 'new.xml'
     $previousXml=Join-Path $stage 'previous.xml'
     $swappedXml=$false
+    $swappedHelper=$false
     $keep=$false
     $created=$false
     try{
@@ -238,6 +269,7 @@ function Update-Widget129Runtime([string]$Base,$Package){
         if($files.Count -ne $lines.Length){return 16}
         $index=-1
         $xmlIndex=-1
+        $helperIndex=-1
         foreach($file in $files){
             $relative=$file.FullName.Substring($runtime.Length+1)
             $hash=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
@@ -245,10 +277,17 @@ function Update-Widget129Runtime([string]$Base,$Package){
             if($i -lt 0){return 16}
             if($relative -ceq $entry){$index=$i;$old=$hash}
             if($relative -ceq $xml){$xmlIndex=$i;$oldXml=$hash}
+            if($relative -ceq 'GameBar.ps1'){$helperIndex=$i;$helperHash=$hash}
         }
-        if($index -lt 0 -or $xmlIndex -lt 0){return 16}
-        $migrate=$oldXml -cne $approved
-        if($migrate -and $oldXml -cne (Get-Widget151ManifestHash -Previous)){return 16}
+        if($index -lt 0 -or $xmlIndex -lt 0 -or $helperIndex -lt 0){return 16}
+        $migrate="$($Package.Version)" -ceq '6.7.0.0'
+        if($oldXml -cne (Get-Widget151ManifestHash -Previous:$migrate)){return 16}
+        Assert-Widget122Plain $newHelper
+        $helperUpdate=(Get-FileHash -LiteralPath $newHelper).Hash
+        if($migrate){
+            if($helperHash -cne '1533F06B30335CEBC265E50EA520150BFB883FB6E3F972D425BCE0954257A906' -or
+               $helperUpdate -cne '71B3A92AA75ECAF87A5859A7637CC794048DE0CB98EAB82DD6B50DA4740B784F'){return 16}
+        }elseif($helperHash -cne $helperUpdate){return 16}
         $updated=(Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
         $detached=Test-Widget133Detached $target
         if($updated -ceq $old -and !$detached -and !$migrate){return 0}
@@ -271,10 +310,14 @@ function Update-Widget129Runtime([string]$Base,$Package){
             [IO.File]::Copy($incoming,$nextXml,$false)
             if((Get-FileHash -LiteralPath $nextXml).Hash -cne $approved){return 16}
             $lines[$xmlIndex]=$approved+'  '+$xml
+            [IO.File]::Copy($newHelper,(Join-Path $stage 'new.ps1'),$false)
+            if((Get-FileHash -LiteralPath (Join-Path $stage 'new.ps1')).Hash -cne $helperUpdate){return 16}
+            $lines[$helperIndex]=$helperUpdate+'  GameBar.ps1'
         }
         [IO.File]::WriteAllLines($next,$lines)
         if(!(Test-Widget151Registration $Package) -or
             (Get-FileHash -LiteralPath $manifest).Hash -cne $oldXml -or
+            (Get-FileHash -LiteralPath $helper).Hash -cne $helperHash -or
             (Get-FileHash -LiteralPath $receipt).Hash -cne $receiptHash -or
             (Get-FileHash -LiteralPath $target).Hash -cne $old){return 16}
         if($detached){
@@ -287,10 +330,13 @@ function Update-Widget129Runtime([string]$Base,$Package){
         try{
             if((Get-FileHash -LiteralPath $target).Hash -cne $updated){throw 'El archivo cambió durante la actualización.'}
             if($migrate){
+                [IO.File]::Replace((Join-Path $stage 'new.ps1'),$helper,(Join-Path $stage 'previous.ps1'))
+                $swappedHelper=$true
                 [IO.File]::Replace($nextXml,$manifest,$previousXml)
                 $swappedXml=$true
                 Register-Widget151Manifest $Package $manifest
                 if((Get-FileHash -LiteralPath $manifest).Hash -cne $approved -or
+                    (Get-FileHash -LiteralPath $helper).Hash -cne $helperUpdate -or
                     (Get-FileHash -LiteralPath $target).Hash -cne $updated -or
                     (Get-FileHash -LiteralPath $receipt).Hash -cne $receiptHash){throw 'Cambió la copia registrada.'}
             }
@@ -303,6 +349,10 @@ function Update-Widget129Runtime([string]$Base,$Package){
             if($swappedXml){
                 if((Get-FileHash -LiteralPath $manifest).Hash -cne $approved){throw 'El manifiesto cambió durante el registro.'}
                 [IO.File]::Replace($previousXml,$manifest,(Join-Path $stage 'failed.xml'))
+            }
+            if($swappedHelper){
+                if((Get-FileHash -LiteralPath $helper).Hash -cne $helperUpdate){throw 'Cambió el archivo de soporte.'}
+                [IO.File]::Replace((Join-Path $stage 'previous.ps1'),$helper,(Join-Path $stage 'failed.ps1'))
             }
             if($detached){
                 [IO.File]::Move($target,(Join-Path $stage 'failed.exe'))
@@ -317,7 +367,7 @@ function Update-Widget129Runtime([string]$Base,$Package){
     finally{
         if($created -and !$keep){
             if($detached -and [IO.File]::Exists($pending)){[IO.File]::Delete($pending)}
-            foreach($name in 'new.exe','previous.exe','next.txt','old.txt','failed.exe','new.xml','previous.xml','failed.xml'){[IO.File]::Delete((Join-Path $stage $name))}
+            foreach($name in 'new.exe','previous.exe','next.txt','old.txt','failed.exe','new.xml','previous.xml','failed.xml','new.ps1','previous.ps1','failed.ps1'){[IO.File]::Delete((Join-Path $stage $name))}
             [IO.Directory]::Delete($stage,$false)
         }
     }
