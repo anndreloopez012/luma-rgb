@@ -20,6 +20,10 @@ En caso de error de permisos o si usas un `file_apps` personalizado, Luma evita 
 
 ## 2. Vincula la consola
 
+En la portátil usa **Probar conexión** para enviar seis pings únicamente al escritorio indicado. La mediana, la variación y la cantidad de respuestas orientan la elección entre Ahorro, Equilibrado y Detalle. **Aplicar sugerencia** cambia la vista previa. Pulsa **Guardar** para confirmar. El ping no mide ancho de banda y algunos equipos lo bloquean. La prueba es opcional.
+
+La última lista válida sigue disponible si Moonlight entrega una fila truncada o cambia el formato del catálogo. Reintenta con **Guardar y sincronizar**. Una respuesta válida sin juegos publicados sí vacía la categoría.
+
 1. Luma busca primero la ubicación elegida, luego el cliente portátil gestionado por el módulo y después las ubicaciones habituales de instalación. Si ya tienes Moonlight en otra ubicación, usa **Elegir Moonlight.exe** y selecciona el ejecutable oficial que usas normalmente. **Detectar** vuelve a la búsqueda automática. Los enlaces de Moonlight permanecen en su ubicación original.
 2. Introduce la dirección del escritorio. Si ya vinculaste esa PC con ese mismo cliente, ve al paso 4.
 3. Pulsa **Vincular**. En el escritorio usa **Abrir servidor y PIN** para confirmar el código mostrado por Moonlight. Nunca compartas el código, tus credenciales o el material criptográfico del cliente. Si se muestra una advertencia inesperada, verifica el servidor antes de continuar.

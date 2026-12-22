@@ -174,6 +174,9 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
         <TextBlock Text="IP y puerto del escritorio" Style="{StaticResource Sub}" Margin="0,12,0,4"/>
         <TextBox Name="Address" MaxLength="21" ToolTip="IP privada o IP:puerto" AutomationProperties.Name="Dirección del escritorio"/>
         <UniformGrid Columns="2" Margin="0,6,0,0"><Button Name="Pair" Style="{StaticResource Go}">Vincular</Button><Button Name="Open" Margin="0,3">Moonlight</Button></UniformGrid>
+        <Button Name="Measure" Margin="0,6,0,0" ToolTip="Envía seis pings solo al escritorio indicado. No mide el ancho de banda.">Probar conexión</Button>
+        <TextBlock Name="LinkQuality" Margin="0,6,0,0" Style="{StaticResource Sub}" Foreground="#8FF2D6" AutomationProperties.LiveSetting="Polite"/>
+        <Button Name="UsePreset" Visibility="Collapsed" Margin="0,6,0,0" Background="#223C42">Aplicar sugerencia</Button>
        </StackPanel>
       </StackPanel>
      </Border>
@@ -293,13 +296,17 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
         $ui.Save.IsEnabled=$enabled
     }
     function Start-StreamWork110([string]$Mode){
+        if($state.job){return}
+        if($Mode -eq 'Measure'){$destination=ConvertTo-StreamHost110 $ui.Address.Text.Trim()}
         $state.step=$Mode
         $state.job=[PowerShell]::Create()
         $null=$state.job.AddCommand($entryPoint).AddParameter('Action',$Mode).AddParameter('Edition',$Kind)
+        if($Mode -eq 'Measure'){$null=$state.job.AddParameter('Id',$destination)}
         $state.async=$state.job.BeginInvoke()
         Set-StreamEnabled110 $false
         $timer.Start()
-        if($Mode -eq 'Refresh'){Set-StreamNote110 'Consultando la biblioteca de tu PC…'}else{Set-StreamNote110 'Comprobando el componente oficial. Espera al asistente.'}
+        if($Mode -eq 'Measure'){Set-StreamNote110 'Midiendo el tiempo de ida y vuelta al escritorio…'}
+        elseif($Mode -eq 'Refresh'){Set-StreamNote110 'Consultando la biblioteca de tu PC…'}else{Set-StreamNote110 'Comprobando el componente oficial. Espera al asistente.'}
     }
     function Save-StreamProfile110 {
         $item=[ordered]@{address=(ConvertTo-StreamHost110 $ui.Address.Text.Trim());resolution=$ui.Resolution.SelectedItem;fps=[int]$ui.Rate.SelectedItem
@@ -441,6 +448,10 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
             }
             $ui.LocalSound.IsChecked=$p.localAudio
             $ui.Adaptive.IsChecked=($p.adaptive -is [bool] -and $p.adaptive)
+            $file152=Join-Path $LumaStreamRoot 'stream.json'
+            if([IO.File]::Exists($file152)){
+                try{if((Read-StreamJson110 $file152).address -ceq $p.address){$ui.LinkQuality.Text='Último cambio del catálogo · '+[IO.File]::GetLastWriteTime($file152).ToString('dd/MM HH:mm')}}catch{}
+            }
             Set-StreamNote110 'Vincula Moonlight y sincroniza para ver los títulos en Playnite.'
         }
     }
@@ -465,7 +476,12 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
         try{
             $result=$state.job.EndInvoke($state.async)
             if($state.job.Streams.Error.Count -gt 0){throw 'Revisa el enlace con el escritorio y vuelve a intentarlo.'}
-            if($state.step -eq 'Refresh'){
+            if($state.step -eq 'Measure'){
+                $ui.LinkQuality.Text=$result[0].label
+                $ui.UsePreset.Tag=$result[0].suggestion
+                $ui.UsePreset.Visibility=if($ui.UsePreset.Tag){'Visible'}else{'Collapsed'}
+                Set-StreamNote110 'Prueba local de latencia. La calidad de vídeo también depende del ancho de banda.'
+            }elseif($state.step -eq 'Refresh'){
                 if([int]$result[0] -gt 0){Set-StreamNote110 "$($result[0]) juegos sincronizados. Actualiza la biblioteca en Playnite."}
                 else{Set-StreamNote110 'No se encontraron títulos publicados por Luma. Revisa el escritorio.'}
             }else{Initialize-StreamView110}
@@ -513,6 +529,14 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
         }catch{Set-StreamNote110 $_.Exception.Message -Warn}
     })
     $ui.Open.add_Click({try{Start-StreamClient110 ''}catch{Set-StreamNote110 $_.Exception.Message -Warn}})
+    $ui.Address.add_TextChanged({$ui.LinkQuality.Text='';$ui.UsePreset.Visibility='Collapsed';$ui.UsePreset.Tag=$null})
+    $ui.Measure.add_Click({try{$ui.UsePreset.Visibility='Collapsed';$ui.LinkQuality.Text='';Start-StreamWork110 'Measure'}catch{Set-StreamNote110 $_.Exception.Message -Warn}})
+    $ui.UsePreset.add_Click({
+        if($ui.UsePreset.Tag -cin @('Travel','Balance','Detail')){
+            $ui[$ui.UsePreset.Tag].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+            Set-StreamNote110 'Comprueba la calidad elegida. Pulsa Guardar para conservarla.'
+        }
+    })
     $ui.Pair.add_Click({
         try{
             $address=ConvertTo-StreamHost110 $ui.Address.Text.Trim()

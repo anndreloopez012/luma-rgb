@@ -113,6 +113,21 @@ try{
     Start-StreamGame110 $token
     Assert-Stream110 ($script:StreamTestLine -ceq $line -and $script:StreamTestWait) 'Wait for Moonlight when launched from Playnite'
     $before=(Get-FileHash -LiteralPath $Manifest).Hash
+    $original=$csv
+    foreach($broken in @($original.Substring(0,$original.Length-4),($original -replace 'Boxart URL','Boxart URL, Foobar'),($original -replace '23,false','23,invalid'),($original+[Environment]::NewLine+'"Luma - broken",42,false,false,false,false,""'))){
+        $csv=$broken
+        Deny-Stream110 {Sync-Stream110} 'Incomplete or unsupported list'
+        Assert-Stream110 ((Get-FileHash -LiteralPath $Manifest).Hash -eq $before) 'Preserve old list on incomplete response'
+    }
+    $csv=$header+[Environment]::NewLine
+    Assert-Stream110 ((Sync-Stream110) -eq 0 -and (Read-StreamJson110 $Manifest).games.Count -eq 0) 'Valid empty catalog'
+    $csv=$original
+    Assert-Stream110 ((Sync-Stream110) -eq 1) 'Repopulate'
+    Assert-Stream110 ((Get-LinkReport152 @(3,4,5,7,8,6)).suggestion -ceq 'Detail') 'Local link'
+    Assert-Stream110 ((Get-LinkReport152 @(10,11,14,12,9,15)).suggestion -ceq 'Balance') 'Moderate delay'
+    Assert-Stream110 ((Get-LinkReport152 @(1,2,3,-1,9,11)).suggestion -ceq 'Travel') 'Lost response'
+    Assert-Stream110 (!(Get-LinkReport152 @(-1,-1,-1,-1,-1,-1)).suggestion) 'Unknown delay'
+    Deny-Stream110 {Measure-Stream152 'example.org'} 'Reject non-local address before test'
     function Get-StreamList110 {throw 'fixture offline'}
     Deny-Stream110 {Sync-Stream110} 'Offline'
     Assert-Stream110 ((Get-FileHash -LiteralPath $Manifest).Hash -eq $before) 'Offline manifest retained'

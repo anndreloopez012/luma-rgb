@@ -2,7 +2,7 @@
 # Only fixed launch targets and a Playnite GUID may become a server command.
 [CmdletBinding()]
 param(
-    [ValidateSet('Install','Configure','Launch','Refresh','Status','Verify')][string]$Action='Configure',
+    [ValidateSet('Install','Configure','Launch','Refresh','Status','Verify','Measure')][string]$Action='Configure',
     [ValidateSet('desktop','handheld')][string]$Edition='desktop',
     [string]$Id
 )
@@ -343,18 +343,34 @@ function Get-StreamList110([string]$Address,[switch]$Simple){
 }
 function ConvertTo-StreamGames110([string]$Raw,[string]$Client){
     $found=@{}
-    $csv=$Raw -cmatch '^Name, ID, '
-    foreach($line in $Raw -split '\r?\n'){
+    $error152='Moonlight devolvió una lista incompleta. Conservamos el catálogo anterior. Vuelve a sincronizar.'
+    if([string]::IsNullOrWhiteSpace($Raw) -or $Raw.Length -gt 4000000){throw $error152}
+    $lines=$Raw -split '\r?\n'
+    $csv=$lines[0] -ceq 'Name, ID, HDR Support, App Collection Game, Hidden, Direct Launch, Boxart URL'
+    if(!$csv -and $lines[0] -match '^\s*Name\s*,\s*ID'){throw $error152}
+    $pending=[Collections.Generic.List[object]]::new()
+    for($k=[int]$csv;$k -lt $lines.Count;$k++){
+        $line=$lines[$k]
+        if([string]::IsNullOrWhiteSpace($line)){continue}
         $art='';$label=$line
         if($csv){
-            if($line -cnotmatch '^"(Luma - [^"]+)",([0-9]+),(?:true|false),(?:true|false),false,(?:true|false),"([^"]*)"$'){continue}
+            if($line -cnotmatch '^"((?:[^"]|"")*)",[0-9]+,(?:true|false),(?:true|false),(true|false),(?:true|false),"((?:[^"]|"")*)"$'){throw $error152}
+            if($Matches[2] -eq 'true'){continue}
             $label=$Matches[1]
             $art=$Matches[3]
         }
         $entry=Get-StreamMatch110 $label
-        if(!$entry){continue}
+        if(!$entry){
+            if($label -match '^\s*"?Luma\s*-'){throw $error152}
+            continue
+        }
         if($found[$entry.id] -or $found.Count -ge 500){throw 'Lista duplicada o demasiado grande.'}
         $found[$entry.id]=$true
+        $pending.Add([pscustomobject]@{entry=$entry;art=$art})
+    }
+    # Validate the complete response before replacing even one cached image.
+    foreach($item in $pending){
+        $entry=$item.entry;$label=$entry.app;$art=$item.art
         $cover=''
         if($art -cmatch '^file:///[a-zA-Z]:/'){
             $uri=[uri]$art
@@ -365,6 +381,30 @@ function ConvertTo-StreamGames110([string]$Raw,[string]$Client){
         }
         [pscustomobject]@{id=$entry.id;name=$entry.name;platform='Streaming';app=$entry.app;cover=$cover}
     }
+}
+function Get-LinkReport152([int[]]$Times){
+    if($Times.Count -ne 6){throw 'Faltan mediciones de red.'}
+    $good=@($Times|Where-Object {$_ -ge 0}|Sort-Object)
+    if(!$good.Count){return [pscustomobject]@{suggestion='';label='Sin respuesta a ping. Comprueba el enlace con Guardar y sincronizar.'}}
+    $median=$good[[Math]::Floor($good.Count/2)]
+    $spread=$good[-1]-$good[0]
+    $preset=if($good.Count -lt 6 -or $median -gt 28 -or $spread -gt 18){'Travel'}elseif($median -gt 9 -or $spread -gt 7){'Balance'}else{'Detail'}
+    $name=@{Travel='Ahorro';Balance='Equilibrado';Detail='Detalle'}[$preset]
+    [pscustomobject]@{suggestion=$preset;label="$median ms · $($good.Count)/6 respuestas · Variación $spread ms. Prueba $name."}
+}
+function Measure-Stream152([string]$Address){
+    $ip=[Net.IPAddress]::Parse((ConvertTo-StreamHost110 $Address).Split(':')[0])
+    $ping=[Net.NetworkInformation.Ping]::new()
+    try{
+        $times=foreach($n in 1..6){
+            try{
+                $sample=$ping.Send($ip,650)
+                if($sample.Status -eq 'Success'){[int]$sample.RoundtripTime}else{-1}
+            }catch{-1}
+            if($n -lt 6){Start-Sleep -Milliseconds 130}
+        }
+        Get-LinkReport152 $times
+    }finally{$ping.Dispose()}
 }
 function Sync-Stream110 {
     $profile=Get-StreamProfile110
@@ -396,6 +436,7 @@ try{
         'Status' {if($Edition -eq 'desktop'){Get-StreamServer110|Select-Object name,port,active,custom}else{[pscustomobject]@{name='Moonlight';installed=[bool](Get-StreamMoonlight110);configured=[bool](Get-StreamProfile110).address}}}
         'Launch' {if($Edition -ne 'handheld'){throw 'Solo para el cliente.'};Start-StreamGame110 $Id}
         'Refresh' {if($Edition -ne 'handheld' -or !(Get-StreamProfile110).address){return};Sync-Stream110}
+        'Measure' {if($Edition -ne 'handheld'){throw 'Solo para el cliente.'};Measure-Stream152 $Id}
         'Configure' {. (Join-Path $PSScriptRoot 'Stream110Panel.ps1');Show-StreamPanel110 $Edition}
     }
 }catch{
