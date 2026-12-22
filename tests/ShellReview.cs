@@ -48,7 +48,7 @@ partial class Luz{
                 if(i==4){
                     Func<Control,System.Collections.Generic.IEnumerable<Control>> walk=null;
                     walk=c=>c.Controls.Cast<Control>().SelectMany(child=>new[]{child}.Concat(walk(child)));
-                    foreach(string tab in new[]{"Teclado","Num y más","F directa","Ratón"}){
+                    foreach(string tab in new[]{"Teclado","Num y más","F directas","Ratón"}){
                         walk(app.peripherals51).OfType<Button>().First(b=>b.Visible&&b.Text==tab).PerformClick();
                         Application.DoEvents();snap("controls58-"+tab.Split(' ')[0]);
                     }
@@ -56,6 +56,7 @@ partial class Luz{
             }
             app.Navigate57(4);expect(4);snap("tools58");
             app.ShowHealth80();expect(4);snap("diagnostico80");
+            app.Prepare152();expect(4);snap("individual152");app.preflight152=1;snap("cooperativo152");app.preflight152=2;snap("stream152");
             app.Maintenance80();expect(4);snap("taller80");
             app.Tour80();expect(4);snap("inicio80");
             app.Navigate57(4);

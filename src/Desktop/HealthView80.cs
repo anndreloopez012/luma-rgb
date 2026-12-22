@@ -4,7 +4,8 @@ using System.Drawing.Drawing2D;
 using System.Linq;
 partial class Luz {
     void HealthScreen80(){
-        var rows=Health80();var now=DateTime.UtcNow;
+        if(preflight152>=0){PreflightScreen152();return;}
+        var rows=Health80().Where(r=>VisibleCheck152(edition110,r.id,r.id!="steam"||DefaultCommand152("steam","")!="",r.id!="discord"||DefaultCommand152("discord","")!="")).ToArray();var now=DateTime.UtcNow;
         int issues=rows.Count(c=>c.state=="attention"),ready=rows.Count(c=>c.state=="ok");
         bool scanning=refresh80>now;
         Color amber=C(0xffc781),sky=C(0x7ad8ff),tone=issues>0?amber:mint;
@@ -31,7 +32,7 @@ partial class Luz {
         Txt("de "+rows.Length+" activos",bx,cy+27,13,C(0xc0d2eb),true,bw);
         Txt(scanning?"Actualizando…":issues==0?"Sin alertas":issues==1?"1 punto por revisar":issues+" puntos por revisar",bx,by+258,17,tone,true,bw);
         Txt("Revisado a las "+sampled80.ToLocalTime().ToString("HH:mm:ss"),bx,by+283,13,muted,false,bw);
-        Chip(scanning?"Revisando…":"Reconectar servicios",bx+17,by+312,bw-34,()=>Scan80(true),false,0xe895,43);
+        Chip(scanning?"Revisando…":"Reconectar servicios",bx+17,by+312,bw-34,PreviewRepair152,false,0xe895,43);
         Txt("Los juegos siguen abiertos",bx,by+374,12,muted,false,bw);
         for(int i=0;i<rows.Length;i++){
             var item=rows[i];int x=310+(i%2)*297,y=138+(i/2)*81;

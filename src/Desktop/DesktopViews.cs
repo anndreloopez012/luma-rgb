@@ -87,6 +87,7 @@ partial class Luz
         }
 
         EndSearch42();
+        preflight152=-1;
         modules110=energy110=setup80=maintenanceOpen80=healthOpen80=false;
         desktopTab = tab;
         Enter56();

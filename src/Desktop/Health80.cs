@@ -53,7 +53,7 @@ partial class Luz {
             new Check80("playnite","Playnite",deck?libraryText:"Falta el tema o el complemento",!deck||cat.invalid?"attention":cat.stamp==0?"idle":"ok",0xe8f1,()=>{if(deck)Navigate57(3);else Maintenance80();}),
             new Check80("steam","Steam",steam?"Cliente en ejecución":"Cliente cerrado",steam?"ok":"idle",0xe80f,()=>Launch42("steam")),
             new Check80("discord","Discord",online?"Cliente en ejecución":"Cliente cerrado",online?"ok":"idle",0xe8bd,()=>Launch42("discord")),
-            new Check80("stream","Transmisión",streaming?"Servidor en ejecución":"Servidor sin detectar",streaming?"ok":"idle",0xe9d9,()=>MessageBox.Show(streaming?"En Moonlight elige esta PC y después Playnite. Puedes abrir la sección de transmisión en Playnite para revisar el servidor.":"Activa tu servidor de transmisión y enlaza Moonlight en tu red local.","Transmisión"))
+            new Check80("stream","Transmisión",edition110.handheld?"Probar conexión con Moonlight":streaming?"Servidor en ejecución":"Comprueba tu servidor local",edition110.handheld?"idle":streaming?"ok":edition110.Has("stream")?"attention":"idle",0xe839,()=>RunModule110("Stream110"))
         };
         list.Add(WidgetCheck140());
         list.Add(new Check80("recovery","Recuperación",File.Exists(Pending80)?"Restauración pendiente":
@@ -69,8 +69,8 @@ partial class Luz {
         if(refresh80>DateTime.UtcNow||stop)return;
         RefreshInventory66();
         if(repair){
-            RefreshRgb66();
-            if(hub==null&&hubAddress!="")StartHub();
+            if(edition110.Has("lighting"))RefreshRgb66();
+            if(edition110.Has("mobile")&&hub==null&&!String.IsNullOrEmpty(hubAddress))StartHub();
             try{LoadLibrary();}catch{MessageBox.Show("Comprueba las carpetas de las bibliotecas de juegos.");}
         }
         refresh80=DateTime.UtcNow.AddSeconds(2);sampled80=DateTime.MinValue;Render();

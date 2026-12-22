@@ -28,6 +28,7 @@ partial class Luz {
             all.Add(new Link115{group=g,glyph=i,name=title,detail=copy,words=terms,open=go});
         bool rgb=edition110.Has("lighting"),mobile=edition110.Has("mobile");
         add(0,0xe80f,"Mi inicio","Continuar jugando y accesos","inicio continuar portada recientes",HomeScreen129);
+        add(0,0xe73e,"Preparar partida","Sonido, puestos y conexión","chequeo mandos amigos local streaming prueba antes",Prepare152);
         add(0,0xe8f1,"Mis juegos","Biblioteca y favoritos","steam epic gog xbox recientes instalados juegos playnite",()=>Navigate57(3));
         add(0,0xe896,"Descargas","Progreso y actualizaciones","steam epic gog xbox cola actividad instalaciones pendientes",()=>OpenCentro145(false));
         add(0,0xeb9f,"Momentos","Capturas y vídeos por juego","galeria historial clips grabaciones imagenes fotos steam game bar",()=>OpenCentro145(true));

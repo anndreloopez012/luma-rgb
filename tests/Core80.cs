@@ -52,6 +52,16 @@ partial class Luz {
         check(!ConsoleLibrary80.Allowed("https://example.org/img.jpg",@"C:\temp"),"No remote images");
         bool rejected=false;try{ConsoleLibrary80.Parse("{\"version\":2}");}catch(InvalidDataException){rejected=true;}
         check(rejected,"Version");
+        var pad1=new LivePad62{player132=1,outputStatus="ready",hidden=true,virtualOn=true};
+        var pad2=new LivePad62{player132=2,outputStatus="ready",hidden=true,virtualOn=true};
+        check(ReadyPlayers152(new[]{pad1,pad2})==2&&ReadyPlayers152(new[]{pad1,pad1})==1,"Independent assignments");
+        pad2.outputNeutral=true;
+        check(ReadyPlayers152(new[]{pad1,pad2})==1,"Inactive player");
+        pad2.outputNeutral=false;pad2.hidden=false;
+        check(ReadyPlayers152(new[]{pad1,pad2})==1,"Exclude duplicate physical route");
+        var lite152=new Edition110("desktop","mobile");
+        check(!VisibleCheck152(lite152,"playnite",false,false)&&VisibleCheck152(lite152,"mobile",false,false)&&VisibleCheck152(lite152,"recovery",false,false),"Minimal desktop");
+        check(!VisibleCheck152(lite152,"steam",false,false)&&VisibleCheck152(lite152,"steam",true,false),"Optional store");
         check(ControllerHealth80(new LivePad62[0])=="idle","No player");
         check(ControllerHealth80(new[]{new LivePad62{outputStatus="ready",hidden=false,virtualOn=true}})=="attention","Unfiltered output");
         check(ControllerHealth80(new[]{new LivePad62{outputStatus="ready",hidden=true,virtualOn=true}})=="ok","Filtered");
