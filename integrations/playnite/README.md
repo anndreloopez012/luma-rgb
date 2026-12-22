@@ -1,4 +1,12 @@
-# Luma Deck 1.21.0 para Playnite
+# Luma Deck 1.22.0 para Playnite
+
+### Horizonte orbital
+
+En **Fondos y ambiente**, selecciona **Horizonte orbital** para ver la escena espacial al navegar por títulos sin paisaje propio. El material luminoso se calcula localmente en un hilo auxiliar. La biblioteca, la ficha y el lanzamiento comparten una textura transparente con distintas velocidades de rotación. Las estelas, el paso de la nave, la luz del disco y los reflejos del océano tienen ciclos independientes.
+
+El modo de arranque con acentos personalizados combina los colores del jugador con esta escena cuando está seleccionada. El modo sin intro sigue disponible. Con alto contraste o animaciones desactivadas en Windows, el fondo queda quieto. Al cambiar de ventana o aparecer el arte del juego se detienen los relojes de la escena.
+
+Para comprobar la animación usa PowerShell 7 en Windows. Tras compilar y ejecutar `test.ps1`, ejecuta `pwsh -STA -File preview151.ps1` en esta carpeta. El resultado de WPF queda en `build/review151` e incluye tres momentos de la intro y tres de la biblioteca. La prueba se ejecuta sin abrir Playnite ni reproducir sonido.
 
 ![Horizonte orbital de Luma, un disco iluminado sobre hielo azul](Cosmos.png)
 
@@ -14,7 +22,7 @@ La fila navega por índice incluso si el control nativo aún no ha creado el con
 
 [Guía de controles](Guia-Playnite.md#mi-consola) · [Pruebas de la consola](Console90Tests.cs) · [Contrato de biblioteca](Library70.cs)
 
-Luma Deck 1.21.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
+Luma Deck 1.22.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
 
 | Vista | Acceso desde el mando |
 | --- | --- |
@@ -173,7 +181,7 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 .\manage.ps1 -Action Verify
 ```
 
-Comprueba que el registro contiene `Luma Deck 1.21.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Recientes cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
+Comprueba que el registro contiene `Luma Deck 1.22.0`, que puedes entrar y salir de una ficha y que los botones superiores recorren las pestañas. En la primera sesión se selecciona Recientes cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
 

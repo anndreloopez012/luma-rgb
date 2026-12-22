@@ -43,7 +43,7 @@ $files=[ordered]@{
 }
 $label=if($trial){'Prueba sin firma de editor. El widget de prueba necesita un equipo de desarrollo ya habilitado.'}else{'Compilación firmada. La disponibilidad de Game Bar depende del paquete y de su publicación.'}
 $readme=@"
-LUMA 15.0   /   DECK 1.21   /   WINDOWS x64
+LUMA 15.0   /   DECK 1.22   /   WINDOWS x64
 $label
 
 1. Extrae el ZIP completo. Revisa las guías, los avisos y la huella publicada por el editor.

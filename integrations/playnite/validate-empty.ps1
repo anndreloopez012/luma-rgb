@@ -108,10 +108,19 @@ try{
     $sky=$root.FindName('LumaHorizon')
     $native=$root.FindName('LumaGamePanorama')
     $particles=$sky.Children[1].Children[0].Child.Children[1].Children
-    if(!$sky.IsVisible -or $particles.Count -ne 12 -or !$particles[0].HasAnimatedProperties -or $native.RenderTransform.HasAnimatedProperties){throw 'Expected only orbital motion'}
+    $ring=$particles[4].Children[0].Children[0].Children[0]
+    if(!$sky.IsVisible -or $particles.Count -lt 16 -or !$particles[0].HasAnimatedProperties -or !$ring.RenderTransform.HasAnimatedProperties -or $native.RenderTransform.HasAnimatedProperties){throw 'Expected only orbital motion'}
+    $angle=$ring.RenderTransform.Angle
+    Settle-Orbit
+    if($ring.RenderTransform.Angle -eq $angle){throw 'Accretion material must rotate'}
+    $root.Resources['LumaScene120']='1'
+    Settle-Orbit
+    if($ring.RenderTransform.HasAnimatedProperties){throw 'No plasma in polar view'}
+    $root.Resources['LumaScene120']='0'
+    Settle-Orbit
     $root.Resources['LumaHero']=$art
     Settle-Orbit
-    if($sky.IsVisible -or $particles[0].HasAnimatedProperties -or !$native.RenderTransform.HasAnimatedProperties){throw "Expected only game art motion, sky=$($sky.IsVisible), stars=$($particles[0].HasAnimatedProperties), camera=$($native.RenderTransform.HasAnimatedProperties)"}
+    if($sky.IsVisible -or $particles[0].HasAnimatedProperties -or $ring.RenderTransform.HasAnimatedProperties -or !$native.RenderTransform.HasAnimatedProperties){throw "Expected only game art motion, sky=$($sky.IsVisible), stars=$($particles[0].HasAnimatedProperties), camera=$($native.RenderTransform.HasAnimatedProperties)"}
     $root.IsEnabled=$false
     Settle-Orbit
     if($native.RenderTransform.HasAnimatedProperties){throw 'Inactive game camera'}

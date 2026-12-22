@@ -47,14 +47,7 @@ module.exports = function cosmos(detail) {
         return '<Path Data="'+d+'" Stroke="#FFF6BD" StrokeThickness="'+width+'" StrokeDashCap="Round" StrokeDashArray="3,19,27,76,6,90" Opacity=".44">'+
         motion('Path',move('StrokeDashOffset',offset,offset-221,duration,0,false)+move('Opacity',.16,.78,(duration*.65).toFixed(2)))+'</Path>';
     }
-    const effects=[stars(0),stars(1),stars(2),
-        orbit('M1005 407 C1220 385 1282 344 1334 268 C1437 115 1581 120 1682 256 C1730 322 1812 343 2034 272',5,0,1.9),
-        orbit('M946 462 C1234 403 1538 395 2028 308',3.5,50,1.4),
-        orbit('M1188 382 C1318 372 1342 374 1348 413 C1370 505 1475 548 1550 519 C1654 479 1649 401 1683 378 C1730 350 1859 331 2040 298',6,144,1.2),
-        bloom(1320,298,290,80,'FFB458',4.2,-38),bloom(1641,230,188,78,'FFD08A',3.3,47),
-        bloom(1518,375,680,46,'FFF1AF',5.7,-6),bloom(1510,694,172,103,'FFB04F',2.9,0),
-        bloom(1730,535,28,19,'FFF2AD',1.8,0),bloom(1808,620,408,126,'A8F1FF',6.8,-15)
-    ].join('');
+    const effects=require('./tidal151.cjs')({stars,random,move,motion,bloom});
     // Each sky owns a light source and a separate set of animation clocks.
     // Collapsing a layer cancels its clocks via the IsVisible trigger in motion().
     function layer(index,content) {

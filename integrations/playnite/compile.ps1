@@ -7,7 +7,7 @@ function Build-LumaModule {
     $sources+=@('Pages62.cs','Browser62.cs')
     $sources+=@('Look62.cs','Categories.cs','Library70.cs','CenterConsole70.cs','InstallDesk90.cs','Console90.cs','Modules110.cs','ModuleCenter110.cs','Session115.cs')
     $sources+=@('Gallery131.cs','Orbit120.cs','Players120.cs','Trailers120.cs')
-    $sources+=@('Smart145.cs','Resume145.cs')
+    $sources+=@('Smart145.cs','Resume145.cs','Accretion151.cs')
     $sources+=@('Soundtracks118.cs','MenuTarget118.cs','MenuClip118.cs','MenuLoopback118.cs')
     if($Fixture -eq 'MusicTests.cs'){$sources+='MenuTargetTests118.cs'}
     $target='library'

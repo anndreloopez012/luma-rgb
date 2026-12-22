@@ -252,7 +252,8 @@ public sealed partial class LumaCollections {
                 HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center});
             bool custom=SelectedIntro129()==1;
             string primary=Skin62.accent.Substring(1),secondary=Skin62.second.Substring(1);
-            var art=custom||owner==null||owner.skies120==null?null:owner.skies120[owner.skyBits120&3];
+            var art=owner==null||owner.skies120==null?null:owner.skies120[owner.skyBits120&3];
+            if(custom&&art!=null&&(owner.skyBits120&3)!=0)art=null;
             if(art!=null){
                 int n=owner.skyBits120&3;
                 string hue=new[]{"FFB66F","60FFE0","FF8470"}[n];
@@ -264,6 +265,48 @@ public sealed partial class LumaCollections {
                     Glow(dc,930,490,427,435,"DD030815");
                 });
                 Show(universe,0,630,1);
+                if(n==0){
+                    var matter=owner.plasma151;
+                    if(matter!=null){
+                        // Register to the projected centre of the lens in the panoramic plane.
+                        var maskGas=new Grid{Width=675,Height=675};
+                        var falloff=Ramp("FFFFFF","00FFFFFF",90);
+                        falloff.GradientStops.Add(new GradientStop(C("FFFFFF"),.31));
+                        falloff.GradientStops.Add(new GradientStop(C("00FFFFFF"),.54));
+                        maskGas.OpacityMask=falloff;
+                        var gas=new Image{Width=675,Height=675,Source=matter,RenderTransform=new RotateTransform(0,337.5,337.5)};
+                        Canvas.SetLeft(maskGas,1179.7);Canvas.SetTop(maskGas,194.2);
+                        maskGas.Children.Add(gas);sky.Children.Add(maskGas);Show(gas,0,440,.9);
+                        Tween(gas,RotateTransform.AngleProperty,0,1760,-36,19);
+                    }
+                    // Perspective expansion in screen space: the nearest specks
+                    // describe longer arcs of travel from the same vanishing point.
+                    var rng=new Random(151);
+                    for(int z=0;z<3;z++){
+                        var dust=Plane(sky,delegate(DrawingContext dc){
+                            var pen=new Pen(Solid(z==0?"6DD2E8FF":z==1?"9FC1FFFF":"ADFBD59E"),.68+z*.38);
+                            for(int j=0;j<120-z*36;j++){
+                                var x=rng.Next(-1450,510);var y=rng.Next(-518,557);
+                                if(x*x+y*y<60500)continue;
+                                var stretch=1+(.001+z*z*.003)*rng.NextDouble();
+                                dc.DrawLine(pen,new Point(1517+x,532+y),new Point(1517+x*stretch,532+y*stretch));
+                            }
+                        });
+                        dust.RenderTransform=new ScaleTransform(1,1,1517,532);
+                        Tween(dust,ScaleTransform.ScaleXProperty,0,1700,.82,1.03+.17*z);
+                        Tween(dust,ScaleTransform.ScaleYProperty,0,1700,.82,1.03+.17*z);
+                        Show(dust,0,435,.88);
+                    }
+                    if(custom){
+                        var aurora=Plane(sky,delegate(DrawingContext dc){
+                            Glow(dc,371,217,732,281,"65"+primary);
+                            Glow(dc,604,894,797,224,"6F"+secondary);
+                        });
+                        aurora.RenderTransform=new TranslateTransform();
+                        Tween(aurora,TranslateTransform.XProperty,0,1690,-274,0);
+                        Show(aurora,75,712,.93);
+                    }
+                }
                 var sweep=Plane(sky,delegate(DrawingContext dc){
                     Glow(dc,1160,532,820,7,"CC"+hue);
                     Glow(dc,1110,530,600,130,"55"+hue);

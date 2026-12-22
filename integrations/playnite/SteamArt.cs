@@ -19,6 +19,7 @@ public sealed partial class LumaCollections
     private static readonly Guid SteamLibraryId = new Guid("cb91dfc9-b977-43bf-8e70-55f46e410fab");
     private volatile bool artActive;
     private int artGeneration;
+    ImageSource plasma151;
 
     // One frozen texture shared by the library, cards, launch and detail views.
     private static BitmapImage ReadCosmos()
@@ -46,6 +47,13 @@ public sealed partial class LumaCollections
                 ApplySky120();
                 if(logger!=null)logger.Info("Luma · panorama orbital listo");
             },DispatcherPriority.Background);
+            if(!artActive||ui.HasShutdownStarted)return;
+            var plasma=await Task.Run((Func<BitmapSource>)Accretion151.Bake).ConfigureAwait(false);
+            await ui.InvokeAsync(delegate{
+                if(!artActive||!running||Application.Current==null)return;
+                plasma151=plasma;
+                Application.Current.Resources["LumaPlasma151"]=plasma;
+            },DispatcherPriority.Background);
         }catch(Exception ex){if(logger!=null)logger.Warn("Luma · fondo vectorial "+ex.GetType().Name);}
     }
 
@@ -69,10 +77,11 @@ public sealed partial class LumaCollections
         StopMusic();
         artActive = false;
         UpdateLamp120();
-        skies120=null;orbitLight120=null;
+        skies120=null;orbitLight120=null;plasma151=null;
         if(Application.Current!=null && Application.Current.Dispatcher.CheckAccess()){
             Application.Current.Resources.Remove("LumaCosmos");
             Application.Current.Resources.Remove("LumaScene120");
+            Application.Current.Resources.Remove("LumaPlasma151");
         }
         StopAchievements();
         PublishArt(Interlocked.Increment(ref artGeneration), null);
