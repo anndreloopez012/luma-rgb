@@ -336,7 +336,10 @@ sealed class GamepadWindow : NativeWindow {
   return null;
  }
  protected override void WndProc(ref Message m){
-  if(m.Msg==0xfe){devices.Remove(m.LParam);devicePaths.Remove(m.LParam);held.Remove(m.LParam);}
+  if(m.Msg==0xfe){
+   if((int)m.WParam==2&&activeHome150!=null&&activeHome150.homeHid150==m.LParam)activeHome150.CancelHome150();
+   devices.Remove(m.LParam);devicePaths.Remove(m.LParam);held.Remove(m.LParam);
+  }
   if(m.Msg==0xff){
    uint length=(uint)buf.Length;
    uint n=GetRawInputData(m.LParam,0x10000003,buf,ref length,24);
@@ -349,10 +352,11 @@ sealed class GamepadWindow : NativeWindow {
       if(buf[pos]!=0x30)continue;
       reports=true;
       if(size>=12&&(barActive133||dialog133!=null))recipient.BarReport133(buf,pos);
-      if(recipient!=selected)continue;
       bool isDown=(buf[pos+4]&0x10)!=0;
+      recipient.RawHome150(dev,isDown);
       if(!isDown){held.Remove(dev);continue;}
       if(held.Add(dev)&&clock.ElapsedMilliseconds>=nextAction && BarOpen()){
+       recipient.CancelHome150();
        nextAction=clock.ElapsedMilliseconds+1100; GameBar();
       }
      }
@@ -510,7 +514,7 @@ static long bootScan;
 IntPtr dev;
 uint id;
 bool sensor,home,square,aim,ready;
-long last,down;
+long last;
 float[] data=new float[3];
 double bx,by,bz,rx,ry,peak;
 int stable,homes,squares,aims,lt,rt;
@@ -535,16 +539,14 @@ bool ReadMotion(long now){
  return true;
 }
 void Tick(long now){
- bool h=manba&&SDL_GetGamepadButton(dev,5)!=0,s=manba&&SDL_GetGamepadButton(dev,15)!=0,z=ltOut>=117;
- if(ready && !home && h){down=now;homes++;}
- if(ready && home && !h && down>0 && now-down<900 && now>nextAction){nextAction=now+350;GameBar();}
+ bool s=manba&&SDL_GetGamepadButton(dev,15)!=0,z=ltOut>=117;
  if(ready && s && !square)squares++;
  if(!MutedBar133(now))Dispatch(gesture.Step(now,s,SDL_GetGamepadButton(dev,4)!=0));
  lt=Math.Max(lt,ltRaw);rt=Math.Max(rt,rtRaw);if(z&&!aim)aims++;
  if(!z&&owner==id)owner=0;
  if(z&&owner==0)owner=id;
  double dt=Math.Min(0.033,Math.Max(0,now-last)*0.001);last=now;
- home=h;square=s;aim=z;ready=true;
+ square=s;aim=z;ready=true;
  if(!ReadMotion(now))return;
  double x=data[0],y=data[1];
  var tuning=TuningFor();
@@ -567,6 +569,7 @@ static void Loop(){
   gone.Add(entry.Key);
  }
  if(gone!=null)foreach(var id in gone){
+  pads[id].CancelHome150();
   if(pads[id]==selected)SelectDevice(null);
   pads[id].ReleaseTarget();
   SDL_CloseGamepad(pads[id].dev);pads.Remove(id);nextScan=0;
@@ -577,6 +580,7 @@ static void Loop(){
  SelectDevice(Choose(settings.id)??(settings.devices!=null?Choose(""):null));
  foreach(var p in pads.Values)p.Sample(p.TuningFor());
  if(pads.Count>0||barActive133||dialog133!=null||stopEden133!=null||pending133!=BarCommand.None)UpdateBar133(now);
+ foreach(var p in pads.Values)p.ReadHome150();
  Link61(now);
  Requests(now);
  if(selected!=null){UpdateContext(now);selected.Tick(now);}else xboxForced=false;
@@ -614,7 +618,7 @@ static string prev="";
  timer.Tick+=delegate{Loop();timer.Interval=pads.Count>0?15:500;};timer.Start();
  Application.Run();
  }catch(Exception e){File.WriteAllText(status,e.GetType().Name+" "+e.Message);}
- finally{try{CloseVirtual();}finally{CloseFilter65();EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values)SDL_CloseGamepad(p.dev);SDL_Quit();}}
+ finally{if(activeHome150!=null)activeHome150.CancelHome150();try{CloseVirtual();}finally{CloseFilter65();EndTelemetry();if(padView!=null)padView.Dispose();if(padShare!=null)padShare.Dispose();if(win!=null)win.DestroyHandle();if(tray!=null){tray.Visible=false;tray.Dispose();}foreach(var p in pads.Values)SDL_CloseGamepad(p.dev);SDL_Quit();}}
  }}
 static void Properties(bool on){string path=Path.Combine(folder,"pausa.txt");if(on)File.Delete(path);else File.WriteAllText(path,"Giro en pausa");}
 }

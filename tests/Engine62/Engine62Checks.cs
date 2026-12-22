@@ -62,6 +62,102 @@ public partial class Pad
         if(!ok)throw new Exception(reason);
     }
 
+    // No actual windows, input redirection or termination is allowed in this
+    // harness. Target and notice are replaced before sampling any Home input.
+    sealed class MockHome150:IHomeTarget150 {
+        internal bool valid=true,failNotice;
+        internal uint owner;
+        internal int attempts,progress,disposed;
+        public bool Current(){return valid;}
+        public void Progress(uint pad,int elapsed){
+            if(failNotice)throw new InvalidOperationException("No screen");
+            owner=pad;progress=elapsed;
+        }
+        public string End(){attempts++;return "closed";}
+        public void Dispose(){disposed++;}
+    }
+    static void CheckHome150(Pad[] players,IntPtr[] sticks){
+        var factory=captureHome150;
+        var mock=new MockHome150();
+        int captures=0;
+        captureHome150=()=>{captures++;return mock;};
+        try{
+            foreach(var app in new[]{"Playnite.FullscreenApp","ManbaConsola","GameBar","LumaPanel",
+                "OpenRGB","steamwebhelper","explorer","XboxPcApp","ApplicationFrameHost","Sunshine","dwm"})
+                Assert(!HomeApp150(@"C:\Apps\"+app+".exe"),"protect "+app);
+            Assert(!HomeApp150(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),@"System32\tool.exe"))&&
+                !HomeApp150("")&&!HomeApp150("name.exe")&&HomeApp150(@"D:\Games\Game.exe")&&HomeApp150(@"C:\Apps\Eden\eden.exe"),
+                "only end eligible desktop applications and emulators");
+            var a=new Pad{id=100};
+            var b=new Pad{id=101};
+            for(int t=0;t<=3600;t+=100)a.StepHome150(t,true,false);
+            Assert(captures==0&&!a.StepHome150(3620,false,false),"held across connection cannot start any action");
+            a.StepHome150(3700,true,false);
+            Assert(a.StepHome150(3820,false,false)&&mock.attempts==0&&mock.disposed==1,"short tap opens overlay once");
+            a.StepHome150(4000,true,false);
+            for(int t=4100;t<=4900;t+=100)a.StepHome150(t,true,false);
+            Assert(!a.StepHome150(4950,false,false)&&mock.attempts==0&&mock.progress==900,"short hold cancelled after preview");
+            a.StepHome150(5000,true,false);
+            for(int t=5100;t<=8000;t+=100)a.StepHome150(t,true,false);
+            Assert(mock.progress==3000&&mock.attempts==0,"exactly three seconds does not close");
+            Assert(!a.StepHome150(8001,true,false)&&mock.attempts==1&&mock.disposed==3,"first tick past three seconds");
+            for(int t=8100;t<=11400;t+=100)a.StepHome150(t,true,false);
+            Assert(!a.StepHome150(11440,false,false)&&mock.attempts==1&&captures==3,"no repeat or Game Bar after firing");
+            a.StepHome150(11500,true,false);
+            a.StepHome150(14600,true,false);
+            Assert(!a.StepHome150(14620,false,false)&&mock.attempts==1,"suspend or stale sample cancels");
+            a.StepHome150(14700,true,false);
+            mock.valid=false;a.StepHome150(14720,true,false);mock.valid=true;
+            for(int t=14800;t<=18100;t+=100)a.StepHome150(t,true,false);
+            Assert(!a.StepHome150(18120,false,false)&&mock.attempts==1,"focus loss never re-arms");
+            a.StepHome150(18200,true,false);a.StepHome150(18300,true,true);
+            Assert(!a.StepHome150(18400,false,false)&&activeHome150==null,"overlay interrupts any countdown");
+            a.StepHome150(18500,true,true);
+            Assert(a.StepHome150(18600,false,true),"tap to dismiss existing overlay");
+            a.StepHome150(18700,true,false);
+            a.RawHome150((IntPtr)1,true);a.RawHome150((IntPtr)1,false);a.RawHome150((IntPtr)1,true);
+            Assert(activeHome150==null&&!a.StepHome150(18800,false,false),"release between samples invalidates the hold");
+            b.StepHome150(18800,false,false);
+            a.StepHome150(18900,true,false);b.StepHome150(18900,true,false);
+            a.CancelHome150();
+            for(int t=19000;t<=22300;t+=100)b.StepHome150(t,true,false);
+            Assert(!b.StepHome150(22320,false,false)&&mock.attempts==1,"unplug does not hand over a hold");
+            mock.failNotice=true;
+            for(int t=22400;t<=25800;t+=100)b.StepHome150(t,true,false);
+            Assert(mock.attempts==1&&activeHome150==null,"missing progress UI disarms the gesture");
+            mock.failNotice=false;
+            var raw=new Pad{id=102};
+            raw.StepHome150(0,false,false);
+            for(int t=10;t<=610;t+=100)raw.StepHome150(t,true,false);
+            Assert(!raw.StepHome150(630,false,false),"releasing after the warning cancels without opening Game Bar");
+            for(int t=700;t<=3700;t+=100)raw.StepHome150(t,true,false);
+            raw.homeRawAt150=3699;
+            raw.StepHome150(3702,true,false);
+            Assert(mock.attempts==1&&activeHome150==raw,"a stale Switch report is never extended past 3 s");
+            raw.homeRawAt150=3708;
+            raw.StepHome150(3710,true,false);
+            Assert(mock.attempts==2&&activeHome150==null,"fresh Switch packet confirms hold");
+            mock=new MockHome150();
+            // Exercise Guide through real SDL, even on players not selected for
+            // desktop gyro. Never let test releases reach Windows Game Bar.
+            for(int i=0;i<players.Length;i++){
+                var p=players[i];
+                long now=clock.ElapsedMilliseconds;
+                p.homeOpened150=now-500;p.homeLast150=now;
+                Assert(SDL_SetJoystickVirtualButton(sticks[i],5,1)!=0,"SDL Guide input");
+                SDL_UpdateGamepads();p.ReadHome150();
+                Assert(activeHome150==p&&(p.ButtonState()&32)==0,"each physical Home acts without feeding virtual output");
+                long start=p.homeStart150;
+                for(int delta=100;delta<=3100;delta+=100)p.StepHome150(start+delta,true,false);
+                Assert(mock.owner==p.id&&mock.attempts==1+i&&activeHome150==null,"each seat can complete its own hold");
+                SDL_SetJoystickVirtualButton(sticks[i],5,0);SDL_UpdateGamepads();
+            }
+        }finally{
+            if(activeHome150!=null)activeHome150.CancelHome150();
+            captureHome150=factory;
+        }
+    }
+
     static void Algorithms()
     {
         Assert(Target133("GameLauncherHomeButton","",true)==BarTarget.Home,"Xbox Home button");
@@ -545,6 +641,7 @@ public partial class Pad
             settings=new Tuning{exclusive=true,output="xbox",map="ABXY",
                 devices=players.Select(p=>new Tuning{id=p.key,output="xbox",map="ABXY"}).ToArray()};
             SelectDevice(players[7]);
+            CheckHome150(players,sticks);
             Until(()=>requested.Length==8&&players.All(p=>p.Live&&p.currentStatus=="ready"&&!p.isNeutral),
                 "eight active, isolated players with a common mapping");
             Assert(players.Select(p=>p.key).Distinct().Count()==8&&players.Select(p=>p.worker.session81).Distinct().Count()==8,

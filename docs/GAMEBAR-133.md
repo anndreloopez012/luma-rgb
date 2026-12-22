@@ -1,6 +1,14 @@
 # Game Bar desde el Manba
 
-Pulsa la casa del Manba en modo Switch. Espera a que se vea la barra y suelta el botón antes de moverte. Puedes utilizar la cruceta o cualquiera de las dos palancas. La sensibilidad de apuntado del perfil de juego no interviene en el menú.
+Toca y suelta la casa del Manba en modo Switch para alternar Game Bar. Puedes utilizar la cruceta o cualquiera de las dos palancas. La sensibilidad de apuntado del perfil de juego no interviene en el menú.
+
+## Finalizar una aplicación bloqueada
+
+Con Game Bar cerrada, mantén **Home más de tres segundos**. Aparecen el nombre de la aplicación y una cuenta atrás. Para cancelar, suelta Home antes de que termine. El cierre forzado puede perder cambios o partidas sin guardar. Para salir normalmente de un juego, usa su menú o la opción de cierre de Game Bar.
+
+Luma sigue la pulsación de un solo mando y el mismo proceso en primer plano. Al perder el foco o desconectar ese mando, cancela el gesto. Protege Windows, Playnite, Luma, las tiendas y las aplicaciones elevadas. El mando debe enviar la tecla Guide al puente por SDL o HID. Algunos modelos reservan Home para el sistema o el apagado físico.
+
+Las pruebas de `tests/Engine62.ps1` cubren la lógica y ocho entradas simuladas. En Windows, `tests/Engine62/HomeDesktop150.ps1` crea su propio escritorio de prueba y solo permite finalizar el proceso que crea allí.
 
 | Mando | Acción con la barra abierta |
 |---|---|
