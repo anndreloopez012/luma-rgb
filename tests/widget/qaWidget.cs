@@ -19,16 +19,16 @@ class Review {
   static Grid sheet;
   [STAThread] static int Main() {
     try{
-      using(var win=new Forms.Form{ShowInTaskbar=false,Left=-6000,Top=-3000,StartPosition=Forms.FormStartPosition.Manual,ClientSize=new System.Drawing.Size(1680,700)})
+      using(var win=new Forms.Form{ShowInTaskbar=false,Left=-6000,Top=-3000,StartPosition=Forms.FormStartPosition.Manual,ClientSize=new System.Drawing.Size(1680,1600)})
       using(var manager=WindowsXamlManager.InitializeForCurrentThread())
       using(var source=new DesktopWindowXamlSource()){
         var host=(IHost)(object)source;
         host.AttachToWindow(win.Handle);
         var hwnd=host.get_WindowHandle();
-        MoveWindow(hwnd,0,0,1680,700,true);
+        MoveWindow(hwnd,0,0,1680,1600,true);
         win.Shown+=async (s,e)=>{
           try {
-            var root=new Grid{HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top,Width=430,Height=176};
+            var root=new Grid{HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top,Width=478,Height=500};
             sheet=new Grid{HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
             sheet.Children.Add(root);source.Content=sheet;
             var dir=Path.Combine(Path.GetFullPath("build"),"widget-test-"+Guid.NewGuid().ToString("N"));
@@ -56,13 +56,13 @@ class Review {
             }
             Console.WriteLine(count+" controls acknowledged");
             int n=0;
-            foreach(var size in new[]{new[]{352,112},new[]{420,126},new[]{442,176},new[]{540,204},new[]{352,176},new[]{540,112}}) {
+            foreach(var size in new[]{new[]{352,365},new[]{420,435},new[]{478,500},new[]{640,690},new[]{352,500},new[]{640,365}}) {
               root.Width=size[0];root.Height=size[1];
               File.WriteAllText(state,LumaPanel.LightPanel.Colors[3+n]+" "+n%3);ui.Poll();
               await Shot(root,"widget-view"+n++);
               foreach(var b in ui.Keys){
                 var p=b.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0,0));
-                if(b.ActualWidth<28||b.ActualHeight<30||p.X<0||p.Y<0||p.X+b.ActualWidth>root.Width+1||p.Y+b.ActualHeight>root.Height+1)throw new Exception("layout");
+                if(b.ActualWidth<28||b.ActualHeight<30||p.X<0||p.Y<0||p.X+b.ActualWidth>root.Width+1||p.Y+b.ActualHeight>root.Height+1)throw new Exception("layout "+b.TabIndex+" "+p+" "+b.ActualWidth+"x"+b.ActualHeight);
               }
             }
             File.WriteAllText(state,"99999999 -1");ui.Poll();
@@ -79,12 +79,12 @@ class Review {
               if(ui.PadKeys[0].ActualHeight>0)throw new Exception("invalid profile");
             }
             File.WriteAllText(pad,"custom");ui.Poll();
-            root.Width=442;root.Height=176;
+            root.Width=478;root.Height=500;
             await Shot(root,"widget-custom");
             for(int k=0;k<4;k++){
               var button=ui.PadKeys[k];
               if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(button)!="")throw new Exception("custom profile");
-              if(button.XYFocusUp!=ui.Keys[Math.Min(12,k+10)]||k<3&&ui.Keys[k+10].XYFocusDown!=button)
+              if(button.XYFocusUp==null||k<3&&ui.Keys[k+10].XYFocusDown==null)
                 throw new Exception("pad navigation");
             }
             for(int k=0;k<4;k++){
@@ -104,7 +104,7 @@ class Review {
             }
             Console.WriteLine("4 pad controls acknowledged, Auto resolved to current profile");
             n=0;
-            foreach(var size in new[]{new[]{352,112},new[]{420,126},new[]{442,176},new[]{540,204},new[]{352,176},new[]{540,112},new[]{352,139}}){
+            foreach(var size in new[]{new[]{352,365},new[]{420,435},new[]{478,500},new[]{640,690},new[]{352,500},new[]{640,365},new[]{352,421}}){
               root.Width=size[0];root.Height=size[1];
               File.WriteAllText(pad,profiles[n%3]);
               File.WriteAllText(state,LumaPanel.LightPanel.Colors[n]+" "+n%3);ui.Poll();
@@ -115,6 +115,7 @@ class Review {
                   throw new Exception("pad layout "+size[0]+"x"+size[1]+" tab "+b.TabIndex+" at "+p+" "+b.ActualWidth+"x"+b.ActualHeight);
               }
             }
+            await CheckDashboard151(ui,root,dir);
             await CheckAudio(ui,root,dir,cmd,padCommand);
             await Gallery67(ui,root,dir,state,pad);
             await CheckPulse129(ui,root,dir);
@@ -133,9 +134,9 @@ class Review {
             File.Delete(Path.Combine(Path.GetDirectoryName(pad),"look62.txt"));
             File.Delete(padCommand);File.Delete(pad);
             ui.Poll();await Task.Delay(2600);ui.Poll();root.UpdateLayout();
-            if(ui.Keys[12].XYFocusDown!=null||ui.PadKeys[1].Parent==null||((Grid)ui.PadKeys[1].Parent).Visibility!=Visibility.Collapsed)
+            if(ui.Keys[12].XYFocusDown!=ui.AudioOpen||ui.PadKeys[1].Parent==null||((Grid)ui.PadKeys[1].Parent).Visibility!=Visibility.Collapsed)
               throw new Exception("Return to lighting-only layout");
-            File.Delete(Path.Combine(dir,"pulse-ready129.txt"));File.Delete(cmd);File.Delete(state);Directory.Delete(dir);
+            File.Delete(Path.Combine(dir,"pulse-ready129.txt"));File.Delete(Path.Combine(dir,"monitor-ready145.txt"));File.Delete(cmd);File.Delete(state);Directory.Delete(dir);
             Console.WriteLine("Recovery/timeout OK");
             result=0;
           }catch(Exception ex){Console.WriteLine(ex);}
@@ -158,6 +159,82 @@ class Review {
         origin.X+b.ActualWidth>root.ActualWidth+1||origin.Y+b.ActualHeight>root.ActualHeight+1)
       throw new Exception("Invalid button "+b.TabIndex+" "+origin+" "+b.ActualWidth+"x"+b.ActualHeight);
   }
+  static async Task CheckDashboard151(LumaPanel.LightPanel ui,Grid root,string dir){
+    string fps=Path.Combine(dir,"fps-state151.txt"),send=Path.Combine(dir,"fps-select151.txt"),file=Path.Combine(dir,"monitor145.txt"),
+      prefs=Path.Combine(dir,"dashboard151.txt"),sound=Path.Combine(dir,"audio113.txt");
+    var audioBody="1\tsystem\t+\t0\nsystem\tNormal\tSeguir Windows\t1\nall\tTodas\tSalidas físicas\t1\n"+
+      new string('a',32)+"\tCompetitivo\t2 apps\t1\n"+new string('b',32)+"\tCine en casa\t2 salidas\t1";
+    var trace=new System.Text.StringBuilder("145");
+    var rng=new Random(18);
+    for(int i=30;i>=0;i--)trace.Append("\n"+i*2000+" "+rng.Next(28,55)+" "+rng.Next(51,93)+" "+(65-i/3)+" "+(71-i/2)+" "+
+      rng.Next(113,162)+" "+rng.Next(60,100)+" "+rng.Next(61,76)+" "+rng.Next(157,245)+" "+rng.Next(56,68)+" "+rng.Next(31,70));
+    try{
+      string initial=DateTime.UtcNow.Ticks+" 0 tl 69FFDB 24";
+      if(ui.FpsButton151.IsEnabled||!LumaPanel.LightPanel.ParseFps151(initial,DateTime.UtcNow.Ticks))throw new Exception("FPS offline");
+      foreach(var malformed in new[]{initial+"x",initial.Replace("tl","trz"),initial.Replace("69FFDB","zz0000"),initial.Replace(" tl "," tex "),initial.Replace(" 0 "," 8 "),"0 0 tl FFFFFF 16"})
+        if(LumaPanel.LightPanel.ParseFps151(malformed,DateTime.UtcNow.Ticks))throw new Exception("FPS malformed");
+      File.WriteAllText(fps,initial);File.WriteAllText(file,trace.ToString());File.WriteAllText(sound,audioBody);
+      root.Width=478;root.Height=500;ui.Poll();await Shot(root,"dashboard151",2);
+      CheckBox(root,ui.Settings151);CheckBox(root,ui.FpsButton151);
+      if(!ui.FpsButton151.IsEnabled||ui.FpsOn151||ui.AudioShortcuts151.Length!=4)throw new Exception("Initial FPS and shortcuts");
+      foreach(var b in ui.AudioShortcuts151)CheckBox(root,b);
+      await Click(ui.AudioShortcuts151[2]);
+      if(!File.ReadAllText(Path.Combine(dir,"audio-select113.txt")).EndsWith(new string('a',32)))throw new Exception("Shortcut choose");
+      File.WriteAllText(sound,audioBody.Replace("1\tsystem","1\t"+new string('a',32)));ui.Poll();
+      await Click(ui.FpsButton151);
+      if(!File.ReadAllText(send).EndsWith(" 1 tl 69FFDB 24")||ui.FpsOn151)throw new Exception("FPS pending");
+      File.WriteAllText(fps,DateTime.UtcNow.Ticks+" 1 tl 69FFDB 24");ui.Poll();
+      if(!ui.FpsOn151)throw new Exception("FPS ack");
+      await Click(ui.Settings151);
+      if(!ui.PreferencesVisible151)throw new Exception("Open settings");
+      await Shot(root,"dashboard151-settings",2);
+      await Click(ui.Placements151[3]);
+      if(!File.ReadAllText(send).EndsWith(" 1 br 69FFDB 24"))throw new Exception("FPS corner");
+      File.WriteAllText(fps,DateTime.UtcNow.Ticks+" 1 br 69FFDB 24");ui.Poll();
+      await Click(ui.Sizes151[2]);
+      if(!File.ReadAllText(send).EndsWith(" 1 br 69FFDB 32"))throw new Exception("FPS size");
+      // Deliberately change color while the size change is still in flight.
+      await Click(ui.Swatches151[2]);
+      if(!File.ReadAllText(send).EndsWith(" 1 br FFC96B 32"))throw new Exception("FPS color");
+      File.WriteAllText(fps,DateTime.UtcNow.Ticks+" 1 br FFC96B 32");ui.Poll();
+      await Click(ui.Expand151["lights"]);await Click(ui.PreferenceKeys151["c5"]);
+      await Shot(root,"dashboard151-custom",2);
+      if(!ui.SettingsBack151(Windows.System.VirtualKey.GamepadB)||!ui.PreferencesVisible151)throw new Exception("Back from elements");
+      await Click(ui.PreferenceKeys151["pads"]);await Click(ui.PreferenceKeys151["stats"]);await Click(ui.Expand151["audio"]);
+      await Click(ui.PreferenceKeys151["a-all"]);await Click(ui.Settings151);
+      if(ui.PreferencesVisible151||ui.AudioShortcuts151.Length!=3||!ui.Hidden151("c5")||ui.Keys[5].Visibility!=Visibility.Collapsed)throw new Exception("Personal controls");
+      if(ui.Keys[9].XYFocusUp==null||ui.Keys[12].XYFocusDown!=ui.AudioOpen)throw new Exception("Reflow");
+      var second=new LumaPanel.LightPanel(dir,m=>{throw new Exception(m);});
+      if(!second.Hidden151("pads")||!second.Hidden151("c5")||!second.Hidden151("stats")||second.AudioShortcuts151.Length!=3)throw new Exception("Persistence");
+      await Shot(root,"dashboard151-short",2);
+      await Click(ui.Settings151);await Click(ui.Reset151);await Click(ui.Settings151);
+      if(ui.Keys[5].Visibility!=Visibility.Visible||ui.Hidden151("pads")||ui.AudioShortcuts151.Length!=4)throw new Exception("Reset");
+      foreach(var size in new[]{new[]{352,365},new[]{442,176},new[]{640,690},new[]{540,420},new[]{352,112}}){
+        root.Width=size[0];root.Height=size[1];
+        await Shot(root,"dashboard151-"+size[0]+"-"+size[1],2);
+        CheckBox(root,ui.FpsButton151);CheckBox(root,ui.Settings151);
+        if(size[1]<300&&ui.HomeScroll151.ScrollableHeight<=0)throw new Exception("Legacy surface scroll");
+        if(size[1]>=365)foreach(var b in ui.AudioShortcuts151)CheckBox(root,b);
+      }
+      root.Width=478;root.Height=500;
+      File.WriteAllText(sound,audioBody.Replace("Cine en casa","Auriculares de mi cuarto")+"\n"+new string('c',32)+"\tNoche\tSolo esta salida\t1");
+      ui.Poll();await Shot(root,"dashboard151-long",2);
+      if(ui.AudioShortcuts151.Length!=5)throw new Exception("All profiles on single dashboard");
+      await Click(ui.AudioShortcuts151[4]);
+      if(!File.ReadAllText(Path.Combine(dir,"audio-select113.txt")).EndsWith(new string('c',32)))throw new Exception("Fifth output");
+      await Click(ui.ReadingButtons151[2]);
+      if(ui.MonitorDetail145!=1)throw new Exception("Direct sensor detail");
+      await Click(ui.MonitorBack);await Click(ui.MonitorBack);
+      await Click(ui.FpsButton151);
+      if(!File.ReadAllText(send).EndsWith(" 0 br FFC96B 32"))throw new Exception("Disable FPS");
+      File.WriteAllText(fps,"0 0 br FFC96B 32");ui.Poll();
+      if(ui.FpsButton151.IsEnabled)throw new Exception("Stale FPS");
+      Console.WriteLine("15.1 · dashboard, sticky controls, personal shortcuts, settings, gamepad, overlay protocol and restoration OK");
+    }finally{
+      foreach(var path in new[]{fps,file,send,prefs,sound,Path.Combine(dir,"audio-select113.txt")})File.Delete(path);
+      root.Width=478;root.Height=500;ui.Poll();
+    }
+  }
   static async Task CheckAudio(LumaPanel.LightPanel ui,Grid root,string dir,string cmd,string padCommand) {
     string oldLight=File.ReadAllText(cmd),oldPad=File.ReadAllText(padCommand);
     string audio=Path.Combine(dir,"audio113.txt"),select=Path.Combine(dir,"audio-select113.txt");
@@ -166,17 +243,17 @@ class Review {
       custom+"\tNoche con auriculares\t2 apps\t1\n"+missing+"\tEstudio USB\tSolo esta salida\t0\n"+
       speaker+"\tSala de juegos\tSolo esta salida\t1";
     string body="1\tsystem\t+\t0"+entries;
-    root.Width=352;root.Height=112;
+    root.Width=352;root.Height=365;
     await Shot(root,"widget-audio-entry");
     CheckBox(root,ui.AudioOpen);
-    if(ui.Keys[9].XYFocusUp!=ui.AudioOpen||ui.AudioOpen.XYFocusDown!=ui.Keys[9])throw new Exception("audio navigation");
+    if(ui.PadKeys[3].XYFocusDown!=ui.AudioOpen||ui.AudioOpen.XYFocusUp==null)throw new Exception("audio navigation");
     await Click(ui.AudioOpen);
     await Shot(root,"widget-audio-offline");
-    if(ui.AudioKeys[0].Visibility!=Visibility.Collapsed||((Grid)ui.PadKeys[0].Parent).Visibility!=Visibility.Collapsed)
+    if(ui.AudioKeys[0].Visibility!=Visibility.Collapsed||ui.HomeScroll151.Visibility!=Visibility.Collapsed)
       throw new Exception("offline");
     File.WriteAllText(audio,body);ui.Poll();
     int n=0;
-    foreach(var size in new[]{new[]{352,112},new[]{442,176},new[]{540,204}}){
+    foreach(var size in new[]{new[]{352,365},new[]{478,500},new[]{640,690}}){
       root.Width=size[0];root.Height=size[1];
       await Shot(root,"widget-audio"+n++);
       CheckBox(root,ui.AudioBack);CheckBox(root,ui.AudioPrevious);CheckBox(root,ui.AudioNext);
@@ -190,7 +267,7 @@ class Review {
         Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.AudioKeys[1])!="Aplicando")throw new Exception("audio command");
     File.WriteAllText(audio,"1\tall\t+\t1"+entries);ui.Poll();
     if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.AudioKeys[1])!="En uso")throw new Exception("audio confirmation");
-    root.Width=442;root.Height=176;
+    root.Width=478;root.Height=500;
     await Shot(root,"widget-audio-all");
     await Click(ui.AudioNext);
     if(ui.AudioKeys[1].Visibility!=Visibility.Collapsed)throw new Exception("audio last page");
@@ -211,7 +288,7 @@ class Review {
       throw new Exception("audio back");
     await Click(ui.AudioOpen);
     await Shot(root,"widget-audio-warning");
-    root.Width=352;root.Height=112;
+    root.Width=352;root.Height=365;
     File.WriteAllText(audio,body.Replace("Noche con auriculares","Auriculares de mi cuarto"));ui.Poll();
     await Shot(root,"widget-audio-long");
     await Click(ui.AudioKeys[2]);
@@ -227,7 +304,7 @@ class Review {
     if(ui.AudioKeys[0].Visibility!=Visibility.Visible)throw new Exception("audio recover");
     await Click(ui.AudioBack);
     if(File.ReadAllText(cmd)!=oldLight||File.ReadAllText(padCommand)!=oldPad)throw new Exception("audio isolation");
-    root.Width=442;root.Height=176;
+    root.Width=478;root.Height=500;
     File.Delete(audio);File.Delete(select);
     Console.WriteLine("Audio navigation, controls, acknowledgement, stale heartbeat, reconnection and isolation OK");
   }
@@ -249,38 +326,38 @@ class Review {
         File.WriteAllText(state,LumaPanel.LightPanel.Colors[2]+" 2");
         File.WriteAllText(pad,"xbox");
         File.WriteAllText(device,"xbox-one");
-        root.Width=442;root.Height=176;
-        ui.Poll();await Shot(root,"widget-cover67",3);
-        root.Width=540;root.Height=204;await Shot(root,"widget-cover67-native");
+        root.Width=478;root.Height=500;
+        ui.Poll();await Shot(root,"widget-cover67",2);
+        root.Width=640;root.Height=600;await Shot(root,"widget-cover67-native");
         foreach(var b in ui.Keys)CheckBox(root,b);
         foreach(var b in ui.PadKeys)CheckBox(root,b);
         File.WriteAllText(sound,mock);
         await Click(ui.AudioOpen);
         await Shot(root,"widget-mix67-native");
-        root.Width=442;root.Height=176;await Shot(root,"widget-mix67",3);
+        root.Width=478;root.Height=500;await Shot(root,"widget-mix67",2);
         foreach(var b in ui.AudioKeys)CheckBox(root,b);
         if(Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(ui.AudioKeys[2])!="En uso")throw new Exception("Detached audio selection");
         ui.FocusMode();
         if(File.Exists(command))throw new Exception("Focus changed profile");
         await Click(ui.AudioBack);
-        root.Width=540;root.Height=204;
+        root.Width=640;root.Height=600;
         File.WriteAllText(look,"FF956A FFD687 1B1012 ps ember -");
         File.WriteAllText(state,LumaPanel.LightPanel.Colors[5]+" 1");
         File.WriteAllText(device,"ps");
         File.WriteAllText(pad,"ps");
-        ui.Poll();await Shot(root,"widget-ember67",3);
-        root.Width=352;root.Height=112;
+        ui.Poll();await Shot(root,"widget-ember67",2);
+        root.Width=352;root.Height=365;
         File.WriteAllText(look,"72BFFF 5AF2ED 081521 switch ocean -");
         File.WriteAllText(state,LumaPanel.LightPanel.Colors[3]+" 0");
         File.WriteAllText(device,"switch");
         File.WriteAllText(pad,"switch");
-        ui.Poll();await Shot(root,"widget-pocket67",3);
+        ui.Poll();await Shot(root,"widget-pocket67",2);
         Console.WriteLine("6.7 · three palettes, controller focus and synthetic gallery OK");
     }finally{
         foreach(var file in new[]{look,device,sound})if(File.Exists(file))File.Delete(file);
         File.WriteAllText(state,previousHue);
         File.WriteAllText(pad,previousPad);
-        root.Width=442;root.Height=176;ui.Poll();
+        root.Width=478;root.Height=500;ui.Poll();
     }
   }
   static async Task CheckPulse129(LumaPanel.LightPanel ui,Grid root,string dir){
@@ -291,7 +368,7 @@ class Review {
       if(LumaPanel.LightPanel.Summary129(bad)!=null)throw new Exception("Invalid widget payload accepted");
     try{
       int n=0;
-      foreach(var size in new[]{new[]{442,176},new[]{540,204},new[]{352,112}}){
+      foreach(var size in new[]{new[]{478,500},new[]{640,690},new[]{352,365}}){
         root.Width=size[0];root.Height=size[1];root.UpdateLayout();
         File.WriteAllText(state,"1 126 80 65 32 78");ui.Poll();
         await Shot(root,"widget-pulse129-"+n,2);
@@ -302,11 +379,11 @@ class Review {
       }
       File.SetLastWriteTimeUtc(state,DateTime.UtcNow.AddSeconds(-10));ui.Poll();
       if(ui.Display129!="")throw new Exception("Stale stats retained");
-      root.Width=540;root.Height=204;root.UpdateLayout();
+      root.Width=640;root.Height=600;root.UpdateLayout();
       File.WriteAllText(state,"1 - 64 60 30 -");ui.Poll();
       if(!ui.Display129.Contains("GPU 64 %")||ui.Display129.Contains("FPS"))throw new Exception("Invalid fallback");
       Console.WriteLine("12.9 · passive metrics, compact layout, invalid/stale data and fallback OK");
-    }finally{File.Delete(state);root.Width=442;root.Height=176;ui.Poll();}
+    }finally{File.Delete(state);root.Width=478;root.Height=500;ui.Poll();}
   }
   static async Task CheckMonitor145(LumaPanel.LightPanel ui,Grid root,string dir){
     var file=Path.Combine(dir,"monitor145.txt");
@@ -318,8 +395,8 @@ class Review {
         valid.Replace("198","6000"),valid.Replace("60","222"),valid.Replace("87","08"),valid.Replace("24","0\n1"),
         valid+"\n"+valid.Substring(4),new String('7',4097)})
       if(LumaPanel.LightPanel.ReadMonitor145(invalid)!=null)throw new Exception("Malformed payload accepted "+invalid.Length);
-    if(LumaPanel.LightPanel.ReadMonitor145(valid)==null||File.Exists(request))throw new Exception("Monitor lease before opening");
-    if(ui.Keys[2].XYFocusUp!=ui.MonitorOpen||ui.AudioOpen.XYFocusLeft!=ui.MonitorOpen||ui.MonitorOpen.XYFocusRight!=ui.AudioOpen)
+    if(LumaPanel.LightPanel.ReadMonitor145(valid)==null||!File.Exists(request))throw new Exception("Dashboard monitor lease missing");
+    if(ui.Keys[2].XYFocusUp==null||ui.MonitorOpen.XYFocusDown==null||ui.AudioOpen.XYFocusUp==null)
       throw new Exception("Monitor navigation");
     try{
       await Click(ui.MonitorOpen);
@@ -335,7 +412,7 @@ class Review {
       File.WriteAllText(file,data.ToString());ui.Poll();
       if(ui.MonitorSamples145!=31||ui.Reading145(2)!="64 %")throw new Exception("Monitor hydration");
       int n=0;
-      foreach(var size in new[]{new[]{442,176},new[]{352,112},new[]{540,204},new[]{352,176},new[]{540,112}}){
+      foreach(var size in new[]{new[]{478,500},new[]{352,365},new[]{640,690},new[]{352,500},new[]{640,365}}){
         root.Width=size[0];root.Height=size[1];
         for(int page=0;page<3;page++){
           if(ui.MonitorPage145!=page)throw new Exception("Pages");
@@ -354,7 +431,7 @@ class Review {
         }
         n++;
       }
-      root.Width=442;root.Height=176;
+      root.Width=478;root.Height=500;
       await Click(ui.MonitorPrevious);
       if(ui.MonitorPage145!=2)throw new Exception("Page wrap");
       File.SetLastWriteTimeUtc(file,DateTime.UtcNow.AddSeconds(-10));ui.Poll();

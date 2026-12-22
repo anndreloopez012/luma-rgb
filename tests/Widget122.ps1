@@ -118,7 +118,7 @@ try{
         Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 3 -and (Get-FileHash -LiteralPath $binary).Hash -eq $releaseHash) 'Owned runtime updated'
         Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 0) 'Second update unnecessary'
         # Exercise the fresh-file path without changing any Windows access rule.
-        $normalCheck=Get-Item Function:\Test-Widget133Detached
+        $normalCheck=(Get-Item Function:\Test-Widget133Detached).ScriptBlock
         try{
             function Test-Widget133Detached([string]$Path){return $true}
             $lease=[IO.File]::Open($receipt,'Open','Read','Read')
@@ -126,7 +126,7 @@ try{
             finally{$lease.Dispose()}
             Confirm-Widget122 ((Invoke-Widget122 $folder $false) -eq 3 -and (Get-FileHash -LiteralPath $binary).Hash -eq $releaseHash) 'Fresh entry even with same checksum'
             Confirm-Widget122 (@(Get-ChildItem "$runtime\Widget\entrypoint" -File).Count -eq 1) 'No staging file in runtime'
-        }finally{Set-Item Function:\Test-Widget133Detached $normalCheck.ScriptBlock}
+        }finally{Set-Item Function:\Test-Widget133Detached $normalCheck}
         Confirm-Widget122 (@(Get-ChildItem $folder -Filter refresh-*).Count -eq 0) 'No leftover refresh stages'
         $unknown=Join-Path $runtime 'personal.txt'
         [IO.File]::WriteAllText($unknown,'fixture')
@@ -136,6 +136,100 @@ try{
         Remove-Widget122Runtime $folder $runtime
         Confirm-Widget122 (![IO.Directory]::Exists($runtime)) 'Remove generated files with matching inventory'
     }
+    # Standalone migration fixture also runs in CI without the SDK cache. Its
+    # registration is in-memory only. Never call the Windows Appx provider.
+    $scenario=Join-Path $folder 'migration'
+    $runtime=Join-Path $scenario 'Runtime'
+    $original=Join-Path $scenario 'Original'
+    $sample=[pscustomobject]@{Name='Luma.RGB.Widget';InstallLocation="$runtime\Widget";Status='Ok';IsDevelopmentMode=$true;Version='6.7.0.0';PackageFullName='Luma.RGB.Widget_test'}
+    $owner151=$sample.PackageFullName
+    $attempts151=@()
+    $mode151='ok'
+    $testManifest151=Join-Path $runtime 'Widget\AppxManifest.xml'
+    $inputManifest151=Join-Path $original 'Widget\AppxManifest.xml'
+    $receipt=Join-Path $runtime 'owned122.txt'
+    $binary=Join-Path $runtime 'Widget\entrypoint\LumaPanel.exe'
+    $incoming151=Join-Path $original 'Widget\entrypoint\LumaPanel.exe'
+    function Get-Widget129Owner {$script:owner151}
+    function Get-Widget122Requirements {0}
+    function Add-AppxPackage([string]$Register,[switch]$ForceTargetApplicationShutdown){
+        if($Register -cne $script:testManifest151 -or !$ForceTargetApplicationShutdown){throw 'Unexpected registration'}
+        $hash=(Get-FileHash -LiteralPath $Register).Hash
+        $script:attempts151+=$hash
+        if($hash -ceq (Get-Widget151ManifestHash)){
+            if($script:mode151 -eq 'fail'){throw 'Simulation of a registration error'}
+            if($script:mode151 -eq 'stale'){return}
+        }
+        $script:registered151=[IO.File]::ReadAllText($Register)
+    }
+    function Get-AppxPackageManifest([string]$Package){
+        if($Package -cne $script:sample.PackageFullName){throw 'Wrong registration'}
+        return [xml]$script:registered151
+    }
+    function Save-FixtureReceipt151 {
+        $lines=foreach($file in Get-Widget122Files $script:runtime){
+            if($file.Name -cne 'owned122.txt'){
+                (Get-FileHash -LiteralPath $file.FullName).Hash+'  '+$file.FullName.Substring($script:runtime.Length+1)
+            }
+        }
+        [IO.File]::WriteAllLines($script:receipt,[string[]]$lines)
+    }
+    foreach($dir in $runtime,$original){[void][IO.Directory]::CreateDirectory("$dir\Widget\entrypoint")}
+    $new151=[IO.File]::ReadAllText("$repo\src\Widget\AppxManifest.xml")
+    $old151=$new151.Replace('Iluminación, mando, audio y FPS','Iluminación, mando y audio').Replace(
+        'Iluminación, mando, audio, rendimiento y contador FPS','Color, modos de iluminación, mando y perfiles de audio').Replace(
+        '<Height>500','<Height>176').Replace('<Width>478','<Width>442').Replace('<MinHeight>365','<MinHeight>112').Replace(
+        '<MaxHeight>690','<MaxHeight>204').Replace('<MaxWidth>640','<MaxWidth>540')
+    [IO.File]::WriteAllText($inputManifest151,$new151,[Text.Encoding]::UTF8)
+    [IO.File]::WriteAllText($testManifest151,$old151,[Text.Encoding]::UTF8)
+    $registered151=$old151
+    Confirm-Widget122 ((Get-FileHash -LiteralPath $inputManifest151).Hash -ceq (Get-Widget151ManifestHash)) 'Reviewed dashboard manifest'
+    Confirm-Widget122 ((Get-FileHash -LiteralPath $testManifest151).Hash -ceq (Get-Widget151ManifestHash -Previous)) 'Original release manifest'
+    [IO.File]::WriteAllText($binary,'old panel')
+    [IO.File]::WriteAllText($incoming151,'dashboard')
+    foreach($i in 1..184){[IO.File]::WriteAllText("$runtime\fixture$i.txt",'test')}
+    Save-FixtureReceipt151
+    $initialReceipt=(Get-FileHash -LiteralPath $receipt).Hash
+    $owner151='other'
+    Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 0) 'Foreign dashboard owner preserved'
+    $owner151=$sample.PackageFullName
+    $sample.IsDevelopmentMode=$false
+    Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 0) 'Signed dashboard preserved'
+    $sample.IsDevelopmentMode=$true
+    [IO.File]::WriteAllText($inputManifest151,$new151.Replace('CN=LumaLocal','CN=Unknown'),[Text.Encoding]::UTF8)
+    Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 16) 'Modified incoming publisher rejected'
+    [IO.File]::WriteAllText($inputManifest151,$new151,[Text.Encoding]::UTF8)
+    [IO.File]::WriteAllText($testManifest151,$old151.Replace('<Width>442','<Width>463'),[Text.Encoding]::UTF8)
+    Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 16) 'Modified installed manifest rejected'
+    Save-FixtureReceipt151
+    Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 16) 'Rewritten receipt cannot authorize another manifest'
+    [IO.File]::WriteAllText($testManifest151,$old151,[Text.Encoding]::UTF8)
+    Save-FixtureReceipt151
+    $lease=[IO.File]::Open($testManifest151,'Open','Read','Read')
+    try{Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 16) 'Busy manifest cancels migration'}
+    finally{$lease.Dispose()}
+    Confirm-Widget122 (!$attempts151.Count -and [IO.File]::ReadAllText($binary) -ceq 'old panel') 'No registration or binary change on rejected inputs'
+    foreach($mode151 in 'fail','stale','receipt'){
+        $attempts151=@()
+        if($mode151 -eq 'receipt'){$lease=[IO.File]::Open($receipt,'Open','Read','Read')}
+        try{Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 16) "Reject failed migration $mode151"}
+        finally{if($mode151 -eq 'receipt'){$lease.Dispose()}}
+        Confirm-Widget122 ($attempts151.Count -eq 2 -and $attempts151[0] -ceq (Get-Widget151ManifestHash) -and
+            $attempts151[1] -ceq (Get-Widget151ManifestHash -Previous)) "Restore only the registered previous manifest $mode151"
+        Confirm-Widget122 ($registered151 -ceq $old151 -and [IO.File]::ReadAllText($testManifest151) -ceq $old151 -and
+            [IO.File]::ReadAllText($binary) -ceq 'old panel' -and (Get-FileHash -LiteralPath $receipt).Hash -ceq $initialReceipt) "Restore old package and receipt $mode151"
+    }
+    $mode151='ok'
+    $attempts151=@()
+    Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 3 -and $registered151 -ceq $new151 -and
+        [IO.File]::ReadAllText($binary) -ceq 'dashboard') 'Migrate verified panel and window size together'
+    Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 0 -and $attempts151.Count -eq 1) 'Idempotent update with valid receipt'
+    [IO.File]::WriteAllText($testManifest151,$old151,[Text.Encoding]::UTF8)
+    Save-FixtureReceipt151
+    Confirm-Widget122 ((Invoke-Widget122 $scenario $false) -eq 3 -and $attempts151.Count -eq 2) 'Manifest-only update even when binary already matches'
+    Confirm-Widget122 (@(Get-ChildItem $scenario -Filter refresh-*).Count -eq 0) 'No leftover migration files'
+    Remove-Widget122Runtime $scenario $runtime
+    Confirm-Widget122 (![IO.Directory]::Exists($runtime)) 'Refreshed inventory verifies on cleanup'
 }finally{
     $resolved=(Resolve-Path -LiteralPath $folder).Path
     if([IO.Path]::GetDirectoryName($resolved) -ne $base -or [IO.Path]::GetFileName($resolved) -notmatch '^widget-check-[0-9a-f]{32}$'){throw 'Unsafe fixture path'}

@@ -56,10 +56,6 @@ namespace LumaPanel
         readonly UISettings settings = new UISettings();
         readonly string state, command, padState, padCommand, lookFile,device63;
         readonly string pulseFile129,ready129;
-        readonly Canvas center129=new Canvas();
-        readonly TextBlock stats129=Text("",12);
-        readonly Border metrics129=new Border{CornerRadius=new CornerRadius(11),Padding=new Thickness(5,1,5,1),Visibility=Visibility.Collapsed};
-        FrameworkElement wave129;
         DateTime heartbeat129,read129;
         string[] data129;
         string current63="";
@@ -69,7 +65,7 @@ namespace LumaPanel
         string last;
         DateTime pending, stamp;
         int hue=0x6755ff, mode=2;
-        bool offline=true, compact;
+        bool offline=true;
         bool hasPad,padError;
         string activePad,requested;
         DateTime padStamp,padSent,invalidSince;
@@ -113,9 +109,7 @@ namespace LumaPanel
             var swatch=new StackPanel{Orientation=Orientation.Horizontal};
             dot.Margin=new Thickness(0,0,7,0);
             swatch.Children.Add(dot);swatch.Children.Add(chip);
-            padHint.Margin=new Thickness(0,0,10,0);padHint.Visibility=Visibility.Collapsed;
-            Add(header,padHint,2);
-            chipBox.Child=swatch;Add(header,chipBox,3);
+            chipBox.Child=swatch;
             AutomationProperties.SetLiveSetting(chip,Windows.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
             AutomationProperties.SetLiveSetting(padHint,Windows.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         }
@@ -127,19 +121,16 @@ namespace LumaPanel
             padState=Path.Combine(dir,"pad61.txt");padCommand=Path.Combine(dir,"padclick61.txt");
             Root.Background=Blend(0x132637,0x0c1120);
             Root.XYFocusKeyboardNavigation=Windows.UI.Xaml.Input.XYFocusKeyboardNavigationMode.Enabled;
-            Row(Root,0.85);Row(Root,1);Row(Root,1);Row(Root,0);
+            Row(Root,0);Row(Root,1);
             Header();Base67();
-            metrics129.Child=stats129;center129.Children.Add(metrics129);
-            center129.SizeChanged+=delegate{Draw129();};
-            Add(header,center129,1);
-            Add(Root,header,0);Add(Root,palette,0,1);Add(Root,modes,0,2);
+            Add(Root,header,0);
             for(int i=0;i<13;i++) {
                 int index=i;
                 bool color=i<10;
                 var grid=color?palette:modes;
                 Col(grid,i==12?1.44:i==11?1.12:1);
                 var b=Keys[i]=new Button{Padding=new Thickness(0),BorderThickness=new Thickness(0),
-                    CornerRadius=new CornerRadius(11),Margin=new Thickness(color?0:3,2,color?0:3,2),
+                    CornerRadius=new CornerRadius(11),Margin=new Thickness(color?0:3,color?1:2,color?0:3,color?1:2),
                     HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch,
                     HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,
                     Background=Ink(0),UseSystemFocusVisuals=true,FocusVisualMargin=new Thickness(-1),
@@ -176,66 +167,11 @@ namespace LumaPanel
             PadRow();
             BuildAudio113(dir);
             BuildMonitor145(dir);
+            BuildDashboard151(dir);
             Root.SizeChanged+=(s,e)=>Resize(e.NewSize.Width,e.NewSize.Height);
-            Resize(430,170);
+            Resize(478,500);
             Paint();
             Poll();
-        }
-        void Resize(double width,double height) {
-            compact=height<139;
-            double pad=width<380?6:10;
-            double top=hasPad?(compact?1:4):(compact?4:6);
-            double bottom=hasPad?(compact?1:6):(compact?4:9);
-            Root.Padding=new Thickness(pad,top,pad,bottom);
-            header.Margin=new Thickness(6,0,6,0);
-            line67.Margin=new Thickness(-pad,-top,-pad,0);
-            header.Visibility=audioOpen||monitorOpen145?Visibility.Collapsed:Visibility.Visible;
-            ResizeAudio113(width,height);
-            ResizeMonitor145(width,height);
-            bool tiny=hasPad&&compact;
-            double cap=hasPad?Math.Max(20,Math.Min(34,Math.Floor(height*0.19))):0;
-            if(tiny)cap=Math.Min(cap,Math.Max(20,height-92));
-            Root.RowDefinitions[0].Height=hasPad?new GridLength(cap):new GridLength(compact?0.68:0.85,GridUnitType.Star);
-            Root.RowDefinitions[3].Height=new GridLength(hasPad?1:0,GridUnitType.Star);
-            word.FontSize=tiny?14:hasPad?19:20;mark.Width=tiny?19:26;mark.Height=tiny?13:19;
-            chipBox.Padding=new Thickness(tiny?6:9,tiny?0:3,tiny?6:9,tiny?0:3);
-            chip.FontSize=padHint.FontSize=tiny?11:12;
-            if(hasPad){
-                chipBox.Measure(new Size(1000,100));
-                word.Measure(new Size(1000,100));
-                padHint.MaxWidth=Math.Max(40,width-2*pad-12-mark.Width-7-word.DesiredSize.Width-10-chipBox.DesiredSize.Width-AudioOpen.Width-8-68);
-                FitPad145();
-            }
-            double row=hasPad?(height-top-bottom-cap)/3:(height-top-bottom)/(compact?2.68:2.85);
-            double swatchWidth=Math.Min(49,Math.Floor((width-2*pad)/10)-1);
-            double swatchHeight=Math.Max(22,Math.Min(Math.Min(38,swatchWidth),Math.Floor(row-(tiny?1:6))));
-            foreach(var r in rings){r.Width=swatchWidth;r.Height=swatchHeight;}
-            rail.Margin=new Thickness(1,tiny?0:1,1,tiny?0:1);
-            for(int i=0;i<13;i++){
-                double h=i<10?0:3;
-                Keys[i].Margin=new Thickness(h,tiny?0:2,h,tiny?0:2);
-                if(i>=10){tiles[i-10].Margin=tiny?new Thickness(0,1,0,1):new Thickness(0);modePins[i-10].Width=tiny?10:17;}
-            }
-            for(int i=0;i<3;i++) {
-                // Keep room for system text scaling and the full mode label.
-                double available=(width-2*pad)*(i==2?1.44:i==1?1.12:1)/3.56-14;
-                labels[i].FontSize=width<390?12:14;
-                labels[i].Measure(new Size(1000,100));
-                icons[i].Width=tiny||width<390?17:21;icons[i].Height=icons[i].Width;
-                icons[i].Visibility=labels[i].DesiredSize.Width+icons[i].Width+6<=available?Visibility.Visible:Visibility.Collapsed;
-                if(labels[i].DesiredSize.Width>available) labels[i].FontSize=Math.Max(10,labels[i].FontSize*available/labels[i].DesiredSize.Width);
-            }
-            if(hasPad)for(int i=0;i<4;i++){
-                padPins[i].Width=tiny?0:17;
-                PadKeys[i].Margin=new Thickness(3,tiny?0:2,3,tiny?0:2);
-                padTiles[i].Margin=tiny?new Thickness(0,1,0,1):new Thickness(0);
-                padLabels[i].FontSize=width<400?12:13;
-                padLabels[i].Measure(new Size(1000,100));
-                double available=(width-2*pad)*(i==1?0.84:i==2?1.16:1)/4-13;
-                double h=Math.Min(29,Math.Max(19,row-(tiny?11:18)));
-                padSymbols[i].Height=h;
-                padSymbols[i].Width=Math.Min(i==3?18:h*1.07,Math.Max(21,available-padLabels[i].DesiredSize.Width-4));
-            }
         }
         static FrameworkElement PadSymbol(int index) {
             if(index==3)return new Viewbox{Child=new FontIcon{FontFamily=new FontFamily("Segoe MDL2 Assets"),
@@ -275,7 +211,6 @@ namespace LumaPanel
             return new Viewbox{Child=face,Stretch=Stretch.Uniform};
         }
         void PadRow(){
-            Add(Root,pads,0,3);
             pads.Visibility=Visibility.Collapsed;
             for(int i=0;i<4;i++){
                 int index=i;
@@ -310,10 +245,10 @@ namespace LumaPanel
                 foreach(var key in PadKeys)if(key.FocusState!=FocusState.Unfocused){FocusMode();break;}
                 requested=activePad=null;padError=false;
             }
-            pads.Visibility=visible&&!audioOpen&&!monitorOpen145?Visibility.Visible:Visibility.Collapsed;
+            pads.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
             padHint.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
             for(int i=0;i<3;i++)Keys[i+10].XYFocusDown=visible?PadKeys[i]:null;
-            Resize(Root.ActualWidth>0?Root.ActualWidth:442,Root.ActualHeight>0?Root.ActualHeight:176);
+            Resize(Root.ActualWidth>0?Root.ActualWidth:478,Root.ActualHeight>0?Root.ActualHeight:500);
         }
         void ChoosePad(int index){
             if(!hasPad||index<0||index>=Profiles.Length)return;
@@ -375,7 +310,7 @@ namespace LumaPanel
             string device=single||shared?current63.Substring(0,current63.Length-4):current63;
             string live=device=="forced"?"Xbox · auto":device=="xbox"?"Xbox · XInput":device=="ps"?"DualShock 4":device=="switch"?"Nintendo":device=="native"?"Original":device=="none"?"Sin mando":device=="wait"?"Cambiando…":device=="error"?"Revisar mando":"";
             if(single||shared)live=(device=="ps"?"PS":"Xbox")+(shared?" · Doble":" · Única");
-            padLong145=padError?"Sin respuesta":requested!=null?"Aplicando mando…":live==""?"Mando · "+layout:live;
+            padLong145=padError?"Sin respuesta":requested!=null?"Aplicando mando…":live==""?layout:live;
             padShort145=padError?"Revisar":requested!=null?"Aplicando":shared?"Doble":single?"Única":
                 device=="forced"?"Xbox auto":device=="xbox"?"Xbox":device=="ps"?"PS":
                 device=="wait"?"Cambio":device=="error"?"Revisar":live==""?layout:live;
@@ -395,7 +330,6 @@ namespace LumaPanel
                 AutomationProperties.SetItemStatus(PadKeys[i],on?"En uso":wait?"Aplicando":"");
             }
         }
-        internal void FocusMode() { if(audioOpen)FocusAudio113();else if(monitorOpen145)MonitorBack.Focus(FocusState.Programmatic);else Keys[10+mode].Focus(FocusState.Programmatic); }
         void Choose(int i) {
             try {
                 var time=DateTime.UtcNow;
@@ -427,16 +361,17 @@ namespace LumaPanel
                 if(parts.Length!=6)return;
                 for(int n=0;n<3;n++)if(parts[n].Length!=6||!int.TryParse(parts[n],NumberStyles.HexNumber,CultureInfo.InvariantCulture,out parsed[n]))return;
                 panelAccent=parsed[0];panelSecond=parsed[1];panelBase=parsed[2];lookStamp=f.LastWriteTimeUtc;
-                Paint();if(hasPad)PaintPad();PaintAudio113();StyleMonitor145();
+                Paint();if(hasPad)PaintPad();PaintAudio113();StyleMonitor145();RefreshVisuals151();
             }catch(IOException){}catch(UnauthorizedAccessException){}
         }
         internal void Poll() {
             ReadLook62();
             try{var info=new FileInfo(device63);if(info.Exists&&info.Length<=16){var next=File.ReadAllText(device63).Trim();if(next!=current63){current63=next;if(hasPad)PaintPad();}}}catch(IOException){}catch(UnauthorizedAccessException){}
             PollPad();
-            if(!audioOpen)Poll129();
-            if(monitorOpen145)PollMonitor145();
-            if(audioOpen)PollAudio113();
+            Poll129();
+            PollFps151();
+            if(monitorOpen145||WantsMetrics151)PollMonitor145();
+            PollAudio113();
             try {
                 var modified=File.GetLastWriteTimeUtc(state);
                 if(!offline&&pending==default(DateTime)&&modified==stamp)return;
@@ -494,30 +429,7 @@ namespace LumaPanel
             }catch(IOException){}catch(UnauthorizedAccessException){}
             if(data129!=null){data129=null;read129=default(DateTime);Draw129();}
         }
-        internal string Display129 {get{return metrics129.Visibility==Visibility.Visible&&stats129.Text!="Monitor"&&stats129.Text!="Ver"?stats129.Text:"";}}
-        void Draw129(){
-            if(wave129==null)return;
-            double w=center129.ActualWidth,h=center129.ActualHeight;
-            wave129.Opacity=.35;metrics129.Visibility=Visibility.Collapsed;
-            if(w<39||h<16)return;
-            stats129.FontSize=h<24?11:12;
-            for(int n=data129==null?0:Math.Min(3,data129.Length);n>=-1;n--){
-                stats129.Text=n<0?"Ver":n==0?"Monitor":String.Join("  ·  ",data129,0,n);
-                stats129.Measure(new Size(1000,100));
-                double width=stats129.DesiredSize.Width+2,height=stats129.DesiredSize.Height+2;
-                if(width>w-4||height>h)continue;
-                metrics129.Padding=new Thickness(1,1,1,1);
-                stats129.Foreground=Ink(Tint62(panelSecond,0xffffff,75));
-                metrics129.Background=Ink(Tint62(panelSecond,panelBase,12));
-                metrics129.Width=width;metrics129.Height=height;
-                string detail=data129==null?"Monitor":"Monitor · "+String.Join("   ·   ",data129);
-                AutomationProperties.SetName(MonitorOpen,detail);ToolTipService.SetToolTip(MonitorOpen,detail);
-                AutomationProperties.SetName(stats129,detail);ToolTipService.SetToolTip(metrics129,detail);
-                Canvas.SetLeft(metrics129,Math.Floor((w-width)/2));
-                Canvas.SetTop(metrics129,Math.Floor((h-height)/2));
-                metrics129.Visibility=Visibility.Visible;wave129.Opacity=.15;return;
-            }
-        }
+        void Draw129(){if(records145==null||battery151||Passive151(11)>=0)DrawReadings151();}
         void Paint() {
             bool confirmed=!offline&&pending==default(DateTime);
             string status=pending!=default(DateTime)?"Aplicando…":offline?"Abre Luma":"#"+hue.ToString("X6");

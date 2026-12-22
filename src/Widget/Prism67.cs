@@ -85,7 +85,6 @@ namespace LumaPanel
             Grid.SetRowSpan(line67,4);
             Root.Children.Add(line67);
             var sky=Contour67(light,9,.75);
-            wave129=sky;
             sky.Margin=new Thickness(6,0,7,0);
             Add(header,sky,1);
             Grid.SetColumnSpan(rail,4);

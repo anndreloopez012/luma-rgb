@@ -61,7 +61,6 @@ namespace LumaPanel
         readonly Grid[] content145=new Grid[4];
         readonly TextBlock monitorState145=Text("",12),monitorIndex145=Text("",12),monitorTitle145=Text("Monitor",14);
         readonly Border monitorDot145=new Border{Width=6,Height=6,CornerRadius=new CornerRadius(3)};
-        readonly Border monitorBadge145=new Border{CornerRadius=new CornerRadius(9),BorderThickness=new Thickness(1)};
         string monitorFile145,request145;
         int[][] records145;
         int page145,focus145=-1;
@@ -75,22 +74,8 @@ namespace LumaPanel
         void BuildMonitor145(string dir){
             monitorFile145=Path.Combine(dir,"monitor145.txt");
             request145=Path.Combine(dir,"monitor-ready145.txt");
-            // Wrap the existing passive reading so a metric doubles as a button.
-            header.Children.Remove(center129);
-            var glyph=new Grid();
-            glyph.Children.Add(center129);
-            monitorBadge145.Child=glyph;
-            MonitorOpen.Content=monitorBadge145;
-            MonitorOpen.Margin=new Thickness(7,0,6,0);
-            MonitorOpen.MaxHeight=29;
-            MonitorOpen.MinWidth=36;
-            Respond67(MonitorOpen,monitorBadge145,1.03);
-            Add(header,MonitorOpen,1);
             MonitorOpen.Click+=(s,e)=>ShowMonitor145(true);
-            MonitorOpen.XYFocusDown=Keys[2];
-            MonitorOpen.XYFocusRight=AudioOpen;AudioOpen.XYFocusLeft=MonitorOpen;
-            for(int i=0;i<6;i++)Keys[i].XYFocusUp=MonitorOpen;
-            Grid.SetRowSpan(monitor145,4);Add(Root,monitor145,0);
+            Add(Root,monitor145,0,1);
             Row(monitor145,1);Row(monitor145,2);Row(monitor145,2);
             Col(monitor145);Col(monitor145);
             Grid.SetColumnSpan(monitorBar145,2);
@@ -148,21 +133,18 @@ namespace LumaPanel
             StyleMonitor145();
         }
         void StyleMonitor145(){
-            monitorBadge145.BorderBrush=Blend(Tint62(panelSecond,panelBase,53),Tint62(panelAccent,panelBase,35));
-            monitorBadge145.Background=Glass(Tint62(panelSecond,panelBase,18),170);
             if(monitorOpen145)PaintMonitor145();
         }
         void ShowMonitor145(bool open){
             monitorOpen145=open;
-            palette.Visibility=modes.Visibility=header.Visibility=open?Visibility.Collapsed:Visibility.Visible;
-            pads.Visibility=hasPad&&!open?Visibility.Visible:Visibility.Collapsed;
+            SetDashboard151(!open);
             monitor145.Visibility=open?Visibility.Visible:Visibility.Collapsed;
             if(open){
                 opened145=DateTime.UtcNow;
                 requestAt145=default(DateTime);focus145=-1;
                 PollMonitor145();PaintMonitor145();MonitorCards[0].Focus(FocusState.Programmatic);Reveal67(monitor145,1);
             }else{
-                MonitorOpen.Focus(FocusState.Programmatic);Reveal67(header,-1);
+                MonitorOpen.Focus(FocusState.Programmatic);Reveal67(home151,-1);
             }
         }
         void BackMonitor145(){
@@ -223,6 +205,8 @@ namespace LumaPanel
                 id==6?"Se necesitan datos de los intervalos entre cuadros.":"El equipo no informa este sensor.";
         }
         void PaintMonitor145(){
+            DrawReadings151();
+            if(!monitorOpen145)return;
             bool zoom=focus145>=0,live=records145!=null;
             int[] group=pages145[page145];
             monitorIndex145.Text=zoom?(focus145+1)+" / "+group.Length:(page145+1)+" / "+pages145.Length;
@@ -246,7 +230,7 @@ namespace LumaPanel
                 AutomationProperties.SetName(button,status+(zoom?" · Volver":" · Ampliar gráfico"));
                 ToolTipService.SetToolTip(button,status);
             }
-            ResizeMonitor145(Root.ActualWidth>0?Root.ActualWidth:442,Root.ActualHeight>0?Root.ActualHeight:176);
+            ResizeMonitor145(Root.ActualWidth>0?Root.ActualWidth:442,Root.ActualHeight>0?Root.ActualHeight:500);
         }
         void TileText145(int slot,int id,int value,bool live,bool zoom){
             var title=titles145[slot];var text=readings145[slot];var detail=details145[slot];
@@ -265,7 +249,7 @@ namespace LumaPanel
         }
         void ResizeMonitor145(double width,double height){
             if(!monitorOpen145)return;
-            double h=height-Root.Padding.Top-Root.Padding.Bottom;
+            double h=Math.Max(92,height-Root.Padding.Top-Root.Padding.Bottom-header.Height);
             bool tiny=h<132,zoom=focus145>=0;
             double cap=tiny?25:Math.Min(37,Math.Round(h*.21));
             monitor145.RowDefinitions[0].Height=new GridLength(cap);

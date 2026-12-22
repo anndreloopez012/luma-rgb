@@ -16,12 +16,12 @@
   </Resources>
   <Applications>
     <Application Id="Panel" Executable="LumaPanel.exe" EntryPoint="LumaPanel.App">
-      <uap:VisualElements DisplayName="Luma RGB" Description="Iluminación, mando y audio" BackgroundColor="#101117" Square150x150Logo="Logo.png" Square44x44Logo="Small.png" AppListEntry="none">
+      <uap:VisualElements DisplayName="Luma RGB" Description="Iluminación, mando, audio y FPS" BackgroundColor="#101117" Square150x150Logo="Logo.png" Square44x44Logo="Small.png" AppListEntry="none">
         <uap:SplashScreen Image="Splash.png" />
       </uap:VisualElements>
       <Extensions>
         <uap3:Extension Category="windows.appExtension">
-          <uap3:AppExtension Name="microsoft.gameBarUIExtension" Id="LumaRGB" DisplayName="Luma RGB" Description="Color, modos de iluminación, mando y perfiles de audio" PublicFolder="GameBar">
+          <uap3:AppExtension Name="microsoft.gameBarUIExtension" Id="LumaRGB" DisplayName="Luma RGB" Description="Iluminación, mando, audio, rendimiento y contador FPS" PublicFolder="GameBar">
             <uap3:Properties>
               <GameBarWidget Type="Standard">
                 <HomeMenuVisible>true</HomeMenuVisible>
@@ -29,12 +29,12 @@
                 <ActivateAfterInstall>true</ActivateAfterInstall>
                 <Window>
                   <Size>
-                    <Height>176</Height>
-                    <Width>442</Width>
-                    <MinHeight>112</MinHeight>
+                    <Height>500</Height>
+                    <Width>478</Width>
+                    <MinHeight>365</MinHeight>
                     <MinWidth>352</MinWidth>
-                    <MaxHeight>204</MaxHeight>
-                    <MaxWidth>540</MaxWidth>
+                    <MaxHeight>690</MaxHeight>
+                    <MaxWidth>640</MaxWidth>
                   </Size>
                   <ResizeSupported>
                     <Horizontal>true</Horizontal>

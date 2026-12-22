@@ -82,6 +82,12 @@ function Save-Widget122Package($Pin,[string]$Path){
     & "$env:SystemRoot\System32\curl.exe" -q -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 12 --retry 1 --max-time 120 --max-filesize 24000000 -o $Path $url
     if($LASTEXITCODE){throw 'No se completó la descarga.'}
 }
+# Reviewed UTF-8/LF development manifests, pinned independently of the user's
+# receipt. Only the dimensions and two display descriptions changed in 15.1.
+function Get-Widget151ManifestHash([switch]$Previous){
+    if($Previous){return '86D41B115E1326310148C8A6118DF3F800FE3C2A9D7322990518D45A89A505FF'}
+    return '458A19F17A9975DC9945DBC086F3D2FBF8C60FBC74965825E3E7EA24AE9E2491'
+}
 function New-Widget122Runtime([string]$Original,[string]$Stage){
     Assert-Widget122Plain $Original
     foreach($dir in 'Widget','Widget\GameBar','Widget\entrypoint','Licencias'){
@@ -93,7 +99,9 @@ function New-Widget122Runtime([string]$Original,[string]$Stage){
         Assert-Widget122Plain $inputPath
         [IO.File]::Copy($inputPath,(Join-Path $Stage $name),$false)
     }
-    [xml]$manifest=[IO.File]::ReadAllText((Join-Path $Stage 'Widget\AppxManifest.xml'))
+    $xmlPath=Join-Path $Stage 'Widget\AppxManifest.xml'
+    if((Get-FileHash -LiteralPath $xmlPath).Hash -cne (Get-Widget151ManifestHash)){throw 'Manifiesto sin verificar.'}
+    [xml]$manifest=[IO.File]::ReadAllText($xmlPath)
     $identity=$manifest.Package.Identity
     if($identity.Name -cne 'Luma.RGB.Widget' -or $identity.Version -ne '6.7.0.0' -or $identity.Publisher -cne 'CN=LumaLocal' -or $identity.ProcessorArchitecture -ne 'x64' -or $manifest.Package.Applications.Application.Executable -cne 'LumaPanel.exe'){throw 'Manifiesto no compatible.'}
     foreach($pin in Get-Widget122Packages){
@@ -163,6 +171,33 @@ function Test-Widget133Detached([string]$Path){
     }
     return $false
 }
+function Test-Widget151Registration($Package,[switch]$Recover){
+    if((Get-Widget129Owner) -cne $Package.PackageFullName){return $false}
+    $now=@(Get-AppxPackage Luma.RGB.Widget -ErrorAction Stop)
+    if($Recover -and !$now.Count){return $true}
+    return $now.Count -eq 1 -and $now[0].IsDevelopmentMode -and
+        $now[0].PackageFullName -ceq $Package.PackageFullName -and $now[0].Name -ceq 'Luma.RGB.Widget' -and
+        "$($now[0].Version)" -ceq '6.7.0.0' -and $now[0].InstallLocation -ieq $Package.InstallLocation -and
+        ($Recover -or $now[0].Status -eq 'Ok')
+}
+function Register-Widget151Manifest($Package,[string]$Path,[switch]$Recover){
+    $approved=Get-Widget151ManifestHash -Previous:$Recover
+    Assert-Widget122Plain $Path
+    if(!(Test-Widget151Registration $Package -Recover:$Recover) -or
+       (Get-FileHash -LiteralPath $Path).Hash -cne $approved){throw 'Cambió el registro del widget.'}
+    Add-AppxPackage -Register $Path -ForceTargetApplicationShutdown -ErrorAction Stop | Out-Null
+    if(!(Test-Widget151Registration $Package)){throw 'No se confirmó el registro del widget.'}
+    [xml]$registered=Get-AppxPackageManifest -Package $Package.PackageFullName -ErrorAction Stop
+    [xml]$expected=[IO.File]::ReadAllText($Path)
+    $xpath='//*[local-name()="GameBarWidget"]/*[local-name()="Window"]/*[local-name()="Size"]'
+    $size=$registered.SelectSingleNode($xpath)
+    $wanted=$expected.SelectSingleNode($xpath)
+    foreach($dimension in 'Height','Width','MinHeight','MinWidth','MaxHeight','MaxWidth'){
+        if(!$size -or !$wanted.$dimension -or $size.$dimension -cne $wanted.$dimension){
+            throw 'Windows no confirmó el tamaño del panel.'
+        }
+    }
+}
 function Update-Widget129Runtime([string]$Base,$Package){
     # The web installer owns only its registered development package. Never
     # move, unregister, or replace an MSIX, manual setup, or a modified copy.
@@ -170,6 +205,9 @@ function Update-Widget129Runtime([string]$Base,$Package){
     $original=Join-Path $Base 'Original'
     $receipt=Join-Path $runtime 'owned122.txt'
     $entry='Widget\entrypoint\LumaPanel.exe'
+    $xml='Widget\AppxManifest.xml'
+    $manifest=Join-Path $runtime $xml
+    $incoming=Join-Path $original $xml
     if(!$Package.IsDevelopmentMode -or $Package.Name -cne 'Luma.RGB.Widget' -or
         $Package.InstallLocation -ine (Join-Path $runtime 'Widget') -or
         "$($Package.Version)" -cne '6.7.0.0' -or !$Package.PackageFullName -or
@@ -180,6 +218,9 @@ function Update-Widget129Runtime([string]$Base,$Package){
     $pending=Join-Path $stage 'new.exe'
     $backup=Join-Path $stage 'previous.exe'
     $next=Join-Path $stage 'next.txt'
+    $nextXml=Join-Path $stage 'new.xml'
+    $previousXml=Join-Path $stage 'previous.xml'
+    $swappedXml=$false
     $keep=$false
     $created=$false
     try{
@@ -188,23 +229,29 @@ function Update-Widget129Runtime([string]$Base,$Package){
             Assert-Widget122Plain $path
         }
         if((Get-Item -LiteralPath $receipt).Length -gt 131072){return 16}
+        $receiptHash=(Get-FileHash -LiteralPath $receipt).Hash
+        $approved=Get-Widget151ManifestHash
+        if((Get-FileHash -LiteralPath $incoming).Hash -cne $approved){return 16}
         $lines=[IO.File]::ReadAllLines($receipt)
         if($lines.Length -ne 186){return 16}
         $files=@(Get-Widget122Files $runtime|Where-Object {$_.FullName.Substring($runtime.Length+1) -notin 'owned122.txt','estado.txt','registro.log'})
         if($files.Count -ne $lines.Length){return 16}
         $index=-1
+        $xmlIndex=-1
         foreach($file in $files){
             $relative=$file.FullName.Substring($runtime.Length+1)
             $hash=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
             $i=[Array]::IndexOf($lines,($hash+'  '+$relative))
             if($i -lt 0){return 16}
             if($relative -ceq $entry){$index=$i;$old=$hash}
-            if($relative -ceq 'Widget\AppxManifest.xml' -and $hash -cne (Get-FileHash -LiteralPath (Join-Path $original $relative)).Hash){return 16}
+            if($relative -ceq $xml){$xmlIndex=$i;$oldXml=$hash}
         }
-        if($index -lt 0){return 16}
+        if($index -lt 0 -or $xmlIndex -lt 0){return 16}
+        $migrate=$oldXml -cne $approved
+        if($migrate -and $oldXml -cne (Get-Widget151ManifestHash -Previous)){return 16}
         $updated=(Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
         $detached=Test-Widget133Detached $target
-        if($updated -ceq $old -and !$detached){return 0}
+        if($updated -ceq $old -and !$detached -and !$migrate){return 0}
         $prereq=Get-Widget122Requirements
         if($prereq){return $prereq}
         if(Test-Path -LiteralPath $stage){return 16}
@@ -220,10 +267,15 @@ function Update-Widget129Runtime([string]$Base,$Package){
         if($detached -and (Get-Acl -LiteralPath $pending).AreAccessRulesProtected){return 16}
         if((Get-FileHash -LiteralPath $pending).Hash -cne $updated){return 16}
         $lines[$index]=$updated+'  '+$entry
+        if($migrate){
+            [IO.File]::Copy($incoming,$nextXml,$false)
+            if((Get-FileHash -LiteralPath $nextXml).Hash -cne $approved){return 16}
+            $lines[$xmlIndex]=$approved+'  '+$xml
+        }
         [IO.File]::WriteAllLines($next,$lines)
-        $now=@(Get-AppxPackage Luma.RGB.Widget -ErrorAction Stop)
-        if($now.Count -ne 1 -or !$now[0].IsDevelopmentMode -or $now[0].PackageFullName -cne $Package.PackageFullName -or
-            $now[0].InstallLocation -ine $Package.InstallLocation -or $now[0].Status -ne 'Ok' -or
+        if(!(Test-Widget151Registration $Package) -or
+            (Get-FileHash -LiteralPath $manifest).Hash -cne $oldXml -or
+            (Get-FileHash -LiteralPath $receipt).Hash -cne $receiptHash -or
             (Get-FileHash -LiteralPath $target).Hash -cne $old){return 16}
         if($detached){
             [IO.File]::Move($target,$backup)
@@ -234,13 +286,29 @@ function Update-Widget129Runtime([string]$Base,$Package){
         }else{[IO.File]::Replace($pending,$target,$backup)}
         try{
             if((Get-FileHash -LiteralPath $target).Hash -cne $updated){throw 'El archivo cambió durante la actualización.'}
+            if($migrate){
+                [IO.File]::Replace($nextXml,$manifest,$previousXml)
+                $swappedXml=$true
+                Register-Widget151Manifest $Package $manifest
+                if((Get-FileHash -LiteralPath $manifest).Hash -cne $approved -or
+                    (Get-FileHash -LiteralPath $target).Hash -cne $updated -or
+                    (Get-FileHash -LiteralPath $receipt).Hash -cne $receiptHash){throw 'Cambió la copia registrada.'}
+            }
             [IO.File]::Replace($next,$receipt,(Join-Path $stage 'old.txt'))
         }catch{
             $keep=$true
+            # Keep both backups for manual recovery if another writer changed
+            # a file during Appx registration. Never overwrite that new copy.
+            if((Get-FileHash -LiteralPath $target).Hash -cne $updated){throw 'El ejecutable cambió durante el registro.'}
+            if($swappedXml){
+                if((Get-FileHash -LiteralPath $manifest).Hash -cne $approved){throw 'El manifiesto cambió durante el registro.'}
+                [IO.File]::Replace($previousXml,$manifest,(Join-Path $stage 'failed.xml'))
+            }
             if($detached){
                 [IO.File]::Move($target,(Join-Path $stage 'failed.exe'))
                 [IO.File]::Move($backup,$target)
             }else{[IO.File]::Replace($backup,$target,(Join-Path $stage 'failed.exe'))}
+            if($swappedXml){Register-Widget151Manifest $Package $manifest -Recover}
             $keep=$false
             return 16
         }
@@ -249,7 +317,7 @@ function Update-Widget129Runtime([string]$Base,$Package){
     finally{
         if($created -and !$keep){
             if($detached -and [IO.File]::Exists($pending)){[IO.File]::Delete($pending)}
-            foreach($name in 'new.exe','previous.exe','next.txt','old.txt','failed.exe'){[IO.File]::Delete((Join-Path $stage $name))}
+            foreach($name in 'new.exe','previous.exe','next.txt','old.txt','failed.exe','new.xml','previous.xml','failed.xml'){[IO.File]::Delete((Join-Path $stage $name))}
             [IO.Directory]::Delete($stage,$false)
         }
     }

@@ -33,8 +33,6 @@ namespace LumaPanel
         readonly LinearGradientBrush audioWaveInk=Blend(0x8fffe9,0xbbadff);
         readonly Grid audioWave=new Grid {Opacity=.85,IsHitTestVisible=false};
         readonly TextBlock audioStatus=Text("",12),audioPageCount=Text("",12);
-        readonly TextBlock audioLabel=Text("Audio",12);
-        readonly Border audioPill=new Border{CornerRadius=new CornerRadius(9),BorderThickness=new Thickness(1)};
         readonly List<AudioChoice> choices=new List<AudioChoice>();
         string audioState,audioCommand,audioActive,audioPending;
         bool audioOpen,audioWarning,audioFailed;
@@ -60,26 +58,9 @@ namespace LumaPanel
         void BuildAudio113(string dir) {
             audioState=Path.Combine(dir,"audio113.txt");
             audioCommand=Path.Combine(dir,"audio-select113.txt");
-            var strip=new StackPanel {Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center,
-                HorizontalAlignment=HorizontalAlignment.Center};
-            foreach(double h in new double[]{5,10,14,8,4})
-                strip.Children.Add(new Border {Width=2,Height=h,VerticalAlignment=VerticalAlignment.Center,
-                    CornerRadius=new CornerRadius(1),Margin=new Thickness(1,0,1,0),Background=Blend(0xb9fff0,0x87c5ff)});
-            audioLabel.Margin=new Thickness(5,0,0,0);
-            strip.Children.Add(audioLabel);
-            audioPill.Child=strip;
-            AudioOpen.Content=audioPill;
-            Respond67(AudioOpen,audioPill,1.035);
-            AudioOpen.Margin=new Thickness(8,0,0,0);
-            AudioOpen.Width=76;
-            AudioOpen.MaxHeight=29;
-            Col(header,0);Add(header,AudioOpen,4);
-            AudioOpen.XYFocusDown=Keys[9];
-            foreach(var b in Keys)if(b.TabIndex<10)b.XYFocusUp=AudioOpen;
             AudioOpen.Click+=(s,e)=>ShowAudio113(true);
 
-            Grid.SetRowSpan(audio,4);
-            Add(Root,audio,0);
+            Add(Root,audio,0,1);
             Row(audio,1);Row(audio,2);Row(audio,2);
             Col(audio);Col(audio);
             Grid.SetColumnSpan(audioBar,2);
@@ -178,8 +159,7 @@ namespace LumaPanel
 
         void ShowAudio113(bool open) {
             audioOpen=open;
-            palette.Visibility=modes.Visibility=header.Visibility=open?Visibility.Collapsed:Visibility.Visible;
-            pads.Visibility=hasPad&&!open?Visibility.Visible:Visibility.Collapsed;
+            SetDashboard151(!open);
             audio.Visibility=open?Visibility.Visible:Visibility.Collapsed;
             if(open) {
                 PollAudio113();
@@ -187,7 +167,7 @@ namespace LumaPanel
                 PaintAudio113();
                 FocusAudio113();
                 Reveal67(audio,1);
-            }else {AudioOpen.Focus(FocusState.Programmatic);Reveal67(header,-1);}
+            }else {AudioOpen.Focus(FocusState.Programmatic);Reveal67(home151,-1);}
         }
         void MoveAudio113(int offset) {
             if(PageCount<2)return;
@@ -257,30 +237,32 @@ namespace LumaPanel
             }
             if(redraw){
                 PaintAudio113();
-                if(choices.Count==0)AudioBack.Focus(FocusState.Programmatic);
+                if(audioOpen&&choices.Count==0)AudioBack.Focus(FocusState.Programmatic);
             }
         }
         void SelectAudio113(int slot) {
             int i=audioPage*4+slot;
-            if(i>=choices.Count||audioPending!=null)return;
-            var choice=choices[i];
+            if(i<choices.Count)SelectChoice151(choices[i].Id,audioTiles[slot]);
+        }
+        void SelectChoice151(string id,FrameworkElement tile) {
+            if(audioPending!=null)return;
             PollAudio113();
-            if(i>=choices.Count||choices[i].Id!=choice.Id||!choices[i].Available)return;
+            var choice=choices.Find(p=>p.Id==id);
+            if(choice==null||!choice.Available)return;
             if(choice.Id==audioActive&&!audioWarning)return;
             try {
                 audioSent=DateTime.UtcNow;
                 File.WriteAllText(audioCommand,audioSent.Ticks.ToString(CultureInfo.InvariantCulture)+" "+choice.Id);
-                audioPending=choice.Id;audioFailed=false;Emphasize67(audioTiles[slot]);
+                audioPending=choice.Id;audioFailed=false;Emphasize67(tile);
             } catch(IOException){ audioFailed=true; }
               catch(UnauthorizedAccessException){ audioFailed=true; }
             PaintAudio113();
         }
 
         void PaintAudio113() {
-            audioPill.Background=Prism(Tint62(panelSecond,panelBase,35),Tint62(panelSecond,panelBase,11),Tint62(panelAccent,panelBase,36));
-            audioPill.BorderBrush=Blend(Tint62(panelSecond,panelBase,70),Tint62(panelAccent,panelBase,52));
             audioWaveInk.GradientStops[0].Color=ColorOf(Tint62(panelSecond,0xffffff,85));
             audioWaveInk.GradientStops[1].Color=ColorOf(panelAccent);
+            ReconcileAudio151();
             if(!audioOpen)return;
             audioMessage.Visibility=choices.Count==0?Visibility.Visible:Visibility.Collapsed;
             audioPages.Visibility=PageCount>1?Visibility.Visible:Visibility.Collapsed;
@@ -329,15 +311,12 @@ namespace LumaPanel
                 ToolTipService.SetToolTip(b,name);
                 AutomationProperties.SetItemStatus(b,unavailable?"Sin conexión":pending?"Aplicando":on?"En uso":"");
             }
-            ResizeAudio113(Root.ActualWidth>0?Root.ActualWidth:442,Root.ActualHeight>0?Root.ActualHeight:176);
+            ResizeAudio113(Root.ActualWidth>0?Root.ActualWidth:442,Root.ActualHeight>0?Root.ActualHeight:500);
         }
         void ResizeAudio113(double width,double height) {
             bool narrow=width<400;
-            word.Visibility=hasPad&&width<424?Visibility.Collapsed:Visibility.Visible;
-            AudioOpen.Width=narrow?68:77;
-            audioLabel.FontSize=height<139?11:12;
             if(!audioOpen)return;
-            double available=height-Root.Padding.Top-Root.Padding.Bottom;
+            double available=Math.Max(92,height-Root.Padding.Top-Root.Padding.Bottom-header.Height);
             double cap=Math.Min(39,Math.Max(25,Math.Round(available*.22)));
             audioBar.Margin=new Thickness(3,1,3,height<139?2:5);
             audio.RowDefinitions[0].Height=new GridLength(cap);

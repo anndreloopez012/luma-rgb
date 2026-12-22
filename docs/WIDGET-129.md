@@ -1,10 +1,22 @@
 # Rendimiento en Xbox Game Bar
 
-Abre **Windows + G → Widgets → Luma RGB**. Pulsa **Monitor** en la parte superior o selecciona la cifra que ocupa su lugar. Si anclas el widget puedes seguir viendo las lecturas mientras juegas.
+Abre **Windows + G → Widgets → Luma RGB**. En la misma vista puedes consultar las métricas y cambiar color, sincronización, mando y salida o perfil de audio. Si la ventana conserva un tamaño antiguo, amplíala desde una esquina para ver más contenido. Con muchos perfiles puedes desplazarte por el mismo panel.
+
+### Personalizar el panel
+
+El botón de ajustes está junto a **FPS**. Desmarca una sección para ocultarla o pulsa **Elegir** para filtrar sus controles. Se guarda la selección en este equipo. **Mostrar todo** recupera la distribución sin cambiar los perfiles de audio, el modo de mando ni las luces.
+
+### Contador independiente
+
+Pulsa **FPS** en la cabecera para mostrar u ocultar el contador. Cierra Game Bar y sigue jugando. En ajustes tienes una vista previa, cuatro esquinas, seis colores y tres tamaños. También puedes desactivarlo desde el menú del icono de Luma junto al reloj. El contador sigue al monitor de la ventana activa y permite pulsar a través de él.
+
+Un guion indica que falta una medición reciente de ese proceso. Luma lee RTSS o la telemetría compatible del juego. Si están instalados tanto Luma como RTSS en su ubicación habitual, puedes habilitar **Abrir RTSS al activar los FPS** en el menú de bandeja. Es opcional y puede requerir autorización de Windows. La opción comprueba el editor del programa local. Solo intenta abrirlo al pasar de apagado a encendido. El contador se puede ocultar sin cerrar RTSS.
+
+En juegos con pantalla completa exclusiva puede quedar detrás del juego. Prueba el modo ventana sin bordes. Respeta las restricciones de cada título y de sus sistemas antitrampas.
 
 ## Monitor interactivo
 
-Desde la fila de colores, sube con la cruceta por la izquierda para seleccionar el monitor. Desde **Audio** también puedes pulsar izquierda. Acepta con **A**. Con **LB / RB**, los botones de flecha de la cabecera o Re Pág / Av Pág recorres tres vistas.
+En **Rendimiento**, selecciona **Gráficas** para ver el último minuto. Acepta con **A**. Con **LB / RB**, los botones de flecha de la cabecera o Re Pág / Av Pág recorres tres vistas.
 
 | Vista | Qué puedes consultar |
 | --- | --- |
