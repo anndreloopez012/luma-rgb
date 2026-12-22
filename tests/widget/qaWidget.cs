@@ -7,6 +7,7 @@ using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media.Imaging;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Forms=System.Windows.Forms;
+using Key151=Windows.System.VirtualKey;
 using System.Threading.Tasks;
 class Review {
   [ComImport,InterfaceType(ComInterfaceType.InterfaceIsIUnknown),Guid("3cbcf1bf-2f76-4e9c-96ab-e84b37972554")]
@@ -194,7 +195,7 @@ class Review {
     }
   }
   static async Task CheckHeader151(LumaPanel.LightPanel ui,Grid root,string dir){
-    string state=Path.Combine(dir,"fps-state151.txt"),cmd=Path.Combine(dir,"fps-select151.txt");
+    string state=Path.Combine(dir,"fps-state151.txt"),cmd=Path.Combine(dir,"fps-select151.txt"),info=Path.Combine(dir,"fps-info151.txt");
     try{
       root.Width=sheet.Width=500;root.Height=sheet.Height=520;
       root.UpdateLayout();await Task.Delay(120);
@@ -206,6 +207,13 @@ class Review {
       File.WriteAllText(state,DateTime.UtcNow.Ticks+" 0 tl 69FFDB 24");ui.Poll();
       await HeaderTicks151(ui,root,false);
       if(previous||!ui.FpsButton151.IsEnabled)throw new Exception("FPS did not reconnect");
+      if(!ui.HeaderKey151(ui.Settings151,Key151.GamepadA,Key151.GamepadA,false)||
+         !ui.HeaderKey151(ui.Settings151,Key151.GamepadA,Key151.GamepadA,true)||
+         ui.HeaderKey151(ui.Settings151,Key151.Down,Key151.Down,false)||!ui.PreferencesVisible151||
+         ui.Placements151[1].XYFocusRight!=ui.Sizes151[0]||ui.Placements151[2].XYFocusDown!=ui.PreferenceKeys151["stats"])
+        throw new Exception("Controller activation, hold or route into preferences");
+      if(!ui.HeaderKey151(ui.Settings151,Key151.Enter,Key151.Enter,false)||ui.PreferencesVisible151)
+        throw new Exception("Translated activation");
       for(int pass=0;pass<2;pass++){
         bool panel=pass==1,on=pass==0;
         if(panel){
@@ -221,13 +229,29 @@ class Review {
         var b=HeaderHit151(root,ui.FpsButton151,"FPS after refresh");
         if(ui.FpsOn151!=on||Windows.UI.Xaml.Automation.AutomationProperties.GetItemStatus(b)!=(on?"Activo":"Apagado"))
           throw new Exception("Visible FPS state lost after polling");
+        if(on){
+          foreach(var pair in new[]{"running|Espera juego","blocked|Verificar RTSS","consent|Sin permiso","failed|Error de RTSS",
+            "starting|Iniciando","missing|Falta RTSS","idle|Sin lectura","invalid|Sin lectura","live|En vivo"}){
+            var f=pair.Split('|');
+            File.WriteAllText(info,DateTime.UtcNow.Ticks+" "+f[0]);ui.Poll();
+            if(ui.FpsNote151!=f[1])throw new Exception("Wrong FPS status "+f[0]);
+          }
+          File.WriteAllText(info,DateTime.UtcNow.AddSeconds(-11).Ticks+" live");ui.Poll();
+          if(ui.FpsNote151!="Sin lectura")throw new Exception("Stale FPS shown as live");
+          File.WriteAllText(info,DateTime.UtcNow.Ticks+" running");ui.Poll();
+        }else if(ui.FpsNote151!="")throw new Exception("FPS source remains after switch off");
         await Shot(root,panel?"header151-settings":"header151-home");
       }
       await Click(HeaderHit151(root,ui.Settings151,"Return from settings"));
       await HeaderTicks151(ui,root,false);
+      if(!ui.HeaderKey151(ui.FpsButton151,Key151.Space,Key151.GamepadA,false)||
+         !ui.HeaderKey151(ui.FpsButton151,Key151.Space,Key151.GamepadA,true)||
+         !File.ReadAllText(cmd).EndsWith(" 1 tl 69FFDB 24"))
+        throw new Exception("Controller should toggle FPS exactly once");
+      File.WriteAllText(state,DateTime.UtcNow.Ticks+" 1 tl 69FFDB 24");ui.Poll();
       Console.WriteLine("15.1 · 9-point header hit tests, actual XAML buttons, offline settings, FPS confirmation and polling OK");
     }finally{
-      File.Delete(state);File.Delete(cmd);ui.Poll();
+      File.Delete(state);File.Delete(cmd);File.Delete(info);ui.Poll();
       root.Width=sheet.Width=478;root.Height=sheet.Height=500;
     }
   }

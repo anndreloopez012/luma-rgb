@@ -4,11 +4,13 @@ Abre **Windows + G → Widgets → Luma RGB**. En la misma vista puedes consulta
 
 ### Personalizar el panel
 
-El botón de ajustes está junto a **FPS**. Desmarca una sección para ocultarla o pulsa **Elegir** para filtrar sus controles. Se guarda la selección en este equipo. **Mostrar todo** recupera la distribución sin cambiar los perfiles de audio, el modo de mando ni las luces.
+Selecciona **Ajustes**, junto a **FPS**, y pulsa **A**. Muévete con la cruceta entre la vista previa, el tamaño, el color y las secciones. Desmarca una sección para ocultarla o pulsa **Elegir** para filtrar sus controles. Con **B** vuelves un nivel. **Listo** cierra los ajustes. Se guarda la selección en este equipo. **Mostrar todo** recupera la distribución sin cambiar los perfiles de audio, el modo de mando ni las luces.
 
 ### Contador independiente
 
 Pulsa **FPS** en la cabecera para mostrar u ocultar el contador. Cierra Game Bar y sigue jugando. En ajustes tienes una vista previa, cuatro esquinas, seis colores y tres tamaños. También puedes desactivarlo desde el menú del icono de Luma junto al reloj. El contador sigue al monitor de la ventana activa y permite pulsar a través de él.
+
+**FPS · Sí** confirma que el contador está encendido. Debajo puedes ver **Iniciando**, **Espera juego** si RTSS ya está activo o **En vivo** al recibir una medición. **Ajustes** explica los avisos de inicio y de permisos. La tarjeta **FPS** de Rendimiento abre la gráfica del último minuto.
 
 Un guion indica que falta una medición reciente de la ventana activa. Luma lee RTSS o la telemetría compatible del juego. Si RTSS está instalado en su ubicación habitual, puedes habilitar **Abrir RTSS al activar los FPS** en el menú de bandeja. Al pasar de apagado a encendido, Luma comprueba la firma y el editor antes de abrir RTSS, siempre que falte una lectura. Windows puede pedir autorización. Recuperar la preferencia al arrancar Luma no abre RTSS.
 

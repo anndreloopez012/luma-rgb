@@ -41,8 +41,11 @@ namespace LumaPanel
         readonly Border fpsBox151=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(14)};
         readonly TextBlock fpsTitle151=Text("",13),fpsHelp151=Text("",12);
         readonly TextBlock preview151=Text("FPS",18);
-        readonly FontIcon fpsIcon151=AudioGlyph("\uE9D9",14);
-        string preferences151,fpsState151,fpsCommand151;
+        readonly FontIcon fpsIcon151=AudioGlyph("\uE9D9",14),settingsIcon151=AudioGlyph("\uE9E9",15);
+        readonly TextBlock settingsText151=Text("Ajustes",13),fpsNote151=Text("",10);
+        string preferences151,fpsState151,fpsCommand151,fpsInfo151;
+        string sensor151="";
+        internal string FpsNote151{get{return fpsNote151.Text;}}
         bool settingsOpen151,connected151,waiting151,failed151,fpsOn151;
         int size151=24;
         string corner151="tl",color151="69FFDB",wanted151,expanded151;
@@ -98,19 +101,36 @@ namespace LumaPanel
         void BuildSettings151(string dir){
             preferences151=Path.Combine(dir,"dashboard151.txt");
             fpsState151=Path.Combine(dir,"fps-state151.txt");
+            fpsInfo151=Path.Combine(dir,"fps-info151.txt");
             fpsCommand151=Path.Combine(dir,"fps-select151.txt");
             LoadVisibility151();
             var row=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
             fpsIcon151.Margin=new Thickness(0,0,6,0);
             row.Children.Add(fpsIcon151);row.Children.Add(fpsTitle151);
-            fpsBox151.Child=row;
+            var caption=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
+            caption.Children.Add(row);
+            fpsNote151.HorizontalAlignment=HorizontalAlignment.Center;
+            fpsNote151.IsTextScaleFactorEnabled=false;
+            caption.Children.Add(fpsNote151);
+            fpsBox151.Child=new Viewbox{Child=caption,StretchDirection=StretchDirection.DownOnly,Margin=new Thickness(2,1,2,1)};
             FpsButton151.Content=fpsBox151;FpsButton151.Width=110;
-            FpsButton151.Click+=delegate{SendFps151(toggle:true);};
+            FpsButton151.Click+=delegate{HeaderAction151(FpsButton151);};
             Respond67(FpsButton151,fpsBox151,1.03);
             Add(header,FpsButton151,2);
             Settings151.Margin=new Thickness(7,0,0,0);
-            Settings151.Width=37;
-            Settings151.Click+=delegate{ShowSettings151(!settingsOpen151);};
+            var customize=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center,
+                HorizontalAlignment=HorizontalAlignment.Center};
+            settingsIcon151.Margin=new Thickness(0,0,6,0);
+            customize.Children.Add(settingsIcon151);
+            customize.Children.Add(settingsText151);
+            Settings151.Content=new Viewbox{Child=customize,StretchDirection=StretchDirection.DownOnly,Margin=new Thickness(4,0,4,0)};
+            Settings151.Width=94;
+            Settings151.Click+=delegate{HeaderAction151(Settings151);};
+            FpsButton151.PreviewKeyDown+=HeaderPress151;
+            Settings151.PreviewKeyDown+=HeaderPress151;
+            Root.PreviewKeyUp+=(sender,e)=>{
+                if(confirming151&&IsAccept151(e.Key,e.OriginalKey)){confirming151=false;e.Handled=true;}
+            };
             Add(header,Settings151,3);
             settingsPanel151.Content=settingsBody151;
             settingsPanel151.Visibility=Visibility.Collapsed;
@@ -135,6 +155,26 @@ namespace LumaPanel
                 if(SettingsBack151(e.Key))e.Handled=true;
             }),true);
         }
+        // Game Bar may deliver the Xbox A key directly or translate it to
+        // Enter/Space. Own the gesture only on these two controls, including
+        // release after focus moves into the settings page.
+        bool confirming151;
+        static bool IsAccept151(VirtualKey key,VirtualKey original){
+            return key==VirtualKey.GamepadA||original==VirtualKey.GamepadA||key==VirtualKey.Enter||key==VirtualKey.Space;
+        }
+        void HeaderPress151(object sender,KeyRoutedEventArgs e){
+            if(HeaderKey151((Button)sender,e.Key,e.OriginalKey,e.KeyStatus.WasKeyDown))e.Handled=true;
+        }
+        internal bool HeaderKey151(Button button,VirtualKey key,VirtualKey original,bool held){
+            if(!IsAccept151(key,original)||(button!=Settings151&&button!=FpsButton151)||!button.IsEnabled)return false;
+            confirming151=true;
+            if(!held)HeaderAction151(button);
+            return true;
+        }
+        void HeaderAction151(Button button){
+            if(button==Settings151)ShowSettings151(!settingsOpen151);
+            else if(button==FpsButton151)SendFps151(toggle:true);
+        }
         internal bool SettingsBack151(VirtualKey key){
             if(!settingsOpen151)return false;
             if(key!=VirtualKey.GoBack&&key!=VirtualKey.GamepadB&&key!=VirtualKey.Back&&key!=VirtualKey.Escape)return false;
@@ -155,13 +195,42 @@ namespace LumaPanel
             if(open){
                 settingsPanel151.ChangeView(null,0,null,true);
                 Reveal67(settingsCard151,1);
-                Placements151[Math.Max(0,Array.IndexOf(corners151,corner151))].Focus(FocusState.Programmatic);
+                settingsPanel151.UpdateLayout();
+                var initial=connected151?Placements151[Math.Max(0,Array.IndexOf(corners151,corner151))]:Reset151;
+                if(!initial.Focus(FocusState.Keyboard))Settings151.Focus(FocusState.Keyboard);
             }else{
                 Settings151.Focus(FocusState.Programmatic);
                 Reveal67(home151,-1);
             }
-            if(open)FpsButton151.XYFocusDown=Settings151.XYFocusDown=Reset151;
+            if(open)SettingsRoute151();
             if(!open)Route151();
+        }
+        void SettingsRoute151(){
+            Settings151.XYFocusLeft=connected151?FpsButton151:null;
+            FpsButton151.XYFocusRight=Settings151;
+            Settings151.XYFocusDown=Reset151;
+            Reset151.XYFocusUp=Settings151;
+            FpsButton151.XYFocusDown=Placements151[0];
+            if(!PreferenceKeys151.ContainsKey("stats"))return;
+            var first=PreferenceKeys151["stats"];
+            Reset151.XYFocusDown=connected151?Sizes151[2]:first;
+            for(int i=0;i<4;i++){
+                var b=Placements151[i];
+                b.XYFocusUp=i<2?FpsButton151:Placements151[i-2];
+                b.XYFocusDown=i<2?Placements151[i+2]:first;
+                b.XYFocusLeft=i%2==1?Placements151[i-1]:null;
+                b.XYFocusRight=i%2==0?Placements151[i+1]:i==1?Sizes151[0]:Swatches151[0];
+            }
+            for(int i=0;i<3;i++){
+                Sizes151[i].XYFocusUp=Reset151;
+                Sizes151[i].XYFocusDown=Swatches151[i*2];
+            }
+            Sizes151[0].XYFocusLeft=Placements151[1];
+            Swatches151[0].XYFocusLeft=Placements151[3];
+            for(int i=0;i<6;i++){
+                Swatches151[i].XYFocusUp=Sizes151[i/2];
+                Swatches151[i].XYFocusDown=i<4?first:Expand151["stats"];
+            }
         }
         readonly Grid settingsCard151=new Grid();
         void BuildFpsSettings151(){
@@ -253,6 +322,7 @@ namespace LumaPanel
             }
             LayoutSettings151();ExpandGroup151(expanded151);PaintVisibility151();
             switches151.Visibility=old;
+            if(settingsOpen151)SettingsRoute151();
         }
         Button Toggle151(string key,string caption,bool group){
             var b=AudioButton("Mostrar "+caption,30+PreferenceKeys151.Count);
@@ -361,6 +431,8 @@ namespace LumaPanel
             LayoutSettings151();
             FpsButton151.MaxHeight=Settings151.MaxHeight=height<210?30:35;
             FpsButton151.Width=width<385?98:112;
+            Settings151.Width=width<385?79:94;
+            settingsText151.FontSize=width<385?12:13;
             fpsTitle151.FontSize=width<385?12:13;
         }
         string FpsData151(bool on,string corner,string color,int size){
@@ -395,8 +467,22 @@ namespace LumaPanel
                 (f[4]!="16"&&f[4]!="24"&&f[4]!="32"))return false;
             return true;
         }
+        static readonly string[] sources151={"off","live","idle","missing","starting","running","failed","blocked","consent"};
+        string ReadSensor151(DateTime now){
+            try{
+                if(!PlainFile151(new FileInfo(fpsInfo151),48))return "";
+                var fields=File.ReadAllText(fpsInfo151).Split(' ');
+                long stamp;
+                if(fields.Length==2&&Int64.TryParse(fields[0],NumberStyles.None,CultureInfo.InvariantCulture,out stamp)&&
+                   stamp>=now.Ticks-10*TimeSpan.TicksPerSecond&&stamp<=now.Ticks+2*TimeSpan.TicksPerSecond&&
+                   Array.IndexOf(sources151,fields[1])>=0)return fields[1];
+            }catch(IOException){}catch(UnauthorizedAccessException){}
+            return "";
+        }
         void PollFps151(){
             var now=DateTime.UtcNow;
+            var status=ReadSensor151(now);
+            if(status!=sensor151){sensor151=status;DescribeFps151();}
             if(waiting151&&(now-sent151).TotalSeconds>=4){
                 waiting151=false;failed151=true;StyleFps151();
             }
@@ -427,6 +513,28 @@ namespace LumaPanel
             }
         }
         DateTime stamp151;
+        void DescribeFps151(){
+            string note="Sin lectura",help="En espera de FPS de la ventana activa.";
+            bool warning=false;
+            switch(sensor151){
+                case "running":note="Espera juego";help="RTSS activo. Vuelve al juego para medir.";break;
+                case "live":note="En vivo";help="Midiendo los FPS de la ventana activa.";break;
+                case "starting":note="Iniciando";help="Abriendo RTSS. Revisa el aviso de Windows.";break;
+                case "missing":note="Falta RTSS";help="RTSS no instalado. Se requiere telemetría del juego.";warning=true;break;
+                case "consent":note="Sin permiso";help="Windows no autorizó RTSS. Apaga y activa FPS para reintentar.";warning=true;break;
+                case "blocked":note="Verificar RTSS";help="No se pudo verificar la firma de RTSS.";warning=true;break;
+                case "failed":note="Error de RTSS";help="No se abrió RTSS. Apaga y activa FPS para reintentar.";warning=true;break;
+                case "idle":help="Abre RTSS o un juego con telemetría.";break;
+            }
+            bool on=connected151&&fpsOn151&&!waiting151&&!failed151;
+            fpsNote151.Visibility=When151(on);
+            fpsNote151.Text=on?note:"";
+            fpsNote151.Foreground=Ink(warning?0xffcc80:0xb8e7e3);
+            fpsHelp151.Text=!connected151?"Abre Luma para personalizar el contador.":failed151?"Sin respuesta. Vuelve a intentarlo.":waiting151?"Aplicando…":
+                fpsOn151?help:"Elige una esquina y activa FPS arriba.";
+            fpsHelp151.Foreground=Ink(failed151||on&&warning?0xffbd77:0xc3d2e8);
+            AutomationProperties.SetHelpText(FpsButton151,fpsHelp151.Text);
+        }
         void StyleFps151(){
             bool lit=connected151&&fpsOn151;
             fpsBox151.Background=Blend(Tint62(panelSecond,panelBase,lit?35:12),Tint62(panelAccent,panelBase,16));
@@ -439,12 +547,11 @@ namespace LumaPanel
             AutomationProperties.SetItemStatus(FpsButton151,!connected151?"Sin conexión":waiting151?"Aplicando":failed151?"Reintentar":fpsOn151?"Activo":"Apagado");
             ToolTipService.SetToolTip(FpsButton151,title);
             Settings151.Background=Glass(settingsOpen151?panelSecond:0xbaaaff,settingsOpen151?53:23);
-            Settings151.Content=AudioGlyph(settingsOpen151?"\uE73E":"\uE9E9",17);
+            settingsIcon151.Glyph=settingsOpen151?"\uE73E":"\uE9E9";
+            settingsText151.Text=settingsOpen151?"Listo":"Ajustes";
             AutomationProperties.SetName(Settings151,settingsOpen151?"Listo":"Personalizar panel y contador de FPS");
             ToolTipService.SetToolTip(Settings151,settingsOpen151?"Listo":"Personalizar");
-            fpsHelp151.Text=!connected151?"Abre Luma para personalizar el contador.":failed151?"Sin respuesta. Vuelve a intentarlo.":waiting151?"Aplicando…":
-                fpsOn151?"Elige esquina, tamaño y color.":"Elige una esquina y activa FPS arriba.";
-            fpsHelp151.Foreground=Ink(failed151?0xffbd77:0xc3d2e8);
+            DescribeFps151();
             preview151.Foreground=Ink(Convert.ToInt32(color151,16));
             preview151.HorizontalAlignment=corner151[1]=='l'?HorizontalAlignment.Left:HorizontalAlignment.Right;
             preview151.VerticalAlignment=corner151[0]=='t'?VerticalAlignment.Top:VerticalAlignment.Bottom;
@@ -466,6 +573,7 @@ namespace LumaPanel
                 MarkSelection151(Swatches151[i],on);
             }
             if(initialized151&&!settingsOpen151&&!audioOpen&&!monitorOpen145)Route151();
+            if(settingsOpen151)SettingsRoute151();
         }
         void MarkSelection151(Button b,bool on){
             b.IsEnabled=connected151;
