@@ -65,6 +65,11 @@ partial class Luz {
         TestRecovery119(check);
         var release=new Releases80.Release{version="8.0",branch="dist/luma-8.0-playnite-1.13.0",files=new[]{new Releases80.Part{name="Luma-Bundle-80.exe",size=3,sha256="BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"}}};
         check(Releases80.Valid(release),"Valid version");
+        var patch=new Releases80.Release{version="15.2.1",branch="dist/luma-15.2.1-playnite-1.23.0",
+            files=new[]{new Releases80.Part{name="Luma-Bundle-1521.exe",size=3,sha256=release.files[0].sha256}}};
+        check(Releases80.Valid(patch)&&LumaSetup115.Registration.FileLabel152(patch.version)=="15.2.1.0","Accept unique patch release");
+        foreach(var bad in new[]{"15.2.0","15.2.00","15.2.12.0","15.2.1\n","15.2.12345","15/2.1"})
+            check(!LumaSetup115.Registration.ValidLabel152(bad),"Refuse ambiguous patch labels");
         check(Releases80.Verify(release.files[0],new MemoryStream(Encoding.UTF8.GetBytes("abc"))),"Valid download");
         check(!Releases80.Verify(release.files[0],new MemoryStream(Encoding.UTF8.GetBytes("xyz"))),"Tampered download");
         release.core=new Releases80.Part{name="Luma.exe",size=3,sha256=release.files[0].sha256};

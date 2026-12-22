@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 internal static class Releases80 {
-    internal const string Current="15.0";
+    internal const string Current="15.2";
     public sealed class Part {
         public string name {get;set;}
         public string sha256 {get;set;}
@@ -25,10 +25,12 @@ internal static class Releases80 {
     public sealed class Channel {
         public Release current {get;set;}
         public Release previous {get;set;}
+        public Release stable {get;set;}
+        public string channel {get;set;}
     }
     const string Repo="https://raw.githubusercontent.com/anndreloopez012/luma-rgb/";
     internal static bool Valid(Release r){
-        if(r==null||!Regex.IsMatch(r.version??"",@"\A[1-9][0-9]?\.[0-9]\z")||
+        if(r==null||!LumaSetup115.Registration.ValidLabel152(r.version)||
            !Regex.IsMatch(r.branch??"",@"\Adist/luma-"+Regex.Escape(r.version)+@"-playnite-[0-9]+\.[0-9]+\.[0-9]+\z")||
            r.files==null||r.files.Length<1||r.files.Length>12)return false;
         if(r.core!=null&&(r.core.name!="Luma.exe"||r.core.size<1||r.core.size>32000000||
@@ -61,7 +63,9 @@ internal static class Releases80 {
         using(var s=new MemoryStream()){
             Download(Repo+"main/updates/windows.json",s,16000);
             var ch=new JavaScriptSerializer().Deserialize<Channel>(System.Text.Encoding.UTF8.GetString(s.ToArray()));
-            if(ch==null||!Valid(ch.current)||(ch.previous!=null&&(!Valid(ch.previous)||
+            if(ch==null||!Valid(ch.current)||(ch.channel!=null&&ch.channel!="trial"&&ch.channel!="stable")||
+                (ch.stable!=null&&!Valid(ch.stable))||(ch.channel=="trial"&&ch.current.core!=null)||
+                (ch.previous!=null&&(!Valid(ch.previous)||
                 new Version(ch.previous.version)>=new Version(ch.current.version))))throw new InvalidDataException();
             return ch;
         }
@@ -147,6 +151,15 @@ partial class Luz {
             var ch=await Task.Run(()=>Releases80.Query());
             if(stop||IsDisposed)return;
             var release=previous?ch.previous:ch.current;
+            // A signed installation only follows verified stable releases.
+            if(!previous&&ch.channel=="trial"&&await Task.Run(()=>Core100.SignedInstallation119())){
+                if(stop||IsDisposed)return;
+                release=ch.stable;
+                if(release==null){
+                    if(!background)MessageBox.Show("No hay novedades del canal estable.","Luma · Actualizaciones");
+                    return;
+                }
+            }
             if(release==null)throw new InvalidDataException();
             if(!previous&&new Version(release.version)<=new Version(Releases80.Current)){
                 if(!background)MessageBox.Show("Tu versión está al día.","Luma "+Releases80.Current);

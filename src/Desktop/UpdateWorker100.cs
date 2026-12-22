@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 using System.Text.RegularExpressions;
 
-[assembly: System.Reflection.AssemblyFileVersion("15.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("15.2.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Luma Hub")]
 [assembly: System.Reflection.AssemblyCompany("Luma RGB")]
 // This worker never accepts a file path, command or shell fragment from the channel.
@@ -19,14 +19,14 @@ internal static class Core100 {
             return BitConverter.ToString(sha.ComputeHash(f)).Replace("-","");
     }
     internal static bool SamePublisher(string next,string hash,string version){
-        if(!Regex.IsMatch(version??"",@"\A[1-9][0-9]?\.[0-9]\z")||
+        if(!LumaSetup115.Registration.ValidLabel152(version)||
            !Regex.IsMatch(hash??"",@"\A[0-9a-fA-F]{64}\z")||
            !String.Equals(Digest(next),hash,StringComparison.OrdinalIgnoreCase))return false;
         foreach(var file in new[]{next,Path.GetDirectoryName(next),Path.GetDirectoryName(Area),Area})
             if((File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)return false;
         var old=FileVersionInfo.GetVersionInfo(App);
         var info=FileVersionInfo.GetVersionInfo(next);
-        if(info.OriginalFilename!="Luma.exe"||info.ProductName!="Luma Hub"||info.FileVersion!=version+".0.0"||
+        if(info.OriginalFilename!="Luma.exe"||info.ProductName!="Luma Hub"||info.FileVersion!=LumaSetup115.Registration.FileLabel152(version)||
            new Version(info.FileVersion)<=new Version(old.FileVersion))return false;
         return Signed119(next);
     }
@@ -44,6 +44,7 @@ internal static class Core100 {
         foreach(var file in new[]{App,Worker,Root})
             if((File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)return false;
         const string script=@"$ErrorActionPreference='Stop';try{
+          Import-Module ($PSHOME+'\Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1')
           $pin=$null;foreach($p in @($env:LUMA_OLD,$env:LUMA_NEW,$env:LUMA_RUN)){
             $s=Microsoft.PowerShell.Security\Get-AuthenticodeSignature -LiteralPath $p
             if($s.Status -ne 'Valid' -or $s.SignatureType -ne 'Authenticode' -or !$s.TimeStamperCertificate){exit 2}
@@ -53,6 +54,7 @@ internal static class Core100 {
         }catch{exit 4}";
         var psi=Start(Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),
             "-NoProfile -NonInteractive -Command \""+script+"\"");
+        psi.EnvironmentVariables["PSModulePath"]=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\Modules");
         psi.EnvironmentVariables["LUMA_OLD"]=App;psi.EnvironmentVariables["LUMA_NEW"]=next;psi.EnvironmentVariables["LUMA_RUN"]=Worker;
         using(var p=Process.Start(psi))return p.WaitForExit(45000)&&p.ExitCode==0;
     }
@@ -92,7 +94,7 @@ internal static class Core100 {
         Journal130(string root,string[] fields){
             Guid guid;
             Require(fields.Length==5&&Guid.TryParseExact(fields[0],"N",out guid)&&guid!=Guid.Empty&&
-                Regex.IsMatch(fields[0],@"\A[0-9a-f]{32}\z")&&Regex.IsMatch(fields[4],@"\A[1-9][0-9]?\.[0-9]\z"));
+                Regex.IsMatch(fields[0],@"\A[0-9a-f]{32}\z")&&LumaSetup115.Registration.ValidLabel152(fields[4]));
             for(int i=1;i<=3;i++)Require(Regex.IsMatch(fields[i]??"",@"\A[0-9A-F]{64}\z"));
             Require(fields[1]!=fields[2]);
             id=fields[0];original=fields[1];candidate=fields[2];runner=fields[3];label=fields[4];
@@ -146,7 +148,7 @@ internal static class Core100 {
             return prior.OriginalFilename=="Luma.exe"&&trial.OriginalFilename=="Luma.exe"&&updater.OriginalFilename=="LumaUpdate.exe"&&
                 prior.ProductName=="Luma Hub"&&trial.ProductName=="Luma Hub"&&updater.ProductName=="Luma Hub"&&
                 prior.CompanyName=="Luma RGB"&&trial.CompanyName=="Luma RGB"&&updater.CompanyName=="Luma RGB"&&
-                trial.FileVersion==label+".0.0"&&new Version(prior.FileVersion)<new Version(trial.FileVersion)&&
+                trial.FileVersion==LumaSetup115.Registration.FileLabel152(label)&&new Version(prior.FileVersion)<new Version(trial.FileVersion)&&
                 new Version(updater.FileVersion)<=new Version(prior.FileVersion)&&Signed119(backup)&&Trial();
         }
         internal void Finish(bool confirmed){
@@ -283,8 +285,14 @@ namespace LumaSetup115 {
         static void Require(bool ok,string detail){
             if(!ok)throw new InvalidDataException("Registro de Luma · "+detail);
         }
+        internal static bool ValidLabel152(string label){
+            return Regex.IsMatch(label??"",@"\A[1-9][0-9]?\.[0-9](?:\.[1-9][0-9]{0,3})?\z");
+        }
+        internal static string FileLabel152(string label){
+            return label+(VersionOf(label).Build<0?".0.0":".0");
+        }
         static Version VersionOf(string label){
-            Require(Regex.IsMatch(label??"",@"\A[1-9][0-9]?\.[0-9]\z"),"versión no reconocida");
+            Require(ValidLabel152(label),"versión no reconocida");
             return new Version(label);
         }
         static bool Eq(string a,string b){return String.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
@@ -304,7 +312,7 @@ namespace LumaSetup115 {
             Require(info.OriginalFilename==Path.GetFileName(path)&&info.CompanyName=="Luma RGB"&&info.ProductName=="Luma Hub"&&
                 !String.IsNullOrEmpty(info.FileVersion)&&info.ProductVersion==info.FileVersion,"identidad de aplicación inesperada");
             var fileVersion=new Version(info.FileVersion);
-            var requested=new Version(label+".0.0");
+            var requested=new Version(FileLabel152(label));
             Require(matching?fileVersion==requested:fileVersion<=requested,"la versión instalada no corresponde");
             using(var sha=SHA256.Create())
             using(var f=File.OpenRead(path)){

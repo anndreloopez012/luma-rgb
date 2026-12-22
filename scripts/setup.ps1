@@ -24,7 +24,7 @@ try {
     $includeWidget=[bool]($OnlineWidget -or $DevelopmentWidget -or $WidgetMsix)
     if(!(Test-Path -LiteralPath 'docs\licencias\HidHide-1.5.230.0-MIT.txt' -PathType Leaf)){throw 'Falta la licencia de HidHide'}
     & "$PWD\installer\Deps65.ps1" -Component Prepare
-    $output='build\Luma-Setup-150.exe'
+    $output='build\Luma-Setup-152.exe'
     if($WithPlaynite){
         # Compile and test the Playnite module separately against the supported SDK.
         # Only files from the verified stage can enter the optional installer.
@@ -37,7 +37,7 @@ try {
             [IO.File]::Copy($helper,"$deck\LumaInicio.exe")
         }
         $extra+=("/DPlaynitePath="+$deck)
-        $output='build\Luma-Bundle-150.exe'
+        $output='build\Luma-Bundle-152.exe'
     }
     if($SplitMedia){
         $media=Join-Path "$PWD\build" ('media-'+[guid]::NewGuid().ToString('N'))
