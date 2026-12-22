@@ -1,8 +1,84 @@
 using System;
+using System.Drawing;
 using System.IO;
 
 partial class Luz {
+    static void CheckCounter151(Action<bool,string> check){
+        var colors=new[]{0x69FFDB,0xFFFFFF,0xFFC96B,0x75CFFF,0xCE9CFF,0xFF8299,0x132657};
+        var values=new[]{9,119,144,999,10000,0,144};
+        var corners=new[]{"tl","tr","bl","br"};
+        var scales=new[]{1f,1.5f,2f};
+        var output=Environment.GetEnvironmentVariable("LUMA_REVIEW151");
+        const int w=442,h=172;
+        using(var counter=new Counter151())
+        using(var sheet=!String.IsNullOrEmpty(output)&&Directory.Exists(output)?new Bitmap(w*3,h*values.Length):null)
+        using(var canvas=sheet!=null?Graphics.FromImage(sheet):null)
+        using(var font=new Font("Segoe UI",13,GraphicsUnit.Pixel)){
+            bool shown=false;
+            counter.VisibleChanged+=delegate{shown|=counter.Visible;};
+            for(int row=0;row<values.Length;row++)for(int col=0;col<3;col++){
+                int dip=16+8*col,value=values[row],digits=value==10000?5:value>9?3:1;
+                string corner=corners[(row*3+col)%4];
+                float scale=scales[(row+col)%3],unit=scale*dip;
+                var style=new FpsStyle151(true,corner,colors[row],dip);
+                var area=new Rectangle(-1920,-120,1920,1080);
+                string label=dip+" px · "+(int)(scale*100)+" % · "+corner;
+                counter.Present(style,area,scale,value,false);
+                using(var frame=new Bitmap(counter.Width,counter.Height)){
+                    counter.DrawToBitmap(frame,counter.ClientRectangle);
+                    check(!shown&&counter.Bounds==style.Place(area,scale,digits)&&counter.Region!=null,
+                        "Hidden counter at requested bounds "+label);
+                    // Check the paint output, independently of the geometry test.
+                    // Blank, truncated or invisible numbers must fail even if
+                    // the form has the right size. Exclude the dot and caption.
+                    int left=frame.Width,right=-1,top=frame.Height,bottom=-1,accent=0,caption=0;
+                    int backdrop=(row==6?0xEBF2F7:0x0A0F18);
+                    for(int y=0;y<frame.Height;y++)for(int x=0;x<frame.Width;x++){
+                        int pixel=frame.GetPixel(x,y).ToArgb()&0xffffff;
+                        if(pixel==backdrop||x<unit*.50)continue;
+                        if(x>=frame.Width-1.44*unit){caption++;continue;}
+                        if(pixel==colors[row])accent++;
+                        left=Math.Min(left,x);right=Math.Max(right,x);
+                        top=Math.Min(top,y);bottom=Math.Max(bottom,y);
+                    }
+                    check(accent>0&&caption>=6&&left>unit*.5&&right<frame.Width-unit*1.44&&top>0&&bottom<frame.Height-1&&
+                        right-left+1>unit*(digits-.35)*.50&&(value==0?bottom-top<unit*.35:bottom-top>unit*.48),
+                        "Readable FPS and caption "+value+" "+label);
+                    if(canvas==null)continue;
+                    var tile=new Rectangle(col*w,row*h,w,h);
+                    using(var fill=new System.Drawing.Drawing2D.LinearGradientBrush(tile,
+                        Color.FromArgb(51,68,95),Color.FromArgb(22,27,47),50f))
+                        canvas.FillRectangle(fill,tile);
+                    var box=style.Place(tile,scale,digits);
+                    canvas.DrawString(label,font,Brushes.LightSteelBlue,tile.Left+16,
+                        corner[0]=='t'?tile.Bottom-27:tile.Top+9);
+                    var state=canvas.Save();
+                    canvas.TranslateTransform(box.X,box.Y);
+                    canvas.SetClip(counter.Region,System.Drawing.Drawing2D.CombineMode.Replace);
+                    canvas.DrawImageUnscaled(frame,0,0);
+                    canvas.Restore(state);
+                }
+            }
+            if(sheet!=null)sheet.Save(Path.Combine(output,"counter151.png"),System.Drawing.Imaging.ImageFormat.Png);
+        }
+    }
     internal static void CheckWidget129(Action<bool,string> check){
+        CheckCounter151(check);
+        long last=0,at=DateTime.UtcNow.Ticks;
+        var hud=FpsStyle151.Command(at+" 1 bl 69ffdb 24",at,ref last);
+        check(hud!=null&&hud.Fields=="1 bl 69FFDB 24"&&hud.Toggle().Fields=="0 bl 69FFDB 24","Widget FPS roundtrip");
+        check(FpsStyle151.Command(at+" 0 bl 69ffdb 24",at,ref last)==null,"Reject repeated command");
+        last=0;
+        foreach(var invalid in new[]{"1 bl 69FFDB 17","3 bl 69FFDB 24","0 b1 69FFDB 24","1 tr 69FFDD1 24","1 tr ffFFxx 16","1 tl 69FFDB 16 extra","1 bl 69FFDB 32\n2"}){
+            check(FpsStyle151.Command(at+" "+invalid,at,ref last)==null&&last==0,"Invalid overlay parameters ignored");
+        }
+        check(FpsStyle151.Command(at+" 1 bl 69FFDB 24",at+TimeSpan.TicksPerSecond*10,ref last)==null,"Ignore stale overlay command");
+        var monitor=new System.Drawing.Rectangle(-1920,-150,1920,1080);
+        foreach(var corner in new[]{"tl","tr","bl","br"})foreach(int dip in new[]{16,24,32})foreach(double scale in new[]{1d,1.5d,2d}){
+            var box=new FpsStyle151(true,corner,0xffccdd,dip).Place(monitor,scale,5);
+            check(monitor.Contains(box)&&(corner[0]=='t'?box.Top-monitor.Top:monitor.Bottom-box.Bottom)==16*scale&&
+                (corner[1]=='l'?box.Left-monitor.Left:monitor.Right-box.Right)==16*scale,"Correct FPS corner, size and display");
+        }
         string folder=Path.Combine(Path.GetTempPath(),"luma-pulse-"+Guid.NewGuid().ToString("N"));
         string lease=Path.Combine(folder,"pulse-ready129.txt");
         Directory.CreateDirectory(folder);

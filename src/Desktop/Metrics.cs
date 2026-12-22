@@ -281,6 +281,14 @@ partial class Luz
         if (name.Length > 0)
             Frames(pid, v);
         Plugin(v, name);
+        // A windowed game may run outside the automatic library. Keep its
+        // matching RTSS sample local to the counter instead of creating a session.
+        var counterSample=v;
+        if(fps151.on&&name==""&&pid>0){
+            counterSample=new Dictionary<string,object>();
+            Frames(pid,counterSample);
+        }
+        RememberFps151(h,pid,counterSample.ContainsKey("fps")?Convert.ToDouble(counterSample["fps"]):-1);
         Record128(v,name);
         string file = Path.Combine(DataDir, "sessions.txt");
         if (!historyRead)
@@ -340,9 +348,9 @@ partial class Luz
     void MetricsTick()
     {
         var now = DateTime.UtcNow;
-        if (now < nextMeasure || hub == null && pcPanel == null && smart == "off" && scope128=="" && !performance128.Pending && session=="" && !(Visible && (desktopTab==1||Current57==2||Current57==128)) && !WidgetWants129())
+        if (now < nextMeasure || !fps151.on && hub == null && pcPanel == null && smart == "off" && scope128=="" && !performance128.Pending && session=="" && !(Visible && (desktopTab==1||Current57==2||Current57==128)) && !WidgetWants129())
             return;
-        nextMeasure = now.AddSeconds(2);
+        nextMeasure = now.AddSeconds(fps151.on&&gameTitle!=""?1:2);
         if (Interlocked.CompareExchange(ref measuring, 1, 0) != 0)
             return;
         ThreadPool.QueueUserWorkItem(delegate

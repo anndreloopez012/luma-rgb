@@ -1151,6 +1151,7 @@ partial class Luz : Form
             enabled = !enabled;
             Save();
         });
+        StartCounter151(ctx);
         ctx.Items.Add("Salir de Luma", null, delegate
         {
             quit = true;
@@ -1172,6 +1173,7 @@ partial class Luz : Form
         timer.Tick += delegate
         {
             TickNight145();
+            TickCounter151();
             StartupReport140();
             RulesTick115();
             if(edition110.Has("controllers"))PadTick61();
@@ -1915,6 +1917,7 @@ partial class Luz : Form
 
         if(quit&&e.CloseReason==CloseReason.UserClosing&&!Home57()){quit=false;e.Cancel=true;Reveal();return;}
         if(night145)ApplyNight145(false);
+        if(counter151!=null)counter151.Dispose();
         StopRules115();
         if(audioHub113!=null)audioHub113.Dispose();
         ClearPosters80();
