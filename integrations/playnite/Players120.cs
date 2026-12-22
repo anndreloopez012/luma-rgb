@@ -22,6 +22,10 @@ public sealed partial class LumaCollections {
     internal sealed class Player120 {
         public int avatar;
         public bool favoritesFirst,localOnly;
+        public string shelf160="01234567";
+        public int hidden160;
+        public bool start160,summary160,oled160,lean160,large160;
+        public bool taps160,quietIntro160;
         public HashSet<string> favorites=new HashSet<string>();
         public HashSet<string> finished145=new HashSet<string>(),pending145=new HashSet<string>();
         internal bool HasMarks145(){
@@ -113,6 +117,7 @@ public sealed partial class LumaCollections {
             var data=JsonConvert.DeserializeObject<Roster120>(File.ReadAllText(path120),new JsonSerializerSettings{
                 MaxDepth=12,TypeNameHandling=TypeNameHandling.None,ObjectCreationHandling=ObjectCreationHandling.Replace});
             if(data==null||!data.Valid())throw new InvalidDataException();
+            foreach(var p in data.players)Home160.Repair(p);
             roster120=data;
         }catch(Exception ex){
             readOnly120=true;
@@ -291,6 +296,7 @@ public sealed partial class LumaCollections {
             var team=Team120;
             if(owner.readOnly120){Hint62=SaveHint120("");return;}
             lock(team){change(team);owner.SavePlayers120();}
+            owner.Display160();
             if(owner.gallery131!=null)owner.gallery131.RefreshHearts120();
             Profiles120(focus<0?team.active:focus);
         }

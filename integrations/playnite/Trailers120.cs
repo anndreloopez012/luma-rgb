@@ -77,12 +77,12 @@ public sealed partial class LumaCollections {
     }
     void SchedulePreview120(){
         CancelPreview120();
-        if(previewClock120==null||previewMode120==PreviewMode120.Off||previewGallery120||previewGame120==null)return;
+        if(LowPower160||previewClock120==null||previewMode120==PreviewMode120.Off||previewGallery120||previewGame120==null)return;
         previewAfter120=DateTime.UtcNow.AddMilliseconds(1900);
         previewClock120.Start();
     }
     bool PreviewVisible120(){
-        if(!running||!artActive||previewGallery120||previewGame120==null||previewGame120.Id!=artSelection||
+        if(!running||!artActive||LowPower160||previewGallery120||previewGame120==null||previewGame120.Id!=artSelection||
            previewGame120.IsLaunching||previewGame120.IsRunning||launchGame!=Guid.Empty||center!=null||
            !SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast||
            (currentDetail!=null&&currentDetail.IsVisible))return false;

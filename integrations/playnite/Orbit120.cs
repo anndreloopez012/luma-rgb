@@ -129,7 +129,7 @@ public sealed partial class LumaCollections {
         if(skies120==null||Application.Current==null)return;
         int n=skyBits120&3;
         if(skies120[n]==null)skies120[n]=Orbit120.Draw(n);
-        Application.Current.Resources["LumaScene120"]=n.ToString();
+        Application.Current.Resources["LumaScene120"]=LowPower160?"still":n.ToString();
         Application.Current.Resources["LumaCosmos"]=skies120[n];
     }
     internal sealed partial class GameCenter {
@@ -187,7 +187,7 @@ public sealed partial class LumaCollections {
     DispatcherTimer orbitTimer120;
     FrameworkElement bootGlow120,orbitLight120;
     void UpdateLamp120(){
-        bool light=artActive&&running&&(skyBits120&4)!=0;
+        bool light=artActive&&running&&!LowPower160&&(skyBits120&4)!=0;
         if(light&&orbitTimer120==null){
             orbitTimer120=new DispatcherTimer(DispatcherPriority.Background,dispatcher){Interval=TimeSpan.FromMilliseconds(120)};
             orbitTimer120.Tick+=PublishLamp120;orbitTimer120.Start();

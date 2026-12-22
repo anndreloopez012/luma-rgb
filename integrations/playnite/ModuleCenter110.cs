@@ -33,16 +33,22 @@ public sealed partial class LumaCollections {
         }
         void Sync110(string module){
             if(!Has110(module)){Hint62="Añade este módulo desde el instalador de Luma.";return;}
+            if(module==Module110.Stream&&!owner.Configured160()){Hint62="Vincula primero el escritorio en Configurar Moonlight.";return;}
+            if(owner.refreshing110){Hint62="Ya hay una consulta en curso.";return;}
             owner.Refresh110(module,true);
-            Hint62="Actualizando en segundo plano. Usa Y para ver los cambios.";
+            Hint62=module==Module110.Stream?"Actualizando el catálogo en segundo plano…":"Actualizando en segundo plano. Usa Y para ver los cambios.";
         }
-        void ClientPage110(){
-            owner.AutoCatalog127(true);
-            var games=owner.shelf70==null?new List<Game70>():Filter90(owner.shelf70.games,6);
+        int streamObserved160;
+        void ClientPage110(bool entering=true){
+            if(entering)owner.AutoCatalog127(true);
+            streamObserved160=owner.streamRevision160;
+            displayed70=owner.shelf70;
+            timer.Start();
+            var games=displayed70==null?new List<Game70>():Filter90(owner.Rows120(displayed70.games),6);
             bool ready=Has110(Module110.Stream);
             Info("MOONLIGHT",Number70(games.Count,"juego","juegos"),
                 "Juega en la portátil con la potencia del escritorio. El juego se ejecuta y se guarda en la PC anfitriona.","\uEC15");
-            Note(owner.refreshing110?"Actualizando desde el escritorio. Pulsa Y para volver a leer la lista.":"Sincronización automática fuera de partida. Si pierdes la red se conserva tu biblioteca.");
+            Note(!owner.Configured160()?"Vincula el escritorio en Configurar Moonlight.":owner.SyncText160());
             ClearList(Module110.Remote,"PC → Portátil");
             var recent=games.Where(x=>x.installed&&!x.downloading&&!String.IsNullOrEmpty(x.last)).OrderByDescending(x=>x.last,StringComparer.Ordinal).FirstOrDefault();
             if(recent!=null)Item("\uE768","Continuar jugando",recent.name,"Moonlight",()=>OpenShelf90(recent),Mint);
@@ -55,7 +61,7 @@ public sealed partial class LumaCollections {
                 Item("\uE7F4","Configurar Moonlight","Vincula la PC y ajusta la calidad de la transmisión.","Configurar",()=>Configure110(Module110.Stream),Gold);
             }else Item("\uE713","Revisar instalación","Instala el cliente de transmisión para PC de mano desde Luma.","Volver",Close,Soft);
             Item("\uE72B","Volver a la biblioteca","","Volver",Close,Soft);
-            Hint62="Y    Volver a leer la lista     ·     El PIN solo se confirma en el anfitrión.";
+            Hint62="Y    Revisar catálogo     ·     El PIN se confirma en el anfitrión.";
             Select(0);
         }
     }

@@ -26,6 +26,8 @@ public sealed partial class LumaCollections {
         [JsonIgnore] internal bool emulatorReady,remote110,managed110;
         [JsonIgnore] internal Mode145 mode145;
         [JsonIgnore] internal Progress145 state145;
+        [JsonIgnore] internal int couch160;
+        [JsonIgnore] internal string installedAt160;
         public long size;
         public string drive="";
     }
@@ -108,6 +110,8 @@ public sealed partial class LumaCollections {
         next.events=logs.Where(x=>x!=null&&!String.IsNullOrEmpty(x.id)&&x.id.Length<48&&allowed.Contains(x.id.Split('-')[0])&&
             new[]{"play","install","achievement","friend"}.Contains(x.kind)&&!String.IsNullOrEmpty(x.title)&&x.title.Length<=175&&!String.IsNullOrEmpty(x.utc)&&x.utc.Length<44)
             .GroupBy(x=>x.id).Select(x=>x.First()).OrderByDescending(x=>x.utc,StringComparer.Ordinal).Take(48).ToList();
+        var recent=next.events.Where(x=>x.kind=="install").GroupBy(x=>x.id.Split('-')[0]).ToDictionary(g=>g.Key,g=>g.First().utc);
+        if(recent.Count>0)foreach(var row in next.games)if(row.installed)recent.TryGetValue(EventKey70(row.id),out row.installedAt160);
     }
     static Shelf70 ReadShelf70(string file){
         try{

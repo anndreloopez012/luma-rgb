@@ -96,7 +96,8 @@ public sealed partial class LumaCollections {
             var p=TypeDescriptor.GetProperties(entry)[property];
             return p==null?"":Convert.ToString(p.GetValue(entry));
         }
-        static bool Animations {get{return SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast;}}
+        static bool Animations {get{return SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast&&
+            (Application.Current==null||!String.Equals(Application.Current.TryFindResource("LumaScene120"),"still"));}}
         static void Reveal(FrameworkElement target,double x,double y,int duration){
             if(!Animations)return;
             var move=new TranslateTransform();

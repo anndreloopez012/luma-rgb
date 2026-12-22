@@ -218,6 +218,33 @@ public sealed partial class LumaCollections {
         Refresh110(Module110.Stream,false);
     }
     DateTime lastSync127;
+    int streamRevision160;
+    DateTime catalogAt160;
+    bool checking160,failed160;
+    internal static bool HasEndpoint160(string json){
+        if(String.IsNullOrWhiteSpace(json)||json.Length>4096)return false;
+        try{
+            var settings=new JsonSerializerSettings{MaxDepth=6,TypeNameHandling=TypeNameHandling.None};
+            var profile=JsonConvert.DeserializeObject<Newtonsoft.Json.Linq.JObject>(json,settings);
+            var address=profile==null?null:profile["address"];
+            return address!=null&&address.Type==Newtonsoft.Json.Linq.JTokenType.String&&!String.IsNullOrWhiteSpace((string)address);
+        }catch{return false;}
+    }
+    bool Configured160(){
+        // A configured address is enough for the prompt. The streaming module
+        // remains the only component allowed to validate or contact the host.
+        try{
+            var path=Path.Combine(Module110.Root,"stream-client.json");
+            if(exists110==null||!exists110(path)||new FileInfo(path).Length>4096)return false;
+            return HasEndpoint160(File.ReadAllText(path,new UTF8Encoding(false,true)));
+        }catch{return false;}
+    }
+    string SyncText160(){
+        if(checking160)return "Consultando el escritorio…";
+        if(failed160)return "Sin actualizar. Se conserva la colección anterior.";
+        if(catalogAt160==DateTime.MinValue)return "Partida en el escritorio";
+        return "Catálogo consultado a las "+catalogAt160.ToLocalTime().ToString("HH:mm");
+    }
     readonly Dictionary<string,string> versions110=new Dictionary<string,string>();
     readonly HashSet<string> errors110=new HashSet<string>();
 
@@ -252,15 +279,25 @@ public sealed partial class LumaCollections {
     }
     async void Refresh110(string kind,bool manual){
         if(refreshing110||!running||!Available110(kind))return;
+        if(kind==Module110.Stream){
+            if(!Configured160())return;
+            checking160=true;++streamRevision160;
+        }
         refreshing110=true;
         try{
             bool ok=await Task.Run(()=>Module110.Invoke(kind,modules110.handheld,"Refresh"));
             if(!running)return;
-            if(kind==Module110.Stream){lastSync127=DateTime.UtcNow;nextCatalog127=lastSync127.AddSeconds(ok?300:75);}
+            if(kind==Module110.Stream){
+                lastSync127=DateTime.UtcNow;nextCatalog127=lastSync127.AddSeconds(ok?300:75);
+                failed160=!ok;if(ok)catalogAt160=lastSync127;
+            }
             if(ok){if(manual||kind!=Module110.Stream)versions110.Remove(kind);Poll110();}
             else if(manual)Notify110(kind,"Luma · No se pudo actualizar. Revisa el módulo y la conexión. Se mantiene la colección anterior.",true,
                 ()=>Module110.Invoke(kind,modules110.handheld,"Configure"));
-        }finally{refreshing110=false;}
+        }finally{
+            refreshing110=false;
+            if(kind==Module110.Stream){checking160=false;++streamRevision160;}
+        }
     }
     async void Poll110(){
         if(busy110||!running||!api.Database.IsOpen)return;

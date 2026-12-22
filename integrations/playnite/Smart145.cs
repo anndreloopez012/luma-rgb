@@ -18,13 +18,13 @@ public sealed partial class LumaCollections {
         readonly Dictionary<Guid,Mode145> labels=new Dictionary<Guid,Mode145>();
         readonly Dictionary<Guid,Progress145> states=new Dictionary<Guid,Progress145>();
         internal Metadata145(IGameDatabase db){
-            foreach(var entry in db.Features)labels[entry.Id]=Classify(entry.Name);
-            foreach(var entry in db.Tags)labels[entry.Id]=Classify(entry.Name);
-            foreach(var entry in db.Categories)labels[entry.Id]=Classify(entry.Name);
+            foreach(var entry in db.Features)ReadLabel160(entry.Id,entry.Name);
+            foreach(var entry in db.Tags)ReadLabel160(entry.Id,entry.Name);
+            foreach(var entry in db.Categories)ReadLabel160(entry.Id,entry.Name);
             foreach(var entry in db.CompletionStatuses)states[entry.Id]=State(entry.Name);
         }
         internal Metadata145(Guid mode,string text,Guid status,string caption){
-            labels[mode]=Classify(text);states[status]=State(caption);
+            ReadLabel160(mode,text);states[status]=State(caption);
         }
         static string Plain(string raw){
             if(String.IsNullOrWhiteSpace(raw))return "";
@@ -74,7 +74,34 @@ public sealed partial class LumaCollections {
         }
         internal void Apply(Game game,Game70 row){
             row.mode145=Read(game.FeatureIds)|Read(game.TagIds)|Read(game.CategoryIds);
+            row.couch160=Math.Max(ReadCapacity160(game.FeatureIds),Math.Max(ReadCapacity160(game.TagIds),ReadCapacity160(game.CategoryIds)));
             states.TryGetValue(game.CompletionStatusId,out row.state145);
+        }
+        // A generic network multiplayer tag never proves that a second
+        // player can use the same computer. Unknown local limits stay unknown.
+        readonly Dictionary<Guid,int> capacity160=new Dictionary<Guid,int>();
+        void ReadLabel160(Guid key,string label){
+            labels[key]=Classify(label);
+            int seats=Capacity160(label);
+            if(seats!=0)capacity160[key]=seats;
+        }
+        internal static int Capacity160(string label){
+            string name=Plain(label);
+            if(Classify(label)==Mode145.Couch)return 1;
+            switch(name){
+                case "local multiplayer":case "multijugador local":case "split screen":
+                case "shared split screen":case "pantalla dividida":case "shared split screen pvp":
+                case "local pvp":case "jvj local":return 1;
+            }
+            var match=System.Text.RegularExpressions.Regex.Match(name,
+                @"^(?:(?:jugadores locales|local players|multijugador local|local multiplayer|cooperativo local|local co op|local) ([2-8])|([2-8]) (?:jugadores locales|local players))$");
+            if(!match.Success)return 0;
+            return (match.Groups[1].Success?match.Groups[1]:match.Groups[2]).Value[0]-'0';
+        }
+        int ReadCapacity160(IEnumerable<Guid> ids){
+            int value,result=0;
+            if(ids!=null)foreach(Guid id in ids)if(capacity160.TryGetValue(id,out value))result=Math.Max(result,value);
+            return result;
         }
         internal static bool Pending(Game70 row){
             return row.state145==Progress145.Pending||row.state145==Progress145.Auto&&row.plays==0&&row.seconds==0&&String.IsNullOrEmpty(row.last);

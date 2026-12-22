@@ -209,7 +209,8 @@ public sealed partial class LumaCollections {
         void Tick(object sender,EventArgs args){
             if(closed)return;
             try{
-                if(tab>=10)RefreshConsole70();
+                if(salon160!=null)RefreshSalon160();
+                else if(tab>=10)RefreshConsole70();
                 else if(tab==8)ReadDiscord();
                 else if(tab==1||tab==7)FriendsPage(false);
             }catch(Exception ex){timer.Stop();Error(ex);}

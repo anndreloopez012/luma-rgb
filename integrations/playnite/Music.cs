@@ -76,12 +76,14 @@ public sealed partial class LumaCollections
     }
     public override void OnGameStarting(OnGameStartingEventArgs args){if(!Before110(args))return;LaunchEvent(args.Game,true,false);GameAudio(args.Game,true);}
     public override void OnGameStarted(OnGameStartedEventArgs args){
+        try{SessionStart160(args.Game);}catch(Exception ex){logger.Warn("Luma · inicio de resumen "+ex.GetType().Name);}
         Track145(args.Game,true,args.StartedProcessId);
         Track115(args.Game,true);Played70(args.Game);LaunchEvent(args.Game,false,true);GameAudio(args.Game,true);
         MusicOnUI(m=>m.clip.Started(args.Game,args.StartedProcessId));
     }
-    public override void OnGameStartupCancelled(OnGameStartupCancelledEventArgs args){Track115(args.Game,false);After110(args.Game);Queue70();LaunchEvent(args.Game,false,false);GameAudio(args.Game,false);}
+    public override void OnGameStartupCancelled(OnGameStartupCancelledEventArgs args){GuestCancel160(args.Game);Track115(args.Game,false);After110(args.Game);Queue70();LaunchEvent(args.Game,false,false);GameAudio(args.Game,false);}
     public override void OnGameStopped(OnGameStoppedEventArgs args){
+        try{SessionEnd160(args.Game,args.ElapsedSeconds);}catch(Exception ex){logger.Warn("Luma · fin de resumen "+ex.GetType().Name);}
         Track145(args.Game,false);
         Track115(args.Game,false);After110(args.Game);
         if(args.Game!=null){

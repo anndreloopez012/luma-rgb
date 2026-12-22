@@ -23,7 +23,7 @@ public sealed partial class LumaCollections {
         if(bootRequested||!artActive||!running)return;
         bootRequested=true;
         if(!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast)return;
-        if(SelectedIntro129()==2)return;
+        if(SelectedIntro129()==2||LowPower160)return;
         var scene=new BootScene(this);
         scene.Begin();
     }
@@ -94,6 +94,7 @@ public sealed partial class LumaCollections {
         }
         void PlayChime(){
             try{
+                if(owner.roster120!=null&&owner.roster120.Current.quietIntro160)return;
                 var app=Type.GetType("Playnite.PlayniteApplication, Playnite").GetProperty("Current").GetValue(null,null);
                 var opts=MusicDeck.Property(MusicDeck.Property(app,"AppSettings"),"Fullscreen");
                 double gain=ChimeLevel120(opts,owner.MusicMuted,owner.skyBits120);

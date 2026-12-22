@@ -36,6 +36,7 @@ public sealed partial class LumaCollections {
         StartCategories();
         BindDetails();
         StartBootScene();
+        HomeOnStart160();
         StartManba();
     }
     private Grid rootGrid;
@@ -148,7 +149,7 @@ public sealed partial class LumaCollections {
     private void OpenCenter(Game target,int tab){
         if(!running||!artActive||center!=null||dispatcher.HasShutdownStarted)return;
         dispatcher.BeginInvoke(new Action(delegate{
-            if(!running||center!=null)return;
+            if(!running||center!=null||tab==16&&!IsHome160())return;
             try{
                 var game=target??(api.MainView.SelectedGames??new List<Game>()).FirstOrDefault();
                 var host=ConsoleRoot();
@@ -219,6 +220,7 @@ public sealed partial class LumaCollections {
             Panel.SetZIndex(layer,3000);Grid.SetRowSpan(layer,128);Grid.SetColumnSpan(layer,128);
             layer.Background=B("#FE070E18");
             var canvas=new Grid{Width=1920,Height=1080,ClipToBounds=true,Background=Blend("#0F2034","#050A11",66)};
+            canvas160=canvas;
             var hero=Application.Current.TryFindResource("LumaHero") as ImageSource;
             if(hero!=null){
                 canvas.Children.Add(new Image{Source=hero,Stretch=Stretch.UniformToFill,Height=705,Opacity=.29,VerticalAlignment=VerticalAlignment.Top});
@@ -227,6 +229,7 @@ public sealed partial class LumaCollections {
             var glow=new RadialGradientBrush(ColorOf("#3321D6CB"),Colors.Transparent){Center=new Point(.12,.39),GradientOrigin=new Point(.12,.39),RadiusX=.52,RadiusY=.71};
             canvas.Children.Add(new Border{Background=glow});
             var layout=new Grid{Margin=new Thickness(90,35,90,26)};
+            ApplyCanvas160();
             foreach(var h in new[]{74,112,110,0,94})layout.RowDefinitions.Add(new RowDefinition{Height=h==0?new GridLength(1,GridUnitType.Star):new GridLength(h)});
             canvas.Children.Add(layout);
             var top=Columns(198,0,210);
@@ -276,12 +279,15 @@ public sealed partial class LumaCollections {
             if(window!=null)window.Activated+=FocusLayer;
             timer.Interval=TimeSpan.FromSeconds(2);
             timer.Tick+=Tick;
-            Load(initial);
+            if(initial==15||initial==16)StartSalon160(true,initial==16);
+            else Load(initial);
             if(owner.logger!=null)owner.logger.Info("Luma · centro abierto");
         }
         internal void Close(){
             if(closed)return;
             closed=true;version++;EndManbaCapture();EndViewer();
+            EndSalon160();
+            ReleaseAudio160();
             if(pending!=null){pending.Cancel();pending.Dispose();}
             timer.Stop();timer.Tick-=Tick;
             if(host!=null){
@@ -313,7 +319,7 @@ public sealed partial class LumaCollections {
             if(entry==null||!entry.Focus())library.Focus();
         }
         void Animate(FrameworkElement target){
-            if(!SystemParameters.ClientAreaAnimation)return;
+            if(!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast||owner.LowPower160)return;
             var length=TimeSpan.FromMilliseconds(220);
             var offset=new TranslateTransform(0,0);target.RenderTransform=offset;
             offset.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(21,0,length){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}});
@@ -343,10 +349,12 @@ public sealed partial class LumaCollections {
             return install?new[]{0,5,6}:new[]{0,5};
         }
         void Change(int by){
+            if(salon160!=null){SalonInput160(by<0?"PageUp":"PageDown");return;}
             var pages=SectionTabs(tab,CanOfferInstall(game));
             if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
         }
         void GoBack(){
+            if(salon160!=null){SalonInput160("Back");return;}
             if(BackPlayers120()||BackOrbit120()||(tab==1&&BackSocial120()))return;
             if(tab==11&&storeFilter70!=null){storeFilter70=null;ConsolePage70();return;}
             if(tab==12&&emulatorFilter70!=null){emulatorFilter70=null;ConsolePage70();return;}
@@ -358,6 +366,7 @@ public sealed partial class LumaCollections {
             if(!BackLibrary90())Close();
         }
         void ExtraAction(){
+            if(salon160!=null){SalonInput160("Y");return;}
             try{if(orbitPage120)return;if(tab==14){owner.Queue70();Hint62="Actualizando la colección…";}else if(tab>=10){owner.Queue70();Load(tab);}else if(tab==1)SocialAction120();else if(tab==7)ToggleSocial();else if(tab==8)DiscordShortcut();else if(tab==0)RefreshAwards();}
             catch(Exception ex){Error(ex);}
         }
@@ -386,7 +395,9 @@ public sealed partial class LumaCollections {
         }
         void Navigate(string input,bool raw){
             if(closed||!inputPair.Accept(input,raw,Environment.TickCount))return;
+            if(salon160!=null){SalonInput160(input);return;}
             if(viewer!=null){ViewerInput(input);return;}
+            Sound160(input);
             switch(input){
                 case "Left":if(!ChangeDisk(-1))Change(-1);break;
                 case "Right":if(!ChangeDisk(1))Change(1);break;
@@ -424,8 +435,8 @@ public sealed partial class LumaCollections {
                 case "DPadRight":case "LeftStickRight":Navigate("Right",true);break;
                 case "TriggerLeft":Navigate("PageUp",true);break;
                 case "TriggerRight":Navigate("PageDown",true);break;
-                case "X":if(tab==9)NextSource();else Cycle();break;
-                case "Y":ExtraAction();break;
+                case "X":if(salon160!=null)Navigate("X",true);else if(tab==9)NextSource();else Cycle();break;
+                case "Y":if(salon160!=null)Navigate("Y",true);else ExtraAction();break;
                 case "Back":Navigate("Back",true);break;
             }
         }
@@ -444,8 +455,8 @@ public sealed partial class LumaCollections {
                 case System.Windows.Input.Key.PageDown:Navigate("PageDown",false);break;
                 case System.Windows.Input.Key.Home: Move(-actions.Count);break;
                 case System.Windows.Input.Key.End: Move(actions.Count);break;
-                case System.Windows.Input.Key.Y:if(!e.IsRepeat)ExtraAction();break;
-                case System.Windows.Input.Key.X:if(!e.IsRepeat){if(tab==9)NextSource();else Cycle();}break;
+                case System.Windows.Input.Key.Y:if(!e.IsRepeat){if(salon160!=null)Navigate("Y",false);else ExtraAction();}break;
+                case System.Windows.Input.Key.X:if(!e.IsRepeat){if(salon160!=null)Navigate("X",false);else if(tab==9)NextSource();else Cycle();}break;
                 case System.Windows.Input.Key.Escape:case System.Windows.Input.Key.Back:if(!e.IsRepeat)Navigate("Back",false);break;
                 case System.Windows.Input.Key.Enter:case System.Windows.Input.Key.Space:if(!e.IsRepeat)Navigate("Enter",false);break;
             }
@@ -472,7 +483,10 @@ public sealed partial class LumaCollections {
             if(tab==10)PreviewPlayer120();
             actions[cursor].Item1.BringIntoView();
         }
-        void Move(int delta){Select(cursor+delta);}
+        void Move(int delta){
+            if(salon160!=null){SalonInput160(delta<0?"Up":"Down");return;}
+            Select(cursor+delta);
+        }
         void Item(string icon,string title,string sub,string meta,Action action,string color=null){
             var line=Columns(78,0,215);
             var badge=Box(Icon(icon,32,color??accent),B("#331B6381"),17,14,10);
@@ -565,6 +579,9 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
+            EndSalon160();
+            if(next!=14&&!fromLibrary90)returnRow160=-1;
+            ApplyCanvas160();
             if(next!=14&&!fromLibrary90)fromSmart145=false;
             ResetPlayers120();
             orbitPage120=false;

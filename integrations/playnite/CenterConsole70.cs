@@ -73,6 +73,10 @@ public sealed partial class LumaCollections {
         static string Platform70(Game70 g){return String.IsNullOrEmpty(g.platform)?"Otras consolas":g.platform;}
         static string Progress70(Game70 g){return g.total<=0?"Sin datos de logros":(g.unlocked<0?"—":g.unlocked.ToString())+" / "+g.total+" logros";}
         void RefreshConsole70(){
+            if(tab==13&&Client110&&!closed&&(displayed70!=owner.shelf70||streamObserved160!=owner.streamRevision160)){
+                int prior=cursor;
+                ClientPage110(false);Select(prior);return;
+            }
             if(tab==13||tab<10||closed)return;
             var epicJob=owner.epicJob;
             var winJob=owner.currentWindowsJob;
@@ -141,6 +145,7 @@ public sealed partial class LumaCollections {
             }else Note("Cuando Steam o SuccessStory registren tus logros, aparecerán aquí.");
             ClearList("Tu espacio",Number70(all.Count,"juego visible","juegos visibles"));
             PlayerLinks120(all);
+            Item("\uE80F","Inicio Luma","Filas de portadas, multijugador local y modo de invitados.","Personalizar",()=>StartSalon160(false,false),Mint);
             var current=game==null?null:all.FirstOrDefault(x=>x.id==game.Id.ToString("D"));
             if(current!=null)Item("\uE735",current.name,Progress70(current)+"   ·   "+PlayTime70(current.seconds),"Ver logros",()=>Load(0),Gold);
             Item("\uE8F1","Colección","Instalados, recientes, favoritos, logros y emulación.","Explorar",()=>{selected90=null;Load(14);},Blue);

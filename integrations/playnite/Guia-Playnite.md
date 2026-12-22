@@ -1,5 +1,46 @@
 # Luma Deck para Playnite
 
+## Prepara tu sala en 1.23
+
+En pantalla completa, entra en **Extensiones → Inicio Luma**. Si estabas en **Mi consola**, también lo encontrarás en **Actividad**. Cada perfil recuerda el orden de sus filas y sus preferencias. Puedes cambiar de jugador en **Mi consola → Actividad → Perfiles de jugador**.
+
+| En Inicio | Con mando |
+| --- | --- |
+| Cambiar de fila | Arriba o abajo |
+| Cambiar de juego | Izquierda o derecha |
+| Avanzar una página | LB o RB |
+| Jugar, transmitir o revisar la ficha | A |
+| Personalizar | X |
+| Activar o salir de Invitados | Y y confirmar |
+| Volver | B |
+
+La pantalla muestra los símbolos de tu mando y el botón de confirmación configurado. También puedes usar las flechas, Re Pág, Av Pág, Entrar, Esc, X e Y. Con el ratón, haz clic en una portada para seleccionarla y otra vez para ejecutar la acción indicada en la cabecera.
+
+### Elige qué mostrar
+
+Pulsa **X**. Usa arriba y abajo para elegir una fila, izquierda y derecha para moverla y **A** para ocultarla o recuperarla. Mantén al menos una fila visible. Si queda vacía, vuelve con **X** y activa otra. Con **RB** saltas a las preferencias del jugador y con **LB** regresas al orden. El cambio se guarda al elegirlo.
+
+- **Abrir al iniciar Playnite** muestra Inicio si la biblioteca queda en primer plano tras la intro. Si ya estás navegando, Luma respeta lo que estás haciendo.
+- **Resumen al terminar** muestra el tiempo informado por Playnite y los cambios en los logros de la cuenta que se pudieron comprobar. Solo aparece al volver pronto a la biblioteca con el mismo perfil. Algunas tiendas tardan en actualizar los datos.
+- **Modo sofá** amplía los textos principales y pasa de ocho a seis portadas por fila.
+- **Negro OLED** usa negro puro en los fondos de Inicio y de los paneles de Luma.
+- **Bajo consumo** detiene los tráilers y la animación del paisaje, reduce las transiciones y pausa la intro y la iluminación orbital. Al desactivarlo se recuperan las preferencias anteriores.
+- **Sonidos de navegación** añade tonos suaves en los menús de Luma. **Silenciar la intro** permite a un jugador omitir el sonido de arranque. Ambos respetan el silencio de Playnite.
+
+### Jugar juntos
+
+Luma cuenta los puestos detectados por el puente de mandos, incluso cuando el mando virtual está temporalmente en pausa en el lanzador. La fila muestra juegos locales instalados para dos o más jugadores. Si detecta más mandos, omite los títulos cuyo límite conocido es inferior. Primero aparecen los de capacidad conocida y después los que solo indican que admiten juego local. La compatibilidad real depende del juego.
+
+Para completar información que falte, añade en Playnite una etiqueta como **4 jugadores locales**. Si solo sabes que admite juego compartido, usa **Cooperativo local**. Una etiqueta de multijugador en línea por sí sola no añade el título a esta fila.
+
+**Invitados** simplifica Inicio con juegos instalados en esta PC y oculta los datos del jugador y los avisos de amigos de Luma en esa vista. Es temporal y cualquiera puede salir. Las cuentas, las partidas y el historial se siguen usando. Al salir de un juego, Luma intenta volver a Invitados si Playnite recupera la biblioteca enseguida. Los menús externos y las demás aplicaciones conservan sus propios avisos.
+
+### Antes y después de la partida
+
+Al lanzar desde Inicio o Colección se vuelve a consultar la identidad del juego en Playnite, su instalación, operaciones en curso, módulos necesarios y copias portátiles activas. Si una copia sigue en curso, deja conectada la unidad. La detección del emulador por sí sola no garantiza que los archivos o el firmware estén disponibles.
+
+En una portátil, **Mi consola → Transmitir** permite consultar el catálogo de Moonlight y reintentar la sincronización. Ante un error de consulta se conserva la colección anterior. La hora de la última consulta corresponde a esta sesión. El juego y las partidas continúan en el escritorio anfitrión.
+
 ## Jugar en 1.21
 
 En **Mi consola → Actividad → Colecciones inteligentes**, elige cooperativo local, multijugador, pendientes o terminados. **A** abre la selección. En **Colección** cambia de filtro con **X**. La clasificación depende de las etiquetas disponibles y el estado que guarda cada jugador.

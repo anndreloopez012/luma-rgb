@@ -1,0 +1,166 @@
+// Isolated, synthetic rows. Do not query the real library, launch a game or write preferences.
+using System;
+using System.Linq;
+using System.IO;
+using System.Text;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using System.Runtime.Serialization;
+using System.Threading;
+using Newtonsoft.Json;
+using Playnite.SDK.Models;
+public sealed partial class LumaCollections {
+    internal sealed partial class GameCenter {
+        static int count160;
+        static void Check160(bool pass,string label){if(!pass)throw new Exception("Inicio · "+label);count160++;}
+        static int Mapped(string data){return Home160.Seats(Encoding.UTF8.GetBytes(data));}
+        static void Unit160(){
+            Check160(Mapped("{'pads':[{'player132':1,'sdl':true,'outputStatus':'ready','outputNeutral':false},{'player132':1,'sdl':true},"+
+                "{'player132':2,'sdl':true,'outputNeutral':true},{'player132':3,'sdl':false}]}")==2,"distinct seats, including muted");
+            Check160(Mapped("{'pads':[{'player132':17,'sdl':true},{'player132':0,'sdl':true}]}")==0,"invalid seats");
+            Check160(Tap160(0,false)==null&&Tap160(-1,true)==null&&Tap160(Double.NaN,true)==null,"mute");
+            foreach(bool select in new[]{true,false}){
+                var cue=Tap160(.4,select);
+                int n=cue.Length,peak=0;
+                for(int pos=44;pos<n;pos+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(cue,pos)));
+                Check160(BitConverter.ToInt32(cue,4)==n-8&&BitConverter.ToInt32(cue,40)==n-44&&
+                    BitConverter.ToInt16(cue,44)==0&&BitConverter.ToInt16(cue,n-2)==0&&peak>500&&peak<2300,"tap PCM");
+            }
+            Check160(Mapped("{}")==-1&&Mapped("{'pads':[]}")==0&&Mapped("invalid")==-1,"missing bridge");
+            Check160(Home160.Seats(new byte[33000])<0,"size");
+            Check160(HasEndpoint160("{'address':'192.168.1.5'}")&&!HasEndpoint160("{}")&&!HasEndpoint160("{'address': 20}")&&
+                !HasEndpoint160(null)&&!HasEndpoint160("{'address':'  '}")&&!HasEndpoint160(new string('x',4097)),"streaming prompt");
+            Check160(Metadata145.Capacity160("4 jugadores locales")==4&&Metadata145.Capacity160("Cooperativo local")==1&&
+                Metadata145.Capacity160("Local 8")==8&&Metadata145.Capacity160("2 local players")==2,"known local");
+            Check160(Metadata145.Capacity160("16 online multiplayer")==0&&Metadata145.Capacity160("Online co-op")==0&&
+                Metadata145.Capacity160("2 jugadores")==0,"avoid online");
+            var p=new Player120{shelf160="76540000",hidden160=255};
+            Home160.Repair(p);
+            Check160(p.shelf160==Home160.Default&&p.hidden160==0,"stale preferences");
+            Check160(!Home160.Reorder(p,0,-1)&&!Home160.Reorder(p,7,1)&&Home160.Reorder(p,2,-1)&&p.shelf160=="02134567","move section");
+            Check160(Home160.Toggle(p,5)&&p.hidden160==32,"hide section");
+            var copy=JsonConvert.DeserializeObject<Player120>(JsonConvert.SerializeObject(p));
+            Check160(copy.shelf160=="02134567"&&copy.hidden160==32,"round trip");
+            for(int k=1;k<8;k++)if(k!=5)Home160.Toggle(p,k);
+            Check160(!Home160.Toggle(p,0),"last section");
+            var data=Demo160().games;
+            var rows=Home160.Groups(data,copy,4,false,true);
+            Check160(rows.Count==7&&rows[1].key==2&&rows.All(r=>r.key!=5),"visibility");
+            var together=rows[1].games;
+            Check160(together.Count>2&&together.First().couch160>=4&&together.Last().couch160==1&&together.All(g=>g.couch160!=2&&!g.remote110),"seat count and unknown limits");
+            var guest=Home160.Groups(data,copy,2,true,true);
+            Check160(guest.Count==2&&guest.All(r=>r.key==2||r.key==3)&&guest.SelectMany(r=>r.games).All(g=>g.installed&&!g.favorite&&!g.remote110&&
+                g.seconds==0&&g.plays==0&&g.total==-1&&String.IsNullOrEmpty(g.last)),"guest projection");
+            Check160(data[0].favorite&&data[0].seconds>0&&data[0].total>0,"source unmodified");
+            Check160(Home160.Groups(data,new Player120(),-1,false,false).All(g=>g.key!=7&&g.games.All(t=>!t.remote110)),"no streaming module");
+            Check160(Home160.Groups(new List<Game70>(),copy,2,false,true).Count==0,"empty");
+            var test=new Result160{initial=2};
+            Check160(test.NewAwards(null)==-1&&test.NewAwards(new Game70{total=8,unlocked=1})==-1&&test.NewAwards(new Game70{total=8,unlocked=4})==2,"award increase");
+        }
+        static Shelf70 Demo160(){
+            var shelf=new Shelf70();
+            var titles=new[]{"Horizonte orbital","Estación Boreal","El faro azul","Circuito del alba","Deriva lunar","Casi medianoche","Marea alta","La isla de las estrellas","Plano infinito","Ecos de otra vida","Un último salto","El mar ausente","Viento solar","Destino polar","A contraluz","Orión","Atlántida","La senda de los cometas","Faro del norte","Entre dos mundos","La mirada de Ceres"};
+            for(int i=0;i<titles.Length;i++)shelf.games.Add(new Game70{
+                id=Guid.NewGuid().ToString("D"),name=titles[i],installed=i!=19,couch160=i%3==0?4:i%3==1?2:1,source=new[]{"Steam","Epic","Xbox","GOG"}[i%4],
+                favorite=i%2==0,last=i<12?"2026-10-"+(28-i):"",seconds=i<12?1904+i*100:0,plays=i<12?2:0,total=21,unlocked=i+4,
+                platform=i==14?"Nintendo Switch":"PC",emulation=i==14?"Eden":"",emulatorReady=true,remote110=i==20,
+                installedAt160=i==19?"":"2026-10-04"});
+            return shelf;
+        }
+        void Shot160(string dir,string name,int width=1280,int height=720){
+            var frame=new DispatcherFrame();
+            var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};
+            timer.Tick+=delegate{timer.Stop();frame.Continue=false;};
+            timer.Start();Dispatcher.PushFrame(frame);
+            host.Measure(new Size(width,height));host.Arrange(new Rect(0,0,width,height));host.UpdateLayout();
+            Check160(salon160!=null&&screen160.ActualHeight<=height+1&&screen160.ActualWidth<=width+1,"fit "+name);
+            foreach(FrameworkElement element in salon160.Children){
+                Check160(element.Margin.Left+element.ActualWidth<=1921&&element.Margin.Top+element.ActualHeight<=1081,name+" bounds");
+            }
+            if(dir==null)return;
+            var render=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);
+            render.Render(host);
+            var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(render));
+            using(var file=File.Create(Path.Combine(dir,"salon-"+name+".png")))png.Save(file);
+        }
+        [STAThread]public static void Main(string[] args){
+            var app=new Application();
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            Unit160();
+            var plugin=(LumaCollections)FormatterServices.GetUninitializedObject(typeof(LumaCollections));
+            plugin.market="GT";plugin.shelf70=Demo160();plugin.modules110=new Module110.Options("handheld","stream,playnite");
+            plugin.roster120=new Roster120();var ui=new GameCenter(plugin,null);
+            plugin.skies120=new ImageSource[]{ReadCosmos(),null,null};
+            plugin.ApplySky120();
+            ui.posters160["sample"]=(BitmapSource)plugin.skies120[0];
+            plugin.shelf70.games[0].cover="sample";
+            var trial=new Game{Name="Prueba",IsInstalled=true,Id=Guid.NewGuid()};
+            var testRow=new Game70{id=trial.Id.ToString("D"),name=trial.Name,installed=true,provider=trial.PluginId};
+            Check160(ui.Problem160(testRow,trial)=="","preflight identity");
+            trial.IsLaunching=true;
+            Check160(ui.Problem160(testRow,trial)!="","preflight launch busy");
+            trial.IsLaunching=false;trial.Hidden=true;
+            Check160(ui.Problem160(testRow,trial)!="","preflight hidden");
+            trial.Hidden=false;testRow.managed110=true;
+            Check160(ui.Problem160(testRow,trial)!="","preflight emulator unavailable");
+            plugin.checking160=true;Check160(plugin.SyncText160().StartsWith("Consultando"),"sync active");
+            plugin.checking160=false;plugin.failed160=true;Check160(plugin.SyncText160().Contains("anterior"),"remote retention");
+            plugin.failed160=false;plugin.catalogAt160=DateTime.UtcNow;Check160(plugin.SyncText160().Contains("consultado"),"sync date");
+            plugin.catalogAt160=DateTime.MinValue;
+            string dir=args.Length>0?args[0]:null;
+            var root=new Grid();ui.pads160=4;ui.Show(root,15);
+            ui.Shot160(dir,"inicio");
+            Check160(ui.rows160.Count==8&&ui.Active160.name=="Horizonte orbital","default rows");
+            ui.Navigate("Right",true);Check160(ui.index160==1,"gamepad right");
+            ui.Change(1);Check160(ui.index160==9,"shoulder paging");
+            ui.Navigate("Down",true);ui.Navigate("Down",true);
+            Check160(ui.rows160[ui.row160].key==2,"together selected");
+            ui.Shot160(dir,"juntos",1280,800);
+            ui.Navigate("Up",true);ui.Navigate("Up",true);Check160(ui.index160==9,"scroll restore");
+            ui.Navigate("X",true);ui.Navigate("Down",true);ui.Navigate("Enter",true);ui.Navigate("Left",true);
+            ui.Shot160(dir,"ajustes");
+            Check160(ui.Profile160.shelf160[0]=='1'&&ui.Profile160.hidden160==2,"settings");
+            ui.Change(1);ui.Navigate("Down",true);ui.Navigate("Enter",true);
+            Check160(ui.Profile160.summary160,"summary enabled");
+            ui.Navigate("Down",true);ui.Navigate("Enter",true);ui.Navigate("Down",true);ui.Navigate("Enter",true);
+            ui.Navigate("Down",true);ui.Navigate("Enter",true);
+            plugin.ApplySky120();
+            Check160(plugin.LowPower160&&String.Equals(app.Resources["LumaScene120"],"still"),"pause backdrop");
+            ui.Navigate("Enter",true);plugin.ApplySky120();
+            Check160(!plugin.LowPower160&&String.Equals(app.Resources["LumaScene120"],"0"),"restore backdrop");
+            ui.Navigate("Down",true);ui.Navigate("Enter",true);ui.Navigate("Down",true);ui.Navigate("Enter",true);
+            Check160(ui.Profile160.taps160&&ui.Profile160.quietIntro160,"sound opt-ins");
+            ui.Navigate("Back",true);ui.Shot160(dir,"oled",1024,768);
+            Check160(ui.Big160&&ui.Deep160&&ui.rows160.Count==7,"living room size");
+            ui.ExtraAction();ui.Shot160(dir,"aviso");
+            ui.GoBack();Check160(!ui.inGuest160,"cancel guest");
+            ui.ExtraAction();ui.Navigate("Enter",true);ui.Shot160(dir,"invitados");
+            Check160(ui.GuestScreen160,"suppress friend banners");
+            ui.Navigate("X",true);Check160(ui.inGuest160&&ui.scene160==SalonPage160.Browse,"guest ignores editor");
+            ui.GoBack();ui.Navigate("Enter",true);Check160(!ui.inGuest160&&ui.rows160.Count==7,"leave guest");
+            for(int attempt=0;attempt<2;attempt++){
+                ui.returnRow160=2;ui.returnGame160=ui.rows160.First(r=>r.key==2).games[2].id;
+                string saved=ui.returnGame160;
+                ui.OpenShelf90(plugin.shelf70.games.First(g=>g.id==saved));
+                Check160(ui.salon160==null&&ui.tab==14&&ui.selected90==saved,"open details from home");
+                ui.GoBack();
+                Check160(ui.Active160.id==saved&&ui.rows160[ui.row160].key==2&&ui.returnRow160<0,"return from details");
+            }
+            ui.pads160=4;plugin.shelf70=Demo160();ui.RefreshSalon160();
+            Check160(ui.Active160!=null&&ui.rows160[ui.row160].key==2,"library hotplug");
+            ui.EndSalon160();
+            plugin.result160=new Result160{id=Guid.Parse(plugin.shelf70.games[0].id),seconds=4801,player=0,initial=2};
+            ui.StartSalon160(true,true);ui.Shot160(dir,"resumen");
+            Check160(ui.scene160==SalonPage160.Report,"recap");ui.Navigate("Enter",true);
+            Check160(ui.scene160==SalonPage160.Browse,"return");
+            plugin.shelf70=new Shelf70();ui.RefreshSalon160();ui.Shot160(dir,"vacio");
+            Check160(ui.Active160==null,"empty library");
+            ui.GoBack();Check160(ui.closed&&root.Children.Count==0,"no overlay leak");
+            Console.WriteLine("PASS Inicio Luma · "+count160+" checks, 8 renders. Gamepad, rows, guests, summary and recovery.");
+        }
+    }
+}

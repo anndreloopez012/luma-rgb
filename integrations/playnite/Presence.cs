@@ -194,7 +194,7 @@ public sealed partial class LumaCollections {
         banner=null;bannerHost=null;
     }
     private void ShowBanner(string text,bool preview,long token=0){
-        if(!running||away||dispatcher.HasShutdownStarted||(!preview&&!notices))return;
+        if(!running||away||dispatcher.HasShutdownStarted||(!preview&&!notices)||(center!=null&&center.GuestScreen160))return;
         if(!pendingNotices.Push(token,text,preview)||banner!=null||nextBanner!=null)return;
         nextBanner=dispatcher.BeginInvoke(new Action(DisplayNextBanner),DispatcherPriority.Background);
     }
@@ -208,7 +208,7 @@ public sealed partial class LumaCollections {
         try{
             var next=pendingNotices.Pop();
             if(next==null)return;
-            if(!running||away||(!notices&&!next.Preview)){HideBanner();return;}
+            if(!running||away||(!notices&&!next.Preview)||(center!=null&&center.GuestScreen160)){HideBanner();return;}
             var parent=ConsoleRoot();
             if(parent==null){HideBanner();return;}
             if(!next.Preview)Queue70(EventFor70(null,"friend","Steam · Actividad de amigos"));

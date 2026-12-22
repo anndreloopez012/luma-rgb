@@ -65,7 +65,8 @@ public sealed partial class LumaCollections {
                 else Hint62="Este juego ya está abierto. Windows no ha confirmado su ventana.";
                 return;
             }
-            if(!CanStart90(row,target)){Hint62="Revisa el estado de este juego en Playnite.";return;}
+            string issue=Problem160(row,target);
+            if(issue!=""){Hint62=issue;return;}
             var shell=host==null?null:Window.GetWindow(host);
             var api=owner.api;
             var id=target.Id;
@@ -77,9 +78,12 @@ public sealed partial class LumaCollections {
                 if(!owner.running||owner.center!=null||shell==null||!shell.IsActive)return;
                 try{
                     var current=api.Database.Games.Get(id);
-                    if(CanStart90(row,current))api.StartGame(id);
+                    if(CanStart90(row,current)){
+                        owner.GuestRequest160(inGuest160?id:Guid.Empty);
+                        api.StartGame(id);
+                    }
                     else owner.Queue70();
-                }catch(Exception ex){owner.logger.Warn("Luma · inicio desde colección "+ex.GetType().Name);}
+                }catch(Exception ex){owner.GuestCancel160(target);owner.logger.Warn("Luma · inicio desde colección "+ex.GetType().Name);}
             }),DispatcherPriority.ContextIdle);
         }
         void OpenContext90(Game70 row,int page){
@@ -98,6 +102,7 @@ public sealed partial class LumaCollections {
                 Load(14);return true;
             }
             if(tab!=14||selected90==null)return false;
+            if(returnRow160>=0){selected90=null;StartSalon160(direct160,false);return true;}
             var returnId=selected90;selected90=null;LibraryPage90(returnId,libraryIndex90);
             return true;
         }
@@ -108,9 +113,9 @@ public sealed partial class LumaCollections {
             LibraryPage90();
         }
         void OpenShelf90(Game70 row){
-            if(tab==14)libraryIndex90=cursor;
+            if(tab==14&&salon160==null)libraryIndex90=cursor;
             selected90=row.id;
-            if(tab==14)LibraryPage90();else Load(14);
+            if(tab==14&&salon160==null)LibraryPage90();else Load(14);
         }
         void LibraryPage90(string focusId=null,int fallback=0){
             libraryCards90.Clear();loadedPoster90=null;++posterTicket90;
@@ -194,8 +199,9 @@ public sealed partial class LumaCollections {
             Item("\uE720","Discord","Ajusta la salida o copia el enlace del juego.","Abrir panel",()=>OpenContext90(row,8),"#B5B8FF");
             Item("\uEC15","Juego a distancia","Comprueba el servidor y el acceso de Moonlight.","Transmitir",()=>OpenContext90(row,13),Gold);
             Item("\uE8D6","Música","Personaliza la banda sonora de la portada.","Audio",()=>OpenContext90(row,5),"#F7AADB");
-            Item("\uE72B","Colección","Vuelve a la misma posición de la lista.",cancelKey,()=>BackLibrary90(),Soft);
-            Hint62="B    Colección     ·     Y    Actualizar estado";
+            string back=returnRow160>=0?"Inicio Luma":"Colección";
+            Item("\uE72B",back,"Vuelve a la misma posición de la lista.",cancelKey,()=>BackLibrary90(),Soft);
+            Hint62=cancelKey+"    "+back+"     ·     Y    Actualizar estado";
             Select(0);
         }
         void Preview90(){

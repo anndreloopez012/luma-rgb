@@ -55,7 +55,7 @@ module.exports = function cosmos(detail) {
             (index?'Visible':'Collapsed')+'"/></Trigger>';
         return '<Canvas Tag="{DynamicResource LumaScene120}"><Canvas.Style><Style TargetType="Canvas">'+
             (index?'<Setter Property="Visibility" Value="Collapsed"/>':'')+
-            '<Style.Triggers>'+(index?trigger(index):trigger(1)+trigger(2))+'</Style.Triggers></Style></Canvas.Style>'+
+            '<Style.Triggers>'+(index?trigger(index):trigger(1)+trigger(2)+trigger('still'))+'</Style.Triggers></Style></Canvas.Style>'+
             content.replace('<Ellipse ','<Ellipse x:Name="OrbitLight120_'+index+'" ')+'</Canvas>';
     }
     function veil(n){
