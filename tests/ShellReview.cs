@@ -55,6 +55,7 @@ partial class Luz{
                 }
             }
             app.Navigate57(4);expect(4);snap("tools58");
+            app.Navigate57(0);expect(0);snap("lights153");click(665);expect(MenuTab115);snap("menu153");app.Back57();app.Navigate57(4);
             app.ShowHealth80();expect(4);snap("diagnostico80");
             app.Prepare152();expect(4);snap("individual152");app.preflight152=1;snap("cooperativo152");app.preflight152=2;snap("stream152");
             app.Maintenance80();expect(4);snap("taller80");

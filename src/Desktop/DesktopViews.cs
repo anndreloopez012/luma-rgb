@@ -175,40 +175,44 @@ partial class Luz
         return snapshot.TryGetValue(name, out value) && value != null ? value.ToString() + unit : "—";
     }
 
+    // The spine stays in place under every embedded view. A hidden module
+    // does not leave a dead button or move the menu/back targets.
     void Header42()
     {
-        // Mismo orden que la biblioteca y los controles de uso diario. El resto se busca en Menú.
-        string[] labels={"Menú","Juegos","Deck","Luces","Audio","Mando"};
-        int[] pages={MenuTab115,3,2,0,113,9};
-        int[] glyphs={0xe700,0xe8f1,0xe80a,0xe793,0xe767,0xe7fc};
-        int[] widths={81,88,77,82,82,91};
-        int x=150;
-        if(Front57!=null)Chip("Volver",704,11,101,()=>Back57(),false,0xe72b,40);
-        for(int i=0;i<pages.Length;i++)
-        {
+        string[] labels={"Inicio","Juegos","Deck","Luces","Audio","Mando","Menú"};
+        int[] pages={129,3,2,0,113,9,MenuTab115};
+        int[] glyphs={0xe80f,0xe8f1,0xe80a,0xe793,0xe767,0xe7fc,0xe700};
+        int[] widths={78,87,72,78,77,83,84};
+        int x=129;
+        for(int i=0;i<pages.Length;i++){
             int id=pages[i],w=widths[i];
             if(id==9&&!edition110.Has("controllers")||id==0&&!edition110.Has("lighting"))continue;
-            bool hot=Hit(x,11,w,40,()=>{if(id==MenuTab115)Explore115();else if(id==113)OpenAudio113();else if(id==9)OpenPad61();else Navigate57(id);});
-            bool active=Current57==id;
-            Box(x,11,w,40,11,active?accent:hot?C(0x323548):id==MenuTab115?C(0x353259):card,active?C(0x9379fc):hot?lav:stroke);
-            Ico(glyphs[i],x+(w<72?13:16),31,14,active?white:lav);
-            int inset=w<72?17:20;
-            Txt(labels[i],x+inset,31,13,active||hot?white:C(0xd1d2e2),true,w-inset);
-            x+=w+7;
-        }
-
-        if(Front57==null){
-            bool home=Hit(693,11,43,40,HomeScreen129);
-            Box(693,11,43,40,11,home?C(0x323548):card,home?mint:stroke);
-            Ico(0xe80f,714,31,17,mint);
-        }
-        if (Front57==null && desktopTab == 0)
-        {
-            Switch(754, 19, enabled, () =>
-            {
-                enabled = !enabled;
-                Save();
+            bool menu=id==MenuTab115;
+            if(menu)x=630;
+            bool hot=Hit(x,11,w,40,()=>{
+                if(id==MenuTab115){if(Current57==MenuTab115)Back57();else Explore115();}
+                else if(id==129)HomeScreen129();
+                else if(id==113)OpenAudio113();
+                else if(id==9)OpenPad61();
+                else Navigate57(id);
             });
+            bool active=Current57==id;
+            var tone=menu?lav:mint;
+            if(active||hot||menu){
+                Studio117.Plate(g,new Rectangle(x,11,w,40),Studio117.Tint(bg,tone,active?24:hot?14:9),
+                    Studio117.Tint(bg,tone,active?12:6),A(active?120:hot?89:56,tone),11);
+            }
+            Ico(glyphs[i],x+15,31,15,active?tone:hot?white:menu?lav:muted);
+            Studio117.Text(g,labels[i],new Rectangle(x+25,12,w-30,38),14,active||hot?white:menu?lav:C(0xd6d9e9),true,true);
+            if(active)Box(x+w/2-13,55,26,3,1,tone);
+            x+=w+4;
+        }
+        if(Front57!=null){
+            bool hot=Hit(722,11,86,40,()=>Back57());
+            Ico(0xe72b,738,31,15,hot?mint:lav);
+            Studio117.Text(g,"Volver",new Rectangle(750,11,54,40),14,hot?white:muted,true,true);
+        }else if(desktopTab==0){
+            Switch(748,19,enabled,()=>{enabled=!enabled;Save();});
         }
     }
 

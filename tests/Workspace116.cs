@@ -21,7 +21,7 @@ partial class Luz {
             Action<int> click=x=>{app.Refresh();app.OnMouseDown(new MouseEventArgs(MouseButtons.Left,1,x,29,0));Application.DoEvents();};
             app.Guide116();if(app.Current57!=GuideTab116)throw new Exception("guide");
             click(754);if(app.Front57!=null)throw new Exception("back");
-            click(194);if(app.Current57!=MenuTab115)throw new Exception("menu");click(754);
+            click(665);if(app.Current57!=MenuTab115)throw new Exception("menu");click(754);
             click(266);if(app.Current57!=3)throw new Exception("juegos");
             click(441);if(app.Current57!=0)throw new Exception("luces");
             foreach(int i in new[]{0,1,2,3,0}){

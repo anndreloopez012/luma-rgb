@@ -317,11 +317,9 @@ partial class Luz
 
     void StudioBar()
     {
-        Chip("Emuladores",198,574,139,()=>RunModule110("Emulators110"),false,0xe7fc,33);
-        Chip("Monitor",343,574,95,()=>Navigate57(1),false,0xe9d9,33);
-        Chip("Efectos",444,574,91,EffectsMenu,effect!=0,0,33);
-        Chip("Perfiles",541,574,90,OpenSmart115,profiles.Count>0||currentRule115!="",0,33);
-        Chip("Hardware",637,574,119,HardwareMenu,false,0,33);
-        Chip("Panel rápido",762,574,131,OpenPanel,false,0,33);
+        Chip("Escenas",268,573,139,OpenGallery152,false,0xe790,37);
+        Chip("Efectos",417,573,126,EffectsMenu,effect!=0,0xe734,37);
+        Chip("Luz reactiva",553,573,163,OpenPanel,false,0xe71d,37);
+        Chip("Hardware RGB",726,573,167,HardwareMenu,false,0xe772,37);
     }
 }
