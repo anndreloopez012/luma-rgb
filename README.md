@@ -30,7 +30,7 @@
 
 ## En desarrollo · Inicio Luma 15.3
 
-Playnite con Luma Deck 1.23.2 abre **Inicio Luma** al entrar a pantalla completa. Sube desde la primera fila para buscar con el mando, abrir la biblioteca completa o elegir un perfil. Si estás en el carril clásico, inclina la palanca izquierda hacia arriba. La cruceta conserva el atajo de favoritos. Al iniciar sesión en Windows se usa el mismo recorrido si activaste Luma Consola.
+Playnite con Luma Deck 1.23.3 abre **Inicio Luma** al entrar a pantalla completa. Sube desde la primera fila para buscar con el mando, abrir la biblioteca completa o elegir un perfil. Si estás en el carril clásico, inclina la palanca izquierda hacia arriba. La cruceta conserva el atajo de favoritos. Al iniciar sesión en Windows se usa el mismo recorrido si activaste Luma Consola.
 
 En el escritorio, **Inicio** reúne el último juego, la preparación de partida, la sala de jugadores y cuatro accesos editables. Pulsa **Y** para abrir el menú, **LB/RB** para cambiar de grupo y **X** para buscar con el teclado en pantalla.
 

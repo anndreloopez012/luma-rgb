@@ -179,6 +179,7 @@ public sealed partial class LumaCollections {
         StoreInfo store;
         readonly string region;
         readonly Grid layer = new Grid{Focusable=true, ClipToBounds=true};
+        internal bool OwnLayer163(FrameworkElement item){return item==layer;}
         Grid host, stage;
         StackPanel feature, items, tabs;
         ScrollViewer scroller;
@@ -425,6 +426,7 @@ public sealed partial class LumaCollections {
             if(closed||input=="")return;
             SavePointer();
             e.Handled=true;
+            if(salon160!=null&&NavigationKey163(e.Key,input)&&owner.SkipIntro163())return;
             if(ManbaCapture(input))return;
             if(input.StartsWith("RightStick",StringComparison.Ordinal)){
                 int now=Environment.TickCount;
@@ -463,6 +465,7 @@ public sealed partial class LumaCollections {
         void KeyboardNav(object sender,KeyEventArgs e){
             SavePointer();
             if(e.Key==System.Windows.Input.Key.None||Keyboard.Modifiers!=ModifierKeys.None)return;
+            if(salon160!=null&&NavigationKey163(e.Key,"")&&owner.SkipIntro163()){e.Handled=true;return;}
             if(salon160!=null&&Keyboard161(e))return;
             e.Handled=true;
             if(ManbaKeysBlocked())return;

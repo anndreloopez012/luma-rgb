@@ -12,6 +12,14 @@ using WpfPath=System.Windows.Shapes.Path;
 public sealed partial class LumaCollections {
     bool bootRequested;
     BootScene intro160;
+    bool skipped163;
+    int skipTick163;
+    bool SkippingIntro163{get{return skipped163&&unchecked((uint)(Environment.TickCount-skipTick163))<150;}}
+    bool SkipIntro163(){
+        if(intro160==null)return SkippingIntro163;
+        skipped163=true;skipTick163=Environment.TickCount;
+        intro160.Stop();return true;
+    }
     internal static int Intro129(int bits){
         if((bits&2)!=0)return 2;
         return Math.Min(2,(bits>>5)&3);
@@ -56,7 +64,7 @@ public sealed partial class LumaCollections {
         }
         void Check(object sender,EventArgs args){
             try{
-                if(stopped||!owner.running||!owner.artActive||owner.center!=null||owner.banner!=null||
+                if(stopped||!owner.running||!owner.artActive||owner.center!=null&&!owner.center.InHome160||owner.banner!=null||
                     owner.launchGame!=Guid.Empty||!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast){
                     Stop();return;
                 }
@@ -74,7 +82,8 @@ public sealed partial class LumaCollections {
                 if(win==null||!win.IsActive||!win.IsEnabled)return;
                 var library=root.Children.OfType<Grid>().FirstOrDefault(x=>x.Name=="PART_ViewHost");
                 if(library==null||!library.IsVisible||FindElement(library,"LumaFriends")==null)return;
-                if(root.Children.OfType<FrameworkElement>().Any(x=>x!=library&&x.IsVisible)){Stop();return;}
+                if(root.Children.OfType<FrameworkElement>().Any(x=>x!=library&&x.IsVisible&&
+                    (owner.center==null||!owner.center.OwnLayer163(x)))){Stop();return;}
                 window=win;host=root;view=library;
                 window.Deactivated+=End;
                 // Playnite raises controller keys as routed events, including
@@ -85,7 +94,9 @@ public sealed partial class LumaCollections {
                 foreach(var sibling in root.Children.OfType<FrameworkElement>())
                     if(sibling!=view)sibling.IsVisibleChanged+=VisibilityChanged;
                 Build();
-                view.Children.Add(layer);
+                // The home screen is prepared below this short-lived overlay.
+                // It owns input while the intro remains non-interactive.
+                host.Children.Add(layer);
                 story.Completed+=End;
                 age.Restart();
                 story.Begin(layer,true);
@@ -106,10 +117,15 @@ public sealed partial class LumaCollections {
         }
         void OnInput(object sender,PreProcessInputEventArgs args){
             var e=args.StagingItem.Input;
-            if(e is KeyEventArgs||e is MouseButtonEventArgs||e is MouseWheelEventArgs||
-                e.RoutedEvent==UIElement.PreviewTouchDownEvent||e.RoutedEvent==Stylus.PreviewStylusDownEvent)Stop();
+            if(e is MouseButtonEventArgs||e is MouseWheelEventArgs||
+                e.RoutedEvent==UIElement.PreviewTouchDownEvent||e.RoutedEvent==Stylus.PreviewStylusDownEvent){
+                owner.SkipIntro163();
+                if(owner.center!=null&&owner.center.InHome160)e.Handled=true;
+            }
         }
-        void OnKey(object sender,KeyEventArgs args){Stop();}
+        void OnKey(object sender,KeyEventArgs args){
+            if(NavigationKey163(args.Key,Pad(args)))owner.SkipIntro163();
+        }
         void OnUnload(object sender,RoutedEventArgs args){Stop();}
         void VisibilityChanged(object sender,DependencyPropertyChangedEventArgs args){Stop();}
         void End(object sender,EventArgs args){Stop();}
@@ -138,7 +154,7 @@ public sealed partial class LumaCollections {
             }
             story.Completed-=End;
             if(layer!=null){
-                if(view!=null)view.Children.Remove(layer);
+                if(host!=null)host.Children.Remove(layer);
                 story.Remove(layer);
             }
         }
@@ -251,7 +267,7 @@ public sealed partial class LumaCollections {
         }
         internal void Build(){
             layer=new Grid{ClipToBounds=true,IsHitTestVisible=false,Focusable=false,Background=Solid("040A15")};
-            Grid.SetRowSpan(layer,128);Grid.SetColumnSpan(layer,128);Panel.SetZIndex(layer,100);
+            Grid.SetRowSpan(layer,128);Grid.SetColumnSpan(layer,128);Panel.SetZIndex(layer,3100);
             var sky=new Canvas{Width=1920,Height=1080};
             layer.Children.Add(new Viewbox{Child=sky,Stretch=Stretch.UniformToFill,
                 HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center});

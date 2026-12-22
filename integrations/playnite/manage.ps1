@@ -77,7 +77,7 @@ function Confirm-LumaDeck {
  $live=Get-Process 'Playnite.FullscreenApp','Playnite.DesktopApp' -ErrorAction SilentlyContinue
  if($live){
     $logs=Get-Content -LiteralPath "$pd\playnite.log","$pd\extensions.log" -Tail 3600 -ErrorAction SilentlyContinue
-    $matchesLuma=@($logs |Where-Object {$_ -match 'Luma Deck 1\.23\.2 \| added=|Luma · Inicio automático'} |Select-Object -Last 2)
+    $matchesLuma=@($logs |Where-Object {$_ -match 'Luma Deck 1\.23\.3 \| added=|Luma · Inicio automático'} |Select-Object -Last 2)
     $matchesLuma
     $errorsLuma=@($logs |Where-Object {$_ -match '(?i)\|ERROR.*(LumaDeck|LumaCollections|Luma Deck|Failed to load xaml)'})
     if($errorsLuma.Count){"Avisos de carga en registros recientes: "+$errorsLuma.Count}

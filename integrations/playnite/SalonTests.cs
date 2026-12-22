@@ -39,8 +39,14 @@ public sealed partial class LumaCollections {
             Check160(HomeRoute160(ApplicationMode.Fullscreen,new string[0])&&
                 HomeRoute160(ApplicationMode.Fullscreen,new[]{"--startfullscreen","--hidesplashscreen"}),"normal and LumaInicio launch");
             Check160(!HomeRoute160(ApplicationMode.Desktop,new string[0]),"desktop unchanged");
-            Check160(!BackgroundHome162(1000,true,false)&&BackgroundHome162(1500,true,false),"Xbox may hold focus while home prepares");
-            Check160(!BackgroundHome162(7000,false,false)&&!BackgroundHome162(7000,true,true),"disabled host and dialogs block startup");
+            Check160(BackgroundHome162(true,false),"Xbox may hold focus while home prepares");
+            Check160(!BackgroundHome162(false,false)&&!BackgroundHome162(true,true),"disabled host and dialogs block startup");
+            foreach(string pad in new[]{"","None","LeftStickX","LeftStickY","RightStickX","RightStickY","Guide"})
+                Check160(!NavigationKey163(System.Windows.Input.Key.None,pad),"neutral input "+pad);
+            Check160(!NavigationKey163(System.Windows.Input.Key.LeftShift,"")&&
+                NavigationKey163(System.Windows.Input.Key.None,"DPadRight")&&NavigationKey163(System.Windows.Input.Key.Right,""),"navigation intent");
+            Check160(!CanCancelHome163(true,true,false,183)&&!CanCancelHome163(true,true,true,2000)&&
+                !CanCancelHome163(true,false,false,2000)&&CanCancelHome163(true,true,false,2000),"guard initialization and skip intro");
             foreach(string route in new[]{"--safestartup","--startminimized","--startgame","--exec=playnite://playnite/start/1","PLAYNITE://playnite/showgame/1"})
                 Check160(!HomeRoute160(ApplicationMode.Fullscreen,new[]{route}),"explicit action "+route);
             Check160(ShortcutTab("LeftStickUp",true)==15&&ShortcutTab("LeftStickUp",false)<0&&ShortcutTab("F2",true)==15&&
@@ -122,6 +128,10 @@ public sealed partial class LumaCollections {
                 Check160(!HomeSurface160(root),"library still loading");
                 list.IsEnabled=true;
                 Check160(HomeSurface160(root),"library ready");
+                var intro=new BootScene(owner);intro.Build();root.Children.Add(intro.layer);
+                Check160(HomeSurface160(root,intro.layer)&&!HomeSurface160(root),"only the intro is transparent to startup");
+                root.Children.Remove(intro.layer);
+                surface.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(delegate{}));
                 var background=new GameCenter(owner,null);
                 bool activeBefore=surface.IsActive;
                 background.Show(root,15);
@@ -132,7 +142,15 @@ public sealed partial class LumaCollections {
                 Check160(surface.IsActive==activeBefore&&HomeSurface160(root),"background close leaves library and focus alone");
                 surface.Content=host;
                 surface.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(delegate{}));
-                if(ctor!=null)layer.Focus();
+                if(ctor!=null){
+                    layer.Focus();
+                    surface.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(delegate{}));
+                }
+                owner.intro160=new BootScene(owner);
+                pad("LeftStickX");Check160(owner.intro160!=null,"neutral axis keeps intro");
+                pad(cancelKey);Check160(owner.intro160==null&&!closed,"skip intro keeps home");
+                pad(cancelKey);Check160(!closed,"paired skip does not leave home");
+                owner.skipped163=false;
             pad("DPadUp");Check160(nav161==0,"bar focused");
             Shot160(dir,"accesos");
             pad(acceptKey);
