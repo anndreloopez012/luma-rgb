@@ -1,4 +1,4 @@
-LUMA HUB 13.0 RC  ·  Guía rápida
+LUMA HUB 15.2 RC  ·  Guía rápida
 
 Menú  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando  ·  Inicio
 
@@ -7,6 +7,30 @@ En la PC pulsa Ctrl + K y escribe el nombre de una función. Para buscar dentro 
 En las páginas secundarias, usa la flecha de la cabecera para volver. Puedes configurar el audio, los perfiles, la calibración, el streaming, las partidas, los emuladores y la luz de la consola en la misma ventana. Los selectores de Windows, las confirmaciones, los instaladores y las aplicaciones externas conservan sus ventanas.
 
 DÓNDE ENCONTRAR CADA COSA
+
+Novedades de Luma 15.2 RC
+
+• Jugar → Preparar partida. Elige juego local, en grupo o en streaming. Abre una tarjeta para revisar un aviso. Dispositivos → Sala de jugadores permite identificar los mandos y ordenar los puestos antes de jugar.
+• Personalizar → Galería de escenas. Prueba una de las doce paletas sin tocar el equipo. Decide si aplicarla a la interfaz, a la iluminación o a ambas. Guarda o comparte un archivo .lumascene.
+• Móvil → Deck → nombre del panel. Crea un panel desde una plantilla y usa Deck por juego para asociarlo a un título de Playnite en ese teléfono.
+• Playnite → Extensiones → Inicio Luma. Usa X para personalizar las filas de cada perfil. Ahí puedes activar el resumen de la partida y el inicio automático. Invitados oculta información de la pantalla, pero comparte los juegos y las partidas de tu usuario.
+• Emuladores → consola compatible. Usa Guardar ahora para crear una copia antes de importar. Activa el historial automático solo si tienes suficiente espacio. Una copia en el mismo disco no protege contra su pérdida.
+• PC de mano → Streaming → Probar conexión. Revisa la red antes de cambiar de calidad. La prueba es orientativa y no modifica el equipo anfitrión.
+
+Otros accesos útiles
+
+• Jugar → Descargas y Momentos. Revisa las transferencias que informan Steam, Epic y Playnite. Encuentra capturas y grabaciones de Steam y Game Bar agrupadas por título. En Almacenamiento puedes calcular cómo quedaría cada disco sin mover los juegos.
+• Personalizar → Modo noche. Ajusta el horario, el brillo de la pantalla compatible, el volumen y el RGB. Guarda para aplicarlo. El modo comienza apagado y conserva los cambios manuales al finalizar.
+• Sistema → Mantenimiento → Modo seguro. También está en Inicio de Windows. Permite revisar el último diagnóstico y preparar una restauración sin cargar periféricos. Para recuperar una copia cierra Playnite y sal de Luma desde la bandeja.
+• Game Bar → Luma RGB → Monitor. LB y RB cambian de vista. A amplía una métrica y B vuelve. Las mediciones necesitan sensores o proveedores compatibles.
+• Mi consola → Actividad. Abre Colecciones inteligentes o Volver al juego cuando haya una sesión compatible. El regreso tras suspensión conserva la ventana si el juego sigue abierto. Guarda tu partida antes de suspender.
+
+En Luma Deck, abre Amigos → Configuración → Fondos y ambiente para elegir tu paisaje, activar el sonido de inicio y sincronizar los destellos con las luces. Funciona con Color fijo o Solo en juegos y respeta tus efectos. En Configuración también puedes activar avances de Steam o usar solo archivos locales.
+
+En Mi consola → Actividad elige tu perfil para ver tus favoritos y continuar jugando. En Amigos → Conectados pulsa A para consultar la actividad, X para filtrar en partida e Y para ver las opciones de invitación.
+
+Con el Manba, abre Game Bar con la casa. Usa la cruceta o las palancas y acepta con A. X pide cerrar el juego compatible que estaba al frente. Y abre la biblioteca. Si Windows identifica el icono seleccionado, Inicio y Biblioteca ofrecen las mismas acciones con A. B cancela.
+
 
 • Menú → Jugar. Mi inicio, Perfiles inteligentes, Almacenamiento, Streaming, Emuladores, Partidas, Rendimiento y Monitor.
 • Menú → Personalizar. Experiencia, Apariencia, modos, efectos, vista 3D y hardware RGB.
@@ -21,11 +45,15 @@ En Sistema → Cambiar de PC puedes exportar un espacio cifrado con una frase de
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 13.0 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-130.exe. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 15.2 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-152.exe. Abre el asistente y elige PC de escritorio o PC de mano.
 
 En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.16.0. Comprueba que la cabecera del teléfono indique 13.0. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.23.0. Comprueba que la cabecera del teléfono indique 15.2. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+
+En Playnite usa la cruceta o la palanca izquierda para llegar hasta la décima portada y Ver todos. Confirma para abrir la cuadrícula. Al volver mantienes tu posición. En la fila, el gatillo derecho salta a Ver todos y el izquierdo a la primera portada.
+
+Inclina la palanca derecha a la izquierda para elegir la música del juego. Luma busca el álbum local. Si falta, usa Música → Fondo sin álbum → Elegir fondo para elegir un archivo. En automático suena la primera pista por nombre de Música → Luma → Fondo o, en su ausencia, Órbita. Para alternar Favoritos usa ↑ en la fila, X en la cuadrícula o F8. L3 muestra el catálogo completo de filtros. En juegos instalados compatibles, Grabar música del menú permite preparar una toma manual de hasta 25 segundos. Inicia el juego y mantén ambos gatillos y la cruceta hacia abajo dos segundos mientras suena el menú. La grabación es local, puede incluir voces y efectos del juego y se cancela al cambiar de ventana. Usa solo audio que tengas permiso de guardar.
 
 Al iniciar sesión, Luma queda en el área de notificaciones, junto al reloj. Si Windows oculta el icono circular, abre la flecha de iconos ocultos. Un clic abre los controles y el botón derecho permite cambiar de modo. También puedes buscar Luma RGB en Inicio.
 Minimizar o pulsar la X oculta los controles. Elige Salir de Luma en el menú del icono para cerrar la aplicación.
@@ -50,6 +78,7 @@ Normal recupera las preferencias gestionadas. Todas duplica la mezcla principal 
 Ajusta el ecualizador de las copias y usa Sincronía para alinear el sonido. La latencia varía con el dispositivo, sobre todo por Bluetooth. Para cambiar de perfil sin salir de un juego usa Win + G → Luma RGB → Audio. Antes de desinstalar, vuelve a Normal con tus programas abiertos.
 
 MANDOS
+Elige la distribución común en Mando y revisa Salida en Windows. J1, J2 y los demás conservan sus entradas separadas aunque cambies de mando para calibrarlo. En Probar mandos comprueba las crucetas de una en una. Si aparece «Excepción de Steam», revisa las aplicaciones permitidas por HidHide y vuelve a abrir Steam fuera de una partida. Para más de cuatro jugadores hacen falta un título y una vía de entrada compatibles con más mandos que XInput.
 
 En Mando → Salida en Windows selecciona el modo antes de abrir el juego. Entrada única indica que el dispositivo físico está filtrado al emular. Entrada física indica conexión directa. Los juegos que ya tenían abierto un dispositivo pueden conservarlo al cambiar de modo. Si ocurre, cierra el juego y vuelve a abrirlo con el perfil elegido. La aplicación Xbox tiene prioridad mientras está activa.
 
@@ -144,11 +173,17 @@ En Iluminación vincula un dispositivo compatible, elige si sigue el color gener
 
 En Salidas de audio y Micrófonos ajusta el volumen o el silencio. El medidor muestra la actividad si la facilita el controlador. Pulsa Actualizar al conectar un dispositivo de sonido. Los ajustes de ratón y teclado son globales y requieren pulsar Aplicar.
 
-En Botones y teclas asigna acciones. Para un Logitech G604 con la distribución numérica de fábrica, pulsa Identificar y haz clic con la rueda. En el móvil abre Más → Periféricos. Elige Gabinete, Teclado, Audio, Micrófono, Ajustes o Mouse. Puedes ver Inventario si tienes permiso de Estadísticas. Confirma en la PC los cambios que lo soliciten.
+En Botones y teclas → Dispositivos, conecta el Logitech G604 por LIGHTSPEED con su perfil de fábrica. Pulsa Identificar G604 y haz clic con la rueda en 12 segundos. Si ya está vinculado, pulsa Activar botones G. Cuando aparezca G604 activo, los botones G7, G8 y G9 enviarán F13, F14 y F15 en lugar de 3, 2 y 1. Asigna esas teclas en un juego compatible o elige una función en Luma. El teclado conserva sus números. Desactivar botones G devuelve el control al perfil del ratón.
 
-MACROS
+En otros ratones, pulsa Dispositivos → Detectar botón y presiona un botón adicional en 12 segundos. Aparecerá como B6 a B17 si Windows informa una señal independiente del ratón. Los botones que escriben teclas necesitan un perfil específico. Para vincular el mismo número de botón a otro ratón, quita su asignación y pulsa Dispositivos → Desvincular.
 
-Elige Ctrl + Alt + F1 hasta F11 o uno de los dos botones laterales. Asigna hasta seis acciones y guarda. Las acciones de teclado se ejecutan al soltar los modificadores. El botón lateral conserva su acción normal. Pulsa Eliminar para liberar el activador. Ninguna macro se asigna de fábrica.
+En el móvil abre Más → Periféricos. Elige Gabinete, Teclado, Audio, Micrófono, Ajustes o Mouse. Puedes ver Inventario si tienes permiso de Estadísticas. Confirma en la PC los cambios que lo soliciten.
+
+ASIGNACIONES
+En Periféricos → Botones y teclas elige Ratón o Teclado. Prueba una pulsación física para verla iluminarse. Haz clic en un botón del dibujo y elige Tecla, Acción, Programa o Macro. En Tecla, usa el teclado visual o pulsa Pulsar tecla física. Revisa la vista previa y guarda. Para usar el resultado sal del editor. El Hub móvil también permite proponer cambios que debes confirmar en la PC.
+
+
+Elige un atajo o botón en el dibujo, asigna hasta seis acciones y guarda. Las acciones de teclado se ejecutan al soltar los modificadores. Con Botones G activo, una macro sustituye la función de G4–G9 o DPI. En otros ratones, los botones laterales y adicionales conservan su acción normal. Pulsa Quitar o Eliminar macro para liberar el activador. Ninguna macro se asigna de fábrica.
 
 LUCES Y MODOS
 

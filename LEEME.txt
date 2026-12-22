@@ -1,0 +1,15 @@
+﻿LUMA 15.2   /   DECK 1.23   /   WINDOWS x64
+Prueba sin firma de editor. El widget de prueba necesita un equipo de desarrollo ya habilitado.
+
+1. Extrae el ZIP completo. Revisa las guías, los avisos y la huella publicada por el editor.
+2. Cierra los juegos y Playnite. Si ya tienes Luma, guarda tus perfiles en Mantenimiento.
+3. Ejecuta Luma-Bundle-152.exe. Elige Escritorio o PC de mano y selecciona los módulos.
+4. Los componentes opcionales pueden necesitar Internet, la autorización de Windows
+   o una cuenta propia. Mantén las protecciones del equipo activadas.
+5. Pulsa Ctrl + K para abrir Descargas, Momentos, Modo noche o Diagnóstico.
+   Si el panel no abre, busca Luma · Modo seguro en el menú Inicio.
+
+SHA-256 de Luma-Bundle-152.exe
+15F2969ABD7C1EC82BBF2F53CE2D0BEDEF295E2561C5C71B6B94D3E82E6DFECB
+
+https://github.com/anndreloopez012/luma-rgb

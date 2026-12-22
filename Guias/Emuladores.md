@@ -54,6 +54,12 @@ La ruta por defecto es `%LOCALAPPDATA%\LumaPC\Modules\EmuData\Partidas\<id>`. Al
 
 ## Validación reproducible
 
+### Historial local de partidas
+
+En **Mis consolas → Juegos y sistema → Partidas** puedes activar una copia antes de jugar y al salir normalmente desde Luma. Cada copia abarca el directorio configurado para la consola, incluidos los demás juegos de esa consola. Es opcional en Switch, PS2 y los núcleos de RetroArch. No incluye los datos que esos núcleos guarden fuera del directorio. PS3 y PS4 comparten su almacenamiento con otros contenidos y quedan fuera.
+
+**Guardar ahora** verifica una versión local en `Modules\EmuData\Historial` y reutiliza una idéntica. **Importar carpeta** admite un directorio de partidas independiente con el destino vacío. **Restaurar** verifica la huella, copia el estado actual y conserva el directorio desplazado junto a la carpeta activa. Las copias se conservan sin caducidad. Comprueba el espacio disponible. El límite es de 2 GiB y 5 000 archivos por versión. Con una carpeta grande, la comprobación añade tiempo al arranque. Mantén la unidad conectada y cierra los emuladores durante estas operaciones.
+
 En Windows PowerShell 5.1 ejecuta `./tests/Emulators110.ps1 -Review`. Las pruebas usan material sintético en un directorio temporal y no ejecutan juegos. Para probar la extracción añade `-VerifiedArchiveFolder` con los paquetes locales del catálogo guardados por identificador y extensión original. La ejecución en PC y portátil reales, los archivos de sistema aportados por cada usuario y la compatibilidad de cada juego se comprueban por separado.
 
 ## Asignación de jugadores

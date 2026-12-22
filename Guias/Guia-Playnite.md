@@ -1,5 +1,94 @@
 # Luma Deck para Playnite
 
+## Prepara tu sala en 1.23
+
+En pantalla completa, entra en **Extensiones → Inicio Luma**. Si estabas en **Mi consola**, también lo encontrarás en **Actividad**. Cada perfil recuerda el orden de sus filas y sus preferencias. Puedes cambiar de jugador en **Mi consola → Actividad → Perfiles de jugador**.
+
+| En Inicio | Con mando |
+| --- | --- |
+| Cambiar de fila | Arriba o abajo |
+| Cambiar de juego | Izquierda o derecha |
+| Avanzar una página | LB o RB |
+| Jugar, transmitir o revisar la ficha | A |
+| Personalizar | X |
+| Activar o salir de Invitados | Y y confirmar |
+| Volver | B |
+
+La pantalla muestra los símbolos de tu mando y el botón de confirmación configurado. También puedes usar las flechas, Re Pág, Av Pág, Entrar, Esc, X e Y. Con el ratón, haz clic en una portada para seleccionarla y otra vez para ejecutar la acción indicada en la cabecera.
+
+### Elige qué mostrar
+
+Pulsa **X**. Usa arriba y abajo para elegir una fila, izquierda y derecha para moverla y **A** para ocultarla o recuperarla. Mantén al menos una fila visible. Si queda vacía, vuelve con **X** y activa otra. Con **RB** saltas a las preferencias del jugador y con **LB** regresas al orden. El cambio se guarda al elegirlo.
+
+- **Abrir al iniciar Playnite** muestra Inicio si la biblioteca queda en primer plano tras la intro. Si ya estás navegando, Luma respeta lo que estás haciendo.
+- **Resumen al terminar** muestra el tiempo informado por Playnite y los cambios en los logros de la cuenta que se pudieron comprobar. Solo aparece al volver pronto a la biblioteca con el mismo perfil. Algunas tiendas tardan en actualizar los datos.
+- **Modo sofá** amplía los textos principales y pasa de ocho a seis portadas por fila.
+- **Negro OLED** usa negro puro en los fondos de Inicio y de los paneles de Luma.
+- **Bajo consumo** detiene los tráilers y la animación del paisaje, reduce las transiciones y pausa la intro y la iluminación orbital. Al desactivarlo se recuperan las preferencias anteriores.
+- **Sonidos de navegación** añade tonos suaves en los menús de Luma. **Silenciar la intro** permite a un jugador omitir el sonido de arranque. Ambos respetan el silencio de Playnite.
+
+### Jugar juntos
+
+Luma cuenta los puestos detectados por el puente de mandos, incluso cuando el mando virtual está temporalmente en pausa en el lanzador. La fila muestra juegos locales instalados para dos o más jugadores. Si detecta más mandos, omite los títulos cuyo límite conocido es inferior. Primero aparecen los de capacidad conocida y después los que solo indican que admiten juego local. La compatibilidad real depende del juego.
+
+Para completar información que falte, añade en Playnite una etiqueta como **4 jugadores locales**. Si solo sabes que admite juego compartido, usa **Cooperativo local**. Una etiqueta de multijugador en línea por sí sola no añade el título a esta fila.
+
+**Invitados** simplifica Inicio con juegos instalados en esta PC y oculta los datos del jugador y los avisos de amigos de Luma en esa vista. Es temporal y cualquiera puede salir. Las cuentas, las partidas y el historial se siguen usando. Al salir de un juego, Luma intenta volver a Invitados si Playnite recupera la biblioteca enseguida. Los menús externos y las demás aplicaciones conservan sus propios avisos.
+
+### Antes y después de la partida
+
+Al lanzar desde Inicio o Colección se vuelve a consultar la identidad del juego en Playnite, su instalación, operaciones en curso, módulos necesarios y copias portátiles activas. Si una copia sigue en curso, deja conectada la unidad. La detección del emulador por sí sola no garantiza que los archivos o el firmware estén disponibles.
+
+En una portátil, **Mi consola → Transmitir** permite consultar el catálogo de Moonlight y reintentar la sincronización. Ante un error de consulta se conserva la colección anterior. La hora de la última consulta corresponde a esta sesión. El juego y las partidas continúan en el escritorio anfitrión.
+
+## Jugar en 1.21
+
+En **Mi consola → Actividad → Colecciones inteligentes**, elige cooperativo local, multijugador, pendientes o terminados. **A** abre la selección. En **Colección** cambia de filtro con **X**. La clasificación depende de las etiquetas disponibles y el estado que guarda cada jugador.
+
+**Volver al juego** recupera una ventana local identificada durante esta sesión. Si suspendes Windows con el juego delante y al despertar aparece Playnite, Luma intenta devolverle el foco una sola vez. Guarda antes de suspender. Las partidas en línea pueden desconectarse.
+
+Si un fallo crítico interrumpe el arranque desde el acceso de Luma, el lanzador intenta abrir Playnite una vez con el tema original y las extensiones integradas. Para iniciar así manualmente, cierra Playnite y abre **Luma · Modo seguro** desde Inicio.
+
+## Tu biblioteca en 1.20
+
+Entra en **Amigos → Configuración → Fondos y ambiente** con el mando. Previsualiza Horizonte orbital, Aurora polar o Anillos de cobre y pulsa **A** para aplicar. **B** vuelve sin perder tu posición. La presentación de inicio usa el paisaje elegido y una señal original de tres notas. Puedes silenciarla en esa misma pantalla. Los efectos respetan la reducción de movimiento de Windows.
+
+**Luz ambiental** enlaza los destellos de la biblioteca con Luma para Windows en modo **Color fijo** o **Solo en juegos**. Actívala en Fondos y ambiente. Los efectos y perfiles en uso conservan la prioridad. Al cambiar de ventana o iniciar una partida, se deja de enviar la escena.
+
+En **Amigos → Configuración** puedes desactivar los tráilers o permitir los avances de Steam. Tras permanecer unos dos segundos sobre una portada, el vídeo aparece a la derecha, sin sonido. Se detiene al salir de la tarjeta. Coloca un vídeo compatible en `Vídeos\Luma\<GUID de Playnite>\Trailer.mp4` o en `ExtraMetadata\Games\<GUID de Playnite>\VideoTrailer.mp4` dentro de los datos de Playnite. Si no existe y autorizas Steam, se consulta el avance del título de esa tienda. Steam recibe la IP, el país y el identificador del juego. Sin vídeo se conserva la ilustración.
+
+Los avances de Steam se limitan a clips públicos MP4 de hasta 4 MiB aptos para todos los públicos. Luma crea un archivo temporal para reproducir el avance y lo retira al terminar o cambiar de selección. Los vídeos que hayas colocado en tu biblioteca se conservan.
+
+En **Mi consola → Actividad → Perfiles de jugador**, crea hasta ocho perfiles locales. Cada uno recuerda su avatar, sus favoritos, su tiempo jugado y sus preferencias para **Continuar jugando**. El perfil principal usa los favoritos de Playnite. Para los demás usa **Mis favoritos**. Cambiar de jugador no cambia la cuenta de una tienda ni sus partidas guardadas.
+
+**Continuar jugando** muestra hasta doce juegos disponibles. Consulta la última sesión y los logros si hay datos. Abre la partida desde el menú del propio juego. El número de logros corresponde a la cuenta conectada y no indica el porcentaje de historia.
+
+En **Amigos → Conectados**, abre una ficha con **A**, filtra a quienes están jugando con **X** y entra en **Invitaciones y grupos** con **Y**. La presencia de Steam requiere Steam Friends Fullscreen vinculado. Las invitaciones se eligen y confirman en la plataforma correspondiente. Luma no las envía por su cuenta.
+
+## Horizonte orbital
+
+Cuando falta un fondo, la biblioteca, la ficha y la pantalla de lanzamiento usan una ilustración espacial original de Luma. La luz cambia alrededor del disco, las estrellas se desplazan a distintas velocidades y el hielo refleja los destellos. Cada juego conserva su arte. Las tarjetas sin carátula usan un recorte del panorama.
+
+Al navegar, se ilumina solo la portada seleccionada. El texto, la cinta y los logros se mantienen fijos. La cámara y las luces descansan al perder el foco. Para ver el arte estático, desactiva **Configuración de Windows → Accesibilidad → Efectos visuales → Efectos de animación** y vuelve a abrir Playnite.
+
+El paisaje se incluye en el complemento. Funciona sin internet, sin vídeo ni reproductor adicional.
+
+## Ver todos
+
+**Recientes** abre la barra rápida, seguida de **Favoritos**, tiendas y plataformas. Con una portada seleccionada pulsa **↑ en la cruceta** para añadirla o quitarla de Favoritos. En la cuadrícula usa **X** con el teclado de búsqueda cerrado. También puedes pulsar **F8** o hacer clic en el corazón. Si quitas el último favorito, el aviso aparece debajo de las categorías y puedes cambiar de colección con **LB / RB**.
+
+En una colección de más de diez juegos verás diez portadas y una tarjeta **Ver todos**. Entra con el botón de confirmar del mando o haz clic en la tarjeta. También puedes hacer clic en **Biblioteca** para abrir la cuadrícula de cualquier colección, incluso si solo tiene un juego.
+
+En la fila, pulsa **derecha** desde la novena portada para llegar al décimo juego. Una pulsación más selecciona **Ver todos**. El gatillo derecho salta directamente a **Ver todos** y el izquierdo vuelve al principio. Al salir de la cuadrícula regresas a la posición de entrada. Los pequeños movimientos del ratón al navegar con mando se ignoran. Un clic, la rueda o un desplazamiento intencional permiten retomar el ratón.
+
+Dentro de la cuadrícula puedes usar estos controles.
+
+* **Cruceta o palanca izquierda** para recorrer las portadas. **LB / RB**, los gatillos o la rueda cambian de página. Cada página admite 24 juegos.
+* **Y** abre el teclado en pantalla. Escribe con la cruceta y el botón de confirmar, borra con **X** y vuelve a los resultados con **Y**. También puedes empezar a escribir en un teclado físico. Las tildes y las mayúsculas son opcionales.
+* **Confirmar** abre la ficha del juego elegido. Al volver recuperas el mismo lugar. **Volver** cierra el teclado, borra la búsqueda si la hay y regresa a la fila.
+
+La cuadrícula sigue el filtro y el orden de Playnite. Para recorrer la biblioteca entera pulsa la palanca izquierda **L3**, selecciona **Todos** y quita los filtros de búsqueda previos.
+
 ## Mi consola
 
 En pantalla completa abre **Menú → Extensiones → Mi consola**. También puedes entrar desde **Amigos → Configuración → Mi consola** y desde el final de la lista de logros. Cambia de sección con **LB / RB**, recorre la lista con la cruceta y pulsa el botón que indique la barra inferior para elegir o volver. **Y** vuelve a consultar el estado.
@@ -81,13 +170,13 @@ La cinta en la parte superior de cada caja identifica la biblioteca de origen. S
 
 ## De la biblioteca al juego
 
-En la versión 1.16.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
+En la versión 1.20.0, pulsa **X** sobre un juego instalado. Durante la carga verás la ilustración y el estado que informa Playnite. Si la tienda te pide elegir una edición, verificar tu cuenta o resolver un conflicto de guardado, revisa esa ventana. La instalación y las compras mantienen los pasos de cada cliente.
 
 El instalador de Luma mantiene Playnite detrás del juego. Si instalaste solo el tema y el complemento, desactiva la opción de minimizar Playnite al iniciar un juego en los ajustes de pantalla completa. Para ver la tienda durante el arranque puedes cambiar a ella con **Alt + Tab** o con el acceso equivalente de tu mando.
 
 Si cancelas el inicio o se produce un error, vuelve a la biblioteca. La música se recupera cuando Playnite confirma que no hay ningún juego en marcha. Si el juego sigue abierto, se mantiene el silencio en la biblioteca.
 
-## Aspecto y controles de la versión 1.16.0
+## Aspecto y controles de la versión 1.20.0
 
 El carrusel reúne ocho portadas por fila en pantalla completa. Mueve la selección para ver la ilustración del juego, la tienda y tu actividad. Pulsa **A** para abrir la ficha y **LB / RB** para consultar otros juegos sin regresar al carrusel. En la ficha, **A** ejecuta el botón que tiene el foco. Con **B** vuelves al nivel anterior. Los indicadores de Playnite se adaptan a tu asignación de botones.
 
@@ -204,14 +293,26 @@ La configuración afecta a mandos que SDL reconozca y cuyas posiciones se puedan
 
 ### Música por tarjeta
 
-Inclina la palanca derecha hacia la izquierda y elige **Elegir canción**. **A** entra en una carpeta o asigna una pista. **B** vuelve un nivel. Los permisos de las cuentas y las ventanas externas de otras aplicaciones pueden requerir un teclado o un teléfono.
+Inclina la palanca derecha hacia la izquierda desde la fila, o abre **Ver ficha → Música**. La selección de la fila y la de la cuadrícula comparten el mismo audio. Detente un instante sobre la portada y verás el título de la pista en la cabecera. Al navegar deprisa, Luma espera a que te detengas.
 
-Deja una portada seleccionada un instante. El ambiente estéreo varía por juego y la mezcla entre portadas dura 650 ms cuando la nueva pista está lista. La barra superior indica **Banda sonora** cuando hay audio local y **Ambiente original** cuando Luma compone una pieza instrumental para esa tarjeta. El ambiente es una alternativa creada por Luma. La música se pausa durante la partida y al cambiar a otra aplicación.
+Primero suena la canción que elegiste para ese juego. En modo automático, Luma busca el álbum instalado y las carpetas locales de música. También puedes añadir pistas a **Música → Luma → nombre del juego**. Si falta una pista reproducible, se usa el fondo compartido. En **Música → Fondo sin álbum → Elegir fondo** puedes elegir una canción local con el mando. **Volver al fondo automático** busca la primera pista por nombre en **Música → Luma → Fondo**. Si la carpeta está vacía sonará **Órbita · Luma**, una composición original de 96 segundos con órgano, cuerdas y piano. Continúa sin reiniciarse al pasar entre juegos que comparten ese fondo. Al abrir una partida o cambiar de aplicación se silencia la biblioteca.
 
-1. Abre la ficha con **A**, pulsa **Y** y busca **Música** con **LB / RB**.
+**Crédito musical** · [Cornfield Chase](https://www.youtube.com/watch?v=JuSsvM8B4Jc), compuesta por Hans Zimmer para [Interstellar · WaterTower Music](https://www.watertower-music.com/release/interstellar-original-motion-picture-soundtrack-expanded-edition/). Para usarla como fondo guarda una copia local autorizada en **Música → Luma → Fondo**. La grabación pertenece a sus titulares y queda fuera del repositorio y del instalador.
+
+1. Abre **Álbum del juego** para elegir una pista detectada con **A**. **B** vuelve un nivel. Si no hay pistas puedes usar **Buscar álbum en Steam**. Solo al abrir esta consulta se envía el título al catálogo.
 2. Usa **Elegir canción** para asociar un archivo local de menos de 512 MB. Se admiten MP3, WAV, FLAC y M4A según los códecs de Windows. El selector de Luma admite el mando.
-3. **Volver a la selección automática** quita la asociación y conserva el archivo. Si mueves el archivo, vuelve a seleccionarlo.
+3. **Cambiar canción → Volver a la selección automática** quita la asociación y conserva el archivo. Si mueves el archivo, vuelve a seleccionarlo.
 4. **Silenciar música** se aplica a toda la biblioteca. Para cambiar el volumen usa **Menú → Configuración → Audio**. Los efectos del mando se regulan por separado.
+
+#### Guardar música del menú
+
+En Windows con captura por proceso (compilación 20348 o posterior), elige **Grabar música del menú → Preparar una grabación** en un juego instalado. La preparación sirve para un único inicio del juego y caduca en diez minutos.
+
+1. Abre ese juego desde Playnite. En los primeros cinco minutos, espera a que suene el menú.
+2. Mantén ambos gatillos y **↓** durante dos segundos o usa **Ctrl + Mayús + F10**. El juego también puede responder a estos botones.
+3. Suelta los botones y deja el juego al frente hasta 25 segundos. Al salir de la ventana se cancela la toma. Puedes consultar el resultado en **Música**.
+
+Luma necesita identificar el proceso del juego local. Si Windows o la tienda impiden verificarlo, usa **Elegir canción**. Se captura la mezcla del juego y sus procesos secundarios, incluidas voces o efectos audibles. No se abre el micrófono. Una toma válida reemplaza la grabación de ese juego y queda guardada en esta PC. Usa solo audio que tengas derecho a conservar.
 
 En la biblioteca usa **Ver ficha** para leer la descripción. Con un teclado, Enter juega o abre las opciones de instalación en las bibliotecas compatibles.
 
@@ -225,7 +326,7 @@ La opción de presencia de Playnite envía el nombre del juego en ejecución a D
 
 ## Tiendas y plataformas
 
-- **Instalados** muestra los juegos que Playnite reconoce como instalados y prioriza los usados recientemente. La biblioteca guarda la última colección elegida. Para consultar el catálogo completo regresa a **Todos**.
+- Pulsa **L3** para consultar todos los filtros, incluidos **Instalados**, **Todos** y **Más jugados**. Se conservan fuera del recorrido rápido. La biblioteca recuerda tu última colección visible.
 - **Epic**, **GOG**, **Steam** y **Xbox Game Pass** agrupan los juegos por su integración de biblioteca. Xbox Game Pass incluye también tus compras de Xbox. Las pestañas Xbox One y Xbox Series específicas de Luma se ocultan del carril, pero siguen en el catálogo de la palanca izquierda. Para ver, por ejemplo, solo los juegos instalados de Steam, entra en Steam, pulsa la palanca derecha y marca Instalados.
 - **PC** y las consolas agrupan por plataforma. En el modo escritorio, agrega un emulador compatible y los juegos que tengas derecho a utilizar. Comprueba que cada ficha tiene asignada su plataforma y que el juego no está oculto. Al importar un juego, el complemento crea una colección para su plataforma si todavía no existe. Si cambias manualmente la plataforma de una ficha ya importada, actualiza la biblioteca o vuelve a abrir Playnite para añadir la colección.
 - No se crean pestañas de consolas vacías por anticipado. Si quitas todos los juegos de una plataforma, la colección previamente creada se conserva. Puedes ocultarla en la configuración de filtros de Playnite.
