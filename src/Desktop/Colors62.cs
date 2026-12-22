@@ -165,6 +165,9 @@ partial class Luz {
         public LookPage62(Luz host){
             owner=host;Text="Luma · Apariencia";
             Chip("‹  Volver",0,10,98,40,Close);
+            Chip("Galería de escenas",660,10,216,42,async ()=>{
+                using(var gallery=new Gallery152(owner))await Detail57(gallery,this);
+            });
             for(int i=0;i<Looks62.Length;i++){
                 var p=Looks62[i];int x=10+148*(i%3),y=121+109*(i/3);
                 Key(p.name,x,y,138,99,()=>Apply("palette:"+p.id),(g,hot,on)=>{

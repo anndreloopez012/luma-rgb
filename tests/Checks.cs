@@ -24,6 +24,7 @@ static class Checks
             Luz.Review57(output);
             return;
         }
+        Luz.CheckGallery152(Check,null);
         Luz.CheckCentro145();
         Check(Luz.Game("game", @"D:\SteamLibrary\steamapps\common\demo\game.exe", false), "Steam");
         Check(!Luz.Game("launcher", @"D:\Epic\demo\launcher.exe", true), "Launcher");

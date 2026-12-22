@@ -46,6 +46,7 @@ partial class Luz {
         add(1,0xe790,"Apariencia","Paletas e iconos del mando","tema colores interfaz",Appearance62);
         add(1,0xe8a7,"Modos rápidos","Juego, cine, trabajo y más","herramientas presets programacion nocturno competitivo",()=>Navigate57(4));
         if(rgb){
+            add(1,0xe790,"Galería de escenas","Probar, guardar e importar","compartir comunidad luz paleta colores plantilla escena galeria",OpenGallery152);
             add(1,0xe793,"Iluminación","Color, intensidad y pantalla","rgb luces sincronizar",()=>Navigate57(0));
             add(1,0xe7f4,"Vista 3D","Zonas del equipo","personalizar gabinete",OpenModel);
             add(1,0xe734,"Efectos","Color y movimiento","animaciones ondas arcoiris",EffectsMenu);
