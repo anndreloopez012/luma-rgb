@@ -95,7 +95,7 @@ partial class Luz
         public bool icon102 {get{return target!=null&&(source=="Aplicaciones"||source=="Mis accesos");}}
         public bool web102 {get{return id=="spotify"&&target=="https://open.spotify.com/";}}
         public string session127 {get{return game==null?"":ConsoleLibrary80.Key(game.id);}}
-        public bool review127 {get{return game!=null&&ConsoleName=="Playnite"&&(!installed||downloading);}}
+        public bool review127 {get{return game!=null&&(!installed||downloading)&&ConsoleName=="Playnite";}}
         internal int steam127=-1;
         public int percent127 {get{
             int n=steam127>=0?steam127:game==null?-1:game.percent127??-1;
@@ -159,6 +159,11 @@ partial class Luz
                     AddTo102(library, title, "Aplicaciones", file, title.Equals("Discord",StringComparison.OrdinalIgnoreCase) ? "discord" : title.StartsWith("OBS") ? "obs" : title == "Visual Studio Code" ? "code" : null);
             }
         }
+
+        if(!library.Any(x=>x.id=="discord")&&ProtocolAvailable152("discord"))
+            AddTo102(library,"Discord","Aplicaciones","discord://","discord");
+        if(!library.Any(x=>x.id=="code")&&ProtocolAvailable152("vscode"))
+            AddTo102(library,"Visual Studio Code","Aplicaciones","vscode://","code");
 
         foreach (string file in Manifests102())
         try

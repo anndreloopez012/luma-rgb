@@ -26,7 +26,19 @@ partial class Luz {
             return GetPackagesByPackageFamily("Microsoft.GamingApp_8wekyb3d8bbwe",ref count,IntPtr.Zero,ref length,IntPtr.Zero)==122&&count>0;
         }catch(EntryPointNotFoundException){return false;}
     }
+    // Ask the shell for the registered handler. Store packages and users who
+    // installed Steam for another account may have no HKCU vendor settings.
+    [DllImport("Shlwapi.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+    static extern int AssocQueryStringW(uint flags,uint kind,string association,string verb,System.Text.StringBuilder value,ref uint count);
+    static bool ProtocolAvailable152(string scheme){
+        try{
+            uint count=32768;
+            var exe=new System.Text.StringBuilder((int)count);
+            return AssocQueryStringW(0x1000,2,scheme,"open",exe,ref count)==0&&File.Exists(exe.ToString());
+        }catch(EntryPointNotFoundException){return false;}
+    }
     static bool SteamAvailable152(){
+        if(ProtocolAvailable152("steam"))return true;
         try{
             string path=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam","SteamExe","") as string;
             if(!File.Exists(path)){
@@ -49,7 +61,7 @@ partial class Luz {
         if(command=="console")return File.Exists(PlaynitePath)?command:fallback;
         if(command=="xbox")return XboxAvailable152()?command:fallback;
         if(command=="steam")return SteamAvailable152()?command:fallback;
-        return command=="discord"&&File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Discord\Update.exe"))?command:fallback;
+        return command=="discord"&&(ProtocolAvailable152("discord")||File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Discord\Update.exe")))?command:fallback;
     }
     // Publishing a complete snapshot makes replacement atomic. Layout copies are
     // normalized on read, never in place in the store. A deliberate save writes
