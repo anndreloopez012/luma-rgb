@@ -1,8 +1,8 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param([switch]$CheckMachine,[switch]$CleanMachine,[switch]$PrivateDesktop,[switch]$PublicServices,
-    [ValidateSet("Controllers","Community","Owned")][string]$LocalProbe,
-    [ValidateRange(1,120)][int]$Seconds=60,[string]$GameFolder)
+    [switch]$InteractiveCoop,[ValidateSet("Controllers","Community","Owned","Hub","Recovery")][string]$LocalProbe,
+    [ValidateRange(1,300)][int]$Seconds=60,[string]$GameFolder)
 $ErrorActionPreference='Stop'
 if(!$IsWindows){throw 'Use a Windows test machine.'}
 function Test-LumaCleanMachine {
@@ -30,10 +30,12 @@ function Clear-LumaStagedGame([string]$Lab,[string]$Root){
     Remove-Item -LiteralPath $target -Force -Recurse
     Write-Host 'Temporary game files removed. The test report is retained.'
 }
+if($InteractiveCoop -and ($PrivateDesktop -or $LocalProbe -or $CheckMachine -or $CleanMachine -or $PublicServices -or !$GameFolder)){throw 'Use -InteractiveCoop alone with an Overcooked 2 folder.'}
+if($Seconds -gt 120 -and !$InteractiveCoop){throw 'Only interactive sessions can exceed two minutes.'}
 if($LocalProbe -and (!$PrivateDesktop -or $CheckMachine -or $CleanMachine -or $PublicServices)){throw 'Local probes require -PrivateDesktop alone.'}
 if($CheckMachine -or $CleanMachine){Test-LumaCleanMachine}
 if($CheckMachine){return}
-if(!$CleanMachine -and !$PrivateDesktop){throw 'Choose -CheckMachine, -CleanMachine or -PrivateDesktop.'}
+if(!$CleanMachine -and !$PrivateDesktop -and !$InteractiveCoop){throw 'Choose -CheckMachine, -CleanMachine, -InteractiveCoop or -PrivateDesktop.'}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $built=Join-Path $repo 'build\classic'
 $root=if($CleanMachine){$env:RUNNER_TEMP}else{Join-Path $repo 'build\laboratorio'}
@@ -52,7 +54,38 @@ try {
     $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     & $csc /nologo /target:exe /platform:x64 /out:DesktopLab.exe (Join-Path $repo 'tests\native\DesktopLab.cs')
     if($LASTEXITCODE){throw 'Failed to compile desktop harness'}
-    if($LocalProbe){
+    if($InteractiveCoop){
+        & (Join-Path $repo 'tests\native\StageOwned.ps1') -Source $GameFolder -Destination $dir
+        $env:LUMA_LAB_SECONDS=if($PSBoundParameters.ContainsKey('Seconds')){$Seconds}else{240}
+        Write-Host "Isolated interactive run ($dir). Close the game normally when done."
+        & .\DesktopLab.exe coop
+        if(Test-Path -LiteralPath trial.log){Get-Content trial.log -Tail 3}
+    }elseif($LocalProbe){
+        if($LocalProbe -eq 'Recovery'){
+            $seed=Join-Path $built 'Preview'
+            if((Get-Item -LiteralPath $seed).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Invalid seed'}
+            foreach($part in 'Art','Stores','Library','Library\art','.'){
+                $source=Join-Path $seed $part
+                if(!(Test-Path -LiteralPath $source)){continue}
+                if((Get-Item -LiteralPath $source).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Unexpected seed link'}
+                $target=Join-Path "$dir\Preview" $part
+                [void][IO.Directory]::CreateDirectory($target)
+                $pattern=switch($part){
+                    'Art' {'^(catalog\.dat|[a-f0-9]{32,64}\.image)$'}
+                    'Stores' {'^library\.dat$'}
+                    'Library\art' {'^[a-f0-9]{32,64}\.png$'}
+                    '.' {'^player-1\.json$'}
+                    default {'(?!)'}
+                }
+                foreach($file in Get-ChildItem -LiteralPath $source -File){
+                    if($file.Name -notmatch $pattern){continue}
+                    if($file.Length -gt 48MB -or $file.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Invalid seed data'}
+                    Copy-Item -LiteralPath $file.FullName -Destination $target
+                }
+            }
+            & .\Luma.Native.exe --lab-inventory
+            if($LASTEXITCODE){throw 'Failed to inventory local library'}
+        }
         if($LocalProbe -eq 'Owned'){
             & (Join-Path $repo 'tests\native\StageOwned.ps1') -Source $GameFolder -Destination $dir
         }
@@ -60,6 +93,10 @@ try {
         Write-Host "Private lab ready: $LocalProbe ($dir)"
         & .\DesktopLab.exe ($LocalProbe.ToLowerInvariant())
     }elseif($PublicServices){& .\DesktopLab.exe public}else{& .\DesktopLab.exe}
+    if($InteractiveCoop -and $LASTEXITCODE -eq 4){
+        Write-Warning 'Pending: two controllers with movement in the game. Check trial.log.'
+        exit 4
+    }
     if($LocalProbe -eq 'Controllers' -and $LASTEXITCODE -in 3,4){
         Write-Warning 'Incomplete controller test. See report.log for the missing input.'
         exit $LASTEXITCODE
@@ -67,6 +104,7 @@ try {
     if($LASTEXITCODE){throw "Lab error $LASTEXITCODE"}
     if($CleanMachine){
         Test-LumaCleanMachine
+        & (Join-Path $repo 'tests\native\SaveLab.ps1')
         $wpf=Join-Path (Split-Path $csc -Parent) WPF
         & $csc /nologo /target:exe /platform:x64 /out:HostedLibrary.exe "/r:$wpf\UIAutomationClient.dll" "/r:$wpf\UIAutomationTypes.dll" "/r:$wpf\WindowsBase.dll" (Join-Path $repo 'tests\native\HostedLibrary.cs')
         if($LASTEXITCODE){throw 'Failed to compile the hosted probe'}
@@ -85,5 +123,5 @@ try {
     }
 } finally {
     Pop-Location
-    if($LocalProbe -eq 'Owned'){Clear-LumaStagedGame $dir $root}
+    if($InteractiveCoop -or $LocalProbe -eq 'Owned'){Clear-LumaStagedGame $dir $root}
 }

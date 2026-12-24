@@ -214,8 +214,7 @@ internal static partial class ClassicRemote {
     }
     internal static string Launch(Game game){
         if(!Streamed(game)){
-            var error=EmulatorError(game);
-            return error!=""?error:Library.Launch(game);
+            return Emulator(game)?StartEmulator(game):Library.Launch(game);
         }
         lock(Gate){
             if(current!=null)return "Ya hay una transmisión en curso.";
@@ -235,19 +234,23 @@ internal static partial class ClassicRemote {
                 bool battery=state.PowerLineStatus==System.Windows.Forms.PowerLineStatus.Offline;
                 int charge=state.BatteryLifePercent>=0&&state.BatteryLifePercent<=1?(int)Math.Round(100*state.BatteryLifePercent):-1;
                 var info=Start(app,Arguments(p,row,match.token,app.major,battery,charge,Link(p)));
-                var process=new Process{StartInfo=info};
-                var session=new Session{game=match,process=process,image=app.path};
-                try{
-                    if(!process.Start())throw new InvalidOperationException();
-                    session.pid=process.Id;session.birth=process.StartTime.ToUniversalTime().Ticks;
-                    current=session;
-                    process.Exited+=delegate{End(session);};
-                    process.EnableRaisingEvents=true;
-                    return "";
-                }catch{
-                    current=null;process.Dispose();throw;
-                }
+                StartSession(match,info);
+                return "";
             }catch{return "No se pudo iniciar Moonlight. Comprueba la vinculación y la red local.";}
+        }
+    }
+    // Gate is held by the caller until the process and exit callback are registered.
+    static void StartSession(Game game,ProcessStartInfo info){
+        var process=new Process{StartInfo=info};
+        var session=new Session{game=game,process=process,image=info.FileName};
+        try{
+            if(!process.Start())throw new InvalidOperationException();
+            session.pid=process.Id;session.birth=process.StartTime.ToUniversalTime().Ticks;
+            current=session;
+            process.Exited+=delegate{End(session);};
+            process.EnableRaisingEvents=true;
+        }catch{
+            current=null;process.Dispose();throw;
         }
     }
     static void End(Session session){
@@ -269,6 +272,7 @@ internal static partial class ClassicRemote {
         return Library.Active(image,pid,birth);
     }
     internal static string Failure(Game game){
+        if(Emulator(game))return Library.Emu.Failure(game);
         lock(Gate)return Streamed(game)&&failed==game.id?reason:"";
     }
 }

@@ -23,7 +23,7 @@ internal static partial class ClassicRemote {
         string relative=prefs.root.Substring(3);
         return roots.Count(d=>String.Equals(marker(Path.Combine(d,relative,".luma-volume")),prefs.volume,StringComparison.OrdinalIgnoreCase))==1;
     }
-    static bool Emulator(Game game){return game!=null&&game.id!=null&&game.id.StartsWith("emu_",StringComparison.Ordinal)&&Library.Emu.Token(game.id.Substring(4));}
+    internal static bool Emulator(Game game){return game!=null&&game.id!=null&&game.id.StartsWith("emu_",StringComparison.Ordinal)&&Library.Emu.Token(game.id.Substring(4));}
     static string Missing(Edition110 edition,bool script,bool index,bool volume){
         if(!edition.Has("emulators"))return "Activa Emuladores en los módulos de Luma.";
         if(!script)return "Falta el módulo de emulación. Revisa la instalación de Luma.";
@@ -42,14 +42,19 @@ internal static partial class ClassicRemote {
             return Missing(edition,script,index,SaveReady(saved,drives,f=>Library.LocalFile(f,64)?File.ReadAllText(f).Trim():null));
         }catch{return "No se pudo confirmar la carpeta de partidas. Revisa el volumen elegido en Luma.";}
     }
-    static string EmulatorError(Game game){
-        if(!Emulator(game))return "";
+    static string StartEmulator(Game game){
+        if(!Emulator(game))return "Esta consola no está disponible.";
         string error=EmulatorState();
         if(error!="")return error;
         try{
-            if(Library.Resolve(Library.Read(),game)==null)return "Falta el motor o archivo del juego. Revisa el volumen y las carpetas de la consola.";
+            // Reload the four emulator indexes once. Looking up one console
+            // title must not rescan all PC stores twice or reuse a stale delegate.
+            var items=new List<Game>();
+            Library.Emu.Append(items,game.id.Substring(4));
+            var found=Library.Resolve(items,game);
+            if(found==null||found.start==null)return "Falta el motor o archivo del juego. Revisa el volumen y las carpetas de la consola.";
+            return found.start();
         }catch{return "No se pudo validar la consola. Actualiza su catálogo.";}
-        return "";
     }
     // Compact fixed-slot navigation protocol from Workspace116. Never create
     // or change settings in a missing companion or launch a second instance.
@@ -84,6 +89,7 @@ internal sealed partial class ClassicHost {
                 Row(picked?"Quitar de mi selección":"Elegir para transmitir",()=>StageRemote(game,picked));
             }
             Row("Preparar catálogo del servidor",ExportRemote);
+            Row("Vista previa   ·   Playnite a Luma",PreviewLibrary);
         }else Row("Streaming   ·   Ver configuración",()=>RemotePage(0));
         if(edition.Has("emulators")){
             foreach(var ids in emulated.GroupBy(x=>x.source).OrderBy(x=>x.Key)){
@@ -125,6 +131,14 @@ internal sealed partial class ClassicHost {
             ClassicRemote.Stage(game,!selected);
             Announce(selected?"Se quitó de la selección local.":"En la selección local. El servidor sigue igual.");
         }catch{Announce("No se pudo guardar la selección.");}
+    }
+    async void PreviewLibrary(){
+        ClosePanel();
+        if(test||disposed)return;
+        bool prepared=false;
+        try{prepared=await Task.Run((Func<bool>)ClassicRemote.ExportLibraryProposal);}catch{}
+        if(!disposed)Announce(prepared?"Propuesta de biblioteca guardada en Preview. El servidor sigue igual.":
+            "Sin entrada estándar única de Playnite. El servidor sigue igual.");
     }
     void ExportRemote(){
         ClosePanel();

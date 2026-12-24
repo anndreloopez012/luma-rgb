@@ -72,6 +72,7 @@ internal static partial class NativeStores160 {
         return owned.Values.OrderBy(t=>t.Key,StringComparer.Ordinal).ToArray();
     }
     internal static bool OwnershipCheck(){
+        if(!CatalogDataChecks173())throw new InvalidDataException("Inconsistent Steam activity metadata");
         if(!CheckXboxCache172())throw new InvalidDataException("Inconsistent local Xbox catalog");
         var entries=new[]{
             new ConsoleLibrary80.Entry{source="Steam",storeId="101",name="Juego A",cover=@"Z:\a.png"},

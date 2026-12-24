@@ -52,6 +52,9 @@ internal sealed partial class ClassicDetails {
     }
 
     internal static void Check(){
+        var marks=new[]{"Steam","GOG","Epic","Xbox","Nintendo Switch","Local"}.Select(s=>ClassicRail.Brand(s)).ToArray();
+        if(marks.Distinct().Count()!=marks.Length||marks.Any(m=>m==null||m.Bounds.IsEmpty)||ClassicRail.Brand("unknown")!=marks.Last())
+            throw new InvalidOperationException("Store icons in details");
         var grid=new Grid{Width=1920,Height=1080};
         var order=new Luz.NativeOrder159();
         int calls=0,exits=0;

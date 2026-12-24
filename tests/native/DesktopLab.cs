@@ -1,5 +1,5 @@
-// Windows-only test harness. No SwitchDesktop, input simulation or access to
-// the session's windows. Child processes inherit the new desktop from this one.
+// Windows-only harness, no SwitchDesktop or global input. Only the opt-in
+// coop suite runs its staged game visibly in a restricted AppContainer.
 using System;
 using System.Diagnostics;
 using System.ComponentModel;
@@ -44,12 +44,12 @@ static class DesktopLab {
         using(var app=Process.Start(start)){
             var stdout=app.StandardOutput.ReadToEndAsync();
             var stderr=app.StandardError.ReadToEndAsync();
-            if(!app.WaitForExit(150000)){
+            if(!app.WaitForExit(arg=="--lab-coop"?380000:150000)){
                 // Only the child created above may be stopped on timeout.
                 app.Kill();throw new TimeoutException(arg);
             }
             Console.Write(stdout.Result);Console.Write(stderr.Result);
-            if(arg=="--lab-controllers"&&(app.ExitCode==3||app.ExitCode==4))return app.ExitCode;
+            if((arg=="--lab-controllers"||arg=="--lab-coop")&&(app.ExitCode==3||app.ExitCode==4))return app.ExitCode;
             if(app.ExitCode!=0)throw new Exception(arg+" exited "+app.ExitCode);
             return 0;
         }
@@ -63,10 +63,12 @@ static class DesktopLab {
             try{
                 Console.WriteLine("Private desktop verified: "+name);
                 if(suite=="controllers")return Run("--lab-controllers");
+                else if(suite=="recovery"){Run("--lab-library");Run("--lab-restart");}
+                else if(suite=="hub")Run("--lab-hub");
                 else if(suite=="community")Run("--lab-community");
                 else if(suite=="owned")Run("--lab-owned");
                 else{
-                    foreach(var check in new[]{"--check-integrated","--check","--check-window","--lab-session","--lab-profiles"})Run(check);
+                    foreach(var check in new[]{"--check-integrated","--check","--check-window","--lab-session","--lab-remote","--lab-hub","--lab-profiles"})Run(check);
                     if(suite=="public")Run("--lab-public");
                 }
                 return 0;
@@ -78,7 +80,15 @@ static class DesktopLab {
         Environment.CurrentDirectory=folder;
         const string key="LUMA_LAB_DESKTOP";
         if(args.Length==1&&args[0]=="child")return Suites(Environment.GetEnvironmentVariable(key),Environment.GetEnvironmentVariable("LUMA_LAB_SUITE"));
-        if(args.Length>1||args.Length==1&&Array.IndexOf(new[]{"public","controllers","community","owned"},args[0])<0||File.Exists("report.log")||Directory.Exists("Preview"))return 2;
+        if(args.Length==1&&(args[0]=="coop"||args[0]=="canary")){
+            if(!String.Equals(Desktop(),"Default",StringComparison.OrdinalIgnoreCase)||Directory.Exists("Preview")||
+                File.Exists("trial.log")||File.Exists("finish.request"))return 2;
+            foreach(string v in new[]{"TEMP","TMP","USERPROFILE","APPDATA","LOCALAPPDATA"})
+                Environment.SetEnvironmentVariable(v,Directory.CreateDirectory(Path.Combine(folder,"scratch",v)).FullName);
+            Environment.SetEnvironmentVariable("LUMA_LAB_COOP",new DirectoryInfo(folder).Name);
+            return Run("--lab-"+args[0]);
+        }
+        if(args.Length>1||args.Length==1&&Array.IndexOf(new[]{"public","controllers","community","owned","hub","recovery"},args[0])<0||File.Exists("report.log")||Directory.Exists("Preview")&&(args.Length!=1||args[0]!="recovery"))return 2;
         var old=Desktop();var name="LumaLab"+Guid.NewGuid().ToString("N");
         var desk=CreateDesktop(name,null,IntPtr.Zero,0,0x000F01FF,IntPtr.Zero);
         if(desk==IntPtr.Zero)throw new Win32Exception();

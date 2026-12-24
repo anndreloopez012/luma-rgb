@@ -44,12 +44,17 @@ internal sealed partial class ClassicHost {
     async Task WarmProgress(Game game){
         if(awards.ContainsKey(game.id))return;
         if(game.start==null&&game.source!="Steam"&&game.source!="GOG")return;
+        int seat=player;
+        bool nativeSource=false;
         var data=await Task.Run(()=>{
             var native=NativeCommunity160.QuickProgress(game);
-            if((native!=null&&native.unlocked>=0)||game.start==null)return native;
+            if((native!=null&&native.unlocked>=0)||game.start==null){nativeSource=true;return native;}
             return ClassicCommunity.Awards(game);
         });
-        if(!disposed&&!awards.ContainsKey(game.id))ApplyProgress(game,data,false);
+        if(!disposed&&seat==player&&all.Contains(game)&&!awards.ContainsKey(game.id)){
+            ApplyProgress(game,data,false);
+            if(nativeSource&&hubFeed!=null)hubFeed.Update(game,data,seat,false);
+        }
     }
 
     // Warm() also caches cover art. An already-loaded cover must not freeze the
@@ -79,6 +84,7 @@ internal sealed partial class ClassicHost {
         var current=all.FirstOrDefault(g=>g.id==game.id&&g.source==game.source&&g.token==game.token);
         if(current==null)return false;
         ApplyProgress(current,progress);
+        if(hubFeed!=null)hubFeed.Update(current,progress,seat,true);
         return true;
     }
     async void RefreshAfterPlay(string finished){

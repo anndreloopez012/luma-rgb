@@ -13,7 +13,7 @@ using System.Web.Script.Serialization;
 // The same local index is used by the emulator setup and both launchers.
 // Public entries never contain the path to the user's game, keys or saves.
 internal static partial class NativeLibrary159 {
-    internal static class Emu {
+    internal static partial class Emu {
         internal static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"LumaPC\Modules");
         internal static readonly string Covers=Path.Combine(Root,@"EmuData\Covers");
         const string Retro=@"retro\RetroArch-Win64\retroarch.exe";
@@ -123,7 +123,7 @@ internal static partial class NativeLibrary159 {
             var dll=spec.core=="azahar"?@"azahar\azahar_libretro.dll":@"cores\RetroArch-Win64\cores\"+spec.core+"_libretro.dll";
             return LocalFile(Path.Combine(Root,@"EmuData\Engines",dll),1024L*1024*1024);
         }
-        internal static void Append(List<Entry> items){
+        internal static void Append(List<Entry> items,string selected=null){
             if(!Edition110.Read().Has("emulators")||!LocalFolder(Root))return;
             var labels=Unique(Load("emulators.json").games,10000);
             var sources=Unique(Load(@"EmuData\games.json").games,10000);
@@ -131,6 +131,7 @@ internal static partial class NativeLibrary159 {
             var engines=Unique(Load("Emu110.lock.json").catalog,64);
             var ready=new Dictionary<string,bool>();
             foreach(var pair in labels){
+                if(selected!=null&&pair.Key!=selected)continue;
                 try{
                     Row label=pair.Value,source,profile,engine;
                     if(!sources.TryGetValue(pair.Key,out source)||source==null||source.console==null||
@@ -161,6 +162,9 @@ internal static partial class NativeLibrary159 {
         }
         static readonly string[] Scripts={"Emulators110","Emu110Core","SaveVolume110","Emu110History","Emu110Artwork","Emu110BoxArt",
             "Emu110Poster","Emu110Pads","Emu110Language","Emu110EdenPads","Emu110RetroPads","Emu110SonyPads"};
+        internal static bool ModulesReady(){
+            return Scripts.All(x=>LocalFile(Path.Combine(Root,x+".ps1"),1024*1024));
+        }
         static readonly object Gate=new object();
         sealed class Session {
             internal Process parent;
@@ -170,19 +174,32 @@ internal static partial class NativeLibrary159 {
             internal long born;
         }
         static Session running;
+        static string earlyExit="";
+        internal static string Failure(Entry item){
+            lock(Gate)return item!=null&&item.id==earlyExit?
+                "El emulador terminó antes de mostrar el juego. Revisa los archivos y los mandos en Emuladores.":"";
+        }
+        static void Closed(Session session){
+            lock(Gate){
+                if(running!=session)return;
+                running=null;
+                if(session.child==0)earlyExit=session.entry.id;
+            }
+        }
         static string Launch(Entry item,Row label,Row source,Row profile,Row engine){
             lock(Gate){
                 if(running!=null)return "Ya hay una sesión de emulación en curso.";
-                if(!Edition110.Read().Has("emulators")||!Scripts.All(x=>LocalFile(Path.Combine(Root,x+".ps1"),1024*1024))||
+                if(!Edition110.Read().Has("emulators")||!ModulesReady()||
                     !Ready(source.console))return "Revisa el motor desde Emuladores.";
                 if(!Valid(label,source,profile,engine)||!LocalFile(source.file,512L*1024*1024*1024))return "Conecta la unidad y actualiza Emuladores.";
                 var p=new Process{StartInfo=Command(label.id),EnableRaisingEvents=true};
                 var session=new Session{parent=p,image=Engine(source.console),entry=item};
                 p.Exited+=delegate{
-                    lock(Gate)if(running==session)running=null;
+                    Closed(session);
                     p.Dispose();
                 };
                 try{
+                    earlyExit="";
                     running=session;
                     if(!p.Start())throw new InvalidOperationException();
                     return "";

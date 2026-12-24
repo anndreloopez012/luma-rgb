@@ -42,7 +42,7 @@ internal static partial class NativeCommunity160 {
             return (int)((id^(id>>16))&255);
         }
     }
-    internal static Dictionary<string,int> ReadSmartShards(string folder,HashSet<uint> apps){
+    internal static Dictionary<string,int> ReadSmartShards(string folder,HashSet<uint> apps,Dictionary<uint,string> titles=null){
         var tags=new Dictionary<string,int>();
         var watch=Stopwatch.StartNew();
         long budget=256L<<20;
@@ -56,15 +56,17 @@ internal static partial class NativeCommunity160 {
                     long length=input.Length;
                     budget-=length;
                     if(budget<0)break;
-                    var rows=ReadSmartShard(input,apps,number,watch);
+                    var names=titles==null?null:new Dictionary<uint,string>();
+                    var rows=ReadSmartShard(input,apps,number,watch,names);
                     if(length!=input.Length||stamp!=File.GetLastWriteTimeUtc(path))continue;
                     foreach(var row in rows)tags.Add(row.Key,row.Value);
+                    if(names!=null)foreach(var row in names)titles.Add(row.Key,row.Value);
                 }
             }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
         }
         return tags;
     }
-    internal static Dictionary<string,int> ReadSmartShard(Stream input,HashSet<uint> selected,int number,Stopwatch watch){
+    internal static Dictionary<string,int> ReadSmartShard(Stream input,HashSet<uint> selected,int number,Stopwatch watch,Dictionary<uint,string> titles=null){
         var result=new Dictionary<string,int>();
         if(input.Length<44||input.Length>(64L<<20)||number<0||number>255)return result;
         using(var r=new BinaryReader(input,Encoding.UTF8,true)){
@@ -99,7 +101,8 @@ internal static partial class NativeCommunity160 {
                 if(watch.ElapsedMilliseconds>5000)throw new InvalidDataException();
                 input.Position=e.Item2;
                 try{
-                    int tag=new SmartEntry(r,table,e.Item3,e.Item1).Read();
+                    var record=new SmartEntry(r,table,e.Item3,e.Item1);
+                    int tag=record.Read(titles);
                     if(tag>0)result.Add("steam_"+e.Item1.ToString(System.Globalization.CultureInfo.InvariantCulture),tag);
                 }catch(InvalidDataException){}
             }
@@ -132,10 +135,34 @@ internal static partial class NativeCommunity160 {
             uint k=input.ReadUInt32();if(k>=keys.Length)throw new InvalidDataException();
             return keys[k];
         }
-        public int Read(){
+        static readonly UTF8Encoding StrictUtf8=new UTF8Encoding(false,true);
+        string Text(){
+            var buffer=new byte[1024];
+            for(int i=0;i<buffer.Length&&input.BaseStream.Position<end;i++){
+                var value=input.ReadByte();
+                if(value==0){
+                    try{return StrictUtf8.GetString(buffer,0,i);}
+                    catch(DecoderFallbackException){throw new InvalidDataException();}
+                }
+                buffer[i]=value;
+            }
+            throw new InvalidDataException();
+        }
+        Dictionary<string,string> metadata;
+        public int Read(Dictionary<uint,string> titles=null){
+            if(titles!=null)metadata=new Dictionary<string,string>();
             if(input.BaseStream.Position>=end||input.ReadByte()!=0||Key()!="appinfo")return 0;
             Block(0,1);
-            return matched&&!duplicate?mode:0;
+            if(!matched||duplicate)return 0;
+            if(metadata!=null){
+                string name,kind,os;
+                if(metadata.TryGetValue("name",out name)&&!String.IsNullOrWhiteSpace(name)&&
+                   metadata.TryGetValue("type",out kind)&&String.Equals(kind,"game",StringComparison.OrdinalIgnoreCase)&&
+                   !metadata.ContainsKey("parent")&&!metadata.ContainsKey("parent_appid")&&
+                   metadata.TryGetValue("oslist",out os)&&os.Split(',').Contains("windows"))
+                    titles[app]=name;
+            }
+            return mode;
         }
         void Block(int depth,int branch){
             if(depth>30)throw new InvalidDataException();
@@ -148,10 +175,12 @@ internal static partial class NativeCommunity160 {
                     Block(depth+1,child);
                     continue;
                 }
+                bool detail=metadata!=null&&branch==2&&(name=="type"||name=="name"||name=="oslist"||name=="parent"||name=="parent_appid");
                 bool check=branch==1&&name=="appid"||branch==3;
                 string value="";
                 if(type==1){
-                    if(check)value=SmartName(input,end,2048);
+                    if(detail)value=Text();
+                    else if(check)value=SmartName(input,end,2048);
                     else{
                         // Descriptions can be long. Skip without decoding.
                         while(true){if(s.Position>=end)throw new InvalidDataException();if(input.ReadByte()==0)break;}
@@ -162,6 +191,10 @@ internal static partial class NativeCommunity160 {
                     if(type==2&&check)value=input.ReadUInt32().ToString(System.Globalization.CultureInfo.InvariantCulture);
                     else s.Position+=n;
                 }else throw new InvalidDataException();
+                if(detail){
+                    if(metadata.ContainsKey(name))duplicate=true;
+                    else metadata.Add(name,value);
+                }
                 if(branch==1&&name=="appid"){
                     if(matched||value!=app.ToString(System.Globalization.CultureInfo.InvariantCulture))duplicate=true;
                     matched=true;

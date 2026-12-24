@@ -39,6 +39,8 @@ sealed class PrivateGameBox:IDisposable{
     readonly string root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Owned");
     IntPtr sid;
     bool profile,verified;
+    internal readonly bool interactive;
+    public PrivateGameBox(bool visible){interactive=visible;}
     [DllImport("user32",CharSet=CharSet.Unicode,SetLastError=true)]static extern IntPtr OpenDesktop(string name,uint flags,bool inherit,uint access);
     [DllImport("user32",SetLastError=true)]static extern bool GetUserObjectSecurity(IntPtr desk,ref int info,byte[] data,int count,out int needed);
     [DllImport("user32",SetLastError=true)]static extern bool SetUserObjectSecurity(IntPtr desk,ref int info,byte[] data);
@@ -68,7 +70,7 @@ sealed class PrivateGameBox:IDisposable{
         int hr=CreateAppContainerProfile(id,id,"Luma temporary test",IntPtr.Zero,0,out sid);
         if(hr!=0)Marshal.ThrowExceptionForHR(hr);
         profile=true;
-        AllowPrivateWindow();
+        if(!interactive)AllowPrivateWindow();
         var acl=Directory.GetAccessControl(root);
         acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid),FileSystemRights.ReadAndExecute,
             InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));
@@ -92,7 +94,7 @@ sealed class PrivateGameBox:IDisposable{
         return Launch(exe," -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -silent-crashes -nolog");
     }
     Process Launch(string name,string args){
-        var cfg=new Startup{size=Marshal.SizeOf(typeof(Startup)),desktop=Environment.GetEnvironmentVariable("LUMA_LAB_DESKTOP")};
+        var cfg=new Startup{size=Marshal.SizeOf(typeof(Startup)),desktop=interactive?null:Environment.GetEnvironmentVariable("LUMA_LAB_DESKTOP")};
         var caps=new Caps{sid=sid};
         var bytes=IntPtr.Zero;
         InitializeProcThreadAttributeList(IntPtr.Zero,1,0,ref bytes);
@@ -182,11 +184,12 @@ internal sealed partial class ClassicHost {
                 if(p!=null&&p.HasExited)throw new Exception("Game exited early 0x"+p.ExitCode.ToString("X8"));
             }
             Require(started==1&&p!=null&&!p.HasExited&&timed==entry.id,"game window and session");
-            Console.WriteLine("PASS "+entry.name+" PID, executable, GOG identity, visible Unity window on private desktop.");
+            Console.WriteLine("PASS "+entry.name+" PID, executable, GOG identity, visible Unity window in isolated game container.");
+            if(box.interactive)await ObserveCoop(p,box);
             var meter=new ClassicController();
             int peak=0,peakX=0,peakRoutes=0;
             var keep=Stopwatch.StartNew();
-            while(keep.ElapsedMilliseconds<7000){
+            while(!box.interactive&&keep.ElapsedMilliseconds<7000){
                 await Task.Delay(35);
                 Require(!p.HasExited&&OwnedWindow(p)!=IntPtr.Zero,"game remained open");
                 Keys ignored;int unused;
@@ -203,14 +206,16 @@ internal sealed partial class ClassicHost {
                     peak=players.Count;peakX=count;peakRoutes=routes.Count;
                 }
             }
-            Console.WriteLine("During game, simultaneous bridge sessions={0}, virtual routes={1}, XInput channels={2}. In-game player join not tested.",peak,peakRoutes,peakX);
-            int inside=await Task.Run(()=>box.AvailableChannels());
-            var h=OwnedWindow(p);int owner;
-            IntPtr ignoredReply;
-            Require(h!=IntPtr.Zero&&SendMessageTimeout(h,0,IntPtr.Zero,IntPtr.Zero,0x22,3000,out ignoredReply)!=IntPtr.Zero,"responsive Unity window");
-            Console.WriteLine("PASS game window responds; XInput channels visible to peer with same AppContainer SID: "+inside);
-            Require(h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out owner)>0&&owner==p.Id&&!p.HasExited&&
-                PostMessage(h,0x0010,IntPtr.Zero,IntPtr.Zero),"close only test copy");
+            if(!box.interactive)Console.WriteLine("During game, simultaneous bridge sessions={0}, virtual routes={1}, XInput channels={2}. In-game player join not tested.",peak,peakRoutes,peakX);
+            if(!box.interactive||!p.HasExited){
+                int inside=await Task.Run(()=>box.AvailableChannels());
+                var h=OwnedWindow(p);int owner;
+                IntPtr ignoredReply;
+                Require(h!=IntPtr.Zero&&SendMessageTimeout(h,0,IntPtr.Zero,IntPtr.Zero,0x22,3000,out ignoredReply)!=IntPtr.Zero,"responsive Unity window");
+                Console.WriteLine("PASS game window responds; XInput channels visible to peer with same AppContainer SID: "+inside);
+                Require(h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out owner)>0&&owner==p.Id&&!p.HasExited&&
+                    PostMessage(h,0x0010,IntPtr.Zero,IntPtr.Zero),"close only test copy");
+            }
             Require(await Task.WhenAny(launched,Task.Delay(12000))==launched,"game close");
             await launched;
             long seconds;
@@ -232,13 +237,16 @@ internal sealed partial class ClassicHost {
             }
         }
     }
-    static int OwnedLab(){
-        Require(LabDesktop(),"private desktop only");
+    static int OwnedLab(bool interactive=false,bool verifyOnly=false){
+        if(interactive)CheckTrialRoot();
+        else Require(LabDesktop(),"private desktop only");
         var folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Owned");
         string file=File.Exists(Path.Combine(folder,"Overcooked.exe"))?"Overcooked.exe":"Overcooked2.exe";
         if(!NativeLibrary159.LocalFile(Path.Combine(folder,file),100L<<20))throw new InvalidDataException("Game copy");
-        using(var box=new PrivateGameBox()){
+        if(interactive&&file!="Overcooked2.exe")throw new InvalidDataException("Unexpected title");
+        using(var box=new PrivateGameBox(interactive)){
             box.Verify();
+            if(verifyOnly){Console.WriteLine("Isolated XInput channel count: "+box.AvailableChannels());return 0;}
             using(var host=new ClassicHost(true)){
                 var window=host.MakeWindow();
                 window.WindowState=WindowState.Normal;window.Width=1280;window.Height=720;
@@ -251,6 +259,7 @@ internal sealed partial class ClassicHost {
                     }));
                     Dispatcher.PushFrame(loop);
                     if(error!=null)throw new InvalidOperationException("Owned game",error);
+                    if(interactive&&!host.coopEvidence)return 4;
                 }finally{host.shuttingDown=true;window.Close();}
             }
         }

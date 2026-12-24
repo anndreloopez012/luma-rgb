@@ -30,9 +30,10 @@ partial class Luz {
             host=new ClassicHost(false){bridge=shell.GetPads62};
             window=host.MakeWindow();
             ElementHost.EnableModelessKeyboardInterop(window);
+            host.hubFeed=new HubFeed173(s=>nativeShelf160=s);
             host.onShelf=(games,order)=>{
                 shell.nativeList159=games.Where(g=>g.start!=null).ToArray();
-                nativeShelf160=SharedShelf(games,order);
+                host.hubFeed.Shelf(games,order,host.HubSeat);
             };
             host.onRunning=(game,pid,birth)=>{
                 shell.profilePower161=pid>0?host.PowerMode(game):-1;
@@ -119,6 +120,7 @@ internal sealed partial class ClassicHost {
         else Tools(right?"quick":"menu");
     }
     internal bool shuttingDown;
+    internal int HubSeat{get{return player;}}
     bool bound;
     string nextPage="",nextId;
     internal Window MakeWindow(){
@@ -139,10 +141,12 @@ internal sealed partial class ClassicHost {
     internal bool FromHub(string page,string id){
         if(disposed||page==null)return false;
         bool request=page=="Play"||page=="Review"||page=="Stream";
-        if(request&&pending)return false;
+        if(request&&(pending||String.IsNullOrEmpty(id)))return false;
+        if(!request&&page!="Console"&&page!="Home"&&page!="Library"&&page!="Search"&&page!="Downloads"&&
+            page!="Profile"&&page!="Music"&&page!="Orbit"&&page!="Store"&&page!="Friends")return false;
         if(!bound){
             // Never replay an old launch over another request.
-            if(nextPage!=""||request&&String.IsNullOrEmpty(id))return false;
+            if(nextPage!="")return false;
             nextPage=page;nextId=id;return true;
         }
         if(request){
@@ -211,6 +215,7 @@ internal sealed partial class ClassicHost {
     }
     async void PrepareGame(Game game,int pid,long birth){
         int ticket=++activity;
+        if(hubFeed!=null)hubFeed.Started(game,pid,birth,player);
         if(test)return;
         try{
             long time;order.played160.TryGetValue(game.id,out time);
@@ -256,9 +261,10 @@ internal sealed partial class ClassicHost {
     string timed="";
     Stopwatch elapsed;
     long credited;
+    bool observedSession;
     internal void Observed(string id){
         if(timed==id||!all.Any(g=>g.id==id))return;
-        timed=id;elapsed=Stopwatch.StartNew();credited=0;order.Push(id);Save();Cards();
+        observedSession=true;timed=id;elapsed=Stopwatch.StartNew();credited=0;order.Push(id);Save();Cards();
     }
     internal void UpdateElapsed(bool finish){
         if(elapsed==null)return;
@@ -277,7 +283,10 @@ internal sealed partial class ClassicHost {
     }
     void EndContext(){
         ++activity;running=null;
-        if(timed!=""){
+        if(observedSession){
+            // The tray may have already booked the last second. Presence and
+            // the process alias still need to detach exactly once.
+            observedSession=false;
             UpdateElapsed(true);
             if(onRunning!=null)onRunning(null,0,0);
             if(!test)ClassicCommunity.Session("");

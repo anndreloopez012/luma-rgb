@@ -29,6 +29,14 @@ function build() {
   const tabs = categories.tabs.split('\n').map(tab => tab.includes('Value="PC (Windows)"')
       ? tab+'\n'+tab.replace('Value="PC (Windows)"','Value="Local"') : tab).join('\n') +
     '<DataTrigger Binding="{Binding Name}" Value="Por instalar"><Setter TargetName="symbol" Property="Data" Value="M10.5,1 H13.5 V12.5 L18,8 L20,10 L12,18 L4,10 L6,8 L10.5,12.5 Z M1,15 H4 V20 H20 V15 H23 V21 Q23,23 21,23 H3 Q1,23 1,21 Z"/></DataTrigger>';
+  // Use the same vector outlines as the category bar in game details, even
+  // when there is no library plug-in. Only authored tab markup is accepted.
+  const marks = new Map();
+  for (const [,name,geometry] of tabs.matchAll(/<DataTrigger Binding="\{Binding Name\}" Value="([^"]+)"><Setter TargetName="symbol" Property="Data" Value="([^"]+)"/g))
+    marks.set(name,geometry);
+  for (const name of ['Steam','Epic','GOG','Xbox','Nintendo Switch','Local'])
+    if (!marks.has(name)) throw Error('Missing classic symbol for '+name);
+  const symbols = [...marks].map(([name,d]) => '<PathGeometry x:Key="Brand.'+name+'" Figures="'+d+'"/>').join('\n');
   const rail = source('rail.xml').replace('@intl', '').replace('@names', tabs)
     .replace('@fallback', categories.fallback);
 
@@ -60,7 +68,7 @@ function build() {
     // Native cards have one verified source name, with no SDK plugin object.
     .replace(/<DataTrigger Binding="\{Binding Game\.(?:PluginId|Source\.Name)\}"[^>]*>[\s\S]*?<\/DataTrigger>/g, '');
   const result = '<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">' +
-    '<ControlTemplate x:Key="Category" TargetType="CheckBox">'+rail+'</ControlTemplate>\n' +
+    symbols + '<ControlTemplate x:Key="Category" TargetType="CheckBox">'+rail+'</ControlTemplate>\n' +
     templates[item]
       .replace('<Grid Margin="14,23,14,23"', '<Grid x:Name="zoomHost" Margin="14,23,14,23"')
       .replaceAll('Storyboard.TargetName="zoom" Storyboard.TargetProperty="Scale', 'Storyboard.TargetName="zoomHost" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.Scale')

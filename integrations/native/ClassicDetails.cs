@@ -345,7 +345,7 @@ internal sealed partial class ClassicDetails {
       <TextBlock Text=""Biblioteca"" FontSize=""27"" Foreground=""#DEEBF4"" VerticalAlignment=""Center""/>
       <Border DockPanel.Dock=""Right"" Background=""#9D09131D"" BorderBrush=""#40A1C1D1"" BorderThickness=""1"" CornerRadius=""31"" Padding=""22,11"">
          <StackPanel Orientation=""Horizontal"" VerticalAlignment=""Center"">
-            <TextBlock FontFamily=""Segoe MDL2 Assets"" Text=""&#xE7FC;"" Foreground=""#84DFFF"" FontSize=""26"" Margin=""0,0,14,0"" VerticalAlignment=""Center""/>
+            <Path Data=""{Binding Brand}"" Fill=""#EAF6FF"" Width=""31"" Height=""31"" Stretch=""Uniform"" Margin=""0,0,12,0"" VerticalAlignment=""Center""/>
             <TextBlock Text=""{Binding Store, TargetNullValue='Local', FallbackValue='Local'}"" FontSize=""24"" Foreground=""#EAF6FF"" MaxWidth=""420"" TextTrimming=""CharacterEllipsis"" VerticalAlignment=""Center""/>
             <Border Width=""1"" Height=""24"" Margin=""22,0"" Background=""#58ADCEE2""/>
             <Ellipse Width=""11"" Height=""11"" Margin=""0,0,14,0"" Fill=""{Binding Foreground,ElementName=statusLabel}""/>
@@ -450,21 +450,23 @@ internal sealed partial class ClassicDetails {
             Template=new ControlTemplate(typeof(Button)){VisualTree=new FrameworkElementFactory(typeof(ContentPresenter))},
             Cursor=Cursors.Hand,
             HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,
-            Content=new {Store=game.source,Status=ClassicArchive.Info(game)?"Herramienta":Installed?"Instalado":"Sin instalar",
+            Content=new {Store=game.source,Brand=ClassicRail.Brand(game.source),Status=ClassicArchive.Info(game)?"Herramienta":Installed?"Instalado":"Sin instalar",
                 Tint=Installed?Mint:Ice}},0,0,1920,106);
         System.Windows.Automation.AutomationProperties.SetName(top,"Volver a Biblioteca");
         System.Windows.Automation.AutomationProperties.SetAutomationId(top,"DetailsBack");
         top.Click+=delegate{Back();};
-        var facts=new[]{meta==null?"":meta.genre,meta==null?"":meta.year}.Where(s=>s!="").ToArray();
+        string genre=meta==null||String.IsNullOrWhiteSpace(meta.genre)?"Juego":meta.genre;
+        string release=meta==null?"":meta.year;
         var headline=new StackPanel{HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Bottom,
             Margin=new Thickness(88,110,112,39)};
         var tags=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(5,0,0,12)};
-        tags.Children.Add(new Border{Width=55,Height=5,CornerRadius=new CornerRadius(2.5),Background=Sea(),Margin=new Thickness(0,0,21,0)});
+        tags.Children.Add(new Border{Width=55,Height=5,CornerRadius=new CornerRadius(2.5),Background=Veil(0,new[]{0d,1},"59F8DC","79EAFF"),Margin=new Thickness(0,0,21,0)});
         if(Starred){
             var heart=Glyph(0xeb52,29,ColorOf(0xffa8c0));heart.Margin=new Thickness(0,0,18,0);
             Tap(heart,"Quitar de Favoritos",()=>Input(Keys.X));tags.Children.Add(heart);
         }
-        tags.Children.Add(Label(facts.Length==0?game.source:String.Join("    ·    ",facts),28,ColorOf(0x8afff0),true));
+        var type=Label(genre,28,ColorOf(0x8afff0),true);type.MaxWidth=1220;tags.Children.Add(type);
+        if(!String.IsNullOrWhiteSpace(release))tags.Children.Add(Label("    ·    "+release,28,ColorOf(0xe6f4ff),true));
         headline.Children.Add(tags);
         if(logo!=null){
             var brand=Photo(logo,Stretch.Uniform);brand.HorizontalAlignment=HorizontalAlignment.Left;

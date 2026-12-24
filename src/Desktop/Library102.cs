@@ -62,11 +62,19 @@ partial class Luz {
         var latest=batch.items.Where(x=>x.game!=null&&x.installed&&!x.downloading&&!String.IsNullOrEmpty(x.last)&&x.source!="Moonlight")
             .OrderByDescending(x=>x.last,StringComparer.Ordinal).FirstOrDefault();
         return "{\"apps\":"+batch.json+",\"aliases152\":"+Json4(batch.Aliases152())+",\"windows\":"+Windows4("")+
+#if LUMA_PARITY
+            ",\"playing127\":"+Json4(SharedPlaying173(batch,nativeGame159))+
+#else
             ",\"playing127\":"+Json4(nativeGame159!=""?nativeGame159:Smart115.ConsoleGames(stream115).FirstOrDefault()??"")+
+#endif
             ",\"from127\":"+Json4(latest==null?"":latest.id)+",\"to127\":"+Json4(latest==null?"":StreamIdentity127(latest.session127))+"}";
     }
     string Activity127(bool games){
         var batch=games?Acquire102(false):null;
+#if LUMA_PARITY
+        return ActivityPayload173(batch,nativeGame159,nativeShelf160,Streaming100.Read(),
+            batch==null?null:batch.items.Where(x=>NamedApp152(x.id)).Select(x=>x.id).ToArray());
+#else
         var transfers=batch==null?null:batch.items.Where(x=>x.downloading).Take(48)
             .Select(x=>new{x.id,x.session127,x.percent127,x.name,x.source,x.review127}).ToArray();
         var active=games?(nativeGame159!=""?nativeGame159:Smart115.ConsoleGames(stream115).FirstOrDefault()??""):null;
@@ -76,6 +84,7 @@ partial class Luz {
             named152=batch==null?null:batch.items.Where(x=>NamedApp152(x.id)).Select(x=>x.id).ToArray(),
             game152=selected==null?null:new{selected.id,selected.name,selected.source,selected.session127},
             playing127=active,transfers});
+#endif
     }
     static IEnumerable<string> Files102(string root,string mask,bool recursive){
         if(!Directory.Exists(root))yield break;

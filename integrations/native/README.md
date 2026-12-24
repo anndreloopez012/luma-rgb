@@ -76,6 +76,10 @@ Estos recorridos son opcionales. Los informes y las copias de trabajo quedan baj
 | Prueba | Qué demuestra | Qué queda fuera |
 | --- | --- | --- |
 | `Luma.Native.exe --check-local-catalog` | Lee el índice local de las cuatro tiendas sin importar Playnite ni abrir clientes. Comprueba identidades, duplicados, candidatos y una muestra de arte. | Una ficha histórica, incluidas las de Xbox Play Anywhere, no certifica una licencia vigente. |
+| `Luma.Native.exe --compare-local-catalog` | Compara los identificadores descubiertos sin importación con los del catálogo migrado. Comprueba las correspondencias Xbox de paquete y producto en ambos sentidos. | Devuelve 2 si falta la referencia y 4 si quedan diferencias. La actividad de Steam permite recuperar títulos de Windows con historial local, sin acreditar la propiedad. |
+| `lab.ps1 -PrivateDesktop -LocalProbe Recovery` | Parte de una copia de los índices y el arte de `build/classic/Preview` y del primer perfil. Compara nombre, fuente e identidad con el inventario inicial y verifica cada tarjeta, portada o texto de sustitución, favorito, recientes e historial en dos arranques. | El proceso de inventario copia solo etiquetas y carátulas de emuladores para las fichas de consola, sin comandos de lanzamiento. El ensayo usa la misma cuenta de Windows para abrir datos protegidos. |
+| `lab.ps1 -PrivateDesktop -LocalProbe Hub` | Comprueba los mensajes del Hub, cambio de jugador, partida, insignias, regreso y respuestas tardías. | No accede a los móviles vinculados ni publica en Discord. |
+| `Luma.Native.exe --check-local-remote` | Comprueba módulos e índices locales, órdenes de emulación y la vista previa de la configuración de transmisión. | No arranca emuladores, modifica el servidor ni empareja dispositivos. |
 | `lab.ps1 -PrivateDesktop -LocalProbe Community` | Contrasta listas de logros de Steam y GOG con los contadores y prueba el refresco de tarjetas WPF al volver de una partida. | Progreso que el proveedor no haya sincronizado, sesiones remotas y descarga de ilustraciones. |
 | `lab.ps1 -PrivateDesktop -LocalProbe Controllers -Seconds 120` | Lee las sesiones del puente y los canales XInput. Desplaza la selección WPF con las direcciones físicas. Registra por separado las pulsaciones de la cruceta y las repeticiones. | La numeración de un canal XInput no demuestra el número del jugador físico. No prueba vibración ni incorporación de jugadores dentro del juego. |
 
@@ -93,6 +97,23 @@ pwsh -NoProfile -File .\integrations\native\lab.ps1 -PrivateDesktop -LocalProbe 
 El código de [esta prueba](../../tests/native/OwnedLab.cs) se compila únicamente en el ejecutable de laboratorio con `-LocalGames`. El [preparador](../../tests/native/StageOwned.ps1) comprueba el manifiesto, la ruta y el hash del ejecutable. Crea una copia temporal de solo lectura para un [AppContainer](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer) nuevo sin capacidades adicionales. Antes del juego exige que un proceso de control pueda abrir una ventana en el escritorio privado, leer la copia y quede bloqueado al intentar escribirla o leer el archivo testigo externo. Se retira el perfil temporal al terminar y se elimina únicamente la copia preparada.
 
 La prueba recorre la vista WPF, inicia el proceso aislado y comprueba el PID, la hora de creación, el ejecutable y la ventana de Unity. Envía el cierre ordinario a esa ventana y contrasta la actividad y el retorno sobre un perfil en memoria. La ruta de *Overcooked! 2* también añade y retira un favorito desde la cuadrícula y abre el juego desde la ficha. Durante la ejecución registra las sesiones y los canales disponibles en Windows. Un segundo proceso dentro del mismo AppContainer comprueba cuántos canales XInput están disponibles con esos permisos. Antes de cerrar, el ensayo requiere que la ventana de Unity responda a un mensaje sin acción. No acredita el foco de la sesión interactiva, la incorporación de los jugadores ni el progreso dentro de una partida.
+
+#### Dos mandos en Overcooked! 2
+
+La prueba interactiva requiere la edición independiente de GOG y dos mandos activos. El proceso de juego usa una copia temporal dentro de un AppContainer sin acceso de red. Aparece en una ventana visible de 960 × 540 en el escritorio de la sesión para recibir los mandos físicos. El lanzador de prueba usa un perfil en memoria. Se mantiene cerrado el acceso a los guardados del usuario.
+
+```powershell
+pwsh -NoProfile -File .\integrations\native\build.ps1 -Integrated -LocalGames
+pwsh -NoProfile -File .\integrations\native\lab.ps1 -InteractiveCoop -GameFolder 'C:\Juegos\Overcooked! 2' -Seconds 300
+```
+
+1. Activa el primer jugador con A. Únete con el segundo mando desde el menú de equipo y comprueba que aparecen dos jugadores. Evita usar el teclado para unirte.
+2. Entra en una cocina local. Mueve primero un chef y luego el otro. Comprueba que cada mando controla un personaje diferente. Después mueve los dos a la vez.
+3. Cierra la ventana de prueba al terminar. Al vencer el tiempo se solicita su cierre. El informe `trial.log` cuenta pulsaciones y movimiento por canal XInput mientras la ventana de esa copia tiene el foco. El registro no incluye entradas de otras aplicaciones.
+
+El código 4 indica que faltó evidencia de dos entradas separadas. El código 0 acredita la medición, y la aceptación del multijugador exige además ver a los dos chefs bajo control independiente. La copia del juego se retira al terminar el script. Los informes quedan en `build/laboratorio`. La prueba de recuperación también deja una copia privada de datos de catálogo en esa carpeta. Mantén todo `build/` fuera de los archivos que compartas.
+
+El laboratorio regular incluye procesos de prueba para verificar el retorno del emulador y del cliente de streaming. Para probar la conservación de dos versiones de partidas y los conflictos entre equipos, ejecuta `pwsh -NoProfile -File .\tests\native\SaveLab.ps1`. Este ensayo usa dos perfiles temporales y datos ficticios.
 
 ### Modos opcionales
 
@@ -113,7 +134,7 @@ Para una migración voluntaria con datos locales, usa primero `--import-library`
 
 ## Validación
 
-En el equipo de desarrollo se completaron 448 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 15 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 20 comprobaciones de sesión y 38 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. La carga visual de las 24 carátulas se comprobó en la primera página de la colección de referencia.
+En el equipo de desarrollo se completaron 448 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 15 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 20 comprobaciones de sesión y 38 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. El laboratorio de recuperación comprueba el contenido visual en todas las páginas del catálogo de prueba.
 
 Para repetir la comparación en el equipo con la referencia local, usa `build.ps1 -Validate -Reference <archivo.png>`. La comparación guarda una copia privada de la referencia y genera `build/classic/revisar.html` con un deslizador y una galería local. El comparador fija la hora y la escena para reducir variaciones. Dibuja los elementos desde el catálogo y los recursos de la aplicación. La imagen suministrada solo interviene al medir el resultado. Se compara el rectángulo común, sin escalar ni enmascarar. El informe indica el error absoluto medio por canal RGB, de 0 a 255, y cuántos píxeles coinciden en los tres canales. La ejecución satisfactoria del comparador no certifica igualdad visual.
 

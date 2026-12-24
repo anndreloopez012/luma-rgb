@@ -460,13 +460,22 @@ internal sealed partial class ClassicHost:IDisposable {
             if(args.Length==1&&args[0]=="--import-awards")return ClassicCommunity.Import();
             if(args.Length==1&&args[0]=="--import-art")return ClassicArchive.Import();
             if(args.Length>0&&(args[0]=="--preview"||args[0]=="--compare"))ClassicArchive.Load();
+            if(args.Length==1&&args[0]=="--check-local-remote")return ClassicRemote.CheckLocalRemote();
+            if(args.Length==1&&args[0]=="--lab-inventory")return Inventory();
+            if(args.Length==1&&args[0]=="--lab-library")return LibraryRecovery(false);
+            if(args.Length==1&&args[0]=="--lab-restart")return LibraryRecovery(true);
+            if(args.Length==1&&args[0]=="--lab-hub")return HubLab();
             if(args.Length==1&&args[0]=="--lab-community")return CommunityLab();
+            if(args.Length==1&&args[0]=="--compare-local-catalog")return NativeStores160.CompareLocalCatalog173();
             if(args.Length==1&&args[0]=="--check-local-catalog")return NativeStores160.CheckLocalCatalog172();
             if(args.Length==1&&args[0]=="--lab-controllers")return PhysicalLab();
 #if LUMA_OWNED_LAB
             if(args.Length==1&&args[0]=="--lab-owned")return OwnedLab();
+            if(args.Length==1&&args[0]=="--lab-coop")return OwnedLab(true,false);
+            if(args.Length==1&&args[0]=="--lab-canary")return OwnedLab(true,true);
 #endif
             if(args.Length==1&&args[0]=="--lab-profiles")return ProfileLab();
+            if(args.Length==1&&args[0]=="--lab-remote")return RemoteProcessLab();
             if(args.Length==1&&args[0]=="--lab-session")return GameLab();
             if(args.Length==1&&args[0]=="--lab-game")return GameLabChild();
             if(args.Length==1&&args[0]=="--lab-public")return ServiceLab();

@@ -76,6 +76,25 @@ internal static partial class ClassicRemote {
         app["elevated"]=true;ok(!Authorized(id,exe,list),"elevated publication");
         app["elevated"]=false;app["detached"]=new[]{Command(id,exe)+" --other"};
         ok(!Authorized(id,exe,list),"modified launch target");
+        string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Playnite");
+        var prior=new System.Collections.Generic.Dictionary<string,object>{
+            {"name","Playnite"},{"cmd",""},{"uuid",id.ToString("D")},{"working-dir",folder},{"allow-client-commands",false},
+            {"detached",new[]{"\""+Path.Combine(folder,"Playnite.FullscreenApp.exe")+"\" --startfullscreen --hidesplashscreen"}}};
+        var other=new System.Collections.Generic.Dictionary<string,object>{{"name","Desktop"},{"uuid",Guid.NewGuid().ToString("D")}};
+        var oldHost=new HostList{apps=new[]{other,prior}};
+        string unchanged=Json().Serialize(oldHost);
+        var change=LibraryProposal(oldHost,exe);
+        ok(change!=null&&unchanged==Json().Serialize(oldHost)&&Object.Equals(change["uuid"],prior["uuid"])&&
+            ((string[])change["detached"]).Single()=="\""+exe+"\" --biblioteca-luma"&&
+            ParseLabel((string)change["name"]).name=="Biblioteca","preview one replacement and preserve original");
+        ok(LibraryProposal(new HostList{apps=new[]{prior,prior}},exe)==null&&
+           LibraryProposal(new HostList{apps=new[]{prior,change}},exe)==null,"no duplicate launcher");
+        other["uuid"]=prior["uuid"];ok(LibraryProposal(oldHost,exe)==null,"reject ambiguous UUID");
+        other["uuid"]=Guid.NewGuid().ToString("D");
+        prior["prep-cmd"]=new[]{"custom"};ok(LibraryProposal(oldHost,exe)==null,"preserve custom startup entry");
+        prior.Remove("prep-cmd");prior["allow-client-commands"]=true;ok(LibraryProposal(oldHost,exe)==null,"no delegated commands");
+        prior["allow-client-commands"]=false;prior["detached"]=new[]{"not-the-launcher"};
+        ok(LibraryProposal(oldHost,exe)==null,"require existing trusted command");
         Console.WriteLine("Moonlight / emulator checks: "+passes);
         return true;
     }

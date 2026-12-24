@@ -27,6 +27,10 @@ internal static class ClassicRail {
         }
         return (ControlTemplate)templates[key];
     }
+    internal static Geometry Brand(string source){
+        if(templates==null)Template("Category");
+        return (templates["Brand."+(source??"").Trim()] as Geometry)??(Geometry)templates["Brand.Local"];
+    }
     internal static void Palette(Panel panel){
         if(panel.TryFindResource("LumaCategoryMode")==null)panel.Resources["LumaCategoryMode"]="Iconos";
         if(panel.TryFindResource("LumaSecondary62")==null)panel.Resources["LumaSecondary62"]=new SolidColorBrush(Color.FromRgb(0x65,0xff,0xe0));

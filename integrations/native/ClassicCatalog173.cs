@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Game=NativeLibrary159.Entry;
+
+internal static partial class NativeStores160 {
+    // A manually migrated library may exclude games, even with cached history.
+    // Keep that choice. Local activity is a fallback for fresh installations.
+    // Never persist associations, acquire a token or send IDs to Steam.
+    static void AddSteamActivity173(Dictionary<string,Title> cards,HashSet<string> installed,bool migrated,string target=null){
+        if(migrated)return;
+        try{
+            var skip=new HashSet<string>(installed,StringComparer.Ordinal);
+            skip.UnionWith(cards.Keys);
+            foreach(var game in NativeCommunity160.SteamActivity173(skip,target))Add(cards,game);
+        }catch(IOException){}catch(InvalidDataException){}catch(UnauthorizedAccessException){}
+    }
+    // Synthetic released v42 descriptor. Ensure foreign app IDs, non-game
+    // content, duplicate identity fields and unsupported OSes cannot add cards.
+    internal static bool CatalogDataChecks173(){
+        Func<uint,string,string,string,bool,string> parse=(inner,kind,os,extra,twice)=>{
+            const string title="Órbita 3 · 星";
+            var utf8=System.Text.Encoding.UTF8;
+            var table=new[]{"appinfo","appid","common","name","type","oslist","parent"};
+            var names=utf8.GetBytes(String.Join("\0",table)+"\0");
+            using(var raw=new MemoryStream())
+            using(var w=new BinaryWriter(raw)){
+                Action<byte,int> k=(tag,index)=>{w.Write(tag);w.Write(index);};
+                Action<int,string> text=(index,s)=>{k(1,index);w.Write(utf8.GetBytes(s));w.Write((byte)0);};
+                k(0,0);k(2,1);w.Write(inner);k(0,2);text(3,title);text(4,kind);text(5,os);
+                if(extra!="")text(6,extra);if(twice)text(3,title);
+                w.Write(new byte[]{8,8,8});
+                var value=raw.ToArray();
+                using(var file=new MemoryStream())
+                using(var data=new BinaryWriter(file)){
+                    int shard=NativeCommunity160.SmartShard(1);
+                    data.Write(0x0756442A);data.Write(1);data.Write(shard);data.Write(256);
+                    data.Write(1);data.Write(84);data.Write(table.Length);data.Write(names.Length);data.Write(20+value.Length);
+                    data.Write(0L);data.Write(1);data.Write(0);data.Write(20+value.Length);data.Write(68);
+                    data.Write(new byte[37]);data.Write(1);data.Write(new byte[27]);
+                    data.Write(names);data.Write(new byte[20]);data.Write(value);
+                    var games=new Dictionary<uint,string>();file.Position=0;
+                    NativeCommunity160.ReadSmartShard(file,new HashSet<uint>{1},shard,Stopwatch.StartNew(),games);
+                    return games.ContainsKey(1)?games[1]:"";
+                }
+            }
+        };
+        return parse(1,"Game","macos,windows","",false)=="Órbita 3 · 星"&&
+            parse(2,"Game","windows","",false)==""&&parse(1,"DLC","windows","",false)==""&&
+            parse(1,"Game","linux,macos","",false)==""&&parse(1,"Game","windows","400",false)==""&&
+            parse(1,"Game","windows","",true)=="";
+    }
+    // Compare the current launchable library with the same machine's optional
+    // local migration. Never open the old launcher, print identifiers, compare
+    // localized names, or use the archive to discover native entries.
+    internal static int CompareLocalCatalog173(){
+        var installed=NativeLibrary159.Read();
+        var remote=ClassicRemote.Read();
+        var direct=installed.Concat(ReadCatalog160(installed,false,false)).Concat(remote).ToArray();
+        if(!NativeLibrary159.LocalFile(archive,MaxBytes)||Saved().Length==0){
+            Console.WriteLine("PENDING: no local reference saved in Preview/Stores.");
+            return 2;
+        }
+        ClassicArchive.Load();
+        var reference=installed.Concat(ReadCatalog160(installed,false,true)).Concat(remote).Concat(ClassicArchive.Tools()).ToArray();
+        var live=new HashSet<string>(direct.Select(x=>x.id),StringComparer.Ordinal);
+        var imported=new HashSet<string>(reference.Select(x=>x.id),StringComparer.Ordinal);
+        if(live.Count!=direct.Length||imported.Count!=reference.Length)throw new InvalidDataException("Duplicate game IDs");
+        var extra=direct.Where(c=>!imported.Contains(c.id)).ToArray();
+        var missing=reference.Where(c=>!live.Contains(c.id)).ToArray();
+        var aliases=new HashSet<string>(StringComparer.Ordinal);
+        try{
+            var families=missing.Where(x=>x.source=="Xbox"&&WindowsId(x.token)).Select(x=>x.token).ToArray();
+            if(families.Length>0&&NativeLibrary159.LocalFile(XboxMetadata172,512L<<20)){
+                using(var db=new XboxSnapshot172(XboxMetadata172,Stopwatch.StartNew())){
+                    var map=db.Catalog("product_altid_pfn",families);
+                    var products=db.Catalog("product_summary",extra.Where(x=>x.source=="Xbox"&&!WindowsId(x.token)).Select(x=>x.token));
+                    foreach(var pair in products){
+                        var row=Field(CacheDocument172(pair.Value),"data") as Dictionary<string,object>;
+                        string family=CatalogFamily172(pair.Key,row);
+                        if(family!=""&&families.Contains(family,Ignore)&&CacheProduct172(map,family)==pair.Key)
+                            aliases.Add(KeyOf("Xbox",family));
+                    }
+                }
+            }
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+        Console.WriteLine("IDs only. Native={0} Reference={1} Exact={2} Verified Xbox aliases={3} Extra={4} Missing={5}",
+            direct.Length,reference.Length,reference.Length-missing.Length,aliases.Count,extra.Length-aliases.Count,missing.Length-aliases.Count);
+        foreach(var source in new[]{"Steam","Epic","GOG","Xbox"}){
+            int alias=source=="Xbox"?aliases.Count:0;
+            Console.WriteLine("{0}: native={1} reference={2} missing={3} extra={4}",source,
+                direct.Count(x=>x.source==source),reference.Count(x=>x.source==source),
+                missing.Count(x=>x.source==source)-alias,extra.Count(x=>x.source==source)-alias);
+        }
+        Console.WriteLine("Non-store installed entries={0}, historical Steam utilities={1}",
+            installed.Count(x=>!new[]{"Steam","Epic","GOG","Xbox"}.Contains(x.source)),missing.Count(ClassicArchive.Info));
+        if(missing.Length!=aliases.Count||extra.Length!=aliases.Count){
+            Console.WriteLine("DIFFERENCES: do not replace the installed launcher.");
+            return 4;
+        }
+        return 0;
+    }
+}
+
+internal static partial class NativeCommunity160 {
+    // Store metadata alone includes recommendations and games from other
+    // Windows users. Only consider account-specific complete achievement data
+    // for Steam's active account. Require a second exact ID and a Windows game
+    // in the public appinfo index. This is historical activity, not a license.
+    internal static NativeStores160.Title[] SteamActivity173(HashSet<string> skip,string target){
+        var none=new NativeStores160.Title[0];
+        uint account;
+        string root=SteamFolder(out account);
+        string shards=Path.Combine(root,@"appcache\appinfo");
+        if(root==""||account==0||!NativeLibrary159.LocalFolder(shards))return none;
+        string user=account.ToString(CultureInfo.InvariantCulture);
+        string prefix="UserGameStats_"+user+"_";
+        string stats=Path.Combine(root,@"appcache\stats");
+        string history=Path.Combine(root,"userdata",user,@"config\librarycache");
+        var ids=new HashSet<uint>();
+        var watch=Stopwatch.StartNew();
+        Action<string,string,string> collect=(folder,pattern,begin)=>{
+            if(!NativeLibrary159.LocalFolder(folder))return;
+            foreach(string path in Directory.EnumerateFiles(folder,pattern).Take(5000)){
+                if(watch.ElapsedMilliseconds>1200)break;
+                string stem=Path.GetFileNameWithoutExtension(path);
+                if(!stem.StartsWith(begin,StringComparison.Ordinal))continue;
+                string id=stem.Substring(begin.Length);
+                if(target!=null&&id!=target)continue;
+                string key=NativeStores160.KeyOf("Steam",id);
+                if(key!=""&&!skip.Contains(key)&&NativeLibrary159.LocalFile(path,2<<20))ids.Add(UInt32.Parse(id,CultureInfo.InvariantCulture));
+            }
+        };
+        collect(stats,prefix+"*.bin",prefix);
+        collect(history,"*.json","");
+        if(ids.Count==0||ids.Count>4096)return none;
+        var titles=new Dictionary<uint,string>();
+        ReadSmartShards(shards,ids,titles);
+        var result=new List<NativeStores160.Title>();
+        foreach(var item in titles.OrderBy(p=>p.Key)){
+            if(watch.ElapsedMilliseconds>2600)return none;
+            string id=item.Key.ToString(CultureInfo.InvariantCulture);
+            try{
+                DateTime stamp;
+                var data=SummarySteam(id,SteamRead(Path.Combine(history,id+".json"),2097152,out stamp));
+                if(data==null&&NativeLibrary159.LocalFile(Path.Combine(stats,prefix+id+".bin"),1048576))data=SteamAwards(id);
+                if(data!=null&&data.total>0&&data.unlocked>=0&&data.unlocked<=data.total)
+                    result.Add(new NativeStores160.Title("Steam",id,item.Value));
+            }catch(IOException){}catch(InvalidDataException){}catch(UnauthorizedAccessException){}
+        }
+        uint current;
+        return SteamFolder(out current)==root&&current==account?result.ToArray():none;
+    }
+}

@@ -159,8 +159,12 @@ internal static partial class NativeStores160 {
                 }
                 if(owned.Count>0)Save(owned.Values.ToArray());
             }
+#if LUMA_PARITY
+            bool migratedSteam=owned.Values.Any(t=>t.source=="Steam");
+#endif
             try{foreach(var row in Galaxy())Add(owned,row);}catch{}
 #if LUMA_PARITY
+            AddSteamActivity173(owned,present,migratedSteam);
             IncludeXbox172(owned,present);
 #endif
             var egl=EpicDir();
@@ -210,8 +214,12 @@ internal static partial class NativeStores160 {
         var records=new Dictionary<string,Title>();
         lock(gate){
             try{foreach(var t in Saved())Add(records,t);}catch{}
+#if LUMA_PARITY
+            bool migratedSteam=records.Values.Any(t=>t.source=="Steam");
+#endif
             try{foreach(var t in Galaxy())Add(records,t);}catch{}
 #if LUMA_PARITY
+            if(item.source=="Steam")AddSteamActivity173(records,present,migratedSteam,item.token);
             if(item.source=="Xbox"){
                 IncludeXbox172(records,present);
                 if(present.Contains(item.id))return null;
