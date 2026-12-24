@@ -28,7 +28,7 @@ partial class Luz {
             all.Add(new Link115{group=g,glyph=i,name=title,detail=copy,words=terms,open=go});
         bool rgb=edition110.Has("lighting"),mobile=edition110.Has("mobile"),pad=edition110.Has("controllers");
         bool console=System.IO.File.Exists(PlaynitePath);
-        add(0,0xe7fc,"Inicio Luma",console?"Abrir Playnite a pantalla completa":"Añadir Playnite a esta PC","consola jugar amigos logros tienda sofa salón",()=>{if(console)Route154("Home");else Modules123();});
+        add(0,0xe7fc,"Biblioteca",console?"Abrir Playnite a pantalla completa":"Añadir Playnite a esta PC","consola jugar amigos logros tienda sofa salón",()=>{if(console)Route154("Home");else Modules123();});
         add(0,0xe8f1,"Mis juegos","Buscar en la biblioteca y favoritos","steam epic gog xbox recientes instalados juegos playnite",()=>Navigate57(3));
         add(0,0xe73e,"Preparar partida","Revisar mandos, sonido y conexión","chequeo jugadores amigos local streaming prueba antes",Prepare152);
         add(0,0xe839,"Streaming",edition110.handheld?"Recibir juegos del escritorio":"Compartir juegos con Moonlight","transmision sunshine winpollo",()=>RunModule110("Stream110"));
@@ -37,6 +37,7 @@ partial class Luz {
         add(0,0xe896,"Descargas","Progreso de tus instalaciones","steam epic gog xbox cola actividad actualizaciones pendientes",()=>OpenCentro145(false));
         add(0,0xeb9f,"Momentos","Capturas y vídeos de tus juegos","galeria historial clips grabaciones imagenes fotos steam game bar",()=>OpenCentro145(true));
 
+        add(1,0xe71d,"Aplicaciones rápidas","Cuatro apps en el menú derecho","programas acceso directo atajos favoritos menú derecho",QuickEditor155);
         add(1,0xe765,"Teclado y mouse","Asignar botones, teclas y macros","raton configurar atajos acciones",Teclado154);
         if(pad)add(1,0xe7fc,"Mando","Botones, vibración y calibración","sensibilidad xbox playstation nintendo giroscopio",OpenPad61);
         if(pad)add(1,0xe716,"Sala de jugadores","Identificar y ordenar los mandos","mando mandos jugador multijugador cooperativo puestos vibracion localizar",OpenRoom152);

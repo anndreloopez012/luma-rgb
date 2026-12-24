@@ -1114,7 +1114,12 @@ partial class Luz : Form
 
     void Reveal()
     {
+        if(stage155&&!Visible&&wide154==null){
+            var fg=GetForegroundWindow();
+            stageArea155=(fg==IntPtr.Zero?Screen.FromPoint(Cursor.Position):Screen.FromHandle(fg)).WorkingArea;
+        }
         WindowState = FormWindowState.Normal;
+        Align155(!Visible);
         Show();
         Activate();
         BringToFront();
@@ -1129,7 +1134,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 15.4";
+        Text = "Luma Hub 15.5";
         BackColor = C(KeyColor62(0x111522));
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -1139,6 +1144,7 @@ partial class Luz : Form
         ClientSize = new Size(920, 625);
         using (var border = Round(0, 0, 920, 625, 16))
             Region = new Region(border);
+        InitStage155();
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
         ctx.Items.Add("Menú de juego",null,delegate{Panel154(false);});
@@ -1999,6 +2005,7 @@ partial class Luz : Form
         if(args.Length==1 && args[0]=="--equipo")f.BeginInvoke((Action)delegate{f.Devices51();});
         f.StartMacros51();
         f.BeginPanels154(dock154);
+        f.StartApps155();
         if (args.Length == 0||args.Contains("--bienvenida"))f.Show();
         if(args.Contains("--bienvenida"))f.Tour80();
         else if(args.Length==0&&f.start129)f.BeginInvoke((Action)f.HomeScreen129);

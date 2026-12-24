@@ -156,7 +156,8 @@ partial class Luz {
             if(key==Keys.PageUp||key==Keys.PageDown){CycleHeader153(key==Keys.PageUp?-1:1);return;}
             if(key==Keys.BrowserBack||key==Keys.BrowserForward){
                 int delta=key==Keys.BrowserBack?-1:1;
-                if(view is StartPage129)((StartPage129)view).Step(delta);
+                if(view is AppsPage155)((AppsPage155)view).Page(delta);
+                else if(view is StartPage129)((StartPage129)view).Step(delta);
                 else if(view==null&&desktopTab==3){
                     libraryPage=Math.Max(0,libraryPage+delta);
                     Render();

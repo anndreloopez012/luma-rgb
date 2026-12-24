@@ -77,11 +77,13 @@ partial class Luz
         Tab42(page);
     }
     void Layout57(){
+        StopSlide155();
         var page=Front57;
-        var area=Screen.FromControl(this).WorkingArea;
+        var area=stage155?stageArea155:Screen.FromControl(this).WorkingArea;
         int height=page==null?625:Math.Max(625,Math.Min(area.Height-8,page.View.Height+81));
-        if(ClientSize.Height!=height){
-            ClientSize=new Size(920,height);
+        if(ClientSize.Height!=height||stage155&&stageHeight155!=height){
+            stageHeight155=height;
+            if(stage155)Align155(true);else ClientSize=new Size(920,height);
             using(var shape=Round(0,0,920,height,16)){
                 var old=Region;Region=new Region(shape);if(old!=null)old.Dispose();
             }
@@ -111,7 +113,7 @@ partial class Luz
         view.FormClosed+=delegate{
             layers57.Remove(page);
             holder.Controls.Remove(view);Controls.Remove(holder);holder.Dispose();
-            if(!Disposing&&!IsDisposed)Layout57();
+            if(!Disposing&&!IsDisposed){Layout57();if(Front57!=null)Slide155(Front57.View,-1);}
             if(page.Previous!=null&&page.Previous.CanFocus)page.Previous.Focus();
             tcs.TrySetResult(view.DialogResult);
         };
@@ -119,7 +121,7 @@ partial class Luz
             var local=button;
             local.Click+=delegate{view.DialogResult=local.DialogResult;view.Close();};
         }
-        Tone129();Layout57();view.Show();view.BringToFront();
+        Tone129();Layout57();view.Show();view.BringToFront();Slide155(view,1);
         if(view is ExplorePage115)((ExplorePage115)view).Ready153();
         else view.SelectNextControl(null,true,true,true,true);
         return tcs.Task;

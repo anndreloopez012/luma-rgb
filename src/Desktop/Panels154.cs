@@ -57,11 +57,13 @@ partial class Luz {
     void Pulse154(){if(panelEvents154[3]!=null)panelEvents154[3].Set();}
     sealed class Destination154 {
         internal IntPtr previous,sheet;
-        internal int pid;
+        internal GameExit155 game;
+        internal int pid,app155=-1;
         internal bool right;
         internal string page="",key="";
         internal Destination154(IntPtr handle){
             previous=handle;
+            if(handle!=IntPtr.Zero)game=GameExit155.Capture(handle);
             if(handle!=IntPtr.Zero)GetWindowThreadProcessId(handle,out pid);
         }
         internal bool Alive{
@@ -111,9 +113,12 @@ partial class Luz {
     }
     void Wide154(Destination154 origin,Action command){
         bool wasHidden=!Visible;
+        if(wasHidden){
+            wide154=origin;
+            stageArea155=(origin.Alive?Screen.FromHandle(origin.previous):Screen.FromPoint(Cursor.Position)).WorkingArea;
+        }
         Reveal();
         if(!Home57())return;
-        if(wasHidden)wide154=origin;
         command();Focus154(Handle);
     }
     bool ReturnWide154(){
@@ -124,7 +129,7 @@ partial class Luz {
     void Hint154(string note){
         try{tray.ShowBalloonTip(3300,"Luma",note,ToolTipIcon.Info);}catch{}
     }
-    static readonly string[] routes154={"Home","Library","Search","Friends","Store","Music","Profile","Native","Classic","Console"};
+    static readonly string[] routes154={"Home","Library","Search","Friends","Store","Music","Profile","Native","Classic","Console","Orbit"};
     static IntPtr LauncherWindow154(){
         IntPtr result=IntPtr.Zero;
         foreach(var p in Process.GetProcessesByName("Playnite.FullscreenApp")){

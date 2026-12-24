@@ -75,13 +75,37 @@ partial class Luz {
             preview=mock;app=host;
             BackColor=Studio117.Base;ForeColor=Studio117.Paper;Text="Luma · Panel";ClientSize=new Size(884,540);
             AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;KeyPreview=true;
-            console=new StudioButton117(this,"Inicio Luma",5,4,874,146,()=>{
+            console=new StudioButton117(this,"Biblioteca",5,4,579,146,()=>{
                 if(preview)return;
                 if(File.Exists(PlaynitePath))app.Route154("Home");else GoTo129(app.Modules123);
             });
             landscape=HomeLandscape153(console.ClientSize,app.autoTone129?C(app.normal):Studio117.Violet);
             console.RenderContent=PaintConsole;
             ConsoleStatus();
+            var quick=new StudioButton117(this,"Aplicaciones rápidas",595,4,284,146,()=>{
+                if(!preview)GoTo129(app.QuickEditor155);
+            });
+            quick.TabIndex=1;quick.AccessibleDescription="Elegir las cuatro aplicaciones del lateral derecho";
+            quick.RenderContent=(g,hot)=>{
+                var accent=PanelAccent154;
+                Studio117.Plate(g,quick.ClientRectangle,Studio117.Tint(PanelBase154,accent,hot?20:9),PanelBase154,A(hot?155:45,accent),14);
+                Studio117.Text(g,"Aplicaciones rápidas",new Rectangle(16,9,227,35),19,Studio117.Paper,true);
+                Studio117.Glyph(g,0xe70f,new Rectangle(233,10,39,34),16,accent);
+                for(int i=0;i<4;i++){
+                    int x=17+64*i;
+                    var a=preview?null:app.catalog155.Find(app.slots155[i]);
+                    var art=a==null?null:app.CachedArt102(a,0);
+                    Studio117.Plate(g,new Rectangle(x,48,55,52),Studio117.Tile,PanelBase154,A(44,accent),11);
+                    if(art!=null)AppImage102(g,art,new Rectangle(x+11,58,33,33));
+                    else Studio117.Glyph(g,preview?new[]{0xe8bd,0xe7fc,0xe189,0xe7bf}[i]:0xe710,new Rectangle(x,48,55,52),21,accent);
+                }
+                Studio117.Text(g,"Editar el menú derecho",new Rectangle(17,104,246,34),15,PanelDim154);
+            };
+            if(!preview){
+                app.WatchArt102(this,quick.Invalidate);
+                app.QuickChanged155+=quick.Invalidate;
+                Disposed+=delegate{app.QuickChanged155-=quick.Invalidate;};
+            }
 
             // Keep the saved IDs intact if a module is temporarily missing. An
             // existing personalized shortcut takes precedence over the same card.
@@ -123,7 +147,7 @@ partial class Luz {
         }
         void ConsoleStatus(){
             playnite=preview?app.edition110.Has("playnite"):File.Exists(PlaynitePath);
-            console.AccessibleName=playnite?"Abrir Inicio Luma en Playnite a pantalla completa":"Añadir Playnite en el centro de módulos";
+            console.AccessibleName=playnite?"Abrir biblioteca en Playnite a pantalla completa":"Añadir Playnite en el centro de módulos";
             console.Invalidate();
         }
         void BuildCards(){
@@ -245,8 +269,8 @@ partial class Luz {
             if(playnite){
                 using(var ink=new SolidBrush(C(0x0c1422)))g.FillPolygon(ink,new[]{new Point(52,60),new Point(72,73),new Point(52,86)});
             }else Studio117.Glyph(g,0xe710,new Rectangle(27,42,62,62),25,C(0x0c1422));
-            Studio117.Text(g,playnite?"Inicio Luma":"Añadir Playnite",new Rectangle(112,26,338,52),36,Color.White,true);
-            Studio117.Text(g,playnite?"Abrir Playnite a pantalla completa":"Prepara la biblioteca a pantalla completa",new Rectangle(114,78,346,34),17,Studio117.Paper);
+            Studio117.Text(g,playnite?"Biblioteca":"Añadir Playnite",new Rectangle(112,26,338,52),36,Color.White,true);
+            Studio117.Text(g,playnite?"Volver a mis juegos":"Prepara la biblioteca a pantalla completa",new Rectangle(114,78,346,34),17,Studio117.Paper);
         }
     }
 

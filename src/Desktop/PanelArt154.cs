@@ -6,20 +6,39 @@ using System.Windows.Forms;
 
 partial class Luz {
     sealed partial class Sheet154 {
-        const float W=426,H=840,X=22,First=235;
+        const float W=426,H=840,X=22;
+        float First{get{return Confirming?412:TrayApps?210:132;}}
         const int White=0xf3f7ff,Gray=0xabbcd3,Aqua=0x65f5dd,Blue=0x87caff;
         long animateAt,movedAt;
+        long appearAt155;
+        bool entering155;
         int oldRow=-1;
         Point prior;
-        bool pointerReady;
-        float Pitch{get{return entries.Count>7?64:72;}}
+        float Pitch{get{return Math.Min(77,(float)Math.Floor((754-First)/Math.Max(1,entries.Count)));}}
         bool Motion{get{return !quiet129&&SystemInformation.IsMenuAnimationEnabled;}}
         bool Animating{get{return Motion&&(clock.ElapsedMilliseconds-animateAt<260||clock.ElapsedMilliseconds-movedAt<156);}}
+        void Entrance155(){
+            if(preview||!Motion)return;
+            appearAt155=clock.ElapsedMilliseconds;entering155=true;
+            RevealEdge155();
+        }
+        void RevealEdge155(){
+            if(!entering155)return;
+            float p=Ease((clock.ElapsedMilliseconds-appearAt155)/210f);
+            int w=Math.Max(1,(int)(ClientSize.Width*(.78f+.22f*p)));
+            var old=Region;
+            int x=RightSide?ClientSize.Width-w:0;
+            entering155=p<1;
+            Region=entering155?new Region(new Rectangle(x,0,w,ClientSize.Height)):null;
+            if(old!=null)old.Dispose();
+            Opacity=.68+.32*p;
+        }
         void Animate(){
             animateAt=clock.ElapsedMilliseconds;oldRow=-1;prior=Cursor.Position;
-            pointerReady=false;Invalidate();
+            Invalidate();
         }
         void Choose(int index){
+            if(appFocus){appFocus=false;Invalidate();}
             if(index==selected||index<0||index>=entries.Count)return;
             movedAt=clock.ElapsedMilliseconds;oldRow=selected;selected=index;note="";Invalidate();
         }
@@ -58,7 +77,13 @@ partial class Luz {
         string Title{
             get{
                 switch(page){
-                    case "more":return "Más en Playnite";
+                    case "more":return "Más en Luma";
+                    case "hud":return "FPS y métricas";
+                    case "system":return "Sistema";
+                    case "sleep":return "Suspender";
+                    case "restart":return "Reiniciar";
+                    case "shutdown":return "Apagar equipo";
+                    case "quit":return "Finalizar juego";
                     case "audio":return "Perfiles de audio";
                     case "pad":return "Mandos";
                     case "lights":return "Iluminación";
@@ -66,70 +91,61 @@ partial class Luz {
                 }
             }
         }
-        string Caption{
-            get{
-                switch(page){
-                    case "more":return "Biblioteca y cuenta";
-                    case "audio":return "Elige cómo escuchar";
-                    case "pad":return pads.xboxForced?"Xbox activo":"Modo de los mandos";
-                    case "lights":return "Elige un ambiente";
-                    default:return RightSide?"Ajusta sin salir":"Tu espacio para jugar";
-                }
-            }
+        int AppHit(PointF p){
+            if(!TrayApps||p.X<X||p.X>W-X||p.Y<112||p.Y>196)return -1;
+            return (int)((p.X-X)/98);
         }
-        void Hero(Graphics g,float time){
-            const int top=83,h=127;
-            var state=g.Save();
-            using(var p=Capsule(X,top,W-X*2,h,20)){
-                using(var b=new LinearGradientBrush(new PointF(10,221),new PointF(416,59),Ink(0x14293d),Ink(RightSide?0x204d5c:0x263264)))g.FillPath(b,p);
-                g.SetClip(p,CombineMode.Intersect);
-                for(int i=0;i<65;i++){
-                    float size=i%11==0?2:1;
-                    using(var star=new SolidBrush(Ink(White,45+i%4*33)))g.FillEllipse(star,30+(i*217)%385,top+(i*43+i*i*11)%129,size,size);
-                }
-                g.TranslateTransform((1-time)*21,0);
-                if(!RightSide){
-                    using(var halo=new GraphicsPath()){
-                        halo.AddEllipse(208,37,242,242);
-                        using(var brush=new PathGradientBrush(halo){
-                            CenterColor=Ink(0x4effe0,215),SurroundColors=new[]{Ink(0x61b3eb,0)}
-                        })g.FillPath(brush,halo);
-                    }
-                    var t=g.Save();g.TranslateTransform(331,145);g.RotateTransform(-22);
-                    using(var ring=new Pen(Ink(Aqua,125),1.1f)){
-                        g.DrawEllipse(ring,-92,-22,184,44);g.DrawEllipse(ring,-81,-17,162,34);
-                    }
-                    using(var planet=new LinearGradientBrush(new PointF(17,-46),new PointF(-15,48),Ink(0x9af8f7),Ink(0x132446)))
-                        g.FillEllipse(planet,-44,-44,88,88);
-                    using(var shade=new SolidBrush(Ink(0x091530,145)))g.FillEllipse(shade,-44,-36,84,81);
-                    using(var line=new Pen(Ink(0xb7fff5,248),2.3f))g.DrawArc(line,-92,-22,184,44,0,180);
-                    using(var line=new Pen(Ink(0x80ebff,123),1))g.DrawArc(line,-87,-19,174,38,0,180);
-                    using(var moon=new SolidBrush(Ink(White)))g.FillEllipse(moon,55,-29,6,6);
-                    g.Restore(t);
-                    for(int j=0;j<3;j++)using(var shape=new GraphicsPath()){
-                        shape.AddLine(0,220,0,200);
-                        for(int i=1;i<=42;i++)shape.AddLine((i-1)*10,205-j*(-5)-(float)Math.Abs(Math.Sin((i-1)*.18+j*4))*19,
-                            i*10,205+j*5-(float)Math.Abs(Math.Sin(i*.18+j*4))*19);
-                        shape.AddLine(420,205,420,220);shape.CloseFigure();
-                        using(var b=new SolidBrush(Ink(new[]{0x207284,0x183d60,0x10253b}[j],190)))g.FillPath(b,shape);
-                    }
-                }else{
-                    for(int i=0;i<29;i++){
-                        float n=i/28f;
-                        using(var pen=new Pen(Ink(i%6==0?Aqua:i<14?0x65d3ed:0xb2a1ff,i%6==0?195:103),i%6==0?1.65f:.8f))
-                            g.DrawBeziers(pen,new[]{new PointF(140,205),new PointF(215,169-n*68),new PointF(260,237-124*n),
-                                new PointF(307,162-43*n),new PointF(337,105-38*n),new PointF(370,117+149*n),new PointF(429,80+63*n)});
-                    }
-                }
-                using(var shade=new LinearGradientBrush(new PointF(19,0),new PointF(352,0),Ink(0x12263b,246),Ink(0x12263b,0))){
-                    shade.Blend=new Blend{Positions=new[]{0f,.47f,.84f,1f},Factors=new[]{0f,.1f,.92f,1f}};
-                    g.FillRectangle(shade,22,top,328,h);
-                }
-                g.Restore(state);
-                using(var edge=new Pen(Ink(0x75cdec,67)))g.DrawPath(edge,p);
+        void Top155(Graphics g,float time){
+            var snap=g.Save();
+            // An unframed sliver of the sky keeps the list clear at television distance.
+            for(int i=0;i<16;i++){
+                using(var pen=new Pen(Ink(i%3==0?Blue:Aqua,18+i),.8f))
+                    g.DrawBezier(pen,53,-24+i,175,54+i*4,292,-45+i*4,446,3+i*3+(time-1)*30);
             }
-            Label(g,Caption,40,123,239,15,Aqua,true);
-            Label(g,Title,38,161,272,29,White,true);
+            if(TrayApps){
+                Label(g,"Aplicaciones",21,88,190,17,White,true);
+                Badge(g,"X",316,88,Blue);
+                Label(g,"Editar",347,88,57,15,Blue,true,1);
+                for(int i=0;i<4;i++){
+                    float x=22+i*98, y=113+(1-time)*(6+i*4);
+                    var item=app.catalog155.Find(app.slots155[i]);
+                    bool hover=appFocus&&appSlot==i;
+                    int tone=new[]{0xa6a1ff,0x7cbeff,0x68edc3,0x90e590}[i];
+                    Block(g,x,y,88,81,15,hover?0x16404a:0x142234,255,hover?Aqua:0x2b4056);
+                    Block(g,x+1,y+1,86,79,14,tone,hover?27:9);
+                    var icon=preview||item==null?null:app.CachedArt102(item,0);
+                    if(icon!=null)AppImage102(g,icon,new Rectangle((int)x+26,(int)y+10,36,36));
+                    else Symbol(g,item==null?0xe710:new[]{0xe8bd,0xe7fc,0xe8d6,0xe7bf}[i],x+44,y+29,26,tone);
+                    Label(g,item==null?"Elegir":item.name,x+2,y+61,84,14,hover?Aqua:White,true,1);
+                }
+            }else{
+                Label(g,Title,19,96,370,27,White,true);
+                if(Confirming){
+                    int ink=page=="quit"||page=="shutdown"?0xffad9d:Blue;
+                    Symbol(g,0xe7ba,210,230,31,ink);
+                    Label(g,page=="quit"&&origin.game!=null?origin.game.Name:Title,23,285,380,24,White,true,1);
+                    Label(g,page=="quit"?"Perderás los avances sin guardar.":page=="sleep"?"La sesión se quedará en pausa.":"Guarda el trabajo antes de continuar.",
+                        21,329,384,18,ink,false,1);
+                }
+                if(page=="hud"){
+                    Badge(g,"Y",317,96,0xffce73);
+                    Label(g,"FPS",347,96,56,15,0xffce73,true,1);
+                }
+            }
+            g.Restore(snap);
+        }
+        void HudCell(Graphics g,Entry item,float mid,int fg){
+            bool hovered=item.id=="master"||item.id.StartsWith("metric.");
+            Label(g,item.title,79,mid,185,large129?19:17,fg,true);
+            if(hovered){
+                Label(g,item.sub,259,mid,75,15,Gray,false,-1);
+                Block(g,348,mid-11,38,22,11,item.active?Aqua:0x38495f);
+                Block(g,item.active?366:352,mid-7.5f,15,15,8,item.active?0x102533:White);
+            }else{
+                Symbol(g,0xe76b,250,mid,11,Blue);
+                Label(g,item.sub,263,mid,98,15,item.id=="ink"?app.fps151.color:Aqua,true,1);
+                Symbol(g,0xe76c,377,mid,11,Blue);
+            }
         }
         void Row(Graphics g,Entry item,int index,float y,bool current){
             float mid=y+(Pitch-7)/2;
@@ -139,8 +155,11 @@ partial class Luz {
             bool sub=item.sub!=""&&(!RightSide||page!="");
             if(!current&&index>0&&index!=selected+1)
                 using(var line=new Pen(Ink(0x213043)))g.DrawLine(line,X+14,y-4,W-X-14,y-4);
-            Symbol(g,item.icon,54,mid,22,current?Aqua:0xafc7e2);
-            Label(g,item.title,79,mid-(sub||colors?12:slide?9:0),item.sub!=""&&!sub?172:225,large129?21:19,fg,true);
+            bool warn=item.id=="quit"||item.id=="confirm";
+            Symbol(g,item.icon,54,mid,page=="hud"?19:22,warn?0xffab99:current?Aqua:0xafc7e2);
+            if(page=="hud"){HudCell(g,item,mid,fg);return;}
+            if(warn)fg=0xffc0b0;
+            Label(g,item.title,79,mid-(sub||colors?12:slide?9:0),item.sub!=""&&!sub?157:278,large129?21:19,fg,true);
             if(sub)Label(g,item.sub,79,mid+13,279,14,muted);
             if(slide){
                 int value=item.id=="level"?level:app.brightness;
@@ -159,6 +178,7 @@ partial class Luz {
                     Block(g,cx-8,mid+7,16,16,8,palette[i]);
                 }
             }else if(item.active)Symbol(g,0xe73e,375,mid,18,Aqua);
+            else if(item.id=="hud"){Badge(g,"Y",363,mid,0xffce73);Label(g,item.sub,256,mid,91,15,app.fps151.on?Aqua:Gray,false,-1);}
             else if(item.id=="Search")Badge(g,"Y",361,mid,0xf2ce7d);
             else{
                 if(item.sub!=""&&!sub)Label(g,item.sub,237,mid,120,15,muted,false,-1);
@@ -190,14 +210,17 @@ partial class Luz {
             Label(g,DateTime.Now.ToString("HH:mm"),251,41,98,17,Gray,true,-1);
             Block(g,361,22,42,40,13,0x213249);
             Symbol(g,page==""?0xe711:0xe72b,382,42,17,White);
-            Hero(g,time);
+            Top155(g,time);
             g.TranslateTransform((RightSide?1:-1)*24*(1-time),0);
             float pos=selected;
             if(!still&&oldRow>=0&&Math.Abs(oldRow-selected)==1)pos=oldRow+(selected-oldRow)*Ease((now-movedAt)/136f);
             float y=First+pos*Pitch;
-            Block(g,X,y,W-2*X,Pitch-7,14,0x163946,255,0x358d93);
-            Block(g,X+1,y+(Pitch-7)/2-12,4,24,2,Aqua);
-            for(int i=0;i<entries.Count;i++)Row(g,entries[i],i,First+i*Pitch,i==selected);
+            if(!appFocus){
+                bool danger=entries[selected].id=="confirm"||entries[selected].id=="quit";
+                Block(g,X,y,W-2*X,Pitch-7,14,danger?0x482630:0x163946,255,danger?0xd78575:0x358d93);
+                Block(g,X+1,y+(Pitch-7)/2-12,4,24,2,danger?0xffab99:Aqua);
+            }
+            for(int i=0;i<entries.Count;i++)Row(g,entries[i],i,First+i*Pitch,!appFocus&&i==selected);
             using(var line=new Pen(Ink(0x27394b)))g.DrawLine(line,X,763,W-X,763);
             var here=entries[selected];
             if(note!=""){
@@ -207,7 +230,7 @@ partial class Luz {
                 Badge(g,RightSide?"LB":"RB",X,799,Blue);
                 Label(g,RightSide?"Menú":"Ajustes",64,799,94,16,White,true);
                 Badge(g,"A",155,799,Aqua);
-                Label(g,here.id=="level"?silent?"Activar":"Silenciar":here.id=="brightness"?app.enabled?"Apagar":"Encender":here.id=="mic"?"Cambiar":"Elegir",186,799,102,16,White,true);
+                Label(g,appFocus?"Abrir":here.id=="level"?silent?"Activar":"Silenciar":here.id=="brightness"?app.enabled?"Apagar":"Encender":here.id=="mic"?"Cambiar":"Elegir",186,799,102,16,White,true);
                 Badge(g,"B",301,799,0xe5bdc8);
                 Label(g,page==""?"Cerrar":"Volver",332,799,77,16,White,true);
             }
@@ -224,9 +247,12 @@ partial class Luz {
         }
         protected override void OnMouseMove(MouseEventArgs e){
             base.OnMouseMove(e);
-            if(!pointerReady&&Cursor.Position==prior)return;
-            pointerReady=true;var p=HitPoint(e.Location);int at=RowAt(p);
-            Cursor=at>=0||p.Y>763||p.X>350&&p.Y<70?Cursors.Hand:Cursors.Default;
+            if(Cursor.Position==prior)return;
+            prior=Cursor.Position;
+            var p=HitPoint(e.Location);int at=RowAt(p);
+            int tile=AppHit(p);
+            if(tile>=0&&(!appFocus||appSlot!=tile))PickApp(tile);
+            Cursor=at>=0||tile>=0||TrayApps&&p.Y>71&&p.Y<108&&p.X>301||p.Y>763||p.X>350&&p.Y<70?Cursors.Hand:Cursors.Default;
             if(at>=0)Choose(at);
         }
         protected override void OnMouseWheel(MouseEventArgs e){Navigate(e.Delta<0?Keys.Down:Keys.Up);}
@@ -234,9 +260,14 @@ partial class Luz {
             if(e.Button==MouseButtons.Right){Navigate(Keys.Escape);return;}
             if(e.Button!=MouseButtons.Left)return;
             var p=HitPoint(e.Location);int at=RowAt(p);
+            int tile=AppHit(p);
+            if(tile>=0){PickApp(tile);StartTile();return;}
+            if(TrayApps&&p.Y>71&&p.Y<108&&p.X>301){EditApps();return;}
+            if(page=="hud"&&p.Y>78&&p.Y<118&&p.X>301){ToggleHud();return;}
             if(at>=0){
                 Choose(at);var item=entries[at];
-                if((item.id=="level"||item.id=="brightness")&&p.X>=73&&p.X<=311&&p.Y>First+at*Pitch+(Pitch-7)/2){
+                if(page=="hud"&&item.adjust!=null)Run(()=>item.adjust(p.X<298?-1:1));
+                else if((item.id=="level"||item.id=="brightness")&&p.X>=73&&p.X<=311&&p.Y>First+at*Pitch+(Pitch-7)/2){
                     int value=Math.Max(0,Math.Min(100,(int)Math.Round((p.X-81)/2.23)));
                     Run(()=>{if(item.id=="level")Volume(false,value);else Light(value);});
                 }else if(item.id=="color"&&p.Y>First+at*Pitch+(Pitch-7)/2&&p.X>=74&&p.X<74+29*palette.Length){

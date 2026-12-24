@@ -41,7 +41,14 @@ partial class Luz {
             BackColor=Color.FromArgb(10,17,29);TopMost=!test;
             screen=test?new Rectangle(0,0,1920,1080):Screen.FromHandle(at.Alive?at.previous:parent.Handle).Bounds;
             RightSide=at.right;page=at.page;Place();Read();
-            Populate(at.key);Animate();
+            if(!test){
+                app.WatchArt102(this,()=>Invalidate());
+                app.QuickChanged155+=Invalidate;
+                Disposed+=delegate{app.QuickChanged155-=Invalidate;};
+                app.ScanApps155(false);
+            }
+            if(TrayApps&&at.app155>=0)PickApp(at.app155);
+            Populate(at.key);Animate();Entrance155();
             tick.Tick+=delegate{Step();};
         }
         void Place(){
@@ -111,6 +118,8 @@ partial class Luz {
             if(ending)return;
             long now=clock.ElapsedMilliseconds;
             if(now>=heartbeat){app.Pulse154();heartbeat=now+250;}
+            if(entering155)RevealEdge155();
+            tick.Interval=Animating?16:28;
             var foreground=GetForegroundWindow();
             if(foreground!=Handle){
                 // Do not interpret controller actions until Windows has actually
@@ -144,7 +153,9 @@ partial class Luz {
                         using(flag)inGame=flag.WaitOne(0);
                     }else inGame=false;
                 }catch{inGame=false;}
-                if(inGame)page="";
+                bool gameVerified=CanExit;
+                inGame|=gameVerified;
+                if(inGame&&page!="quit"||page=="quit"&&!gameVerified)page="";
                 return;
             }
             Volume(false,-1);
@@ -176,6 +187,7 @@ partial class Luz {
             app.normal=palette[(i+palette.Length)%palette.Length];app.SetMode(0);
         }
         void Wide(Action command){
+            if(!appFocus)origin.app155=-1;
             origin.key=entries[selected].id;origin.page=page;origin.right=RightSide;
             End(false);if(!preview)app.Wide154(origin,command);
         }
@@ -190,21 +202,10 @@ partial class Luz {
             entries.Clear();
             bool controls=preview||app.edition110.Has("controllers");
             bool lights=preview||app.edition110.Has("lighting");
-            if(!RightSide&&page=="more"){
-                Link("Console",0xe7fc,"Mi consola","Emuladores, streaming y actividad");
-                Link("Profile",0xe77b,"Mi perfil","Jugador y preferencias");
-                Link("Music",0xe8d6,"Música");
-                Link("Classic",0xe8a9,"Vista clásica");
-                Link("Native",0xe713,"Ajustes de Playnite");
-            }else if(!RightSide){
-                if(inGame)Add("resume",0xe768,"Volver al juego","Cerrar este panel",()=>End(true));
-                Link("Home",0xe80f,"Inicio","Continúa donde lo dejaste");
-                Link("Library",0xe8f1,"Biblioteca");
-                Link("Search",0xe721,"Buscar");
-                Link("Friends",0xe716,"Amigos");
-                if(!inGame)Link("Store",0xe7bf,"Tienda");
-                if(!inGame)Add("more",0xe712,"Más en Playnite","Consolas, perfil, música y ajustes",()=>Sub("more"));
-                Add("panel",0xe713,"Panel de control","Todos los ajustes de Luma",()=>Wide(app.HomeScreen129));
+            if(!RightSide){
+                MenuEntries();
+            }else if(page=="hud"){
+                HudRows();
             }else if(page=="audio"){
                 if(!preview&&app.audioHub113!=null){
                     var snap=app.audioHub113.Snapshot;
@@ -266,6 +267,7 @@ partial class Luz {
                     Add("lights",0xe793,"Iluminación",!app.enabled?"Apagada":app.mode==0?"Fijo":app.mode==1?"Pantalla":"Solo en juegos",()=>Sub("lights"));
                 }
                 if(controls)Add("pad",0xe7fc,"Mandos",pads.pads.Length==0?"Sin conectar":pads.pads.Length+" en línea",()=>Sub("pad"));
+                Add("hud",0xe9d9,"FPS y métricas",app.fps151.on?"Visible":"Oculto",()=>Sub("hud"));
                 Add("keys",0xe765,"Teclado y mouse","",()=>Wide(app.Teclado154));
                 Add("options",0xe713,"Todos los ajustes","",()=>Wide(app.HomeScreen129));
             }
@@ -277,11 +279,11 @@ partial class Luz {
             Add("brightness",0xe706,"Brillo RGB","",Power,d=>Light(app.brightness+5*d));
         }
         void Sub(string next){
-            string old=page;page=next;note="";Populate(next==""?old:"");Animate();
+            string old=page;page=next;note="";appFocus=false;Populate(next==""?old:"");Animate();
         }
         internal void Switch(bool right){
             if(RightSide==right){if(page!="")Sub("");return;}
-            RightSide=right;page="";note="";Place();Read();Populate("");Animate();
+            appFocus=false;RightSide=right;page="";note="";Place();Read();Populate("");Animate();Entrance155();
         }
         void Run(Action act){
             if(act==null||ending)return;
@@ -291,23 +293,25 @@ partial class Luz {
         }
         void Navigate(Keys key){
             if(ending)return;
+            if(TileKeys(key))return;
             var entry=entries[selected];
             if(key==Keys.PageUp)Switch(false);
             else if(key==Keys.PageDown)Switch(true);
             else if(key==Keys.Escape||key==Keys.Back){
-                if(page!="")Sub("");else End(true);
+                Back155();
             }else if(key==Keys.Up||key==Keys.Down)Choose((selected+entries.Count+(key==Keys.Up?-1:1))%entries.Count);
             else if(key==Keys.Enter||key==Keys.Space)Run(entry.run);
-            else if(key==Keys.Y&&!RightSide)Route("Search");
+            else if(key==Keys.Y&&!RightSide&&!Confirming)Route("Search");
+            else if(key==Keys.Y&&page=="hud")ToggleHud();
             else if(key==Keys.Right||key==Keys.Left){
                 if(entry.adjust!=null)Run(()=>entry.adjust(key==Keys.Right?1:-1));
-                else if(page!=""&&((key==Keys.Left&&!RightSide)||(key==Keys.Right&&RightSide)))Sub("");
-                else if(page==""&&(entry.id=="more"&&key==Keys.Right||
-                    key==Keys.Left&&(entry.id=="audio"||entry.id=="lights"||entry.id=="pad")))Run(entry.run);
+                else if(page!=""&&((key==Keys.Left&&!RightSide)||(key==Keys.Right&&RightSide)))Back155();
+                else if(page==""&&((entry.id=="more"||entry.id=="system")&&key==Keys.Right||
+                    key==Keys.Left&&(entry.id=="audio"||entry.id=="lights"||entry.id=="pad"||entry.id=="hud")))Run(entry.run);
             }
         }
         protected override bool ProcessCmdKey(ref Message msg,Keys key){
-            if(key==Keys.Escape||key==Keys.Back||key==Keys.Space||key==Keys.Enter||key==Keys.Y||
+            if(key==Keys.Escape||key==Keys.Back||key==Keys.Space||key==Keys.Enter||key==Keys.Y||key==Keys.X||
                 key==Keys.PageUp||key==Keys.PageDown||key>=Keys.Left&&key<=Keys.Down){
                 Navigate(key);return true;
             }

@@ -42,10 +42,10 @@ partial class Luz {
                         };
                         fit(page);
                         var buttons=page.Controls.OfType<Button>().Where(b=>b.Visible).ToArray();
-                        check(buttons.Length==12&&buttons.Select(b=>b.AccessibleName).Distinct().Count()==12,"Un lanzador, seis controles y cuatro accesos editables únicos");
+                        check(buttons.Length==13&&buttons.Select(b=>b.AccessibleName).Distinct().Count()==13,"Un lanzador, seis controles y cuatro accesos editables únicos");
                         check(buttons.Any(b=>b.Text=="Teclado y mouse")&&buttons.Any(b=>b.Text=="Mando")==pads,"Controles según módulos");
                         check(buttons.Any(b=>b.Text=="Iluminación")==modules.Contains("lighting")&&buttons.Any(b=>b.Text=="Conectar móvil")==modules.Contains("mobile"),"Sin accesos a componentes ausentes");
-                        check(page.ActiveControl!=null&&page.ActiveControl.AccessibleName.StartsWith(installed?"Abrir Inicio Luma":"Añadir Playnite"),"Acción principal según disponibilidad de Playnite");
+                        check(page.ActiveControl!=null&&page.ActiveControl.AccessibleName.StartsWith(installed?"Abrir biblioteca":"Añadir Playnite"),"Acción principal según disponibilidad de Playnite");
                         snap(pads?"inicio153":modules=="playnite"?"panel154-personalizado":installed?"inicio153-movil":"inicio153-vacio");
                         app.DispatchPad153(page,Keys.Down);
                         check(page.ActiveControl.Top==201,"Bajar a los controles del equipo");
@@ -53,7 +53,7 @@ partial class Luz {
                         check(page.ActiveControl.Top==454,"RT pasa a los accesos");
                         app.DispatchPad153(page,Keys.BrowserBack);
                         app.DispatchPad153(page,Keys.Up);
-                        check(page.ActiveControl.Text=="Inicio Luma","Subir a Inicio Luma");
+                        check(page.ActiveControl.Text=="Biblioteca","Subir a Biblioteca");
                         if(!installed)check(buttons.Any(b=>b.AccessibleName=="Descargas")&&!buttons.Any(b=>b.AccessibleName=="Mandos")&&app.pins129[1]==12,"Sustitución temporal de módulos ausentes");
                         var edit=buttons.Single(b=>b.Text=="Editar");
                         edit.PerformClick();Application.DoEvents();

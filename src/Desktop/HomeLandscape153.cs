@@ -33,7 +33,8 @@ partial class Luz {
                 }
             }
             var state=g.Save();
-            g.TranslateTransform(635,70);
+            g.TranslateTransform(size.Width<700?433:635,70);
+            if(size.Width<700)g.ScaleTransform(.82f,.82f);
             g.RotateTransform(-11);
             Halo154(g,0,0,117,109,A(193,ice));
             Halo154(g,0,0,306,38,A(215,aqua));
@@ -77,6 +78,8 @@ partial class Luz {
             }
             g.Restore(state);
             // A moon and its rim light sit in the foreground.
+            var orbit=g.Save();
+            if(size.Width<700)g.TranslateTransform(-263,0);
             using(var moon=new LinearGradientBrush(new Point(785,87),new Point(815,117),ice,C(0x091325))){
                 moon.WrapMode=WrapMode.TileFlipXY;
                 moon.InterpolationColors=new ColorBlend{
@@ -84,12 +87,15 @@ partial class Luz {
                 };
                 g.FillEllipse(moon,779,82,39,39);
             }
-            using(var mask=new LinearGradientBrush(new Point(0,0),new Point(543,0),night,A(0,night))){
+            g.Restore(orbit);
+            int fade=size.Width<700?374:543;
+            using(var mask=new LinearGradientBrush(new Point(0,0),new Point(fade,0),night,A(0,night))){
+                mask.WrapMode=WrapMode.TileFlipXY;
                 mask.InterpolationColors=new ColorBlend{
                     Positions=new[]{0f,.48f,.72f,1f},
                     Colors=new[]{night,A(227,night),A(155,night),A(0,night)}
                 };
-                g.FillRectangle(mask,0,0,543,size.Height);
+                g.FillRectangle(mask,0,0,fade,size.Height);
             }
         }
         return scene;

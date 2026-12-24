@@ -129,6 +129,7 @@ partial class Luz
     }
     protected override void WndProc(ref Message m)
     {
+        Placement155(ref m);
         InventoryMessage66(ref m);
         if(m.Msg==0xFE){extraDevices53.Remove(m.LParam);ClearRawPulses131(m.LParam);}
         if(m.Msg==0x312){
