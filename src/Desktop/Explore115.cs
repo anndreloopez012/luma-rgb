@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Windows.Forms;
@@ -28,7 +28,7 @@ partial class Luz {
             all.Add(new Link115{group=g,glyph=i,name=title,detail=copy,words=terms,open=go});
         bool rgb=edition110.Has("lighting"),mobile=edition110.Has("mobile"),pad=edition110.Has("controllers");
         bool console=System.IO.File.Exists(PlaynitePath);
-        add(0,0xe7fc,"Inicio Luma",console?"Abrir Playnite a pantalla completa":"Añadir Playnite a esta PC","consola jugar amigos logros tienda sofa salón",()=>{if(console)Launch42("console");else Modules123();});
+        add(0,0xe7fc,"Inicio Luma",console?"Abrir Playnite a pantalla completa":"Añadir Playnite a esta PC","consola jugar amigos logros tienda sofa salón",()=>{if(console)Route154("Home");else Modules123();});
         add(0,0xe8f1,"Mis juegos","Buscar en la biblioteca y favoritos","steam epic gog xbox recientes instalados juegos playnite",()=>Navigate57(3));
         add(0,0xe73e,"Preparar partida","Revisar mandos, sonido y conexión","chequeo jugadores amigos local streaming prueba antes",Prepare152);
         add(0,0xe839,"Streaming",edition110.handheld?"Recibir juegos del escritorio":"Compartir juegos con Moonlight","transmision sunshine winpollo",()=>RunModule110("Stream110"));
@@ -37,10 +37,11 @@ partial class Luz {
         add(0,0xe896,"Descargas","Progreso de tus instalaciones","steam epic gog xbox cola actividad actualizaciones pendientes",()=>OpenCentro145(false));
         add(0,0xeb9f,"Momentos","Capturas y vídeos de tus juegos","galeria historial clips grabaciones imagenes fotos steam game bar",()=>OpenCentro145(true));
 
+        add(1,0xe765,"Teclado y mouse","Asignar botones, teclas y macros","raton configurar atajos acciones",Teclado154);
         if(pad)add(1,0xe7fc,"Mando","Botones, vibración y calibración","sensibilidad xbox playstation nintendo giroscopio",OpenPad61);
         if(pad)add(1,0xe716,"Sala de jugadores","Identificar y ordenar los mandos","mando mandos jugador multijugador cooperativo puestos vibracion localizar",OpenRoom152);
         add(1,0xe767,"Audio","Salidas, perfiles y ecualizador","sonido sincronía latencia altavoces bluetooth auriculares volumen",OpenAudio113);
-        add(1,0xe765,"Periféricos","Teclado, mouse y micrófono","raton macros botones microfonos auriculares",Devices51);
+        add(1,0xe772,"Periféricos","Accesorios, luces y micrófonos","raton teclado dispositivos microfonos auriculares",Devices51);
         add(1,0xe80a,"Deck","Diseñar botones y widgets","editar favoritos aplicaciones telefono accesos",EditDeck);
         if(mobile)add(1,0xe8ea,"Conectar móvil","Código QR, vínculos y permisos","telefono celular dispositivos app red pwa",ShowHub);
 
@@ -59,7 +60,7 @@ partial class Luz {
         add(3,0xe8a7,"Modos rápidos","Juego, cine y trabajo","herramientas presets programacion nocturno competitivo",()=>Navigate57(4));
         add(3,0xe790,"Apariencia","Colores e iconos del mando","tema paletas interfaz",Appearance62);
         add(3,0xe713,"Experiencia","Inicio, lectura y movimiento","accesibilidad animar audio sonido intro arranque",Preferences129);
-        add(3,0xe80f,"Mi inicio","Continuar y editar accesos","inicio continuar portada recientes atajos",HomeScreen129);
+        add(3,0xe80f,"Panel","Configurar el equipo y los accesos","inicio portada escritorio atajos personalizar",HomeScreen129);
         add(3,0xe8f1,"Catálogo","Recursos de Luma","coleccion plantillas",Catalog80);
 
         add(4,0xe9d9,"Monitor","Rendimiento en tiempo real","fps memoria cpu gpu temperaturas temperatura monitor",()=>Navigate57(1));
@@ -92,6 +93,8 @@ partial class Luz {
             if(page.action!=null&&!IsDisposed&&!Disposing){
                 BeginInvoke(new Action(()=>{
                     try{
+                        var panel=Front57==null?null:Front57.View as StartPage129;
+                        if(panel!=null){panel.GoTo129(page.action);return;}
                         if(page.action!=OpenAudio113&&page.action!=OpenSmart115&&!Home57())return;
                         Reveal();page.action();
                     }catch(Exception){MessageBox.Show(this,"Revisa si el módulo está instalado y disponible.","Luma");}
@@ -128,6 +131,11 @@ partial class Luz {
         readonly StudioButton117 less153,more153,clear153;
         internal Action action;
         internal int shelf,page153,pages153;
+        void BackExplore154(){
+            var app=TopLevelControl as Luz;
+            if(app!=null&&app.Front57!=null&&app.Front57.View==this)app.Back57();
+            else Close();
+        }
         internal void FocusSearch(){if(keys153!=null)DismissSearch153();search.Focus();search.SelectAll();}
         internal void SelectGroup153(int group){
             if(keys153!=null)DismissSearch153();
@@ -145,15 +153,15 @@ partial class Luz {
         }
         internal ExplorePage115(Link115[] links,int first){
             this.links=links;shelf=Math.Max(0,Math.Min(first,shelves115.Length-1));
-            BackColor=Studio117.Base;ForeColor=Studio117.Paper;ClientSize=new Size(884,540);Text="Luma · Menú";
+            BackColor=Studio117.Base;ForeColor=Studio117.Paper;ClientSize=new Size(884,540);Text="Luma · Explorar";
             DoubleBuffered=true;AutoScaleMode=AutoScaleMode.None;Font=new Font("Segoe UI",14,GraphicsUnit.Pixel);
-            var rail=new Panel{Bounds=new Rectangle(1,1,206,538),BackColor=Studio117.Tile};Controls.Add(rail);
+            var rail=new Panel{Bounds=new Rectangle(1,1,206,538),BackColor=PanelBase154};Controls.Add(rail);
             Radius53(rail,17);
             rail.Paint+=(o,e)=>{
                 var g=e.Graphics;
-                Studio117.Plate(g,rail.ClientRectangle,Studio117.Tint(Studio117.Tile,Studio117.Violet,10),Studio117.Tile,Studio117.Border,17);
+                Studio117.Plate(g,rail.ClientRectangle,Studio117.Tint(PanelBase154,PanelAccent154,7),PanelBase154,Studio117.Border,17);
                 Studio117.Text(g,"Explorar",new Rectangle(20,13,158,39),23,Studio117.Paper,true);
-                Ribbon56(g,20,63,159,18,Studio117.Violet,Studio117.Sea,.4);
+                using(var rule=new Pen(A(58,PanelAccent154)))g.DrawLine(rule,20,65,184,65);
                 Studio117.Text(g,"LB  /  RB",new Rectangle(15,457,175,24),15,Studio117.Sea,true,true);
                 Studio117.Text(g,"Cambiar categoría",new Rectangle(12,485,182,30),14,Studio117.Dim,false,true);
             };
@@ -161,10 +169,10 @@ partial class Luz {
                 int group=i;
                 var b=new StudioButton117(rail,shelves115[i],10,86+i*60,186,51,()=>{SelectGroup153(group);Ready153();});
                 b.RenderContent=(g,hot)=>{
-                    var tone=glows115[group];bool selected=search.Text.Trim()==""&&shelf==group;
-                    var wash=Studio117.Tint(Studio117.Tile,tone,selected?23:hot?13:1);
-                    Studio117.Plate(g,b.ClientRectangle,wash,Studio117.Tint(Studio117.Tile,tone,selected?8:2),hot?tone:selected?A(120,tone):Studio117.Border,12);
-                    Studio117.Glyph(g,symbols115[group],new Rectangle(8,5,34,40),19,tone);
+                    var tone=PanelAccent154;bool selected=search.Text.Trim()==""&&shelf==group;
+                    var wash=Studio117.Tint(PanelBase154,tone,selected?17:hot?12:3);
+                    Studio117.Plate(g,b.ClientRectangle,wash,Studio117.Tint(PanelBase154,tone,selected?8:2),hot?tone:selected?A(95,tone):A(20,tone),12);
+                    Studio117.Glyph(g,symbols115[group],new Rectangle(8,5,34,40),19,selected||hot?tone:PanelDim154);
                     Studio117.Text(g,b.Text,new Rectangle(48,3,131,44),16,selected?Color.White:Studio117.Dim,true);
                 };nav[i]=b;
             }
@@ -214,7 +222,7 @@ partial class Luz {
             page153=Math.Max(0,Math.Min(page153,pages153-1));
             var visible=result.Skip(page153*size153).Take(size153).ToArray();
             title.Text=term==""?shelves115[shelf]:"Resultados";
-            title.ForeColor=term==""?glows115[shelf]:Studio117.Paper;
+            title.ForeColor=term==""?PanelAccent154:Studio117.Paper;
             hint.Text=term==""?new[]{"Biblioteca y partidas","Mandos, audio y móvil","Iluminación y escenas","Tu estilo y tus perfiles","Rendimiento y espacio","Configuración y ayuda"}[shelf]:
                 result.Length==0?"Sin coincidencias":result.Length==1?"1 resultado":result.Length+" resultados"+(pages153>1?"   ·   "+(page153+1)+" / "+pages153:"");
             clear153.Text=search.TextLength>0?"Limpiar":"Ctrl + K";clear153.AccessibleName=clear153.Text;
@@ -226,12 +234,12 @@ partial class Luz {
             if(result.Length==0)Label51(body,"Prueba con «sonido», «mando» o «actualizar».",7,20,612,60,16,false);
             const int w=323;
             for(int i=0;i<visible.Length;i++){
-                var link=visible[i];var tint=glows115[link.group];
+                var link=visible[i];var tint=PanelAccent154;
                 var b=new StudioButton117(body,"",(i%2)*333,(i/2)*96,w,87,()=>{action=link.open;Close();});
                 b.AccessibleName=link.name;b.AccessibleDescription=link.detail;b.TabIndex=i;
                 b.RenderContent=(g,hot)=>{
-                    var start=Studio117.Tint(Studio117.Tile,tint,hot?23:8);
-                    Studio117.Plate(g,b.ClientRectangle,start,Studio117.Tile,hot?tint:Studio117.Tint(Studio117.Border,tint,18),15);
+                    var start=Studio117.Tint(PanelBase154,tint,hot?15:4);
+                    Studio117.Plate(g,b.ClientRectangle,start,PanelBase154,hot?tint:A(35,tint),14);
                     Studio117.Badge(g,link.glyph,13,23,41,tint,19);
                     Studio117.Text(g,link.name,new Rectangle(66,10,w-96,32),17,Studio117.Paper,true);
                     Studio117.Text(g,link.detail,new Rectangle(66,40,w-77,37),14,Studio117.Dim,false,false,true);

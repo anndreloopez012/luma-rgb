@@ -18,25 +18,56 @@ partial class Luz
     Layer57 Front57 { get { return layers57.LastOrDefault(); } }
     bool standalone57=false;
     int Current57 { get { return Front57==null?desktopTab:Front57.Tab; } }
-    bool Back57(){
+    // A full-width root (e.g. lighting) is painted by Luz itself rather
+    // than by an embedded Form. Remember its route back to the panel.
+    string panelTarget154;
+    bool ReturnPanel154(){
+        if(panelTarget154==null||Front57!=null||!Visible||Disposing||IsDisposed)return false;
+        var target=panelTarget154;panelTarget154=null;
+        HomeScreen129();
+        var page=Front57==null?null:Front57.View as StartPage129;
+        if(page!=null){
+            var button=page.Controls.OfType<Button>().FirstOrDefault(b=>b.AccessibleName==target);
+            if(button!=null&&button.CanFocus)button.Focus();
+        }
+        return page!=null;
+    }
+    bool Back57(bool user=true){
         var top=Front57;
         if(top==null)return true;
+        var panel=top.View as StartPage129;
+        if(user&&panel!=null&&panel.CancelEdit154())return false;
         top.View.Close();
-        return !layers57.Contains(top);
-    }
-    bool Home57(){
-        while(Front57!=null)if(!Back57())return false;
+        if(layers57.Contains(top))return false;
+        // Only user-initiated back may restore a side sheet. Setup, navigation
+        // and shutdown also unwind layers, but must never reopen the overlay.
+        if(user&&Front57==null&&!Disposing&&!IsDisposed){
+            if(panelTarget154==null)ReturnWide154();
+            else if(ScriptPage154(top.Tab))ReturnPanel154();
+        }
         return true;
     }
+    bool Home57(){
+        while(Front57!=null)if(!Back57(false))return false;
+        panelTarget154=null;
+        return true;
+    }
+    static bool ScriptPage154(int page){return page>=ModuleTab116&&page<ModuleTab116+names116.Length;}
     bool Start57(int page){
         if(standalone57)return true;
         Reveal();
-        if(Front57!=null&&Current57==page){
-            while(layers57.Count>1)if(!Back57())break;
+        // Retain a single desktop panel under embedded destinations. Script
+        // modules run their own dispatcher and require an empty host.
+        bool panel=layers57.Count>0&&layers57[0].View is StartPage129;
+        int keep=panel&&!ScriptPage154(page)?1:0;
+        if(Front57!=null&&(Current57==page||panel&&page==129)){
+            int root=page==129?1:keep+1;
+            while(layers57.Count>root)if(!Back57(false))break;
             if(Front57!=null){Front57.Host.Show();Front57.View.Show();Front57.View.Focus();}
             return false;
         }
-        if(!Home57())return false;
+        while(layers57.Count>keep)if(!Back57(false))return false;
+        if(page==129)panelTarget154=null;
         EndSearch42();dragY=-1;keys=false;focus=-1;
         return true;
     }

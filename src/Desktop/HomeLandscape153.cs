@@ -3,93 +3,103 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 
 partial class Luz {
-    // Render the landscape once per page. It needs neither a network connection
-    // nor a Playnite library, including on the first launch after setup.
-    static Bitmap HomeLandscape153(Size size){
+    // Local, deterministic artwork. The chosen lighting colour only tints the
+    // nebula. High contrast text and the focus ring are independent of RGB.
+    static Bitmap HomeLandscape153(Size size,Color light){
         var scene=new Bitmap(size.Width,size.Height);
         var rng=new Random(153);
-        var violet=Studio117.Violet;
-        var sea=Studio117.Sea;
-        var dark=Studio117.Tint(Studio117.Base,violet,9);
+        var aqua=PanelAccent154;
+        var night=PanelBase154;
+        var ice=Studio117.Tint(aqua,Color.White,70);
+        var veil=Studio117.Tint(light,C(0x596ec8),47);
         using(var g=Graphics.FromImage(scene))
-        using(var frame=Round(1,1,size.Width-2,size.Height-2,18)){
+        using(var frame=Round(1,1,size.Width-2,size.Height-2,13)){
             g.SmoothingMode=SmoothingMode.AntiAlias;
             g.SetClip(frame);
-            using(var sky=new LinearGradientBrush(new Point(0,0),new Point(0,210),dark,violet)){
-                sky.InterpolationColors=new ColorBlend{
-                    Positions=new[]{0f,.32f,.68f,.73f,1f},
-                    Colors=new[]{C(0x171842),Studio117.Tint(C(0x393886),violet,25),Studio117.Tint(C(0xffb9b6),violet,36),C(0x525199),C(0x171737)}
-                };
-                g.FillRectangle(sky,0,0,874,210);
-            }
-            using(var halo=new GraphicsPath()){
-                halo.AddEllipse(410,-83,477,340);
-                using(var glow=new PathGradientBrush(halo){CenterColor=A(178,sea),SurroundColors=new[]{A(0,sea)}})
-                    g.FillPath(glow,halo);
-            }
+            using(var sky=new LinearGradientBrush(new Point(0,0),new Point(0,size.Height),C(0x040c18),C(0x162238)))
+                g.FillRectangle(sky,0,0,size.Width,size.Height);
+            Halo154(g,430,86,240,146,A(115,veil));
+            Halo154(g,755,53,235,125,A(96,aqua));
             using(var dot=new SolidBrush(Color.White)){
-                for(int i=0;i<140;i++){
-                    float r=rng.Next(4,18)*.1f;
-                    dot.Color=A(rng.Next(70,240),Color.White);
-                    g.FillEllipse(dot,rng.Next(300,875),rng.Next(0,107),r,r);
+                for(int i=0;i<610;i++){
+                    float d=rng.Next(3,16)*.09f;
+                    int x=rng.Next(240,size.Width),y=rng.Next(0,size.Height);
+                    dot.Color=A(rng.Next(46,230),i%3==0?aqua:Color.White);
+                    g.FillEllipse(dot,x,y,d,d);
+                    if(i%53==0){
+                        Halo154(g,x,y,6,6,A(82,ice));
+                        g.FillEllipse(Brushes.White,x-.8f,y-.8f,1.6f,1.6f);
+                    }
                 }
             }
             var state=g.Save();
-            g.TranslateTransform(633,91);g.RotateTransform(-15);
-            using(var ring=new Pen(A(150,Color.White),1.3f))
-            using(var band=new Pen(A(64,sea),7))
-            using(var planet=new LinearGradientBrush(new Point(-35,-59),new Point(24,55),Studio117.Tint(sea,Color.White,65),violet)){
-                g.DrawEllipse(ring,-154,-20,308,40);
-                g.DrawEllipse(band,-140,-17,280,34);
-                g.FillEllipse(planet,-58,-58,116,116);
-                g.DrawEllipse(ring,-58,-58,116,116);
-                g.DrawArc(band,-140,-17,280,34,0,180);
-                g.DrawArc(ring,-154,-20,308,40,0,180);
-                g.DrawArc(ring,-124,-15,248,30,8,156);
+            g.TranslateTransform(635,70);
+            g.RotateTransform(-11);
+            Halo154(g,0,0,117,109,A(193,ice));
+            Halo154(g,0,0,306,38,A(215,aqua));
+            using(var disk=new Pen(Color.White)){
+                // Lensed emission behind the shadow. Keeping the core dark
+                // makes the two halves read as a single curved surface.
+                for(int i=0;i<140;i++){
+                    float r=42f+21f*(float)Math.Pow(rng.NextDouble(),2.3);
+                    disk.Color=A((int)(6+(63-r)*2.4),i%4==0?veil:i%2==0?aqua:ice);
+                    disk.Width=rng.Next(4,19)*.10f;
+                    g.DrawArc(disk,-r,-r,2*r,2*r,159,220);
+                }
+                for(int i=0;i<56;i++){
+                    float r=41f+i*.19f;
+                    disk.Color=A(38-i/2,ice);
+                    g.DrawArc(disk,-r,-r,2*r,2*r,0,180);
+                }
+                // Draw distant material first so that the shadow occludes it.
+                for(int i=0;i<148;i++){
+                    float r=rng.Next(98,331),h=7+r*.052f;
+                    float y=(float)(rng.NextDouble()*9-4);
+                    disk.Color=A((int)(5+(331-r)*.14),i%3==0?aqua:ice);
+                    disk.Width=rng.Next(3,13)*.1f;
+                    g.DrawArc(disk,-r,y-h,2*r,h*2,180,180);
+                }
+                using(var shadow=new SolidBrush(C(0x020610)))g.FillEllipse(shadow,-41,-41,82,82);
+                disk.Width=1.4f;disk.Color=ice;
+                g.DrawEllipse(disk,-41,-41,82,82);
+                // A fine, bright inner ring, then broader wisps at the edge.
+                for(int i=0;i<185;i++){
+                    float r=rng.Next(59,324),h=7+r*.052f;
+                    float y=(float)(rng.NextDouble()*13-6);
+                    disk.Color=A((int)(8+(323-r)*.23),i%9==0?veil:i%3==0?aqua:ice);
+                    disk.Width=rng.Next(3,16)*.1f;
+                    g.DrawArc(disk,-r,y-h,2*r,h*2,4,172);
+                }
+                disk.Color=A(217,Color.White);disk.Width=1.1f;
+                g.DrawArc(disk,-120,-13,240,26,1,178);
+                Halo154(g,-65,8,53,17,A(205,Color.White));
+                Halo154(g,53,10,49,14,A(187,ice));
             }
             g.Restore(state);
-            // The water and each ridge occupy different depth planes.
-            using(var streak=new Pen(Color.White)){
-                for(int i=0;i<125;i++){
-                    int y=rng.Next(149,210),x=632+rng.Next(-60,61);
-                    streak.Color=A(rng.Next(25,148),i%2==0?sea:violet);
-                    g.DrawLine(streak,x,y,x+rng.Next(2,23),y);
-                }
-            }
-            using(var far=new SolidBrush(C(0x605796)))
-                g.FillPolygon(far,new[]{new Point(230,149),new Point(399,80),new Point(487,126),new Point(554,98),new Point(594,124),new Point(616,119),new Point(653,139),new Point(691,111),new Point(705,117),new Point(764,77),new Point(874,144),new Point(874,149)});
-            using(var ridge=new SolidBrush(C(0x363668))){
-                g.FillPolygon(ridge,new[]{new Point(230,69),new Point(460,107),new Point(517,97),new Point(602,148),new Point(627,154),new Point(230,154)});
-                g.FillPolygon(ridge,new[]{new Point(673,155),new Point(724,139),new Point(788,95),new Point(817,107),new Point(874,72),new Point(874,155)});
-            }
-            using(var pines=new SolidBrush(C(0x191a3b))){
-                for(int side=0;side<2;side++){
-                    int sign=side==0?-1:1,origin=side==0?593:685;
-                    for(int i=0;i<330;i+=3){
-                        int x=origin+i*sign;
-                        int y=169-i*i/1100,h=rng.Next(6,10+i/6);
-                        g.FillRectangle(pines,x-2,y-2,5,10+i/12);
-                        for(int j=0;j<4;j++){
-                            int top=y-h+j*h/5,bottom=top+h*2/5+1,w=1+h*(4+j)/32;
-                            g.FillPolygon(pines,new[]{new Point(x,top),new Point(x-w,bottom),new Point(x+w,bottom)});
-                        }
-                    }
-                    g.FillPolygon(pines,new[]{new Point(origin,175),new Point(origin+100*sign,167),new Point(origin+225*sign,136),
-                        new Point(origin+335*sign,80),new Point(origin+335*sign,210),new Point(origin+115*sign,210)});
-                }
-            }
-            using(var shore=new SolidBrush(C(0x10132c))){
-                g.FillPolygon(shore,new[]{new Point(230,139),new Point(495,175),new Point(524,188),new Point(558,191),new Point(614,210),new Point(230,210)});
-                g.FillPolygon(shore,new[]{new Point(691,209),new Point(755,193),new Point(799,187),new Point(874,148),new Point(874,210)});
-            }
-            using(var mask=new LinearGradientBrush(new Point(0,0),new Point(875,0),dark,A(0,dark))){
-                mask.InterpolationColors=new ColorBlend{
-                    Positions=new[]{0f,.34f,.47f,.64f,1f},
-                    Colors=new[]{dark,dark,A(170,dark),A(0,dark),A(0,dark)}
+            // A moon and its rim light sit in the foreground.
+            using(var moon=new LinearGradientBrush(new Point(785,87),new Point(815,117),ice,C(0x091325))){
+                moon.WrapMode=WrapMode.TileFlipXY;
+                moon.InterpolationColors=new ColorBlend{
+                    Positions=new[]{0f,.08f,.29f,1f},Colors=new[]{ice,C(0x4a90af),C(0x16243d),C(0x080f1c)}
                 };
-                g.FillRectangle(mask,0,0,874,210);
+                g.FillEllipse(moon,779,82,39,39);
+            }
+            using(var mask=new LinearGradientBrush(new Point(0,0),new Point(543,0),night,A(0,night))){
+                mask.InterpolationColors=new ColorBlend{
+                    Positions=new[]{0f,.48f,.72f,1f},
+                    Colors=new[]{night,A(227,night),A(155,night),A(0,night)}
+                };
+                g.FillRectangle(mask,0,0,543,size.Height);
             }
         }
         return scene;
+    }
+
+    static void Halo154(Graphics g,int x,int y,int w,int h,Color colour){
+        using(var path=new GraphicsPath()){
+            path.AddEllipse(x-w,y-h,2*w,2*h);
+            using(var glow=new PathGradientBrush(path){CenterColor=colour,SurroundColors=new[]{A(0,colour)}})
+                g.FillPath(glow,path);
+        }
     }
 }

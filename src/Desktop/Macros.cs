@@ -132,6 +132,7 @@ partial class Luz
         InventoryMessage66(ref m);
         if(m.Msg==0xFE){extraDevices53.Remove(m.LParam);ClearRawPulses131(m.LParam);}
         if(m.Msg==0x312){
+            if(HotPanel154(m.WParam.ToInt32()))return;
             int id=m.WParam.ToInt32()-5100;
             if(armed51.Contains(id)&&!Mouse53(id)&&!PulseHotkey131(id))Run51(id);
         }

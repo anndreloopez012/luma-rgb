@@ -209,7 +209,20 @@ public partial class Pad
                "gameplay RB held before Home does not force quick");
         panels154.Update(350,true,true);
         try{
-            p.HomePanel154(380,true,true,false);
+            p.HomePanel154(355,true,false,false);
+            p.menu152=512;
+            Assert(p.HomePanel154(360,true,true,false)==PanelAction154.None&&
+                p.HomePanel154(365,false,true,false)==PanelAction154.None&&p.menu152==512&&activeHome150==null,
+                "visible panel takes RB through telemetry, no duplicate command or Home release");
+            p.menu152=0;p.HomePanel154(366,false,false,false);
+            p.menu152=256;
+            Assert(p.HomePanel154(368,true,false,false)==PanelAction154.None&&
+                p.HomePanel154(370,false,false,false)==PanelAction154.None&&p.menu152==256&&activeHome150==null,
+                "visible panel takes LB when returning to menu, no trailing close");
+            p.menu152=0;p.HomePanel154(372,true,false,false);
+            Assert(p.HomePanel154(375,false,true,false)==PanelAction154.None&&activeHome150==null,
+                "shoulder edge sampled with Home release suppresses trailing close");
+            p.HomePanel154(380,true,false,false);
             Assert(p.homeTarget150==null&&p.HomePanel154(400,false,false,false)==PanelAction154.Menu,
                 "visible panel closes with Home, never a force-close target");
             for(int t=420;t<=3650;t+=100)p.HomePanel154(t,true,false,false);

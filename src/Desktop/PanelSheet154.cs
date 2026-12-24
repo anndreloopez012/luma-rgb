@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using NAudio.CoreAudioApi;
+
+partial class Luz {
+    sealed partial class Sheet154 : Form {
+        readonly Luz app;
+        readonly Destination154 origin;
+        readonly bool preview;
+        readonly Stopwatch clock=Stopwatch.StartNew();
+        readonly Timer tick=new Timer{Interval=24};
+        readonly List<Entry> entries=new List<Entry>();
+        readonly Dictionary<string,Feed154> feeds=new Dictionary<string,Feed154>();
+        readonly Rectangle screen;
+        bool ending,restore,inGame,focusedOnce;
+        long focusRetry,ignoreUntil;
+        string page="",note="";
+        int selected,level=-1;
+        bool silent,micMuted,micKnown;
+        long heartbeat,redraw,lastRead,expires;
+        Pads62 pads=new Pads62();
+        internal bool RightSide{get;private set;}
+        sealed class Entry {
+            internal string id,title,sub;
+            internal int icon;
+            internal Action run;
+            internal Action<int> adjust;
+            internal bool active;
+        }
+        protected override CreateParams CreateParams{
+            get{var p=base.CreateParams;p.ExStyle|=0x80;return p;}
+        }
+        internal Sheet154(Luz parent,Destination154 at,bool test){
+            app=parent;origin=at;preview=test;
+            DoubleBuffered=true;FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
+            AutoScaleMode=AutoScaleMode.None;MaximizeBox=MinimizeBox=ShowInTaskbar=false;
+            BackColor=Color.FromArgb(10,17,29);TopMost=!test;
+            screen=test?new Rectangle(0,0,1920,1080):Screen.FromHandle(at.Alive?at.previous:parent.Handle).Bounds;
+            RightSide=at.right;page=at.page;Place();Read();
+            Populate(at.key);Animate();
+            tick.Tick+=delegate{Step();};
+        }
+        void Place(){
+            Text=RightSide?"Luma · Ajustes rápidos":"Luma · Menú de juego";
+            int width=Math.Min(screen.Width,(int)(screen.Height*.507));
+            MinimumSize=MaximumSize=new Size(width,screen.Height);
+            Bounds=new Rectangle(RightSide?screen.Right-width:screen.Left,screen.Top,width,screen.Height);
+        }
+        protected override void OnShown(EventArgs e){base.OnShown(e);if(!preview&&!ending)tick.Start();}
+        protected override void OnDeactivate(EventArgs e){
+            base.OnDeactivate(e);
+            if(!preview&&!ending&&Visible)End(false);
+        }
+        protected override void OnFormClosed(FormClosedEventArgs e){
+            tick.Stop();app.Release154(this);
+            base.OnFormClosed(e);
+            if(restore)origin.Focus();
+        }
+        protected override void Dispose(bool disposing){
+            if(disposing){tick.Dispose();if(!preview)app.Release154(this);}
+            base.Dispose(disposing);
+        }
+        internal void End(bool back){
+            if(ending)return;
+            ending=true;restore=back;tick.Stop();
+            if(!preview)Close();
+        }
+        static int Buttons(int raw){return ((raw&15)<<12)|((raw&240)>>4)|(raw&768);}
+        sealed class Feed154 {
+            readonly PadGesture153 gesture=new PadGesture153();
+            int accept=-1,seq=-1;
+            long session=-1;
+            internal Keys Sample(LivePad62 p,long now){
+                bool first=session!=p.session81||seq<0;
+                if(first)gesture.Reset();
+                int bits=p.menu152;
+                // Short presses can fit between two samples of the shared input frame.
+                if(!first&&bits==0){
+                    if(p.accept152>accept)bits=1;
+                    else if(p.sequence152>seq)bits=p.press152;
+                }
+                seq=p.sequence152;accept=p.accept152;session=p.session81;
+                return gesture.Step(Buttons(bits),now);
+            }
+            internal Keys Native(int input,long now){return gesture.Step(input,now);}
+        }
+        Keys Sample(long now){
+            pads=app.GetPads62()??new Pads62();
+            var present=new HashSet<string>();
+            Keys action=Keys.None;
+            foreach(var pad in pads.pads){
+                string id=pad.id+"#"+pad.player132;
+                present.Add(id);
+                Feed154 f;if(!feeds.TryGetValue(id,out f))feeds[id]=f=new Feed154();
+                var key=f.Sample(pad,now);
+                if(action==Keys.None)action=key;
+            }
+            if(present.Count==0){
+                present.Add("native");
+                Feed154 f;if(!feeds.TryGetValue("native",out f))feeds["native"]=f=new Feed154();
+                action=f.Native(PadInput60(true),now);
+            }
+            foreach(var k in feeds.Keys.Where(k=>!present.Contains(k)).ToArray())feeds.Remove(k);
+            return action;
+        }
+        void Step(){
+            if(ending)return;
+            long now=clock.ElapsedMilliseconds;
+            if(now>=heartbeat){app.Pulse154();heartbeat=now+250;}
+            var foreground=GetForegroundWindow();
+            if(foreground!=Handle){
+                // Do not interpret controller actions until Windows has actually
+                // given us focus. Never pull the user back after an Alt+Tab.
+                if(focusedOnce||now>1150||foreground!=IntPtr.Zero&&foreground!=origin.previous&&now>220){
+                    End(false);
+                    return;
+                }
+                if(now>=focusRetry){focusRetry=now+210;Activate();Focus154(Handle);}
+                return;
+            }
+            focusedOnce=true;
+            if(now<ignoreUntil)return;
+            try{
+                Keys k=Sample(now);
+                if(k!=Keys.None)Navigate(k);
+            }catch{feeds.Clear();}
+            if(ending)return;
+            if(now>lastRead+950){
+                lastRead=now;Read();Populate(entries[selected].id);
+            }
+            if(now>expires&&note!=""){note="";Invalidate();}
+            if(now>=redraw||Animating){redraw=now+950;Invalidate();}
+        }
+        void Read(){
+            if(preview){level=46;micKnown=true;return;}
+            if(!RightSide){
+                try{
+                    System.Threading.EventWaitHandle flag;
+                    if(System.Threading.EventWaitHandle.TryOpenExisting(@"Local\Luma.Playnite154.Playing",System.Security.AccessControl.EventWaitHandleRights.Synchronize,out flag)){
+                        using(flag)inGame=flag.WaitOne(0);
+                    }else inGame=false;
+                }catch{inGame=false;}
+                if(inGame)page="";
+                return;
+            }
+            Volume(false,-1);
+            try{micMuted=Mic(false);micKnown=true;}catch{micKnown=false;}
+        }
+        void Volume(bool toggle,int value){
+            if(preview)return;
+            try{
+                using(var e=new MMDeviceEnumerator())
+                using(var device=e.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia)){
+                    var vol=device.AudioEndpointVolume;
+                    if(toggle)vol.Mute=!vol.Mute;
+                    if(value>=0){
+                        vol.MasterVolumeLevelScalar=Math.Min(100,value)/100f;
+                        if(value>0&&vol.Mute)vol.Mute=false;
+                    }
+                    level=(int)Math.Round(vol.MasterVolumeLevelScalar*100);
+                    silent=vol.Mute;
+                }
+            }catch{level=-1;if(toggle||value>=0)Notify("Conecta una salida de audio");}
+        }
+        void Notify(string message){note=message;expires=clock.ElapsedMilliseconds+2400;Invalidate();}
+        void Light(int target){
+            if(!app.enabled)app.enabled=true;
+            app.ClearSmart();app.brightness=Math.Max(1,Math.Min(100,target));app.Save();
+        }
+        void Power(){app.ClearSmart();app.enabled=!app.enabled;app.Save();}
+        void ColorAt(int i){
+            app.normal=palette[(i+palette.Length)%palette.Length];app.SetMode(0);
+        }
+        void Wide(Action command){
+            origin.key=entries[selected].id;origin.page=page;origin.right=RightSide;
+            End(false);if(!preview)app.Wide154(origin,command);
+        }
+        void Route(string route){End(false);if(!preview)app.Route154(route);}
+        void Add(string id,int icon,string title,string sub,Action run,Action<int> adjust=null,bool active=false){
+            entries.Add(new Entry{id=id,icon=icon,title=title,sub=sub,run=run,adjust=adjust,active=active});
+        }
+        void Link(string route,int icon,string title,string sub=""){
+            Add(route,icon,title,sub,()=>Route(route));
+        }
+        void Populate(string focus){
+            entries.Clear();
+            bool controls=preview||app.edition110.Has("controllers");
+            bool lights=preview||app.edition110.Has("lighting");
+            if(!RightSide&&page=="more"){
+                Link("Console",0xe7fc,"Mi consola","Emuladores, streaming y actividad");
+                Link("Profile",0xe77b,"Mi perfil","Jugador y preferencias");
+                Link("Music",0xe8d6,"Música");
+                Link("Classic",0xe8a9,"Vista clásica");
+                Link("Native",0xe713,"Ajustes de Playnite");
+            }else if(!RightSide){
+                if(inGame)Add("resume",0xe768,"Volver al juego","Cerrar este panel",()=>End(true));
+                Link("Home",0xe80f,"Inicio","Continúa donde lo dejaste");
+                Link("Library",0xe8f1,"Biblioteca");
+                Link("Search",0xe721,"Buscar");
+                Link("Friends",0xe716,"Amigos");
+                if(!inGame)Link("Store",0xe7bf,"Tienda");
+                if(!inGame)Add("more",0xe712,"Más en Playnite","Consolas, perfil, música y ajustes",()=>Sub("more"));
+                Add("panel",0xe713,"Panel de control","Todos los ajustes de Luma",()=>Wide(app.HomeScreen129));
+            }else if(page=="audio"){
+                if(!preview&&app.audioHub113!=null){
+                    var snap=app.audioHub113.Snapshot;
+                    if(snap!=null&&snap.profiles!=null){
+                        int count=snap.profiles.Length;
+                        audioOffset=Math.Min(audioOffset,Math.Max(0,(count-1)/5*5));
+                        foreach(var prof in snap.profiles.Skip(audioOffset).Take(5)){
+                            string id=prof.id;
+                            Add("audio."+id,0xe767,prof.name,id==snap.active?"En uso":"",()=>{
+                                if(app.audioHub113.Busy){Notify("Espera a que termine el cambio");return;}
+                                app.audioHub113.Select(id);Notify("Aplicando perfil…");
+                            },null,id==snap.active);
+                        }
+                        if(count>5)Add("next",0xe8ab,"Más perfiles",(audioOffset+1)+"–"+Math.Min(count,audioOffset+5)+" de "+count,
+                            ()=>{audioOffset=audioOffset+5<count?audioOffset+5:0;Sub("audio");});
+                    }
+                }
+                Add("audioFull",0xe9e9,"Configurar audio","Salidas, programas y perfiles",()=>Wide(app.OpenAudio113));
+            }else if(page=="lights"&&lights){
+                string[] titles={"Color fijo","Seguir la pantalla","Solo en juegos"};
+                for(int j=0;j<3;j++){
+                    int i=j;Add("mode"+i,new[]{0xe790,0xe7f4,0xe7fc}[i],titles[i],"",()=>app.SetMode(i),null,app.enabled&&app.mode==i);
+                }
+                Add("color",0xe790,"Paleta","",()=>ColorAt(Array.IndexOf(palette,app.normal)+1),
+                    n=>ColorAt(Array.IndexOf(palette,app.normal)+n));
+                Brightness();
+                Add("power",0xe7e8,app.enabled?"Apagar luces":"Encender luces","",Power);
+                Add("zones",0xe713,"Zonas y efectos","",()=>Wide(()=>app.Navigate57(0)));
+            }else if(page=="pad"&&controls){
+                string[] codes={"","xbox","ps","switch"},names={"Automático","Xbox","PlayStation","Nintendo"};
+                for(int j=0;j<4;j++){
+                    string code=codes[j];
+                    Add("pad"+j,0xe7fc,names[j],j==0?"Seguir el perfil del juego":"",()=>{
+                        if(pads.xboxForced){Notify("Xbox requiere su propio modo");return;}
+                        app.padTemporary61=code;app.PadTick61();
+                        // After exchanging A/B require a fresh neutral sample on each pad.
+                        feeds.Clear();ignoreUntil=clock.ElapsedMilliseconds+215;
+                    },null,pads.xboxForced?j==1:app.padTemporary61==code);
+                }
+                Add("players",0xe716,"Jugadores","Orden y conexión de los mandos",()=>Wide(app.OpenRoom152));
+                Add("maps",0xe9e9,"Configurar mando","Botones, sensibilidad y calibración",()=>Wide(app.OpenPad61));
+            }else{
+                page="";
+                Add("level",silent?0xe74f:0xe767,"Volumen",level<0?"Sin salida":"",()=>Volume(true,-1),
+                    d=>Volume(false,Math.Max(0,level+5*d)));
+                Add("mic",micMuted?0xe74f:0xe720,"Micrófono",micKnown?micMuted?"Silenciado":"Activo":"Sin entrada",()=>{
+                    try{micMuted=Mic(true);micKnown=true;}catch{Notify("Conecta un micrófono");}
+                });
+                string current="Perfiles";
+                if(!preview&&app.audioHub113!=null){
+                    var snap=app.audioHub113.Snapshot;
+                    if(snap!=null&&snap.profiles!=null){
+                        var active=snap.profiles.FirstOrDefault(p=>p.id==snap.active);if(active!=null)current=active.name;
+                    }
+                }
+                Add("audio",0xe7f6,"Audio",current,()=>{audioOffset=0;Sub("audio");});
+                if(lights){
+                    Brightness();
+                    Add("lights",0xe793,"Iluminación",!app.enabled?"Apagada":app.mode==0?"Fijo":app.mode==1?"Pantalla":"Solo en juegos",()=>Sub("lights"));
+                }
+                if(controls)Add("pad",0xe7fc,"Mandos",pads.pads.Length==0?"Sin conectar":pads.pads.Length+" en línea",()=>Sub("pad"));
+                Add("keys",0xe765,"Teclado y mouse","",()=>Wide(app.Teclado154));
+                Add("options",0xe713,"Todos los ajustes","",()=>Wide(app.HomeScreen129));
+            }
+            selected=Math.Max(0,entries.FindIndex(x=>x.id==focus));
+            Invalidate();
+        }
+        int audioOffset;
+        void Brightness(){
+            Add("brightness",0xe706,"Brillo RGB","",Power,d=>Light(app.brightness+5*d));
+        }
+        void Sub(string next){
+            string old=page;page=next;note="";Populate(next==""?old:"");Animate();
+        }
+        internal void Switch(bool right){
+            if(RightSide==right){if(page!="")Sub("");return;}
+            RightSide=right;page="";note="";Place();Read();Populate("");Animate();
+        }
+        void Run(Action act){
+            if(act==null||ending)return;
+            var here=entries[selected];
+            try{act();}catch{if(!ending)Notify("No se pudo aplicar el cambio");}
+            if(!ending&&entries.Contains(here))Populate(here.id);
+        }
+        void Navigate(Keys key){
+            if(ending)return;
+            var entry=entries[selected];
+            if(key==Keys.PageUp)Switch(false);
+            else if(key==Keys.PageDown)Switch(true);
+            else if(key==Keys.Escape||key==Keys.Back){
+                if(page!="")Sub("");else End(true);
+            }else if(key==Keys.Up||key==Keys.Down)Choose((selected+entries.Count+(key==Keys.Up?-1:1))%entries.Count);
+            else if(key==Keys.Enter||key==Keys.Space)Run(entry.run);
+            else if(key==Keys.Y&&!RightSide)Route("Search");
+            else if(key==Keys.Right||key==Keys.Left){
+                if(entry.adjust!=null)Run(()=>entry.adjust(key==Keys.Right?1:-1));
+                else if(page!=""&&((key==Keys.Left&&!RightSide)||(key==Keys.Right&&RightSide)))Sub("");
+                else if(page==""&&(entry.id=="more"&&key==Keys.Right||
+                    key==Keys.Left&&(entry.id=="audio"||entry.id=="lights"||entry.id=="pad")))Run(entry.run);
+            }
+        }
+        protected override bool ProcessCmdKey(ref Message msg,Keys key){
+            if(key==Keys.Escape||key==Keys.Back||key==Keys.Space||key==Keys.Enter||key==Keys.Y||
+                key==Keys.PageUp||key==Keys.PageDown||key>=Keys.Left&&key<=Keys.Down){
+                Navigate(key);return true;
+            }
+            return base.ProcessCmdKey(ref msg,key);
+        }
+    }
+}

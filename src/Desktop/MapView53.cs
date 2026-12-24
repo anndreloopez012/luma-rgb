@@ -33,10 +33,10 @@ partial class Luz
         };
         timer.Start();changed();
     }
-    void MacroView51(Panel body)
+    void MacroView51(Panel body,bool keyboard=false)
     {
         var studio=new Studio132(this,Math.Max(434, Math.Min(642,body.ClientSize.Height-2)));
         body.Controls.Add(studio);
-        studio.Start();
+        studio.Start(keyboard);
     }
 }

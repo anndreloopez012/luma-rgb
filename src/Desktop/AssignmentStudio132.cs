@@ -35,9 +35,9 @@ partial class Luz {
             motion.Tick+=Animate;
             status.Tick+=CheckStatus;
         }
-        public void Start(){
+        public void Start(bool keyboard=false){
             g604=app.G60460;
-            SelectTab(0);
+            SelectTab(keyboard?1:0);
             app.WatchPulses131(this,Pulse,()=>screen==View.Home||capturing,CaptureKey);
             app.ProgramsReady131+=Available;
             app.WatchArt102(this,()=>{if(screen==View.Apps&&page!=null)page.Invalidate(true);});

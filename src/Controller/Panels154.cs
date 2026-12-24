@@ -91,7 +91,7 @@ public partial class Pad {
         if(panels154.Update(now,shown,pulse))ResetInput154();
     }
 
-    bool priorShoulder154,releaseAim154,releaseStick154;
+    bool priorShoulder154,priorLeft154,releaseAim154,releaseStick154;
     bool StickReady154(bool panel){
         // Navigation is a digital direction beyond 19000. Do not let the
         // direction used to close a panel leak into gameplay, even for a
@@ -104,16 +104,25 @@ public partial class Pad {
     PanelAction154 HomePanel154(long now,bool held,bool shoulder,bool legacy){
         bool press=shoulder&&!priorShoulder154;
         priorShoulder154=shoulder;
+        bool left=(menu152&256)!=0;
+        bool leftPress=left&&!priorLeft154;
+        priorLeft154=left;
         bool muted=panels154.Muted(now);
         // Home first, then a fresh RB on the SAME controller. An RB held by
         // gameplay does not change Home. Resolve this *before* the long-press
         // timer, so even a slow chord cancels the close preview safely.
         bool fresh=homeLast150>=0&&now>=homeLast150&&now-homeLast150<=HomeGap150;
-        if(held&&press&&!legacy&&!muted&&fresh&&
-            (activeHome150==this||(activeHome150==null&&!homeLatch150))){
+        bool owns=activeHome150==this;
+        bool start=held&&activeHome150==null&&!homeLatch150;
+        // A visible sheet already consumes the shoulder via menu152. Do
+        // not send Quick or a trailing Menu that would close the new side.
+        // Include the release frame in case the two edges were sampled together.
+        bool switchSide=panels154.visible&&(press||leftPress);
+        if(!legacy&&fresh&&(owns||start)&&(switchSide||held&&press&&!muted)){
             CancelHome150();
+            homeLatch150=held;
             homeLast150=now;
-            return PanelAction154.Quick;
+            return switchSide?PanelAction154.None:PanelAction154.Quick;
         }
         bool tap=StepHome150(now,held,legacy||muted);
         return tap&&!legacy?PanelAction154.Menu:PanelAction154.None;

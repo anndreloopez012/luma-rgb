@@ -55,7 +55,7 @@ partial class Luz{
                 }
             }
             app.Navigate57(4);expect(4);snap("tools58");
-            app.Navigate57(0);expect(0);snap("lights153");click(665);expect(MenuTab115);snap("menu153");app.Back57();app.Navigate57(4);
+            app.Navigate57(0);expect(0);snap("lights153");click(420);expect(MenuTab115);snap("menu153");app.Back57();app.Navigate57(4);
             app.ShowHealth80();expect(4);snap("diagnostico80");
             app.Prepare152();expect(4);snap("individual152");app.preflight152=1;snap("cooperativo152");app.preflight152=2;snap("stream152");
             app.Maintenance80();expect(4);snap("taller80");
@@ -64,8 +64,9 @@ partial class Luz{
             app.desktopTab=3;app.nextLibrary80=DateTime.MaxValue;
             app.library[0].seconds=7350;app.library[0].favorite=true;app.library[0].total=64;app.library[0].unlocked=8;
             app.library[1].installed=false;snap("biblioteca80");app.Navigate57(4);
-            click(367);expect(2);snap("edit57");
+            click(300);expect(129);app.Front57.View.Controls.OfType<Button>().Single(b=>b.Text=="Deck").PerformClick();Application.DoEvents();expect(2);snap("edit57");
             var deck=app.Front57.View;
+            if(app.layers57.Count!=2||!(app.layers57[0].View is StartPage129))throw new Exception("Panel debe seguir detrás del editor");
             var entry=LocalDeck60(Path.Combine(dir,"pc.json"));
             var hist=new History60(Path.Combine(dir,"draft-test.json"),entry);
             entry.panels[0].keys[0].title="Uno";hist.Push(entry);
@@ -88,7 +89,7 @@ partial class Luz{
 
             deck.Controls.OfType<Button>().First(b=>b.Text=="Icono de la acción").PerformClick();
             snap("select57");
-            if(app.layers57.Count!=2)throw new Exception("picker");
+            if(app.layers57.Count!=3)throw new Exception("picker");
             app.Back57();expect(2);
             var grid57=deck.Controls.OfType<Panel>().First(c=>c.Controls.Count>=12);
             deck.Controls.OfType<Button>().First(b=>b.Text=="Widgets").PerformClick();
@@ -111,7 +112,7 @@ partial class Luz{
             deck.Controls.OfType<Button>().First(b=>b.Text=="Favoritos").PerformClick();snap("fav57");
             deck.Controls.OfType<Button>().First(b=>b.Text.StartsWith("Tecla ")).PerformClick();
             deck.Controls.OfType<Button>().First(b=>b.Text=="Secuencia").PerformClick();snap("seq57");
-            if(app.layers57.Count!=2)throw new Exception("sequence");
+            if(app.layers57.Count!=3)throw new Exception("sequence");
             app.Front57.View.Controls.OfType<Button>().First(b=>b.Text=="Aplicar").PerformClick();
             expect(2); // discard prompt is not part of this fixture
             deck.Controls.OfType<Button>().First(b=>b.Text=="Guardar en el móvil").PerformClick();

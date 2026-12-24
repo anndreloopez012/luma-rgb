@@ -175,42 +175,32 @@ partial class Luz
         return snapshot.TryGetValue(name, out value) && value != null ? value.ToString() + unit : "—";
     }
 
-    // The spine stays in place under every embedded view. A hidden module
-    // does not leave a dead button or move the menu/back targets.
+    // Keep the same four targets in the same order, regardless of modules.
+    // The edge buttons open the exact same panels as the controller.
+    static Color PanelAccent154 {get{return look62==Looks62[0]?C(0x61e9dc):Studio117.Sea;}}
+    static Color PanelBase154 {get{return look62==Looks62[0]?C(0x0c1422):Studio117.Base;}}
+    static Color PanelDim154 {get{return C(0x9eadc4);}}
+    void HeaderItem154(int x,int width,int icon,string label,Action run,bool active,bool drawer){
+        bool hot=Hit(x,11,width,40,run);
+        var tone=PanelAccent154;
+        if(active||hot||drawer)
+            Studio117.Plate(g,new Rectangle(x,11,width,40),Studio117.Tint(PanelBase154,tone,active?21:hot?14:8),
+                Studio117.Tint(PanelBase154,tone,active?11:5),A(active?100:hot?80:37,tone),11);
+        Ico(icon,x+21,31,16,active||drawer||hot?tone:PanelDim154);
+        Studio117.Text(g,label,new Rectangle(x+33,11,width-43,40),15,active||hot?white:Studio117.Paper,true,true);
+    }
     void Header42()
     {
-        string[] labels={"Inicio","Juegos","Deck","Luces","Audio","Mando","Menú"};
-        int[] pages={129,3,2,0,113,9,MenuTab115};
-        int[] glyphs={0xe80f,0xe8f1,0xe80a,0xe793,0xe767,0xe7fc,0xe700};
-        int[] widths={78,87,72,78,77,83,84};
-        int x=129;
-        for(int i=0;i<pages.Length;i++){
-            int id=pages[i],w=widths[i];
-            if(id==9&&!edition110.Has("controllers")||id==0&&!edition110.Has("lighting"))continue;
-            bool menu=id==MenuTab115;
-            if(menu)x=630;
-            bool hot=Hit(x,11,w,40,()=>{
-                if(id==MenuTab115){if(Current57==MenuTab115)Back57();else Explore115();}
-                else if(id==129)HomeScreen129();
-                else if(id==113)OpenAudio113();
-                else if(id==9)OpenPad61();
-                else Navigate57(id);
-            });
-            bool active=Current57==id;
-            var tone=menu?lav:mint;
-            if(active||hot||menu){
-                Studio117.Plate(g,new Rectangle(x,11,w,40),Studio117.Tint(bg,tone,active?24:hot?14:9),
-                    Studio117.Tint(bg,tone,active?12:6),A(active?120:hot?89:56,tone),11);
-            }
-            Ico(glyphs[i],x+15,31,15,active?tone:hot?white:menu?lav:muted);
-            Studio117.Text(g,labels[i],new Rectangle(x+25,12,w-30,38),14,active||hot?white:menu?lav:C(0xd6d9e9),true,true);
-            if(active)Box(x+w/2-13,55,26,3,1,tone);
-            x+=w+4;
-        }
+        HeaderItem154(129,105,0xe700,"Menú",()=>Panel154(false),false,true);
+        HeaderItem154(251,103,0xe80f,"Panel",()=>{if(!ReturnPanel154())HomeScreen129();},Current57==129,false);
+        HeaderItem154(363,124,0xe721,"Explorar",()=>{
+            if(Current57==MenuTab115)Back57();else Explore115();
+        },Current57==MenuTab115,false);
+        HeaderItem154(537,177,0xe9e9,"Ajustes rápidos",()=>Panel154(true),false,true);
         if(Front57!=null){
             bool hot=Hit(722,11,86,40,()=>Back57());
-            Ico(0xe72b,738,31,15,hot?mint:lav);
-            Studio117.Text(g,"Volver",new Rectangle(750,11,54,40),14,hot?white:muted,true,true);
+            Ico(0xe72b,738,31,15,hot?PanelAccent154:PanelDim154);
+            Studio117.Text(g,"Volver",new Rectangle(750,11,54,40),14,hot?white:Studio117.Dim,true,true);
         }else if(desktopTab==0){
             Switch(748,19,enabled,()=>{enabled=!enabled;Save();});
         }
@@ -229,7 +219,7 @@ partial class Luz
         {
             Dot(35, 591, 4, hub == null ? muted : mint);
             Txt(hub == null ? "Acceso móvil desactivado" : "Acceso móvil activo", 50, 591, 14, muted);
-            if(desktopTab!=4)Chip("Panel rápido", 422, 574, 147, OpenPanel, false, 0xe80a);
+            if(desktopTab!=4)Chip("Luz reactiva", 422, 574, 147, OpenPanel, false, 0xe80a);
             if(edition110.Has("mobile"))Chip("Conectar móvil", 735, 574, 158, ShowHub, false, 0xe8ea);
         }
     }

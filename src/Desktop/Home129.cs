@@ -4,7 +4,7 @@ using System.IO;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using System.Threading.Tasks;
+
 using Microsoft.Win32;
 
 partial class Luz {
@@ -50,22 +50,6 @@ partial class Luz {
     static void Tone129(){
         if(tones129)try{System.Media.SystemSounds.Asterisk.Play();}catch{}
     }
-    static Color Cover129(Bitmap art,Color fallback){
-        if(art==null)return fallback;
-        double best=0;Color result=fallback;
-        for(int i=1;i<12;i++)for(int j=1;j<12;j++){
-            var c=art.GetPixel(art.Width*i/12,art.Height*j/12);
-            double score=c.GetSaturation()*(1-Math.Abs(.55-c.GetBrightness())*2);
-            if(c.A>210&&score>best){best=score;result=c;}
-        }
-        return best<.15?fallback:Studio117.Tint(result,Color.White,34);
-    }
-    static Shortcut[] Recent129(Shortcut[] all){
-        var ready=all.Where(a=>a.installed&&!a.downloading&&(a.game!=null||a.source=="Steam"||a.source=="Epic"));
-        var recent=ready.Where(a=>!String.IsNullOrEmpty(a.last)).OrderByDescending(a=>a.last,StringComparer.Ordinal).Take(8).ToArray();
-        // Newly imported libraries may have no play history yet.
-        return recent.Length>0?recent:ready.OrderByDescending(a=>a.favorite).ThenBy(a=>a.name).Take(8).ToArray();
-    }
     async void HomeScreen129(){
         if(!Start57(129))return;
         using(var view=new StartPage129(this)){
@@ -73,83 +57,68 @@ partial class Luz {
             if(view.go!=null&&!IsDisposed&&!Disposing)BeginInvoke(view.go);
         }
     }
+
+    // Playnite owns game discovery and history. This panel is for hardware,
+    // shortcuts and getting back to Playnite, even on a fresh installation.
     sealed class StartPage129:Form{
         readonly Luz app;
-        readonly Timer motion=new Timer{Interval=45};
-        readonly StudioButton117 console,hero,prev,next,edit;
-        readonly StudioButton117[] tiles=new StudioButton117[4];
+        readonly StudioButton117 console,edit;
+        readonly StudioButton117[] cards=new StudioButton117[6],tiles=new StudioButton117[4];
         readonly int[] pins;
+        readonly int[] routes=new int[6];
         readonly bool preview;
         readonly Bitmap landscape;
-        Shortcut[] games=new Shortcut[0];
-        Bitmap art;
-        Color ambient;
-        bool loaded,editing,scanning,playnite;
-        int current,revision;
-        double phase;
+        int count;
+        bool editing,playnite;
         public Action go;
         public StartPage129(Luz host,bool mock=false){
-            preview=mock;
-            app=host;BackColor=Studio117.Base;ForeColor=Studio117.Paper;Text="Luma · Mi inicio";ClientSize=new Size(884,540);
+            preview=mock;app=host;
+            BackColor=Studio117.Base;ForeColor=Studio117.Paper;Text="Luma · Panel";ClientSize=new Size(884,540);
             AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;KeyPreview=true;
-            console=new StudioButton117(this,"Inicio Luma",5,5,874,210,()=>{
-                if(File.Exists(PlaynitePath))app.Launch42("console");else GoTo129(app.Modules123);
+            console=new StudioButton117(this,"Inicio Luma",5,4,874,146,()=>{
+                if(preview)return;
+                if(File.Exists(PlaynitePath))app.Route154("Home");else GoTo129(app.Modules123);
             });
-            landscape=HomeLandscape153(console.ClientSize);
+            landscape=HomeLandscape153(console.ClientSize,app.autoTone129?C(app.normal):Studio117.Violet);
             console.RenderContent=PaintConsole;
             ConsoleStatus();
-            hero=new StudioButton117(this,"Continuar jugando",5,228,546,168,()=>{
-                if(games.Length==0){GoTo129(()=>app.Navigate57(3));return;}
-                if(Smart115.ConsoleGames(stream115).Length>0){MessageBox.Show(this,"Hay una sesión en curso. Vuelve al juego o ciérralo antes de lanzar otro.","Luma");return;}
-                app.Launch42(games[current].id);
-            });
-            hero.AccessibleName="Abrir biblioteca";
-            hero.RenderContent=PaintHero;
-            prev=new StudioButton117(this,"‹",501,228,50,79,()=>Step(-1)){AccessibleName="Juego anterior",Visible=false};
-            next=new StudioButton117(this,"›",501,317,50,79,()=>Step(1)){AccessibleName="Juego siguiente",Visible=false};
-            prev.RenderContent=(g,hot)=>Arrow(g,prev,0xe76b,hot);
-            next.RenderContent=(g,hot)=>Arrow(g,next,0xe76c,hot);
-            bool pads=app.edition110.Has("controllers");
-            ActionCard(228,"Preparar partida",pads?"Revisa sonido y mandos":"Revisa sonido y perfiles",0xe73e,Studio117.Sea,app.Prepare152);
-            if(pads)ActionCard(317,"Sala de jugadores","Ordena y prueba tus mandos",0xe716,Studio117.Violet,app.OpenRoom152);
-            else if(app.edition110.Has("mobile"))ActionCard(317,"Conectar móvil","Vincula tu teléfono por QR",0xe8ea,Studio117.Violet,app.ShowHub);
-            else ActionCard(317,"Perfiles inteligentes","Ajustes para cada juego",0xe77b,Studio117.Violet,app.OpenSmart115);
 
-            edit=new StudioButton117(this,"Personalizar",732,408,147,38,()=>{
-                editing=!editing;edit.AccessibleName=edit.Text=editing?"Terminar edición":"Personalizar";RefreshTiles();
-            });
-            // Display a usable alternative for a removed module without changing saved pins.
+            // Keep the saved IDs intact if a module is temporarily missing. An
+            // existing personalized shortcut takes precedence over the same card.
             pins=app.pins129.ToArray();
-            for(int i=0;i<tiles.Length;i++){
+            for(int i=0;i<pins.Length;i++)
                 if(!app.Available129(pins[i]))pins[i]=new[]{16,17,1,3}.First(id=>!pins.Contains(id));
+            BuildCards();
+
+            edit=new StudioButton117(this,"Editar",748,403,131,38,()=>SetEdit(!editing));
+            edit.TabIndex=7;edit.AccessibleDescription="Elegir qué accesos aparecen en el panel";
+            edit.RenderContent=(g,hot)=>{
+                var tone=PanelAccent154;
+                Studio117.Plate(g,edit.ClientRectangle,Studio117.Tint(PanelBase154,tone,hot?15:6),PanelBase154,A(hot?134:53,tone),11);
+                Studio117.Glyph(g,editing?0xe73e:0xe70f,new Rectangle(10,1,28,36),15,tone);
+                Studio117.Text(g,edit.Text,new Rectangle(40,1,78,36),15,tone,true,true);
+            };
+            for(int i=0;i<tiles.Length;i++){
                 int n=i;
-                var tile=new StudioButton117(this,"",5+i*221,458,211,76,()=>{
-                    if(!editing){GoTo129(()=>app.Shortcut129(pins[n]));return;}
-                    int id=pins[n];
-                    do{id=(id+1)%shortcuts129.Length;}while(pins.Contains(id)||!app.Available129(id));
-                    pins[n]=id;app.pins129=pins.ToArray();
-                    if(!app.Save129())MessageBox.Show(this,"El cambio solo se aplicó a esta sesión.","Luma");
-                    RefreshTiles();
+                var tile=new StudioButton117(this,"",5+i*221,454,211,80,()=>{
+                    if(editing)PickShortcut(n);
+                    else if(!preview)GoTo129(()=>app.Shortcut129(pins[n]));
                 });
-                tile.RenderContent=(g,hot)=>{
-                    int id=pins[n];var hue=glows115[n];
-                    Studio117.Plate(g,tile.ClientRectangle,Studio117.Tint(Studio117.Tile,hue,hot?20:6),Studio117.Tile,hot?hue:Studio117.Border,15);
-                    Studio117.Glyph(g,editing?0xe72c:marks129[id],new Rectangle(11,18,38,40),22,hue);
-                    Studio117.Text(g,shortcuts129[id],new Rectangle(56,12,144,52),17,Studio117.Paper,true);
-                };
+                tile.TabIndex=8+n;tile.RenderContent=(g,hot)=>PaintTile(g,tile,pins[n],hot,editing);
                 tiles[i]=tile;
             }
-            KeyDown+=(o,e)=>{if(e.KeyCode==Keys.PageDown||e.KeyCode==Keys.PageUp){Step(e.KeyCode==Keys.PageUp?-1:1);e.Handled=true;}};
-            motion.Tick+=delegate{
-                if(!Visible||quiet129||SystemInformation.HighContrast||!SystemInformation.IsMenuAnimationEnabled||phase>5){motion.Stop();return;}
-                phase+=.1;hero.Invalidate();
+            KeyDown+=(o,e)=>{
+                if(e.KeyCode==Keys.PageDown||e.KeyCode==Keys.PageUp){Step(e.KeyCode==Keys.PageUp?-1:1);e.Handled=true;}
             };
             RefreshTiles();
         }
-        void GoTo129(Action action){
-            // Each embedded destination owns its navigation. Detail pages restore
-            // this selection and its focused control through Page57.
-            if(!app.standalone57){action();return;}
+        internal void GoTo129(Action action){
+            if(!app.standalone57){
+                var target=ActiveControl==null?"":ActiveControl.AccessibleName;
+                action();
+                if(app.Front57==null&&app.Visible&&!app.Disposing&&!app.IsDisposed)app.panelTarget154=target;
+                return;
+            }
             go=action;Close();
         }
         void ConsoleStatus(){
@@ -157,20 +126,81 @@ partial class Luz {
             console.AccessibleName=playnite?"Abrir Inicio Luma en Playnite a pantalla completa":"Añadir Playnite en el centro de módulos";
             console.Invalidate();
         }
-        void ActionCard(int y,string title,string sub,int symbol,Color tone,Action action){
-            var b=new StudioButton117(this,title,563,y,316,79,()=>GoTo129(action)){AccessibleDescription=sub};
-            b.RenderContent=(g,hot)=>{
-                Studio117.Plate(g,b.ClientRectangle,Studio117.Tint(Studio117.Tile,tone,hot?20:7),Studio117.Tile,hot?tone:Studio117.Border,15);
-                Studio117.Badge(g,symbol,14,18,43,tone,21);
-                Studio117.Text(g,title,new Rectangle(70,11,212,30),18,Studio117.Paper,true);
-                Studio117.Text(g,sub,new Rectangle(70,41,220,24),14,Studio117.Dim);
-                Studio117.Glyph(g,0xe76c,new Rectangle(285,17,23,45),13,hot?tone:Studio117.Dim);
+        void BuildCards(){
+            SuspendLayout();
+            try{
+                foreach(var b in cards)if(b!=null)b.Dispose();
+                count=0;
+                AddCard(12,"Mando","Botones y sensibilidad",0xe7fc,app.OpenPad61);
+                AddCard(-1,"Teclado y mouse","Teclas, botones y macros",0xe765,app.Teclado154);
+                AddCard(2,"Audio","Salidas y perfiles",0xe767,app.OpenAudio113);
+                AddCard(13,"Iluminación","Color, brillo y efectos",0xe793,()=>app.Navigate57(0));
+                AddCard(5,"Deck","Botones y widgets",0xe80a,app.EditDeck);
+                AddCard(11,"Conectar móvil","Código QR y permisos",0xe8ea,app.ShowHub);
+                AddCard(4,"Perfiles","Ajustes por juego",0xe77b,app.OpenSmart115);
+                AddCard(-1,"Preparar partida","Sonido y conexión",0xe73e,app.Prepare152);
+                AddCard(-1,"Periféricos","Accesorios y micrófonos",0xe772,app.Devices51);
+                AddCard(-1,"Modo noche","Pantalla y volumen",0xe708,app.OpenNight145);
+                AddCard(-1,"Guía de Luma","Manual sin conexión",0xe8a5,app.Guide116);
+                AddCard(-1,"Mantenimiento","Actualizar o reparar",0xe895,app.Maintenance80);
+            }finally{ResumeLayout();}
+        }
+        void AddCard(int id,string title,string detail,int glyph,Action open){
+            if(count==cards.Length||id>=0&&(!app.Available129(id)||pins.Contains(id)))return;
+            int n=count++;
+            var card=new StudioButton117(this,title,5+(n%3)*295,201+(n/3)*102,284,91,()=>{if(!preview)GoTo129(open);});
+            card.TabIndex=n+1;card.AccessibleDescription=detail;cards[n]=card;routes[n]=id;
+            card.RenderContent=(g,hot)=>{
+                var tone=hot?PanelAccent154:Studio117.Tint(PanelAccent154,Studio117.Violet,(n%3)*23);
+                Studio117.Plate(g,card.ClientRectangle,Studio117.Tint(PanelBase154,tone,hot?16:6),PanelBase154,A(hot?112:38,tone),13);
+                Studio117.Glyph(g,glyph,new Rectangle(11,15,50,60),29,tone);
+                Studio117.Text(g,title,new Rectangle(70,14,201,33),19,Studio117.Paper,true);
+                Studio117.Text(g,detail,new Rectangle(70,45,201,30),15,hot?Studio117.Paper:Studio117.Dim);
             };
         }
-        static void Arrow(Graphics g,Button button,int glyph,bool hot){
-            var tone=Studio117.Violet;
-            Studio117.Plate(g,button.ClientRectangle,Studio117.Tint(Studio117.Tile,tone,hot?20:6),Studio117.Tile,hot?tone:Studio117.Border,13);
-            Studio117.Glyph(g,glyph,button.ClientRectangle,18,hot?tone:Studio117.Paper);
+        static void PaintTile(Graphics g,Button b,int id,bool hot,bool change){
+            var tone=PanelAccent154;
+            Studio117.Plate(g,b.ClientRectangle,Studio117.Tint(PanelBase154,tone,hot?16:change?9:2),PanelBase154,A(hot||change?110:36,tone),13);
+            var ink=hot||change?tone:Studio117.Dim;
+            Studio117.Glyph(g,change?0xe70f:marks129[id],new Rectangle(8,0,40,b.Height),20,ink);
+            Studio117.Text(g,shortcuts129[id],new Rectangle(52,5,b.Width-62,b.Height-10),16,Studio117.Paper,true);
+        }
+        void SetEdit(bool value){
+            editing=value;
+            edit.AccessibleName=edit.Text=value?"Listo":"Editar";
+            edit.AccessibleDescription=value?"Terminar la personalización":"Elegir qué accesos aparecen en el panel";
+            RefreshTiles();
+            if(value)tiles[0].Focus();else edit.Focus();
+        }
+        internal bool CancelEdit154(){
+            if(!editing)return false;
+            SetEdit(false);return true;
+        }
+        async void PickShortcut(int slot){
+            int chosen=-1;
+            using(var chooser=new StudioForm117{Text="Luma · Cambiar acceso",StartPosition=FormStartPosition.CenterParent}){
+                chooser.Paint+=(o,e)=>{
+                    Studio117.Text(e.Graphics,"Cambiar acceso",new Rectangle(7,3,650,50),27,Studio117.Paper,true);
+                    Studio117.Text(e.Graphics,"Elige qué abrir en lugar de «"+shortcuts129[pins[slot]]+"».",new Rectangle(7,55,855,33),16,Studio117.Dim);
+                };
+                int k=0;
+                foreach(int id in Enumerable.Range(0,shortcuts129.Length)
+                    .Where(i=>app.Available129(i)&&!pins.Contains(i)&&!routes.Contains(i)).OrderBy(i=>shortcuts129[i])){
+                    int n=id;
+                    var b=new StudioButton117(chooser,shortcuts129[n],5+(k%3)*295,101+(k/3)*86,284,74,()=>{chosen=n;chooser.Close();});
+                    b.RenderContent=(g,hot)=>PaintTile(g,b,n,hot,false);
+                    k++;
+                }
+                new StudioButton117(chooser,"Cancelar",731,7,148,45,chooser.Close);
+                if(app.standalone57)chooser.ShowDialog(this);else await app.Page57(chooser,129);
+            }
+            if(IsDisposed||Disposing||chosen<0)return;
+            pins[slot]=chosen;
+            if(!preview){
+                app.pins129[slot]=chosen;
+                if(!app.Save129())MessageBox.Show(this,"El cambio solo se aplicó a esta sesión.","Luma");
+            }
+            BuildCards();RefreshTiles();tiles[slot].Focus();
         }
         void RefreshTiles(){
             for(int i=0;i<tiles.Length;i++){
@@ -179,115 +209,47 @@ partial class Luz {
             }
             Invalidate();
         }
+        internal void Step(int delta){
+            if(delta==0)return;
+            // The triggers jump by group. The D-pad always follows the layout.
+            int current=ActiveControl==console?0:cards.Any(x=>x==ActiveControl)?1:2;
+            var targets=new[]{console,cards[0],tiles[0]};
+            targets[(current+delta+targets.Length)%targets.Length].Focus();
+        }
         protected override void OnShown(EventArgs e){
             base.OnShown(e);
-            if(preview){
-                if(playnite)games=new[]{new Shortcut{name="Horizonte de cristal",source="Steam",last="2026-05-02",seconds=25740,unlocked=8,total=21},
-                    new Shortcut{name="El regreso al valle de las estrellas",source="Epic",last="2026-05-01",seconds=1620}};
-                loaded=true;Step(0);return;
-            }
-            app.Activated+=OnReturn;
-            LoadGames();
+            if(!preview)app.Activated+=OnReturn;
         }
         void OnReturn(object sender,EventArgs e){
-            if(Visible&&!IsDisposed&&!Disposing){ConsoleStatus();LoadGames();}
-        }
-        async void LoadGames(){
-            if(scanning)return;
-            scanning=true;
-            try{
-                var shelf=await Task.Run(()=>app.Acquire102(false));
-                if(IsDisposed||Disposing)return;
-                if(shelf!=null){
-                    var prior=games.Length==0?null:games[current].id;
-                    var last=games.Length==0?null:games[0].last;
-                    games=Recent129(shelf.items.Where(a=>playnite||a.target!=null).ToArray());
-                    current=games.Length==0||games[0].last!=last?0:Math.Max(0,Array.FindIndex(games,a=>a.id==prior));
-                }
-            }catch{}
-            finally{scanning=false;}
-            if(IsDisposed||Disposing)return;
-            loaded=true;Step(0);
-        }
-        internal async void Step(int delta){
-            if(!loaded||delta!=0&&games.Length<2)return;
-            int token=++revision;
-            if(art!=null){art.Dispose();art=null;}
-            ambient=Studio117.Violet;phase=0;
-            if(games.Length>0)current=(current+games.Length+delta)%games.Length;
-            var title=games.Length==0?null:games[current];
-            hero.Width=games.Length>1?486:546;
-            prev.Visible=next.Visible=games.Length>1;
-            hero.AccessibleName=title==null?"Abrir biblioteca":"Jugar a "+title.name;
-            hero.Invalidate();if(!preview&&!quiet129)motion.Start();
-            if(title==null||!title.cover)return;
-            try{
-                var data=await Task.Run(()=>ConsoleLibrary80.Cover(title.game));
-                if(data==null||IsDisposed||Disposing||revision!=token)return;
-                using(var stream=new MemoryStream(data))using(var img=Image.FromStream(stream))art=new Bitmap(img);
-                if(app.autoTone129)ambient=Cover129(art,ambient);
-                hero.Invalidate();
-            }catch{}
+            if(Visible&&!IsDisposed&&!Disposing)ConsoleStatus();
         }
         protected override void Dispose(bool disposing){
-            if(disposing){
-                app.Activated-=OnReturn;revision++;motion.Dispose();landscape.Dispose();
-                if(art!=null){art.Dispose();art=null;}
-            }
+            if(disposing){app.Activated-=OnReturn;landscape.Dispose();}
             base.Dispose(disposing);
         }
         protected override void OnPaint(PaintEventArgs e){
             base.OnPaint(e);
-            Studio117.Text(e.Graphics,editing?"Pulsa un acceso para cambiarlo. Se guarda al instante.":"Accesos rápidos",new Rectangle(7,402,710,49),editing?16:20,editing?Studio117.Sea:Studio117.Paper,true);
+            Studio117.Text(e.Graphics,"Controles del equipo",new Rectangle(7,151,493,48),20,Studio117.Paper,true);
+            Studio117.Text(e.Graphics,"LT / RT     Cambiar de grupo",new Rectangle(668,153,209,45),14,PanelDim154,false,true);
+            Studio117.Text(e.Graphics,editing?"Elige el acceso que quieres cambiar":"Mis accesos",new Rectangle(7,396,700,49),editing?17:20,editing?PanelAccent154:Studio117.Paper,true);
         }
         void PaintConsole(Graphics g,bool hot){
-            var accent=Studio117.Sea;
+            var accent=PanelAccent154;
             var bounds=console.ClientRectangle;
             g.SmoothingMode=SmoothingMode.AntiAlias;
             g.DrawImageUnscaled(landscape,0,0);
-            using(var frame=Round(1,1,bounds.Width-2,bounds.Height-2,18))
-            using(var pen=new Pen(hot?accent:A(115,Studio117.Violet),hot?2:1))g.DrawPath(pen,frame);
-            Studio117.Text(g,"Inicio Luma",new Rectangle(28,18,389,63),44,Color.White,true);
-            Studio117.Text(g,playnite?"Tu biblioteca de Playnite a pantalla completa.":"Añade Playnite para jugar a pantalla completa.",new Rectangle(31,82,392,33),17,Studio117.Paper);
-            var fill=hot?Studio117.Tint(accent,Color.White,14):accent;
-            Studio117.Plate(g,new Rectangle(31,135,220,49),fill,fill,fill,13);
-            Studio117.Glyph(g,playnite?0xe768:0xe710,new Rectangle(44,136,39,46),18,C(0x101722));
-            Studio117.Text(g,playnite?"Abrir Inicio Luma":"Añadir Playnite",new Rectangle(87,135,153,48),17,C(0x101722),true);
-        }
-        void PaintHero(Graphics g,bool hot){
-            var tone=ambient.IsEmpty?Studio117.Violet:ambient;
-            var title=games.Length==0?null:games[current];
-            var ink=Studio117.Tint(tone,Color.White,20);
-            int width=hero.Width-147;
-            g.SmoothingMode=SmoothingMode.AntiAlias;
-            Studio117.Plate(g,hero.ClientRectangle,Studio117.Tint(Studio117.Tile,tone,hot?26:16),Studio117.Tile,hot?tone:A(95,tone),17);
-            var state=g.Save();
-            using(var shape=Round(15,14,100,140,11)){
-                g.SetClip(shape);
-                if(art!=null){
-                    float z=Math.Max(100f/art.Width,140f/art.Height),w=art.Width*z,h=art.Height*z;
-                    g.DrawImage(art,65-w/2,84-h/2,w,h);
-                }else{
-                    using(var brush=new LinearGradientBrush(new Point(15,14),new Point(115,154),Studio117.Tint(Studio117.Tile,tone,45),C(0x141328)))g.FillPath(brush,shape);
-                    using(var pen=new Pen(A(100,tone),1.5f))
-                        for(int i=0;i<9;i++)g.DrawArc(pen,29-i*5,48-i*5,72+i*10,72+i*10,(float)(36+phase*3)+23*i,244);
-                    Studio117.Glyph(g,title==null?0xe8f1:0xe7fc,new Rectangle(35,54,60,60),34,Color.White);
-                }
-            }
-            g.Restore(state);
-            string tag=title==null?"JUEGOS":String.IsNullOrEmpty(title.last)?"INSTALADOS":"CONTINUAR JUGANDO";
-            if(games.Length>1)tag+="     "+(current+1)+" / "+games.Length;
-            Studio117.Text(g,tag,new Rectangle(132,10,width,24),13,ink,true);
-            g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            Title54(g,title==null?(loaded?"Tu biblioteca":"Buscando tus juegos…"):title.name,new Rectangle(128,33,width,54),large129?26:24,Color.White);
-            string sub=title==null?"Consulta tus juegos instalados y favoritos.":Fit42(title.source??"",22);
-            if(title!=null&&title.seconds>0)sub+="    ·    "+(title.seconds<3600?Math.Max(1,title.seconds/60)+" min":(title.seconds/3600d).ToString("0.#")+" h");
-            if(title!=null&&title.total>0&&title.unlocked>=0)sub+="    ·    "+title.unlocked+" de "+title.total+" logros";
-            Studio117.Text(g,sub,new Rectangle(132,88,width,23),14,Studio117.Dim);
-            Studio117.Glyph(g,0xe768,new Rectangle(128,114,26,43),16,ink);
-            Studio117.Text(g,title==null?"Abrir biblioteca":title.source=="Streaming"?"Transmitir":"Jugar",new Rectangle(161,114,width-30,43),17,ink,true);
+            using(var frame=Round(1,1,bounds.Width-2,bounds.Height-2,13))
+            using(var pen=new Pen(hot?A(135,accent):A(58,accent)))g.DrawPath(pen,frame);
+            using(var disc=new SolidBrush(hot?Studio117.Tint(accent,Color.White,22):accent))
+                g.FillEllipse(disc,27,42,62,62);
+            if(playnite){
+                using(var ink=new SolidBrush(C(0x0c1422)))g.FillPolygon(ink,new[]{new Point(52,60),new Point(72,73),new Point(52,86)});
+            }else Studio117.Glyph(g,0xe710,new Rectangle(27,42,62,62),25,C(0x0c1422));
+            Studio117.Text(g,playnite?"Inicio Luma":"Añadir Playnite",new Rectangle(112,26,338,52),36,Color.White,true);
+            Studio117.Text(g,playnite?"Abrir Playnite a pantalla completa":"Prepara la biblioteca a pantalla completa",new Rectangle(114,78,346,34),17,Studio117.Paper);
         }
     }
+
     async void Preferences129(){
         using(var view=PreferencesPage129()){
             if(standalone57)view.ShowDialog(this);else await Page57(view,130);
@@ -300,19 +262,20 @@ partial class Luz {
             Studio117.Text(e.Graphics,"Configura esta PC. El arranque de Playnite se aplicará al abrirlo de nuevo.",new Rectangle(6,68,851,32),15,Studio117.Dim);
         };
         new StudioButton117(page,"Volver",712,9,166,44,page.Close);
-        string[] titles={"Al abrir Luma","Movimiento","Tamaño de lectura","Color de portada","Sonido al navegar","Intro de Playnite"};
-        string[] desc={"También puedes abrir Mi inicio con la casa de la barra superior.","Las transiciones respetan los ajustes de Windows.","Amplía el texto en paneles adaptables sin cambiar la escala del sistema.","Adapta el fondo de Mi inicio al juego elegido. No modifica las luces.","Usa un sonido breve de Windows al abrir secciones de Luma.","Elige el panorama de Playnite, una aurora con tus colores o inicio directo."};
+        string[] titles={"Al abrir Luma","Movimiento","Tamaño de lectura","Color del panel","Sonido al navegar","Intro de Playnite"};
+        bool lights=edition110.Has("lighting")&&!edition110.handheld;
+        string[] desc={lights?"Elige entre el panel del equipo y los controles de iluminación.":"Elige entre el panel del equipo y la vista de módulos.","Las transiciones respetan los ajustes de Windows.","Amplía el texto en paneles adaptables sin cambiar la escala del sistema.","Usa tu color de iluminación o la paleta de Luma en el fondo del panel.","Usa un sonido breve de Windows al abrir secciones de Luma.","Elige el panorama de Playnite, una aurora con tus colores o inicio directo."};
         int[] marks={0xe80f,0xe768,0xe8d2,0xe790,0xe767,0xe7fc};
-        Func<int,string> state=n=>new[]{start129?"Mi inicio":"Panel clásico",quiet129?"Reducido":"Sistema",large129?"Grande":"Normal",autoTone129?"Automático":"Paleta",tones129?"Activado":"Desactivado",new[]{"Cine","Aurora","Sin intro"}[boot129]}[n];
+        Func<int,string> state=n=>new[]{start129?"Panel":lights?"Iluminación":"Mi equipo",quiet129?"Reducido":"Sistema",large129?"Grande":"Normal",autoTone129?"Iluminación":"Paleta",tones129?"Activado":"Desactivado",new[]{"Cine","Aurora","Sin intro"}[boot129]}[n];
         for(int i=0;i<6;i++){
             int n=i;
             var b=new StudioButton117(page,titles[i],5+440*(i%2),116+116*(i/2),431,108,()=>{});
             b.RenderContent=(g,hot)=>{
-                var c=glows115[n%4];
-                Studio117.Plate(g,b.ClientRectangle,Studio117.Tint(Studio117.Tile,c,hot?23:10),Studio117.Tile,hot?c:A(99,c),16);
+                var c=PanelAccent154;
+                Studio117.Plate(g,b.ClientRectangle,Studio117.Tint(PanelBase154,c,hot?15:4),PanelBase154,hot?c:A(42,c),14);
                 Studio117.Badge(g,marks[n],15,15,36,c,17);
                 Studio117.Text(g,titles[n],new Rectangle(61,13,199,39),17,Studio117.Paper,true);
-                Studio117.Plate(g,new Rectangle(269,13,147,38),Studio117.Tint(Studio117.Tile,c,20),Studio117.Tile,A(90,c),12);
+                Studio117.Plate(g,new Rectangle(269,13,147,38),Studio117.Tint(PanelBase154,c,14),PanelBase154,A(73,c),11);
                 Studio117.Text(g,state(n),new Rectangle(276,14,133,36),14,c,true,true);
                 Studio117.Text(g,desc[n],new Rectangle(17,54,395,47),14,Studio117.Dim,false,false,true);
             };
@@ -330,7 +293,7 @@ partial class Luz {
                 b.AccessibleName=titles[n]+", "+state(n);page.Invalidate(true);
             };
         }
-        new StudioButton117(page,"Ver mi inicio",5,477,430,50,()=>{page.Close();HomeScreen129();});
+        new StudioButton117(page,"Ver el panel",5,477,430,50,()=>{page.Close();HomeScreen129();});
         new StudioButton117(page,"Paletas y botones",445,477,431,50,Appearance62);
         return page;
     }

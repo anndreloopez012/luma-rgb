@@ -71,7 +71,9 @@ partial class Luz
             (q.Count()>1?"Receptor de entrada":q.First().Split('/')[0].Trim())).OrderBy(s=>s).ToArray();
     }
     Form peripherals51;
-    async void Devices51()
+    void Devices51(){OpenDevices154(0);}
+    void Teclado154(){OpenDevices154(4);}
+    async void OpenDevices154(int initialPage)
     {
         if(!Start57(5))return;
         if(peripherals51!=null&&!peripherals51.IsDisposed)peripherals51.Dispose();
@@ -87,7 +89,7 @@ partial class Luz
         Mark53(menu,0xe793,22);
         Label51(menu,"Luma",61,21,136,35,27,true).ForeColor=C(0xc3b6ff);
         Label51(menu,"PERIFÉRICOS",26,60,160,22,11,false);
-        Label51(menu,"LUMA HUB   /   15.3",24,d.ClientSize.Height-49,170,26,11,false);
+        Label51(menu,"LUMA HUB   /   15.4",24,d.ClientSize.Height-49,170,26,11,false);
         var pages51=new[]{"Iluminación","Salidas de audio","Micrófonos","Ajustes","Botones y teclas","Mi equipo"};
         var glyphs=new[]{0xe793,0xe7f6,0xe720,0xe765,0xe945,0xe7f4};
         var buttons=new List<Button>();
@@ -108,7 +110,7 @@ partial class Luz
             caption.Text=new[]{"Elige qué luces siguen a Luma y ajusta el color de cada accesorio.","Ajusta cada salida. El medidor muestra la señal que recibe Windows.","Ajusta la entrada y comprueba su señal. Luma no graba el audio.","Ajustes de Windows compartidos por todos tus dispositivos.","Pulsa para probar. Haz clic en el dibujo para cambiar lo que hace cada botón.","Inventario local · la disponibilidad de controles depende de cada modelo."}[i];
             if(i==0)Lights51(body,()=>showPage(0),()=>showPage(4));
             else if(i==3)Pointer51(body);
-            else if(i==4)MacroView51(body);
+            else if(i==4){MacroView51(body,initialPage==4);initialPage=0;}
             else if(i==5)ShowInventory511(body);
             else cleanup=Sound51(body,i==2);
         };
@@ -151,7 +153,7 @@ partial class Luz
         };
         poll54.Start();d.FormClosed+=delegate{poll54.Dispose();};
         d.FormClosed+=(o,e)=>{if(cleanup!=null)cleanup();peripherals51=null;};
-        try{showPage(0);if(standalone57)d.Show();else await Page57(d,5);}
+        try{showPage(initialPage);if(standalone57)d.Show();else await Page57(d,5);}
         catch(Exception ex){
             poll54.Dispose();if(cleanup!=null)cleanup();
             peripherals51=null;if(!d.IsDisposed)d.Dispose();

@@ -344,9 +344,9 @@ partial class Luz {
         }
         internal void PadMenu153(Keys key){
             if(HandleSearch153(key))return;
-            if(key==Keys.Y){Close();return;}
+            if(key==Keys.Y){BackExplore154();return;}
             if(key==Keys.Escape){
-                if(search.TextLength==0){Close();return;}
+                if(search.TextLength==0){BackExplore154();return;}
                 search.Clear();FocusCard153(0);return;
             }
             if(key==Keys.PageUp||key==Keys.PageDown){

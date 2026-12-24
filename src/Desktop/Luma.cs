@@ -631,7 +631,7 @@ partial class Luz : Form
                                 check = watch.ElapsedMilliseconds + 8000;
                             }
 
-                            var h = GetForegroundWindow();
+                            var h = ProfileWindow154(GetForegroundWindow());
                             if (seen != h || watch.ElapsedMilliseconds >= next || lastMode != mode || lastEnabled != enabled)
                             {
                                 if (seen != h)
@@ -1129,7 +1129,7 @@ partial class Luz : Form
         LoadValues();
         Publish();
         ShowInTaskbar = false;
-        Text = "Luma Hub 15.3";
+        Text = "Luma Hub 15.4";
         BackColor = C(KeyColor62(0x111522));
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -1141,6 +1141,9 @@ partial class Luz : Form
             Region = new Region(border);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var ctx = DarkMenu();
+        ctx.Items.Add("Menú de juego",null,delegate{Panel154(false);});
+        ctx.Items.Add("Ajustes rápidos",null,delegate{Panel154(true);});
+        ctx.Items.Add(new ToolStripSeparator());
         MenuTray115(ctx);
         ctx.Items.Add(new ToolStripSeparator());
         for (int j = 0; j < 3; j++)
@@ -1687,10 +1690,12 @@ partial class Luz : Form
         hits.Clear();
         g.Clear(bg);
         Box(0, 0, 919, Height-1, 15, bg, stroke);
-        using (var b = new LinearGradientBrush(new Point(27, 15), new Point(58, 42), C(0x43ecfb), C(0xd85cff)))
-        using (var p = new Pen(b, 6))
-            g.DrawEllipse(p, 21, 19, 23, 23);
-        Txt("Luma", 56, 30, 22, white, true);
+        for(int band=0;band<3;band++){
+            int left=16+band*9;
+            using(var b=new SolidBrush(C(new[]{0x65f5dd,0x76d5e9,0xafa9ff}[band])))
+                g.FillPolygon(b,new[]{new Point(left,40),new Point(left+8,21),new Point(left+14,21),new Point(left+6,40)});
+        }
+        Txt("LUMA", 54, 30, 18, white, true);
         Line(121,20,121,42,stroke);
         Header42();
         headerCount153 = hits.Count;
@@ -1881,6 +1886,7 @@ partial class Luz : Form
             StartSearch42();return true;
         }
         if(k==Keys.Escape&&modules110&&energy110){energy110=false;Render();return true;}
+        if(k==Keys.Escape&&zone<0&&(ReturnPanel154()||ReturnWide154()))return true;
         if(k==Keys.Escape&&(modules110||healthOpen80||setup80||maintenanceOpen80)){Navigate57(4);return true;}
         if(findGame!=null && findGame.Visible && k==Keys.Escape){EndSearch42();return true;}
         if(findGame!=null && findGame.Focused)return base.ProcessCmdKey(ref msg,k);
@@ -1932,6 +1938,7 @@ partial class Luz : Form
         }
 
         if(quit&&e.CloseReason==CloseReason.UserClosing&&!Home57()){quit=false;e.Cancel=true;Reveal();return;}
+        StopPanels154();
         if(night145)ApplyNight145(false);
         if(counter151!=null)counter151.Dispose();
         StopRules115();
@@ -1963,6 +1970,8 @@ partial class Luz : Form
         }
         bool first;
         show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\LumaPC.Open", out first);
+        var dock154=PanelArg154(args);
+        if(!first&&dock154!=null){Signal154(dock154);return;}
         Route116(args);
         if (!first)
         {
@@ -1989,6 +1998,7 @@ partial class Luz : Form
         f.StartInventory66();
         if(args.Length==1 && args[0]=="--equipo")f.BeginInvoke((Action)delegate{f.Devices51();});
         f.StartMacros51();
+        f.BeginPanels154(dock154);
         if (args.Length == 0||args.Contains("--bienvenida"))f.Show();
         if(args.Contains("--bienvenida"))f.Tour80();
         else if(args.Length==0&&f.start129)f.BeginInvoke((Action)f.HomeScreen129);
