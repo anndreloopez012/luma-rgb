@@ -34,6 +34,8 @@ static class Checks
         HandheldChecks159.Run(Check);
         WattLeaseChecks159.Run(Check);
         Luz.CheckSystem159(Check);
+        NativeLibraryChecks159.Run(Check);
+        NativeEmuChecks159.Run(Check);
         Luz.CheckFeed156(Check);
         Luz.CheckData156(Check);
         Luz.CheckMetrics155(Check);
