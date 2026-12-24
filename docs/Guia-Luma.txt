@@ -1,4 +1,4 @@
-LUMA HUB 15.4 RC  ·  Guía rápida
+LUMA HUB 15.5 RC  ·  Guía rápida
 
 Menú  ·  Panel  ·  Explorar  ·  Ajustes rápidos
 
@@ -8,22 +8,24 @@ En las páginas secundarias, usa la flecha de la cabecera para volver. Puedes co
 
 CÓMO EMPEZAR CON EL MANDO
 
-Al iniciar sesión con Luma Consola, Playnite abre Inicio Luma. Sube desde la primera fila para llegar a Menú, Inicio, Biblioteca, Buscar, perfil y Ajustes rápidos. En el carril clásico, inclina la palanca izquierda hacia arriba para volver a Inicio. La cruceta arriba conserva el acceso a favoritos.
+Al iniciar sesión con Luma Consola, Playnite abre la biblioteca clásica. Instalados agrupa los títulos locales de todas las tiendas y los emuladores que Playnite registra como instalados. Cambia de categoría con LB y RB. Tras diez juegos, elige Ver todos para abrir la cuadrícula completa.
 
-• Toca la casa y suéltala para entrar al menú de juego. En Más en Playnite están Mi consola, perfil, música, la vista clásica y los ajustes de Playnite. Durante una partida se priorizan el regreso al juego, Inicio, Biblioteca, Buscar y Amigos.
-• Pulsa casa y RB juntos para abrir Ajustes rápidos. Usa izquierda y derecha para el volumen, el brillo y la paleta de color. Con A en Volumen alternas silencio. Con A en Brillo RGB enciendes o apagas las luces. Los cambios de modo de mando respetan la prioridad de Xbox.
-• LB y RB cambian de lateral. B retrocede. Otro toque corto en la casa cierra el panel. Una pulsación prolongada de la casa sigue reservada para forzar el cierre de una aplicación compatible y puede hacerte perder cambios.
-• En Windows puedes usar Ctrl + Alt + L y Ctrl + Alt + R si están libres, la cabecera o el icono de Luma junto al reloj. Win + G mantiene el acceso a la barra de Xbox.
-• El mando requiere el puente de Luma y acceso al botón Guía. El panel aparta las entradas virtuales de Luma mientras está abierto. Un juego que lea mandos físicos en segundo plano puede seguir recibiéndolas. Si el juego oculta el panel, elige ventana sin bordes en el juego.
+• Toca la casa y suéltala para abrir Ajustes rápidos a la derecha. Selecciona el volumen o el brillo y ajusta con izquierda y derecha. A alterna silencio o iluminación. Otro toque corto en la casa cierra el lateral.
+• Con el lateral derecho abierto, sube a las cuatro aplicaciones y pulsa A para abrir una. X permite editarlas. En el Panel de Luma también encontrarás Aplicaciones rápidas. Elige una posición y la aplicación. Usa LT y RT para cambiar de página. Si ya está en otra posición, ambas se intercambian.
+• En Ajustes rápidos, Y muestra u oculta el contador. Abre FPS y métricas con A. Elige posición, tamaño, color y sensores. El guion indica que no hay medición. Los sensores dependen del hardware y del proveedor. La opción de arranque de RTSS sigue siendo independiente.
+• Casa + LB abre el menú izquierdo. Con los laterales abiertos, LB y RB cambian de lado. A elige y B retrocede. En Windows puedes usar Ctrl + Alt + L y Ctrl + Alt + R si están libres. Win + G mantiene Game Bar.
+• En Más → Fondos y ambiente, elige Rotación automática para cambiar de escena cada 35 segundos de actividad o fija tu paisaje favorito. En Fondo de la biblioteca elige Siempre o Si falta arte. Las portadas y los tráilers se conservan.
+• Para cerrar un juego bloqueado, abre el lateral izquierdo sobre el propio juego y elige Finalizar juego. Revisa el nombre y confirma Finalizar ahora. Solo aparece con un proceso reconocido y puede perderse el progreso sin guardar. Mantener la casa más de tres segundos conserva el cierre forzado anterior para aplicaciones compatibles.
+• Se necesita el puente de Luma y un botón Guía reconocido. Un juego que lea mandos físicos en segundo plano podría seguir recibiéndolos. Si los laterales quedan ocultos en pantalla completa exclusiva, prueba el modo ventana sin bordes.
 
-En el escritorio, Panel reúne los controles de uso diario. Selecciona Inicio Luma para volver a Playnite. Explorar agrupa el resto de funciones. Usa LT y RT para cambiar de grupo en Panel. En Explorar, LB y RB cambian de categoría y X abre el teclado. Las ventanas del sistema y de otras aplicaciones pueden requerir teclado o ratón.
+En el escritorio, Panel reúne los controles del equipo y los cuatro accesos a funciones de Luma. Biblioteca vuelve a los juegos de Playnite. Explorar muestra todas las opciones. Los diálogos de Windows y de otras aplicaciones pueden requerir teclado o ratón.
 
 PREPARAR TU PARTIDA
 
 • Jugar → Preparar partida. Elige juego local, en grupo o en streaming. Abre una tarjeta para revisar un aviso. Controles → Sala de jugadores permite identificar los mandos y ordenar los puestos antes de jugar.
 • Ambiente → Galería de escenas. Prueba una de las doce paletas sin tocar el equipo. Decide si aplicarla a la interfaz, a la iluminación o a ambas. Guarda o comparte un archivo .lumascene.
 • Móvil → Deck → nombre del panel. Crea un panel desde una plantilla y usa Deck por juego para asociarlo a un título de Playnite en ese teléfono.
-• Playnite → Inicio Luma. Usa X para personalizar las filas de cada perfil. Pulsa RB para cambiar «Abrir al iniciar Playnite» o activar el resumen de partida. Invitados oculta información de la pantalla, pero comparte los juegos y las partidas de tu usuario.
+• Playnite → Menú → Más → Mi perfil. Los perfiles comparten los archivos de partida del usuario de Windows.
 • Emuladores → consola compatible. Usa Guardar ahora para crear una copia antes de importar. Activa el historial automático solo si tienes suficiente espacio. Una copia en el mismo disco no protege contra su pérdida.
 • PC de mano → Streaming → Probar conexión. Revisa la red antes de cambiar de calidad. La prueba es orientativa y no modifica el equipo anfitrión.
 
@@ -39,12 +41,12 @@ En Luma Deck, abre Amigos → Configuración → Fondos y ambiente para elegir t
 
 En Mi consola → Actividad elige tu perfil para ver tus favoritos y continuar jugando. En Amigos → Conectados pulsa A para consultar la actividad, X para filtrar en partida e Y para ver las opciones de invitación.
 
-Con el Manba, usa la casa para el menú de Luma. El widget opcional sigue disponible en Win + G → Widgets → Luma RGB.
+Con el Manba, toca la casa para los ajustes rápidos. El widget opcional sigue disponible en Win + G → Widgets → Luma RGB.
 
 
 DÓNDE ENCONTRAR CADA COSA
 
-• Menú → Jugar. Inicio Luma, Mis juegos, Preparar partida, Streaming, Emuladores, Partidas guardadas, Descargas y Momentos.
+• Menú → Jugar. Biblioteca, Mis juegos, Preparar partida, Streaming, Emuladores, Partidas guardadas, Descargas y Momentos.
 • Menú → Controles. Mando, Sala de jugadores, Audio, Periféricos, Deck y Conectar móvil.
 • Menú → Ambiente. Luces, Galería de escenas, Vista 3D, Efectos, Luz reactiva, Hardware RGB y Modo noche. En equipos de mano también verás Luz de la consola.
 • Menú → Personalizar. Perfiles inteligentes, Modos rápidos, Apariencia, Experiencia, Mi inicio y Catálogo.
@@ -59,11 +61,11 @@ En Sistema → Cambiar de PC puedes exportar un espacio cifrado con una frase de
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 15.4 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-154.exe. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 15.5 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-155.exe. Abre el asistente y elige PC de escritorio o PC de mano.
 
 En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.24.0. Comprueba que la cabecera del teléfono indique 15.4. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.25.0. Comprueba que la cabecera del teléfono indique 15.5. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 En Playnite usa la cruceta o la palanca izquierda para llegar hasta la décima portada y Ver todos. Confirma para abrir la cuadrícula. Al volver mantienes tu posición. En la fila, el gatillo derecho salta a Ver todos y el izquierdo a la primera portada.
 
@@ -116,7 +118,7 @@ JUEGOS Y PLAYNITE
 
 En Playnite abre la biblioteca para sincronizar juegos visibles, portadas, actividad y logros disponibles. El panel web requiere permiso de biblioteca para acceder a estos datos. Los juegos sin instalar se gestionan en la consola de Playnite.
 
-Para jugar con el mando, abre Menú → Jugar → Inicio Luma. En Playnite usa A para entrar en una ficha y B para volver. Desde una portada sin instalar, pulsa X. Cuando la tienda permita elegir destino, selecciona la unidad y, si necesitas otra ruta, usa Cambiar. Algunas cuentas, permisos y descargas requieren el cliente de la tienda.
+Para jugar con el mando, abre Menú → Jugar → Biblioteca. En Playnite usa A para entrar en una ficha y B para volver. Desde una portada sin instalar, pulsa X. Cuando la tienda permita elegir destino, selecciona la unidad y, si necesitas otra ruta, usa Cambiar. Algunas cuentas, permisos y descargas requieren el cliente de la tienda.
 
 STREAMING Y PC DE MANO
 

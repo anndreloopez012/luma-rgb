@@ -28,21 +28,24 @@
 
 **Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [30 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
 
-## En desarrollo · Luma 15.4 y Luma Deck 1.24.0
+## En desarrollo · Luma 15.5 y Luma Deck 1.25.0
 
-**Playnite es la pantalla de juego. Luma es el panel de control.** Al entrar a pantalla completa, Inicio Luma reúne Continuar jugando, favoritos y tu biblioteca. Para ajustar el equipo puedes abrir un lateral sobre la pantalla actual.
+**Una biblioteca clásica y dos menús laterales.** Playnite arranca en el carril de portadas. Instalados reúne los juegos locales de las tiendas y los emuladores según el estado guardado en Playnite. Cuando haya más de diez títulos, Ver todos abre la cuadrícula de la categoría.
 
 | Desde el mando | Resultado |
 | --- | --- |
-| Toca Home y suelta | Menú izquierdo con Inicio, Biblioteca, Buscar, Amigos y Tienda. En Más encontrarás consolas, perfil, música y ajustes de Playnite. |
-| Home + RB | Ajustes rápidos a la derecha. Pulsa izquierda o derecha para ajustar el volumen o el brillo RGB y A para alternar silencio o iluminación. |
-| LB o RB con un panel abierto | Cambia de lado. |
-| A, B o Home | A elige, B vuelve un nivel y Home cierra el panel. |
-| Teclado y mouse o Todos los ajustes | Luma abre la vista amplia. B regresa al lateral si lo abriste desde el juego. |
+| Casa y soltar | Abrir Ajustes rápidos a la derecha o cerrar el lateral activo. |
+| Casa + LB | Abrir el menú de juego a la izquierda. |
+| LB / RB | Alternar laterales cuando están abiertos. En el carril, cambiar de categoría. |
+| A / B | Elegir o retroceder. |
+| X en Ajustes rápidos | Personalizar las cuatro aplicaciones. También disponible en Panel → Aplicaciones rápidas. |
+| Y en Ajustes rápidos | Mostrar u ocultar el contador. En FPS y métricas puedes elegir posición, tamaño, color y hasta siete lecturas adicionales. |
+| Menú → Más → Fondos y ambiente | Rotación de diez escenas espaciales cada 35 segundos de actividad, escena fija o uno de los tres fondos clásicos. Por defecto se respeta el arte del juego. |
+| Menú → Finalizar juego | Cierre forzado con confirmación, disponible solo al reconocer el juego o emulador que estaba en primer plano. Puedes perder avances sin guardar. |
 
-También puedes usar los botones de la cabecera, la bandeja, **Ctrl + Alt + L** y **Ctrl + Alt + R** si están disponibles. **Win + G** conserva Xbox Game Bar y su widget. Home requiere el puente de mandos de Luma y un botón Guía que Windows entregue al puente. El gesto largo de cierre forzado sigue reservado. Prueba el modo ventana sin bordes si un juego a pantalla completa exclusiva oculta los paneles.
+Los paneles también se abren desde la cabecera, la bandeja o con **Ctrl + Alt + L** y **Ctrl + Alt + R** si están libres. **Win + G** conserva Xbox Game Bar. El gesto largo de la casa sigue reservado para el cierre forzado. Si un juego oculta el panel en pantalla completa exclusiva, prueba ventana sin bordes.
 
-El **Panel** de escritorio reúne mandos, teclado y mouse, audio, iluminación, Deck y móvil según los módulos instalados. Personaliza cuatro accesos o abre **Explorar** para encontrar el resto.
+**Panel** centraliza periféricos, audio, iluminación y móvil. Los cuatro accesos a funciones de Luma permanecen separados de las cuatro aplicaciones del menú derecho. Abre **Explorar** para llegar al resto de opciones.
 
 | Quiero… | Dónde ir |
 | --- | --- |
@@ -61,7 +64,7 @@ El **Panel** de escritorio reúne mandos, teclado y mouse, audio, iluminación, 
 | --- | --- | --- |
 | Comprobar que todo esté listo | [Preparar partida](docs/VALIDACION-152.md) | Elige una sesión local, multijugador o por streaming y revisa las tarjetas de estado. |
 | Distinguir mandos iguales | [Sala de jugadores](docs/MANDO-64.md) | Pulsa A para identificarte y organiza los puestos antes de abrir el juego. |
-| Preparar la pantalla del salón | [Inicio Luma](integrations/playnite/Guia-Playnite.md) | En Playnite abre Extensiones → Inicio Luma y pulsa X para elegir las filas, el sonido y el modo de bajo consumo. |
+| Preparar la pantalla del salón | [Biblioteca clásica](integrations/playnite/Guia-Playnite.md) | Cambia de categoría, abre la cuadrícula o personaliza los fondos del carril. |
 | Cambiar el panel del teléfono con el juego | [Deck por juego](docs/HUB-152.md) | Vincula una plantilla a cada título y decide si quieres vibración. |
 | Compartir una paleta | [Galería de escenas](docs/GALERIA-152.md) | Prueba doce escenas y aplica los colores al panel, a las luces o a ambos. |
 | Encontrar algo para dos | [Colecciones inteligentes](integrations/playnite/Colecciones-145.md) | Busca cooperativo local o multijugador. Cada jugador lleva su lista de pendientes y terminados. |

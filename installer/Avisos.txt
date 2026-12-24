@@ -1,4 +1,4 @@
-﻿Luma Hub 15.4 · Componentes de terceros
+﻿Luma Hub 15.5 · Componentes de terceros
 El código propio de Luma se publica bajo la licencia MIT. Consulta Licencias\Luma-MIT.txt. Esta edición de prueba no tiene firma de editor.
 
 El widget de prueba de Game Bar es opcional. El paquete en línea solo aporta archivos propios. Si lo eliges en un equipo de desarrollo compatible, se descargarán paquetes oficiales de Microsoft desde NuGet. Consulta los avisos del SDK y UWP incluidos más adelante.

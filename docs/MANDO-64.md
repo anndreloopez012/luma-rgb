@@ -2,12 +2,14 @@
 
 En **Luma → Mando**, elige Xbox, PlayStation o Nintendo. La distribución y la regla de salida elegidas se aplican al conjunto de mandos conectados. El dispositivo seleccionado en **Ajustes** es el que vas a calibrar. Sus zonas muertas, sensibilidad, gatillos, movimiento y vibración son independientes. Los perfiles de la versión anterior se siguen leyendo.
 
-## Paneles con el mando desde Luma 15.4
+## Paneles con el mando en Luma 15.5
 
 | Gesto | Acción |
 | --- | --- |
-| Casa y soltar | Abrir el menú de juego o cerrar el lateral activo |
-| Casa + RB | Abrir directamente los ajustes rápidos |
+| Casa y soltar | Abrir los ajustes rápidos o cerrar el lateral activo |
+| Casa + LB | Abrir directamente el menú de juego |
+| X en Ajustes rápidos | Elegir las cuatro aplicaciones |
+| Y en Ajustes rápidos | Mostrar u ocultar los FPS y las métricas |
 | LB / RB | Ir al menú de juego o a los ajustes rápidos |
 | Cruceta o palanca izquierda | Recorrer las opciones y ajustar los valores |
 | A / B | Elegir o retroceder |
