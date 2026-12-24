@@ -31,7 +31,11 @@ internal static partial class NativeLibrary159 {
     static partial void MatchEmulator(string exe,int pid,long birth,ref Entry active);
     static readonly object sync=new object();
     static volatile Entry[] catalog=new Entry[0];
+#if LUMA_PARITY
+    static readonly string data=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview","Library");
+#else
     static readonly string data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"LumaPC\Native159");
+#endif
     static readonly string commonData=Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
     static readonly StringComparison insensitive=StringComparison.OrdinalIgnoreCase;
     static string Clean(string value){

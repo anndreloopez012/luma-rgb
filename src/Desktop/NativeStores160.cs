@@ -130,6 +130,9 @@ internal static partial class NativeStores160 {
 
     // Only true on local confirmation. Read(false) never opens the former library.
     internal static Game160[] Read(Game160[] installed,bool includeSnapshot){
+#if LUMA_PARITY
+        if(includeSnapshot)throw new InvalidOperationException("Use the isolated import.");
+#endif
         lock(gate){
             var owned=new Dictionary<string,Title>();
             var present=Installed(installed);

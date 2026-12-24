@@ -1,0 +1,85 @@
+'use strict';
+// Build the classic templates from the same checked-in sources as Luma Deck.
+// Node is a build tool only. The application embeds the result as ClassicRail.xaml.
+// No installed Playnite theme, SDK, user paths, or library data enter the markup.
+const fs = require('fs');
+const path = require('path');
+const theme = path.resolve(__dirname, '../playnite');
+const categories = require('../playnite/categories.cjs');
+const cinema = require('../playnite/cinema.cjs');
+const source = file => fs.readFileSync(path.join(theme, file), 'utf8');
+
+function galleryTemplate() {
+  // The native host uses X for direct launch, while favorites remain on the
+  // heart (and F8). Keep the rest of the gallery contract, including dimensions.
+  const favorite = source('body.xml').match(/<Style x:Key="LumaFavoriteButton118"[\s\S]*?<\/Style>/);
+  if (!favorite) throw Error('ClassicRail: missing favorite style');
+  const gallery = source('gallery.xml')
+    .replace('Grid.RowSpan="3" Visibility="Collapsed"', '')
+    .replace('AutomationProperties.HelpText="Botón X"', 'AutomationProperties.HelpText="F8"')
+    .replace(/<ContentControl ContentTemplate="\{DynamicResource ButtonPromptX\}"[^>]*\/>/,
+      '<TextBlock Text="F8" Foreground="#FFCBDA" FontSize="17" FontWeight="SemiBold"/>')
+    .replace('<ContentControl x:Name="LumaAccept131"', [
+      '<StackPanel x:Name="NativePlay" Background="Transparent" Orientation="Horizontal" VerticalAlignment="Center" Cursor="Hand">',
+      '<ContentControl Height="36" Focusable="False" ContentTemplate="{DynamicResource ButtonPromptX}"/>',
+      '<TextBlock x:Name="NativePlayLabel" Text="Jugar" FontSize="26" Foreground="White" Margin="14,0,29,0" VerticalAlignment="Center"/>',
+      '</StackPanel>',
+      '<StackPanel x:Name="NativeDetails" Background="Transparent" Orientation="Horizontal" VerticalAlignment="Center" Cursor="Hand">',
+      '<ContentControl x:Name="LumaAccept131"'
+    ].join(''))
+    .replace(/(<TextBlock Text="Ver ficha"[^>]*\/>)/, '$1</StackPanel>');
+  return '<ControlTemplate x:Key="Gallery" TargetType="ContentControl">' +
+    '<ControlTemplate.Resources>'+favorite[0]+'</ControlTemplate.Resources>'+gallery+'</ControlTemplate>';
+}
+
+function build() {
+  const tabs = categories.tabs.split('\n').map(tab => tab.includes('Value="PC (Windows)"')
+      ? tab+'\n'+tab.replace('Value="PC (Windows)"','Value="Local"') : tab).join('\n') +
+    '<DataTrigger Binding="{Binding Name}" Value="Por instalar"><Setter TargetName="symbol" Property="Data" Value="M10.5,1 H13.5 V12.5 L18,8 L20,10 L12,18 L4,10 L6,8 L10.5,12.5 Z M1,15 H4 V20 H20 V15 H23 V21 Q23,23 21,23 H3 Q1,23 1,21 Z"/></DataTrigger>';
+  const rail = source('rail.xml').replace('@intl', '').replace('@names', tabs)
+    .replace('@fallback', categories.fallback);
+
+  // Minimal WPF hosts for the Playnite generator's two extension points.
+  // The cover is provided by the native library and never resolved from XAML.
+  const frame = '<ControlTemplate x:Key="Frame" TargetType="ListBoxItem"><ControlTemplate.Resources></ControlTemplate.Resources></ControlTemplate>';
+  const paper = '<ControlTemplate x:Key="Paper" TargetType="ContentControl"><Grid>' +
+    '<Image x:Name="PART_ImageCover" Source="{Binding CoverImage}" RenderOptions.BitmapScalingMode="Fant" StretchDirection="Both" Stretch="UniformToFill" VerticalAlignment="Center" HorizontalAlignment="Center"/>' +
+    '<Border Background="#29081724" x:Name="BorderDarken" Visibility="Collapsed"/><TextBlock Text="{Binding DisplayName}" /></Grid><ControlTemplate.Triggers>' +
+    '<MultiDataTrigger><!--native--></MultiDataTrigger></ControlTemplate.Triggers></ControlTemplate>';
+  const item = 'DerivedStyles/ListGameItemStyle';
+  const tile = 'DerivedStyles/ListGameItemTemplate';
+  const templates = {[item]:frame, [tile]:paper};
+  const original = process.cwd();
+  try {
+    // cinema.cards reads badge.xml relative to the generator's directory.
+    process.chdir(theme);
+    cinema.cards(key=>templates[key], (key,markup)=>{templates[key]=markup;});
+  } finally {
+    process.chdir(original);
+  }
+  const cover = templates[tile]
+    .replace('<MultiDataTrigger><!--native--></MultiDataTrigger>', '<DataTrigger Binding="{Binding IsInstalled}" Value="False"><Setter Property="Visibility" Value="Visible" TargetName="BorderDarken"/></DataTrigger>')
+    .replace('Visibility="{Settings Fullscreen.ShowGameTitles}"', 'Visibility="Collapsed"')
+    .replace('Text="—" Tag="{Binding Game,NotifyOnTargetUpdated=True,Mode=OneWay}"', 'Text="{Binding Awards}"')
+    // Native cards have one verified source name, with no SDK plugin object.
+    .replace(/<DataTrigger Binding="\{Binding Game\.(?:PluginId|Source\.Name)\}"[^>]*>[\s\S]*?<\/DataTrigger>/g, '');
+  const result = '<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">' +
+    '<ControlTemplate x:Key="Category" TargetType="CheckBox">'+rail+'</ControlTemplate>\n' +
+    templates[item]
+      .replace('<Grid Margin="14,23,14,23"', '<Grid x:Name="zoomHost" Margin="14,23,14,23"')
+      .replaceAll('Storyboard.TargetName="zoom" Storyboard.TargetProperty="Scale', 'Storyboard.TargetName="zoomHost" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.Scale')
+      .replaceAll('ScaleTransform.ScaleX" To=', 'ScaleTransform.ScaleX)" To=')
+      .replaceAll('ScaleTransform.ScaleY" To=', 'ScaleTransform.ScaleY)" To=')
+      .replace('<Setter Property="Canvas.ZIndex" Value="90"/>','<Setter Property="Canvas.ZIndex" Value="90"/><Setter TargetName="zoomHost" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.055" ScaleY="1.055"/></Setter.Value></Setter>').replaceAll(' To="1.055"', ' From="1" To="1.055"').replaceAll(' To="1" Duration="0:0:0.16"', ' From="1.055" To="1" Duration="0:0:0.16"')+'\n'+cover+'\n'+galleryTemplate()+'\n</ResourceDictionary>';
+  if (/@(?:names|intl|fallback)|\{Settings |\{Binding Game[.,}]|<!--native-->/.test(result) ||
+      !['MainBorder','LumaCardAwards','caseMark','specular','emptyCover','pictogram','{Binding Awards}',
+        'LumaTiles131','LumaKeys131','NativeDetails','NativePlayLabel']
+        .every(name=>result.includes(name))) throw Error('ClassicRail: check the shared theme bindings');
+  return result;
+}
+module.exports = build;
+if (require.main === module) {
+  const data = build();
+  if (process.argv[2]) fs.writeFileSync(process.argv[2], data, 'utf8');
+  else process.stdout.write(data);
+}

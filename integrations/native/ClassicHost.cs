@@ -1,0 +1,423 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using Game=NativeLibrary159.Entry;
+using Keys=System.Windows.Forms.Keys;
+using FilePath=System.IO.Path;
+
+// This host is deliberately opt-in and uses a separate application directory.
+// The installed hub, shortcuts and account settings are not changed.
+internal sealed partial class ClassicHost:IDisposable {
+    internal readonly Grid surface;
+    readonly bool test;
+    bool disposed,loading,pending;
+    readonly ClassicSky sky;
+    readonly ClassicGrid grid;
+    readonly ClassicDetails details;
+    readonly ClassicLaunch launch;
+    readonly Grid rail,categories;
+    int group,at,revision,player;
+    string[] groups=new string[0];
+    readonly Dictionary<string,int> positions=new Dictionary<string,int>();
+    Game[] all=new Game[0],visible=new Game[0];
+    Luz.NativeOrder159 order=new Luz.NativeOrder159();
+    readonly Dictionary<string,ImageSource> covers=new Dictionary<string,ImageSource>();
+    readonly Dictionary<string,string> awards=new Dictionary<string,string>();
+    readonly HashSet<string> requested=new HashSet<string>();
+    readonly Dictionary<string,int> percents=new Dictionary<string,int>();
+    readonly System.Threading.SemaphoreSlim workers=new System.Threading.SemaphoreSlim(3);
+    readonly DispatcherTimer clock=new DispatcherTimer();
+    readonly DispatcherTimer message=new DispatcherTimer();
+    static readonly string Home=FilePath.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview");
+    string PlayerFile{get{return FilePath.Combine(Home,"player-"+(player+1)+".json");}}
+    Game chosen{get{return at<visible.Length&&at<10?visible[at]:null;}}
+    bool more{get{return at==10&&visible.Length>10;}}
+    T Part<T>(string id) where T:FrameworkElement{
+        var value=surface.FindName(id) as T;
+        if(value==null)throw new InvalidDataException("Falta el elemento "+id);
+        return value;
+    }
+    void On(string id,Action action){Part<Button>(id).Click+=delegate{action();};}
+    internal ClassicHost(bool check){
+        test=check;
+        using(var stream=typeof(ClassicHost).Assembly.GetManifestResourceStream("ClassicHome.xaml"))
+            surface=(Grid)XamlReader.Load(stream);
+        Skin62.Parse("72BFFF 5AF2ED 081521 xbox ocean -");
+        if(!test)RefreshLook();
+        Skin62.Apply(surface.Resources);
+        surface.Resources["LumaFriendsLabel"]="Amigos";
+        surface.Resources["LumaMusicLabel"]="";
+        surface.Resources["LumaCategoryMode"]="Iconos";
+        rail=Part<Grid>("LumaShelf131");categories=Part<Grid>("NativeCategories");
+        sky=new ClassicSky(Part<Grid>("NativeSky"));
+        surface.Resources["LumaCosmos"]=sky.Cosmos;
+        if(!check){sky.UsePreferences(Home);sky.Trailer(Part<Grid>("LumaTrailer120"));}
+        ClassicRail.Favorite=e=>order.favorites.Contains(e.id);
+        grid=new ClassicGrid(Part<Grid>("Collection"),Cover,Award,Pick,Return);
+        grid.PageChanged+=WarmGrid;
+        details=new ClassicDetails(Part<Grid>("Details"),ClassicArt.Get,Pick,Return){Preview=test};
+        On("PART_ButtonPlay",()=>Pick(chosen,"play"));
+        On("PART_ButtonInstall",()=>Pick(chosen,"install"));
+        On("PART_ButtonDetails",()=>Pick(chosen,"details"));
+        On("PART_ButtonSearch",()=>Gallery(true));
+        On("LumaFavorite118",()=>Favorite(chosen));
+        On("LumaRailHome",()=>Tools("menu"));
+        On("LumaRailQuick",()=>Tools("quick"));
+        On("LumaAwards",()=>Pick(chosen,"awards"));
+        On("LumaRailAwards",()=>Pick(chosen,"awards"));
+        On("LumaFriends",()=>Pick(chosen,"friends"));
+        On("LumaRailFriends",()=>Pick(chosen,"friends"));
+        On("LumaRailSongs",()=>Tools("music"));
+        On("LumaRailStore",()=>Tools("store"));
+        On("Filters",()=>Tools("filter"));
+        On("GameOptions",()=>Tools("game"));
+        On("Menu",()=>Tools("menu"));
+        On("Downloads",()=>Tools("downloads"));
+        On("Notifications",()=>Tools("alerts"));
+        var library=Part<TextBlock>("LumaBrowse131");
+        library.Cursor=System.Windows.Input.Cursors.Hand;
+        library.MouseLeftButtonUp+=delegate{Gallery(false);};
+        Part<Grid>("LumaMoreHero131").MouseLeftButtonUp+=delegate{Gallery(false);};
+        clock.Interval=TimeSpan.FromSeconds(8);
+        clock.Tick+=delegate{Time();};
+        message.Interval=TimeSpan.FromSeconds(4);
+        message.Tick+=delegate{message.Stop();Part<TextBlock>("PART_ElemProgressIndicator").Visibility=Visibility.Collapsed;};
+        Time();if(!test)clock.Start();
+        InitPanels();
+        launch=new ClassicLaunch(surface,Return);
+    }
+    string lastSkin="";
+    void RefreshLook(){
+        if(test)return;
+        try{
+            var palette=FilePath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LumaPC","look62.txt");
+            if(!NativeLibrary159.LocalFile(palette,180))return;
+            string value=File.ReadAllText(palette).Trim();
+            if(value==lastSkin||!Skin62.Parse(value))return;
+            lastSkin=value;Skin62.Apply(surface.Resources);
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+    void Time(){Part<TextBlock>("Clock").Text=DateTime.Now.ToString("HH:mm");if(active)RefreshLook();}
+    void Announce(string text){
+        var t=Part<TextBlock>("PART_ElemProgressIndicator");
+        t.Text=text;t.Visibility=Visibility.Visible;
+        message.Stop();if(!test)message.Start();
+    }
+    static bool Pc(Game game){return new[]{"Steam","Epic","GOG","Local","Xbox"}.Contains(game.source);}
+    static string Platform(Game game){return Pc(game)?"PC (Windows)":game.source;}
+    static Game[] Read(){
+        var local=NativeLibrary159.Read();
+        var remote=NativeStores160.Read(local,false);
+        return local.Concat(remote).Concat(ClassicArchive.Tools()).GroupBy(g=>g.id).Select(g=>g.First()).ToArray();
+    }
+    void LoadPlayer(){
+        var file=PlayerFile;
+        if(!File.Exists(file)&&player<4){
+            string source=player==0?Luz.NativePrefs159:FilePath.Combine(FilePath.GetDirectoryName(Luz.NativePrefs159),"jugador-"+(player+1)+"-160.json");
+            if(NativeLibrary159.LocalFile(source,1<<20))file=source;
+        }
+        order=Luz.NativeOrder159.Read(file);
+    }
+    bool Save(){
+        if(test)return true;
+        if(readOnly)return false;
+        try{
+            var json=new JavaScriptSerializer().Serialize(order);
+            if(System.Text.Encoding.UTF8.GetByteCount(json)>900000)throw new InvalidDataException();
+            Smart115.Atomic(PlayerFile,json);return true;
+        }catch{Announce("No se pudo guardar el perfil.");return false;}
+    }
+    async void Refresh(){
+        if(test||loading)return;
+        loading=true;Announce("Actualizando la biblioteca…");
+        try{
+            var games=await Task.Run(()=>Read());
+            if(disposed)return;
+            string keep=groups.Length==0?"Instalados":groups[group];
+            string keepId=chosen!=null?chosen.id:null;
+            string gridId=grid.Current!=null?grid.Current.id:null;
+            Bind(games,keep);
+            int n=Array.FindIndex(visible,v=>v.id==keepId);
+            if(n>=0&&n<10)Select(n);
+            if(grid.Active){
+                gridSet=Collection(grid.Scope);
+                grid.ReplaceEntries(gridSet,gridId);
+            }
+            Announce(games.Length+" juegos en la biblioteca");
+        }catch{Announce("No se pudo completar la lectura de las tiendas.");}
+        finally{loading=false;}
+    }
+    void Bind(Game[] games,string tab){
+        all=games;
+        var from=all.Select(g=>g.source).Distinct().ToArray();
+        var stores=new[]{"Steam","Epic","GOG","Xbox"};
+        groups=new[]{"Instalados","Recientes","Favoritos"}.Concat(stores.Where(from.Contains))
+            .Concat(all.Any(Pc)?new[]{"PC (Windows)"}:new string[0])
+            .Concat(from.Except(stores).Where(n=>n!="Local"&&n!="PC (Windows)").OrderBy(n=>n)).ToArray();
+        Category(Math.Max(0,Array.IndexOf(groups,tab)));
+    }
+    Game[] Sort(IEnumerable<Game> games){
+        return games.OrderBy(x=>System.Text.RegularExpressions.Regex.Replace(x.name.TrimStart(' ','-'),@"^(?:the|a|an)\s+","",System.Text.RegularExpressions.RegexOptions.IgnoreCase),StringComparer.CurrentCultureIgnoreCase).ThenBy(x=>x.id,StringComparer.Ordinal).ToArray();
+    }
+    Game[] Collection(string tab){
+        if(tab=="Todos")return Sort(all);
+        if(tab=="Recientes"||tab=="Favoritos")return order.Filter(all,tab,"");
+        if(tab=="PC (Windows)")return Sort(all.Where(Pc));
+        if(tab=="Instalados")return Sort(all.Where(x=>x.start!=null));
+        if(tab=="Por instalar")return Sort(all.Where(x=>x.start==null&&!ClassicArchive.Info(x)));
+        return Sort(all.Where(x=>x.source==tab));
+    }
+    void Category(int index){
+        if(groups.Length==0)return;
+        group=(index+groups.Length)%groups.Length;
+        visible=Collection(groups[group]);
+        int n;positions.TryGetValue(groups[group],out n);
+        ClassicRail.Categories(categories,groups,group,Category);
+        Select(n);
+    }
+    ImageSource Cover(Game game){ImageSource v;return game!=null&&covers.TryGetValue(game.id,out v)?v:null;}
+    string Award(Game game){
+        string v;if(awards.TryGetValue(game.id,out v))return v;
+        Luz.History159 h;
+        return order.history.TryGetValue(game.id,out h)&&h.total>0?h.wins+" / "+h.total:ClassicArchive.Progress(game);
+    }
+    void Cards(){
+        ClassicRail.Shelf(rail,visible,at,Cover,Award,i=>{
+            if(i!=at)Select(i);else if(more)Gallery(false);else Pick(chosen,"details");
+        });
+    }
+    void Select(int n){
+        at=Math.Max(0,Math.Min(n,Math.Min(10,visible.Length-1)));
+        positions[groups[group]]=at;
+        var game=chosen;
+        ++revision;
+        Cards();if(!anyPanel&&!grid.Active&&!details.Active)music.Select(game);
+        Part<Grid>("scene").Visibility=game==null?Visibility.Hidden:Visibility.Visible;
+        Part<Grid>("LumaMoreHero131").Visibility=more?Visibility.Visible:Visibility.Collapsed;
+        Part<TextBlock>("LumaMoreCount131").Text=visible.Length+" juegos";
+        Part<Button>("PART_ButtonPlay").Visibility=game!=null&&game.start!=null?Visibility.Visible:Visibility.Collapsed;
+        Part<Button>("PART_ButtonInstall").Visibility=game!=null&&!ClassicArchive.Info(game)&&game.start==null?Visibility.Visible:Visibility.Collapsed;
+        surface.Resources.Remove("LumaLogo");
+        Header(game,"","");
+        if(!test){
+            if(game==null)sky.Select(null,null);else LoadIdentity(game,revision);
+            foreach(var g in visible.Take(10))Warm(g);
+        }
+    }
+    string Last(Game g){
+        string raw;DateTime when;
+        if(!order.last160.TryGetValue(g.id,out raw)||!DateTime.TryParse(raw,out when))return null;
+        var d=(DateTime.Today-when.ToLocalTime().Date).Days;
+        return d==0?"Hoy":d==1?"Ayer":when.ToLocalTime().ToString("dd/MM/yyyy");
+    }
+    void Header(Game g,string genre,string year){
+        long seconds=0;Luz.History159 old;
+        if(g!=null){
+            order.played160.TryGetValue(g.id,out seconds);
+            if(order.history.TryGetValue(g.id,out old))seconds+=old.seconds;
+        }
+        string badge=g==null?"":Award(g);
+        int percent=0;
+        if(g!=null&&!percents.TryGetValue(g.id,out percent)&&order.history.TryGetValue(g.id,out old)&&old.total>0)percent=100*old.wins/old.total;
+        surface.Resources["LumaAchievementSummary"]=badge.Length==0?"":badge+" logros";
+        surface.Resources["LumaAchievementProgress"]=(double)Math.Max(0,Math.Min(100,percent));
+        surface.DataContext=new {Count=visible.Length,SelectedGame=g==null?null:new {
+            Library=g.source,DisplayName=g.name,Favorite=order.favorites.Contains(g.id),Platform=Platform(g),
+            Genre=genre,Year=year,Playtime=seconds,Duration=seconds>=3600?seconds/3600+" h "+seconds/60%60+" min":Math.Max(1,seconds/60)+" min",LastActivity=Last(g)
+        }};
+    }
+    void ShowIdentity(Game game,ImageSource logo,ImageSource wallpaper,string[] meta){
+        if(logo!=null)surface.Resources["LumaLogo"]=logo;
+        Part<Image>("wordmark").Effect=logo!=null&&ClassicArt.IsDark(logo)?
+            new System.Windows.Media.Effects.DropShadowEffect{BlurRadius=12,Color=Colors.White,Opacity=.60,ShadowDepth=0}:null;
+        Header(game,meta[0],meta[1]);sky.Select(game,wallpaper);
+    }
+    async void LoadIdentity(Game game,int stamp){
+        try{
+            await Task.Delay(70);if(disposed||stamp!=revision)return;
+            var result=await Task.Run(()=>new{logo=ClassicArt.Get(game,"logo"),wall=ClassicArt.Get(game,"background"),meta=ClassicMetadata.Header(game)});
+            if(disposed||stamp!=revision)return;
+            ShowIdentity(game,result.logo,result.wall,result.meta);
+        }catch{if(!disposed&&stamp==revision)sky.Select(game,null);}
+    }
+    void WarmGrid(){if(!test&&grid.Active)foreach(var game in grid.VisibleEntries)Warm(game);}
+    async void Warm(Game game){
+        if(covers.ContainsKey(game.id)||!requested.Add(game.id))return;
+        try{
+            await workers.WaitAsync();
+            try{
+                if(disposed||!(grid.Active&&grid.VisibleEntries.Contains(game))&&!visible.Take(10).Contains(game))return;
+                var image=await Task.Run(()=>ClassicArt.Get(game,"cover"));
+                if(disposed)return;
+                if(covers.Count>=80)foreach(string key in covers.Keys.Where(k=>!visible.Take(10).Any(x=>x.id==k)&&!grid.VisibleEntries.Any(x=>x.id==k)).Take(40).ToList())covers.Remove(key);
+                covers[game.id]=image;
+                if(game.start!=null&&!awards.ContainsKey(game.id)){
+                    var data=await Task.Run(()=>NativeCommunity160.Awards(game));
+                    if(disposed)return;
+                    if(data.total>0&&data.unlocked>=0){
+                        awards[game.id]=data.unlocked+" / "+data.total;percents[game.id]=100*data.unlocked/data.total;
+                        if(chosen==game){
+                            surface.Resources["LumaAchievementSummary"]=awards[game.id]+" logros";
+                            surface.Resources["LumaAchievementProgress"]=(double)percents[game.id];
+                        }
+                    }
+                }
+                if(grid.Active)grid.Refresh();if(visible.Take(10).Contains(game))Cards();
+            }finally{workers.Release();}
+        }catch{if(!disposed)covers[game.id]=null;}
+        finally{requested.Remove(game.id);}
+    }
+
+    void Favorite(Game game){
+        if(game==null)return;
+        order.Star(game.id);
+        if(!Save()){order.Star(game.id);return;}
+        if(groups[group]=="Favoritos")Category(group);
+        else{Cards();if(chosen==game){Part<Button>("LumaFavorite118").SetCurrentValue(FrameworkElement.TagProperty,order.favorites.Contains(game.id));}}
+        if(grid.Active&&grid.Scope=="Favoritos"){
+            gridSet=Collection("Favoritos");grid.ReplaceEntries(gridSet);
+        }else if(grid.Active)grid.Refresh();
+    }
+    void Gallery(bool search){
+        OpenGrid(visible,more?0:at,groups[group],search);
+    }
+    void OpenGrid(Game[] rows,int start,string name,bool search){
+        HideTools();grid.Scope=name;grid.Open(rows,start,search);gridSet=rows;WarmGrid();Motion();
+    }
+    Game[] gridSet=new Game[0];
+    Game target;
+    string lastAction="";
+    void Return(){
+        if(!details.Active){target=null;Cards();if(grid.Active)grid.Refresh();}
+        Motion();
+    }
+    void Pick(Game game,string action){
+        lastAction=action;
+        if(game==null&&action!="friends")return;
+        if(action=="favorite"){Favorite(game);return;}
+        if(action=="previous"||action=="next"){
+            var set=grid.Active?gridSet:visible;
+            int i=Array.IndexOf(set,game);
+            if(i<0)return;
+            int step=action=="previous"?-1:1;
+            game=grid.Active?grid.Adjacent(game,step):set[(i+set.Length+step)%set.Length];
+            if(game==null)return;
+            if(!grid.Active&&Array.IndexOf(set,game)<10)Select(Array.IndexOf(set,game));
+            action="game";
+        }
+        if(ClassicArchive.Info(game)&&(action=="play"||action.StartsWith("install")||action=="xbox-confirmed"))action="details";
+        if(action=="play"&&game.start==null)action="install";
+        if(action=="play"||action=="install-confirmed"||action=="xbox-confirmed"){
+            if(!test)Dispatch(game,action);else Return();return;
+        }
+        if(action=="energy"||action=="music"||action=="store"){Tools(action);return;}
+        target=game;details.Open(game,action=="details"?"game":action,order);Motion();
+    }
+    bool active=true;
+    void Motion(){
+        bool home=active&&!launch.Active&&!pending&&!details.Active&&!grid.Active&&!anyPanel;
+        sky.SetActive(home);music.SetActive(home||active&&music.Active);
+        if(home)music.Select(chosen);
+    }
+    void Input(Keys key){
+        if(key==Keys.None||disposed)return;
+        if(launch.Active){launch.Input(key);return;}
+        if(grid.Active&&!details.Active&&!anyPanel&&!grid.Typing){
+            if(key==Keys.Home){Tools("game");return;}
+            if(key==Keys.F7){Pick(grid.Current,"awards");return;}
+            if(key==Keys.F9){Pick(grid.Current,"friends");return;}
+            if(key==Keys.F10||key==Keys.F11){Tools(key==Keys.F10?"store":"music");return;}
+        }
+        if(key==Keys.F2&&(toolOpen||details.Active||music.Active||store.Active||grid.Active))key=Keys.Up;
+        if(toolOpen){ToolInput(key);return;}
+        if(music.Active){music.Input(key);return;}
+        if(store.Active){store.Input(key);return;}
+        if(details.Active){details.Input(key);return;}
+        if(grid.Active){grid.Input(key);WarmGrid();return;}
+        if(key==Keys.Escape||key==Keys.Back||key==Keys.F2){Tools("menu");return;}
+        if(key==Keys.F5){Refresh();return;}
+        if(groups.Length==0)return;
+        switch(key){
+            case Keys.PageUp:Category(group-1);break;
+            case Keys.PageDown:Category(group+1);break;
+            case Keys.Right:Select(at+1);break;
+            case Keys.Left:Select(at-1);break;
+            case Keys.BrowserForward:Select(10);break;
+            case Keys.BrowserBack:Select(0);break;
+            case Keys.Enter:if(more)Gallery(false);else Pick(chosen,"details");break;
+            case Keys.X:if(!more)Pick(chosen,"play");break;
+            case Keys.Y:Gallery(true);break;
+            case Keys.Up:case Keys.F8:Favorite(chosen);break;
+            case Keys.Tab:case Keys.F3:Tools("collections");break;
+            case Keys.Home:case Keys.F4:Tools("game");break;
+            case Keys.F6:Tools("filter");break;
+            case Keys.F7:Pick(chosen,"awards");break;
+            case Keys.F9:Pick(chosen,"friends");break;
+            case Keys.F10:Tools("store");break;
+            case Keys.F11:Tools("music");break;
+            case Keys.F12:Tools("quick");break;
+        }
+    }
+    internal void Mount(Window window){
+        var pad=new ClassicController();
+        var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(18)};
+        window.Activated+=delegate{active=true;RefreshLook();pad.Reset();Motion();timer.Start();};
+        window.Deactivated+=delegate{active=false;pad.Reset();Motion();timer.Stop();};
+        window.Closed+=delegate{timer.Stop();Dispose();};
+        timer.Tick+=delegate{if(window.IsActive&&!disposed)Input(pad.Read());};
+        window.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e){
+            if(e.Key==System.Windows.Input.Key.System)return;
+            var k=(Keys)System.Windows.Input.KeyInterop.VirtualKeyFromKey(e.Key);
+            if(grid.Typing&&!details.Active&&!anyPanel&&!launch.Active&&(k>=Keys.A&&k<=Keys.Z||k>=Keys.D0&&k<=Keys.D9||k==Keys.Space))return;
+            if(e.IsRepeat&&((k<Keys.Left||k>Keys.Down)||k==Keys.Up&&!grid.Active&&!details.Active&&!anyPanel)){e.Handled=true;return;}
+            Input(k);e.Handled=true;
+        };
+        window.PreviewTextInput+=delegate(object sender,System.Windows.Input.TextCompositionEventArgs e){
+            if(grid.Typing&&!details.Active&&!anyPanel&&!launch.Active){grid.Append(e.Text);e.Handled=true;}
+        };
+        surface.PreviewMouseWheel+=delegate(object sender,System.Windows.Input.MouseWheelEventArgs e){
+            if(!grid.Active&&!details.Active&&!anyPanel&&!launch.Active){Input(e.Delta<0?Keys.Right:Keys.Left);e.Handled=true;}
+        };
+        window.Loaded+=delegate{try{ReadProfiles();LoadPlayer();}catch{Announce("Perfil ilegible. Se conserva el archivo original.");readOnly=true;}Refresh();};
+    }
+    public void Dispose(){
+        if(disposed)return;
+        if(lease!=null)lease.Dispose();
+        disposed=true;clock.Stop();message.Stop();++revision;
+        launch.Close();grid.Close();details.Close();music.Dispose();store.Close();sky.Dispose();ClassicRail.Favorite=null;
+    }
+    [STAThread] static int Main(string[] args){
+        try{
+            if(!NativeLibrary159.LocalFolder(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'))||
+                Directory.Exists(Home)&&!NativeLibrary159.LocalFolder(Home))throw new IOException("Invalid preview directory");
+            if(args.Length==1&&args[0]=="--import-players")return ImportPlayers();
+            if(args.Length==1&&args[0]=="--import-art")return ClassicArchive.Import();
+            if(args.Length>0&&(args[0]=="--preview"||args[0]=="--compare"))ClassicArchive.Load();
+            if(args.Length==1&&args[0]=="--check")return Check(null);
+            if(args.Length==2&&args[0]=="--compare")return Check(args[1]);
+            if(args.Length!=1||args[0]!="--preview"){
+                Console.WriteLine("Luma Native · --check | --import-art | --import-players | --compare imagen.png | --preview");return 2;
+            }
+            var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};
+            using(var host=new ClassicHost(false)){
+                var win=new Window{Title="Luma · Biblioteca",WindowStyle=WindowStyle.None,WindowState=WindowState.Maximized,
+                    Background=Brushes.Black,ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterScreen};
+                win.Content=host.Canvas();host.Mount(win);return app.Run(win);
+            }
+        }catch(Exception e){Console.Error.WriteLine(e);return 1;}
+    }
+    Viewbox Canvas(){
+        surface.Width=1920;surface.Height=1080;
+        return new Viewbox{Child=surface,Stretch=Stretch.Uniform,HorizontalAlignment=HorizontalAlignment.Stretch,
+            VerticalAlignment=VerticalAlignment.Stretch};
+    }
+}

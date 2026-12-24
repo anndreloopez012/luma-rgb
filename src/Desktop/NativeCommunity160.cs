@@ -59,9 +59,22 @@ internal static partial class NativeCommunity160 {
             return bytes.Length==n&&s.Length==n?bytes:null;
         }
     }
+#if LUMA_PARITY
+    static string SocialData{get{return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview","Community");}}
+#else
     static string SocialData{get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"LumaPC\Native159\Community");}}
+#endif
     static bool Prepare(string dir){
+#if LUMA_PARITY
+        // The separate WPF host only owns its Preview\Community subtree.
+        // Walk from the existing executable directory so Preview can be
+        // created on first use and every component is checked for redirects.
+        var home=AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+        if(!String.Equals(dir,SocialData,StringComparison.OrdinalIgnoreCase)&&
+            !String.Equals(dir,Path.Combine(SocialData,"Awards"),StringComparison.OrdinalIgnoreCase))return false;
+#else
         var home=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+#endif
         if(!NativeLibrary159.LocalFolder(home)||!dir.StartsWith(home+@"\",StringComparison.OrdinalIgnoreCase))return false;
         foreach(var segment in dir.Substring(home.Length+1).Split('\\')){
             if(!Regex.IsMatch(segment,@"\A[A-Za-z0-9]+\z"))return false;
