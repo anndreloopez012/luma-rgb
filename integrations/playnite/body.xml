@@ -70,9 +70,10 @@
 </Grid.Resources>
 <Border Grid.RowSpan="3" Background="#060B12" IsHitTestVisible="False"/>
 @sky
-<Grid Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True" x:Name="LumaGamePanorama" RenderTransformOrigin=".72,.31">
+<Grid Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True" x:Name="LumaGamePanorama" Tag="{DynamicResource LumaAlways155}" RenderTransformOrigin=".72,.31">
  <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
  <Grid.Style><Style TargetType="Grid"><Style.Triggers>
+  <Trigger Property="Tag" Value="sky"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
   <MultiDataTrigger>
    <MultiDataTrigger.Conditions>
     <Condition Binding="{Binding IsVisible,RelativeSource={RelativeSource Self}}" Value="True"/>
@@ -122,7 +123,7 @@
   <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
  </Grid.ColumnDefinitions>
  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-  <Button x:Name="LumaRailHome" Focusable="False" Cursor="Hand" AutomationProperties.Name="Inicio Luma" ToolTip="Inicio Luma · Inclina la palanca izquierda hacia arriba o pulsa F2">
+  <Button x:Name="LumaRailHome" Focusable="False" Cursor="Hand" AutomationProperties.Name="Menú de Luma" ToolTip="Menú de juego · B, palanca izquierda arriba o F2">
    <Button.Template><ControlTemplate TargetType="Button">
     <Border x:Name="home" Background="Transparent" CornerRadius="14" Padding="10,3"><ContentPresenter/></Border>
     <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="home" Property="Background" Value="#5836687F"/></Trigger></ControlTemplate.Triggers>
@@ -135,7 +136,7 @@
      <TextBlock Text="L U M A" FontFamily="Segoe UI" Foreground="#F7FFFF" FontWeight="Bold" FontSize="28"/>
      <StackPanel Orientation="Horizontal">
       <ContentControl Focusable="False" Height="24" ContentTemplate="{DynamicResource ButtonPromptLS}"/>
-      <TextBlock Text="↑  Inicio" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource LumaSecondary62}" Margin="5,0,0,0"/>
+      <TextBlock Text="↑  Menú" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource LumaSecondary62}" Margin="5,0,0,0"/>
      </StackPanel>
     </StackPanel>
    </StackPanel>
@@ -180,6 +181,19 @@
       <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="friendsTitle" Property="Text" Value="Amigos"/></Trigger>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="friendsTile" Property="Background" Value="#305568"/></Trigger>
       <Trigger Property="IsPressed" Value="True"><Setter TargetName="friendsTile" Property="Opacity" Value=".75"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Button.Template>
+   </Button>
+   <Button x:Name="LumaRailQuick" Focusable="False" Margin="0,0,14,0" Height="60" Width="60" Cursor="Hand"
+           AutomationProperties.Name="Ajustes rápidos de Luma" ToolTip="Ajustes rápidos · Pulsa la casa">
+    <Button.Template><ControlTemplate TargetType="Button">
+     <Border x:Name="quickTile" CornerRadius="30" Background="#DA132635" BorderBrush="#5263B2D9" BorderThickness="1.5">
+      <Path Stroke="#91F6DF" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"
+        Data="M0,4 H4 M12,4 H26 M8,0 A4,4 0 1 1 7.99,0 M0,19 H14 M22,19 H26 M18,15 A4,4 0 1 1 17.99,15"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="quickTile" Property="Background" Value="#305568"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="quickTile" Property="Opacity" Value=".75"/></Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate></Button.Template>
    </Button>

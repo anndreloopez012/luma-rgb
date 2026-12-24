@@ -62,6 +62,8 @@ public sealed partial class LumaCollections
         if (!running || dispatcher == null || api.ApplicationInfo.Mode != ApplicationMode.Fullscreen) return;
         artActive = true;
         skyBits120=Orbit120.Read();
+        ReadSky155();
+        skyBits120=(skyBits120&~3)|(chosen155>=Legacy155?chosen155-Legacy155:0);
         UpdateLamp120();
         LoadCosmos();
         StartMusic();
@@ -76,6 +78,7 @@ public sealed partial class LumaCollections
         EndLaunch();
         StopMusic();
         artActive = false;
+        StopSky155();
         UpdateLamp120();
         skies120=null;orbitLight120=null;plasma151=null;
         if(Application.Current!=null && Application.Current.Dispatcher.CheckAccess()){

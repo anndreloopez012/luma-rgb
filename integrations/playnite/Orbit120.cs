@@ -131,55 +131,254 @@ public sealed partial class LumaCollections {
         if(skies120[n]==null)skies120[n]=Orbit120.Draw(n);
         Application.Current.Resources["LumaScene120"]=LowPower160?"still":n.ToString();
         Application.Current.Resources["LumaCosmos"]=skies120[n];
+        ConfigureSky155();
     }
+    // One worker and one pending request. Rapid navigation coalesces previews.
+    // The UI holds at most two banks during a dissolve and one prefetched scene.
+    sealed class SpaceFrame155 {
+        internal int index;
+        internal BitmapSource[] planes;
+        internal SpaceFrame155(int scene,BitmapSource[] images){index=scene;planes=images;}
+    }
+    const int SceneCount155=10;
+    const int Legacy155=10;
+    const double ChangeAfter155=35;
+    static readonly string[] spectrum155={"#FFD19C","#71F9F0","#60F0CA","#FFA25D","#BD9AFF","#55BFFF","#72DCF8","#FF9CCC","#FFA975","#77C4FE"};
+    static readonly int[] order155={1,4,6,3,5,7,8,9,2,0};
+    int chosen155=-1,activeScene155=-1,epoch155;
+    bool always155,working155,motion155;
+    string bank155;
+    double age155;
+    long tick155;
+    DispatcherTimer skyClock155;
+    SpaceFrame155 current155,next155;
+    Action queued155;
+    static int Valid155(int choice){return choice>=-1&&choice<Legacy155+3?choice:-1;}
+    static int Following155(int scene){
+        int slot=Array.IndexOf(order155,scene);
+        return order155[(slot+1)%order155.Length];
+    }
+    static string Title155(int scene){
+        return scene<0?"Rotación automática":scene<SceneCount155?DeepSpace155.Names[scene]:Orbit120.Names[scene-Legacy155];
+    }
+    static string Describe155(int scene){
+        return scene<0?"Diez paisajes espaciales. Cambia cada 35 s en la biblioteca.":scene<SceneCount155?DeepSpace155.Texts[scene]:Orbit120.Texts[scene-Legacy155];
+    }
+    const string Settings155=@"HKEY_CURRENT_USER\Software\LumaPC";
+    void ReadSky155(){
+        try{
+            chosen155=Valid155((int)Registry.GetValue(Settings155,"Paisaje155",-1));
+            always155=1.Equals(Registry.GetValue(Settings155,"FondoSiempre155",0));
+        }catch{chosen155=-1;always155=false;}
+    }
+    void StopSky155(){
+        if(skyClock155!=null){
+            skyClock155.Stop();skyClock155.Tick-=SkyTick155;skyClock155=null;
+        }
+        epoch155++;queued155=null;next155=current155=null;bank155=null;activeScene155=-1;
+        if(Application.Current==null||!Application.Current.Dispatcher.CheckAccess())return;
+        var r=Application.Current.Resources;
+        foreach(string bank in new[]{"A","B"})Release155(bank);
+        foreach(string key in new[]{"LumaFade155","LumaMove155","LumaAlways155"})r.Remove(key);
+    }
+    static void Release155(string slot){
+        if(slot==null)return;
+        var r=Application.Current.Resources;
+        r.Remove("LumaLayer155"+slot);
+        for(int i=0;i<3;i++)r.Remove("LumaDepth155"+slot+i);
+        r.Remove("LumaTint155"+slot);
+    }
+    bool CanMove155 {
+        get{return !LowPower160&&SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast;}
+    }
+    void UpdateMotion155(bool enabled){
+        motion155=enabled;
+        var r=Application.Current.Resources;
+        string key=enabled?"on":"off";
+        if(!Object.Equals(r["LumaMove155"],key))r["LumaMove155"]=key;
+        string original=enabled?(bank155==null?(skyBits120&3).ToString():"deep"):"still";
+        if(!Object.Equals(r["LumaScene120"],original))r["LumaScene120"]=original;
+    }
+    void ConfigureSky155(){
+        if(!artActive||!running||dispatcher==null||Application.Current==null||skies120==null)return;
+        if(skyClock155==null){
+            skyClock155=new DispatcherTimer(DispatcherPriority.Background,dispatcher){Interval=TimeSpan.FromMilliseconds(480)};
+            skyClock155.Tick+=SkyTick155;skyClock155.Start();
+        }
+        int cycle=++epoch155;queued155=null;age155=0;tick155=Stopwatch.GetTimestamp();
+        Application.Current.Resources["LumaAlways155"]=always155?"sky":"cover";
+        UpdateMotion155(CanMove155);
+        if(chosen155>=Legacy155){
+            activeScene155=chosen155;
+            bank155=null;current155=next155=null;
+            Release155("A");Release155("B");
+            UpdateMotion155(CanMove155);
+        }else if(chosen155>=0){
+            int fixedScene=chosen155;
+            Request155(fixedScene,frame=>{
+                if(cycle==epoch155&&chosen155==fixedScene&&frame!=null)Show155(frame);
+            });
+        }
+    }
+    long drop155;
+    void SkyTick155(object sender,EventArgs e){
+        if(!artActive||!running||Application.Current==null)return;
+        long now=Stopwatch.GetTimestamp();
+        double delta=Math.Min(1,Math.Max(0,(now-tick155)/(double)Stopwatch.Frequency));tick155=now;
+        if(drop155>0&&now>=drop155){
+            drop155=0;
+            if(bank155!=null)Release155(bank155=="A"?"B":"A");
+        }
+        var window=Application.Current.MainWindow;
+        bool live=window!=null&&window.IsActive&&window.IsVisible&&window.WindowState!=WindowState.Minimized&&
+            running154.Count==0&&launchGame==Guid.Empty&&!Paused154&&center==null;
+        bool animate=live&&CanMove155;
+        if(animate!=motion155)UpdateMotion155(animate);
+        if(!animate||chosen155!=-1||(working155&&age155>=ChangeAfter155))return;
+        age155+=delta;
+        if(age155<ChangeAfter155-9)return;
+        int next=Following155(activeScene155);
+        if(next155!=null&&next155.index==next){
+            if(age155>=ChangeAfter155)Show155(next155);
+            return;
+        }
+        if(working155)return;
+        int cycle=epoch155;
+        Request155(next,frame=>{
+            if(cycle!=epoch155||chosen155!=-1)return;
+            if(frame==null){age155=0;return;}
+            next155=frame;
+        });
+    }
+    void Request155(int scene,Action<SpaceFrame155> result){
+        if(scene<0||scene>=SceneCount155||!artActive||!running)return;
+        if(current155!=null&&current155.index==scene){result(current155);return;}
+        if(next155!=null&&next155.index==scene){result(next155);return;}
+        if(working155){queued155=()=>Request155(scene,result);return;}
+        Render155(scene,result);
+    }
+    async void Render155(int scene,Action<SpaceFrame155> result){
+        working155=true;
+        var ui=dispatcher;
+        SpaceFrame155 frame=null;
+        try{
+            var images=await System.Threading.Tasks.Task.Run(()=>DeepSpace155.Render(scene)).ConfigureAwait(false);
+            if(images!=null&&images.Length==3&&Array.TrueForAll(images,p=>p!=null&&p.IsFrozen))
+                frame=new SpaceFrame155(scene,images);
+        }catch(Exception ex){if(logger!=null)logger.Warn("Luma · paisaje "+ex.GetType().Name);}
+        if(ui==null||ui.HasShutdownStarted)return;
+        try{await ui.InvokeAsync(delegate{
+            working155=false;
+            if(!artActive||!running||Application.Current==null)return;
+            Action more=queued155;queued155=null;
+            try{result(frame);}finally{if(more!=null)more();}
+        },DispatcherPriority.Background);}catch(InvalidOperationException){}
+    }
+    void Show155(SpaceFrame155 frame){
+        if(frame==null||Application.Current==null)return;
+        age155=0;
+        if(current155==frame)return;
+        var r=Application.Current.Resources;
+        string slot=bank155=="B"?"A":"B";
+        for(int i=0;i<3;i++)r["LumaDepth155"+slot+i]=frame.planes[i];
+        r["LumaTint155"+slot]=(Color)ColorConverter.ConvertFromString(spectrum155[frame.index]);
+        r["LumaLayer155"+slot]="visible";
+        bank155=slot;current155=frame;activeScene155=frame.index;
+        if(next155==frame)next155=null;
+        r["LumaFade155"]=slot=="B"?(motion155?"raise":"opaque"):(motion155?"lower":"clear");
+        drop155=Stopwatch.GetTimestamp()+Stopwatch.Frequency*2;
+        UpdateMotion155(motion155);
+    }
+
     internal sealed partial class GameCenter {
         bool orbitPage120;
-        int previousOrbit120;
+        int previousOrbit120,request155;
         void OrbitSettings120(){
-            SocialItem("orbit","\uE790","Fondos y ambiente","Paisaje, sonido de inicio y luces de la biblioteca.",
-                Orbit120.Names[owner.skyBits120&3],()=>{previousOrbit120=cursor;OrbitPage120(owner.skyBits120&3);},Mint);
+            SocialItem("orbit","\uE790","Fondos y ambiente","Rotación, arte de los juegos y luz de la biblioteca.",
+                Title155(owner.chosen155),()=>{previousOrbit120=cursor;OrbitPage120(owner.chosen155+1);},Mint);
         }
         bool BackOrbit120(){
             if(!orbitPage120)return false;
-            orbitPage120=false;
+            orbitPage120=false;request155++;
+            if(directOrbit155){directOrbit155=false;Close();return true;}
             FriendsPage();Select(previousOrbit120);return true;
         }
         void ChooseOrbit120(int index){
-            int bits=owner.skyBits120;
-            int next=index<3?(bits&~3)|index:bits^(index==3?4:8);
-            if(!Orbit120.Write(next)){Hint62="No se guardó el cambio.";return;}
-            owner.skyBits120=next;
-            owner.ApplySky120();
-            owner.UpdateLamp120();
-            OrbitPage120(index);
+            try{
+                if(index==14){
+                    Registry.SetValue(Settings155,"FondoSiempre155",owner.always155?0:1,RegistryValueKind.DWord);
+                    owner.always155=!owner.always155;
+                }else if(index>=15){
+                    int next=owner.skyBits120^(index==15?4:8);
+                    if(!Orbit120.Write(next)){Hint62="No se guardó el cambio.";return;}
+                    owner.skyBits120=next;
+                }else{
+                    int selection=Valid155(index-1);
+                    Registry.SetValue(Settings155,"Paisaje155",selection,RegistryValueKind.DWord);
+                    owner.chosen155=selection;
+                    owner.skyBits120=(owner.skyBits120&~3)|(selection>=Legacy155?selection-Legacy155:0);
+                }
+                owner.ApplySky120();
+                owner.UpdateLamp120();
+                OrbitPage120(index);
+            }catch{Hint62="No se pudo guardar el cambio.";}
+        }
+        async void PreviewOrbit155(int index){
+            int token=++request155;
+            int chosen=index>=0&&index<14?index-1:owner.chosen155;
+            int n=chosen<0?(owner.current155==null?Legacy155:owner.current155.index):chosen;
+            Info(chosen==owner.chosen155?"EN USO":"VISTA PREVIA",Title155(chosen),Describe155(chosen),"\uE790");
+            var view=new Grid{Width=425,Height=177,ClipToBounds=true,Background=B("#07111E"),
+                Margin=new Thickness(0,18,0,4),Clip=new RectangleGeometry(new Rect(0,0,425,177),18,18)};
+            feature.Children.Add(view);
+            Note(owner.always155?"Paisaje en toda la biblioteca.":"El arte del juego tiene prioridad.");
+            if(owner.skies120==null)return;
+            view.Children.Add(new Image{Source=owner.skies120[0],Stretch=Stretch.UniformToFill});
+            if(n>=Legacy155){
+                int old=n-Legacy155;
+                if(owner.skies120[old]==null)owner.skies120[old]=Orbit120.Draw(old);
+                ((Image)view.Children[0]).Source=owner.skies120[old];return;
+            }
+            await System.Threading.Tasks.Task.Delay(155);
+            // A hover preview must not displace a user's just-confirmed
+            // scene when the worker is finishing its previous panorama.
+            while(owner.working155&&owner.artActive&&owner.running&&!closed&&orbitPage120&&token==request155)
+                await System.Threading.Tasks.Task.Delay(90);
+            if(closed||!orbitPage120||token!=request155||!owner.artActive||!owner.running)return;
+            owner.Request155(n,frame=>{
+                if(closed||!orbitPage120||token!=request155)return;
+                if(frame==null){Hint62="Vista previa no disponible";return;}
+                owner.next155=frame;
+                var preview=new Grid();
+                foreach(var plane in frame.planes)
+                    preview.Children.Add(new Image{Source=plane,Stretch=Stretch.UniformToFill});
+                view.Children.Add(preview);
+                if(owner.CanMove155)preview.BeginAnimation(UIElement.OpacityProperty,
+                    new System.Windows.Media.Animation.DoubleAnimation(0,1,new Duration(TimeSpan.FromMilliseconds(340))){DecelerationRatio=.74});
+            });
         }
         void OrbitPage120(int focus){
             orbitPage120=true;
-            int bits=owner.skyBits120,n=bits&3;
-            bool rgb=(bits&4)!=0, sound=(bits&8)==0;
-            ClearList("Fondos y ambiente","3 paisajes");
-            Info("VISTA PREVIA",Orbit120.Names[n],Orbit120.Texts[n],"\uE790");
-            if(owner.skies120!=null&&owner.skies120[n]!=null){
-                var pic=new Image{Width=425,Height=183,Stretch=Stretch.UniformToFill,Source=owner.skies120[n],
-                    Margin=new Thickness(0,15,0,2),Clip=new RectangleGeometry(new Rect(0,0,425,183),18,18)};
-                feature.Children.Add(pic);
+            int bits=owner.skyBits120,n=owner.chosen155;
+            bool rgb=(bits&4)!=0,sound=(bits&8)==0;
+            ClearList("Fondos y ambiente","10 viajes   ·   3 clásicos");
+            for(int i=-1;i<Legacy155+3;i++){
+                int at=i+1;
+                string color=i<0?Mint:i<SceneCount155?spectrum155[i]:Soft;
+                Item(i<0?"\uE895":i>=Legacy155?"\uE790":"\uE734",Title155(i),Describe155(i),
+                    n==i?"En uso":"Elegir",()=>ChooseOrbit120(at),color);
             }
-            Note("El arte del juego tiene prioridad. El paisaje se muestra cuando falta un fondo.");
-            for(int i=0;i<3;i++){
-                int at=i;
-                Item(new[]{"\uE701","\uE9CA","\uE708"}[i],Orbit120.Names[i],Orbit120.Texts[i],
-                    n==i?"Seleccionado":"Aplicar",()=>ChooseOrbit120(at),new[]{Gold,Mint,"#FFB18B"}[i]);
-            }
+            Item("\uE91B","Fondo de la biblioteca","Conserva siempre las portadas y los avances.",
+                owner.always155?"Siempre":"Si falta arte",()=>ChooseOrbit120(14),Mint);
             Item("\uE706","Luz ambiental","En la biblioteca con Color fijo o Solo en juegos.",
-                rgb?"Activada":"Desactivada",()=>ChooseOrbit120(3),Mint);
+                rgb?"Activada":"Desactivada",()=>ChooseOrbit120(15),Mint);
             Item("\uE767","Sonido de inicio","Respeta el volumen y el silencio de Playnite.",
-                sound?"Activado":"Desactivado",()=>ChooseOrbit120(4),Blue);
-            Item("\uE72B","Volver","Preferencias de la consola","B",()=>BackOrbit120(),Soft);
-            Hint62="A    Aplicar      ·      B    Volver";
+                sound?"Activado":"Desactivado",()=>ChooseOrbit120(16),Blue);
+            Item("\uE72B","Volver","Cerrar preferencias","B",()=>BackOrbit120(),Soft);
+            Hint62="↑ ↓    Vista previa      ·      A    Aplicar      ·      B    Volver";
             Select(focus);
         }
     }
-
     // A short-lived, per-process envelope. Readers verify the foreground process,
     // freshness and consent. No screen capture or changes to profiles are needed.
     MemoryMappedFile orbitMap120;
@@ -208,7 +407,7 @@ public sealed partial class LumaCollections {
                 Application.Current.MainWindow!=null&&Application.Current.MainWindow.IsActive){
                 if(bootGlow120!=null && bootGlow120.IsVisible)pulse=bootGlow120;
                 else{
-                    string name="OrbitLight120_"+(skyBits120&3);
+                    string name=bank155==null?"OrbitLight120_"+(skyBits120&3):"OrbitLight155"+bank155;
                     if(orbitLight120==null||!orbitLight120.IsLoaded||orbitLight120.Name!=name)
                         orbitLight120=FindElement(ConsoleRoot(),name);
                     if(orbitLight120!=null && orbitLight120.IsVisible)pulse=orbitLight120;

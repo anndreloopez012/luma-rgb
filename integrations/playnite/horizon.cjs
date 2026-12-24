@@ -32,6 +32,7 @@ module.exports = function horizon(detail) {
             '<Condition Binding="{Binding '+game+'BackgroundImage}" Value="'+v+'"/></MultiDataTrigger.Conditions>'+
             '<Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>').join('')+
         (detail?'':'<DataTrigger Binding="{Binding SelectedGame}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>')+
+        (detail?'':'<DataTrigger Binding="{Binding Tag, ElementName=LumaGamePanorama}" Value="sky"><Setter Property="Visibility" Value="Visible"/></DataTrigger>')+
         '</Style.Triggers></Style></Grid.Style>'+
         '<Viewbox Stretch="Fill"><Canvas Width="1920" Height="1080" ClipToBounds="True">'+
         '<Rectangle Width="1920" Height="1080"><Rectangle.Fill><LinearGradientBrush StartPoint=".5,0" EndPoint=".58,.7">'+

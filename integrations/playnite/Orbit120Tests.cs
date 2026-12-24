@@ -56,6 +56,37 @@ public sealed partial class LumaCollections
             }
         }
         ExpectOrbit(Orbit120.Check(-1)==0&&Orbit120.Check(3)==0&&Orbit120.Check(26)==0&&Orbit120.Check(14)==14,"settings");
+        ExpectOrbit(Valid155(-2)==-1&&Valid155(12)==12&&Valid155(13)==-1,"persisted choice bounds");
+        ExpectOrbit(DeepSpace155.Names.Length==SceneCount155&&DeepSpace155.Texts.Length==SceneCount155,"descriptions");
+        var visited=new System.Collections.Generic.HashSet<int>();
+        int scene=-1;
+        for(int i=0;i<SceneCount155;i++){
+            scene=Following155(scene);
+            ExpectOrbit(visited.Add(scene)&&scene>=0&&scene<SceneCount155,"cycle order");
+            int n=scene;
+            var frame=System.Threading.Tasks.Task.Run(()=>DeepSpace155.Render(n)).Result;
+            ExpectOrbit(frame.Length==3&&Array.TrueForAll(frame,layer=>layer.IsFrozen&&layer.Format==PixelFormats.Pbgra32&&
+                layer.PixelWidth>1500&&layer.PixelHeight>600),"frozen depth planes");
+            owner.motion155=true;owner.Show155(new SpaceFrame155(scene,frame));
+            string slot=owner.bank155;
+            ExpectOrbit(slot==(i%2==0?"B":"A")&&ReferenceEquals(frame[2],app.Resources["LumaDepth155"+slot+"2"]),"bank swap");
+            Release155(slot=="A"?"B":"A");
+            ExpectOrbit(!app.Resources.Contains("LumaDepth155"+(slot=="A"?"B":"A")+"2"),"release old planes");
+            owner.UpdateMotion155(false);
+            ExpectOrbit(Object.Equals(app.Resources["LumaMove155"],"off")&&Object.Equals(app.Resources["LumaScene120"],"still"),"motion paused");
+            owner.UpdateMotion155(true);
+            ExpectOrbit(Object.Equals(app.Resources["LumaMove155"],"on")&&Object.Equals(app.Resources["LumaScene120"],"deep"),"motion active");
+            if(args.Length==1&&i<2){
+                for(int layer=0;layer<3;layer++){
+                    var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(frame[layer]));
+                    using(var file=File.Create(Path.Combine(args[0],"deep"+slot+layer+".png")))png.Save(file);
+                }
+            }
+        }
+        ExpectOrbit(Following155(scene)==Following155(-1),"cycle wraps");
+        owner.StopSky155();
+        ExpectOrbit(owner.current155==null&&owner.next155==null&&!app.Resources.Contains("LumaDepth155A0")&&
+            !app.Resources.Contains("LumaLayer155B")&&!app.Resources.Contains("LumaFade155"),"clear scene resources on shutdown");
         var volume=new{InterfaceVolume=.44,BackgroundVolume=.25};
         ExpectOrbit(ChimeLevel120(volume,false,4)==.44&&ChimeLevel120(volume,true,0)==0&&
             ChimeLevel120(volume,false,8)==0&&ChimeLevel120(new{BackgroundVolume=0,InterfaceVolume=.32},false,0)==0&&
@@ -65,6 +96,6 @@ public sealed partial class LumaCollections
         for(int pos=44;pos<cue.Length;pos+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(cue,pos)));
         ExpectOrbit(BitConverter.ToInt32(cue,4)==cue.Length-8&&BitConverter.ToInt32(cue,40)==cue.Length-44&&
             peak>2500&&peak<31000&&BitConverter.ToInt16(cue,cue.Length-2)==0,"cue PCM");
-        Console.WriteLine("PASS three cinematic scenes, cue and silence");
+        Console.WriteLine("PASS ten deep scenes, double-buffering, motion, three classic skies, cue and silence");
     }
 }
