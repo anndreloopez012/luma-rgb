@@ -57,6 +57,7 @@ partial class Luz {
         public Dictionary<string,string> identities=new Dictionary<string,string>();
         public Dictionary<string,bool> outputs=new Dictionary<string,bool>();
         public Dictionary<string,string> names68=new Dictionary<string,string>();
+        public Dictionary<string,string> titles158=new Dictionary<string,string>();
     }
     Devices62 prefs62;
     string loadout62="",sent62="",face62="",display62="",published62="";
@@ -117,6 +118,7 @@ partial class Luz {
                                 if(!GoodId62(p.selected))p.selected="";
                                 if(p.identities==null)p.identities=new Dictionary<string,string>();
                                 if(p.names68==null)p.names68=new Dictionary<string,string>();
+                                if(p.titles158==null)p.titles158=new Dictionary<string,string>();
                                 prefs62=p;
                             }
                         }
@@ -162,12 +164,15 @@ partial class Luz {
         return Manba62(CurrentPad62)&&PadVirtual61(game);
     }
     void ChangeMap62(string game,string value){
+        if(value!=""&&!PadSelect61(value))return;
+        ClaimPad158(game);
         string k=Key62("",game);
         if(value=="")Prefs62.maps[k]="";else if(PadSelect61(value))Prefs62.maps[k]=value;else return;
         Store62();
     }
     void ChangeVirtual62(string game,bool value){
         if(game==""||CurrentPad62==null)throw new IOException();
+        ClaimPad158(game);
         Prefs62.outputs[Key62(Id62,game)]=value;
         Store62();
     }
@@ -175,9 +180,9 @@ partial class Luz {
         return Prefs62.maps.Keys.Concat(Prefs62.outputs.Keys).Concat(Prefs62.tuning.Keys).Concat(Prefs62.identities.Keys)
             .Where(k=>k.Length>25&&k[24]=='|'||k.Length>1&&k[0]=='|').Select(k=>k.Substring(k[0]=='|'?1:25));
     }
-    string Calibrated62(){return Calibrated62(CurrentPad62);}
-    string Calibrated62(LivePad62 pad){
+    string Calibrated62(LivePad62 pad,string profile=""){
         string map;
+        if(pad!=null&&!String.IsNullOrEmpty(profile)&&Prefs62.calibration.TryGetValue(Key62(pad.id,profile),out map)&&PadOrder61(map))return map;
         if(pad!=null&&Prefs62.calibration.TryGetValue(pad.id,out map)&&PadOrder61(map))return map;
         return Manba62(pad)?PadValue61("calibration",Faces61):Faces61;
     }
@@ -186,18 +191,18 @@ partial class Luz {
         return frame.pads.Where(p=>GoodId62(p.id)).GroupBy(p=>p.id).Select(g=>g.First()).Take(16).Select(p=>{
             var t=Resolve62(Prefs62,p.id,profile,p);
             if(test62!=0&&p.id==Id62&&DateTime.UtcNow.Ticks-test62<8000000)t.rumble=previewRumble62;
-            var map=PadResult61(frame.xboxForced?"xbox":mode,Calibrated62(p));
+            var map=PadResult61(frame.xboxForced?"xbox":mode,Calibrated62(p,profile));
             var output=OutputFor81(rule,mode,p.family,Prefs62.viiper81);
             return (object)new{p.id,map,output,t.left,t.right,t.deadL,t.deadR,t.triggerL,t.triggerR,t.maxL,t.maxR,
                 t.rumble,t.gyro,t.invertX,t.invertY,t.useGyro};
         }).ToArray();
     }
     string lastGroup64;
-    internal string Group64(Pads62 frame,string mode){
+    internal string Group64(Pads62 frame,string mode,string profile=""){
         var layout=frame.xboxForced?"xbox":mode;
         var rows=frame.pads.Where(p=>p.guid!=null&&p.guid.Length==32&&p.guid.All(Uri.IsHexDigit)&&p.guid.Any(c=>c!='0'))
             .Take(16).GroupBy(p=>p.guid.ToLowerInvariant()).OrderBy(g=>g.Key,StringComparer.Ordinal)
-            .Select(g=>new{guid=g.Key,maps=g.Select(p=>PadResult61(layout,Calibrated62(p))).Distinct().ToArray()})
+            .Select(g=>new{guid=g.Key,maps=g.Select(p=>PadResult61(layout,Calibrated62(p,profile))).Distinct().ToArray()})
             .Where(g=>g.maps.Length==1).Select(g=>g.guid+" "+g.maps[0]);
         return String.Join("\n",rows);
     }
@@ -211,7 +216,7 @@ partial class Luz {
         string output=OutputFor81(rule,mode,pad==null?"":pad.family,Prefs62.viiper81&&pad!=null);
         var exclusive=Allowed63;
         var devices=Routes64(frame,mode,profile,rule);
-        var group=Group64(frame,mode);
+        var group=Group64(frame,mode,profile);
         if(group!=lastGroup64&&PadWrite61(PadFolder61,"mando64.grupo",group))lastGroup64=group;
         string json=Json4(new{id,map,output,devices,allowShared=false,exclusive,t.left,t.right,t.deadL,t.deadR,t.triggerL,t.triggerR,t.maxL,t.maxR,
             t.rumble,t.gyro,t.invertX,t.invertY,t.useGyro,game=GameName68(padGame61),test=test62,center=center62});

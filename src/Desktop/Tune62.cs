@@ -33,12 +33,12 @@ partial class Luz {
             },(g,hot,on)=>{
                 Tile(g,0,0,158,43,12,hot?0x433969:0x1e2134,0x393d57);
                 Glyph(g,0xe9e9,7,2,30,38,18,sea);
-                Copy(g,"Ajustes",40,0,107,43,16,text,true);
+                Copy(g,"Sensibilidad",35,0,117,43,15,text,true);
             });
             tips.SetToolTip(k,"Dispositivo, palancas, gatillos, vibración y giroscopio");
             string last=host.Id62;
             pulse.Interval=480;pulse.Tick+=delegate{
-                if(!Visible||!ContainsFocus)return;
+                if(!Visible||(!ContainsFocus&&!LogicalPad156(this)))return;
                 var id=host.Id62;
                 if(id!=last){last=id;SetProfile(game);}
             };
@@ -93,12 +93,13 @@ partial class Luz {
             };
             add("","Selección automática");
             foreach(var p in owner.GetPads62().pads)add(p.id,p.name+"   ·   "+p.id.Substring(0,6).ToUpperInvariant());
-            menu.Closed+=delegate{BeginInvoke((Action)delegate{menu.Dispose();});};
+            owner.popup153=menu;
+            menu.Closed+=delegate{if(owner.popup153==menu)owner.popup153=null;if(!IsDisposed&&IsHandleCreated)BeginInvoke((Action)delegate{menu.Dispose();});else menu.Dispose();};
             menu.Show(select,new Point(0,select.Height));
         }
         void LoadDevice(){
             device=owner.Id62;pad=owner.CurrentPad62;
-            model=Resolve62(owner.Prefs62,device,game,pad);source=owner.Prefs62.tuning.ContainsKey(Storage)?"Perfil propio":game==""?"Ajustes de fábrica":"Hereda de General";
+            model=Resolve62(owner.Prefs62,device,owner.Reference158(game),pad);source=owner.Prefs62.tuning.ContainsKey(Storage)?"Perfil propio":game==""?"Ajustes de fábrica":"Hereda de General";
             changed=inherit=false;awaiting=0;feedback="";side=0;Build();select.Invalidate();
         }
         void Reset(){
@@ -108,6 +109,7 @@ partial class Luz {
         }
         void SaveTune(){
             if(!CanSave()||owner.Id62!=device||owner.CurrentPad62==null){feedback="Comprueba el mando seleccionado.";return;}
+            owner.ClaimPad158(game);
             if(inherit)owner.Prefs62.tuning.Remove(Storage);else owner.Prefs62.tuning[Storage]=model.Copy();
             owner.Store62(false);changed=inherit=false;
             source=owner.Prefs62.tuning.ContainsKey(Storage)?"Perfil propio":game==""?"Ajustes de fábrica":"Hereda de General";
@@ -158,7 +160,7 @@ partial class Luz {
             }
             if(pad!=null)Invalidate(new Rectangle(8,186,403,223));
         }
-        void Dirty(){idleAt68=0;changed=true;inherit=false;feedback="Vista previa · guarda para aplicar";save.Enabled=CanSave();Invalidate(true);}
+        void Dirty(){idleAt68=0;changed=true;inherit=false;feedback="← →   Ajustar     ·     Guarda para aplicar";save.Enabled=CanSave();Invalidate(true);}
         void Axis(string label,int y,int min,int max,Func<int> read,Action<int> write){
             const int w=388;
             Action<int> update=v=>{write(Math.Max(min,Math.Min(max,v)));Dirty();};
@@ -170,6 +172,7 @@ partial class Luz {
                 if(pos>17)Box62(g,10,52,pos-8,8,4,Second62,Second62);
                 Dot62(g,pos,56,hot?11:9,White);Dot62(g,pos,56,5,Ink);
             });
+            ((PadKey61)b).adjust158=step=>update(read()+step);
             Action<int> drag=x=>update((int)Math.Round(min+(max-min)*(x-10)/366.0));
             b.MouseDown+=(o,e)=>{if(e.Button==MouseButtons.Left){b.Capture=true;drag(e.X);}};
             b.MouseMove+=(o,e)=>{if(b.Capture&&e.Button==MouseButtons.Left)drag(e.X);};
@@ -275,7 +278,7 @@ partial class Luz {
                 if(tab!=0)Label62(g,new[]{"","Entrada física   →   salida ajustada","El centrado se aplica a esta conexión.","Pulso corto para localizar el mando."}[tab],14,412,396,35,14,Muted,true);
                 Label62(g,new[]{"Los ajustes se aplican a Xbox o PS virtual.","Los gatillos digitales solo envían 0 o 100 %.","Actívalo en el perfil del juego para apuntar.","El juego debe enviar vibración al mando virtual."}[tab],449,412,419,35,13,Muted,true);
             }
-            Label62(g,feedback!=""?feedback:pad==null?"Sin señal":pad.outputStatus=="fallback"?"Salida física por seguridad · revisa HidHide":pad.outputNeutral?"Salida en pausa · revisa Salida en Windows":pad.virtualOn?owner.Actual63()+" · salida virtual":"Salida física · los ajustes de ejes requieren emulación",5,480,508,51,14,Sea);
+            Label62(g,feedback!=""?feedback:pad==null?"Sin señal":pad.outputStatus=="fallback"?"Salida física por seguridad · revisa HidHide":owner.wide154!=null?"← →   Ajustar     ·     Guarda para aplicar al volver":pad.outputNeutral?"Salida en pausa · revisa Salida en Windows":pad.virtualOn?owner.Actual63()+" · salida virtual":"Salida física · los ajustes de ejes requieren emulación",5,480,508,51,14,Sea);
         }
     }
 }

@@ -9,6 +9,7 @@ using System.Runtime.Serialization;
 partial class Luz {
     internal static void Check62(Action<bool,string> check,string folder){
         CheckPad68(check);
+        CheckGamePad158(check,folder);
         CheckPad81(check);
         CheckRoom152(check);
         var a=new LivePad62{id="0000aaaa0000bbbb0000cccc",name="Manba  ·  Switch",family="switch",leftStick=true,rightStick=true,

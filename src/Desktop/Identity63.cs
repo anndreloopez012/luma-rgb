@@ -25,6 +25,7 @@ partial class Luz {
     }
     internal static bool Route63(string value){return value=="native"||value=="auto"||value=="follow";}
     string Policy63(string game){
+        game=Reference158(game);
         string result;
         if(Prefs62.identities==null)Prefs62.identities=new System.Collections.Generic.Dictionary<string,string>();
         foreach(var k in new[]{Key62("",game),Key62(Id62,game),Key62("",""),Key62(Id62,"")})
@@ -103,6 +104,7 @@ partial class Luz {
         string id=Id62;
         if(id==""&&!String.IsNullOrEmpty(game))throw new InvalidOperationException();
         string k=Key62("",game);
+        ClaimPad158(game);
         if(next=="")Prefs62.identities.Remove(k);else Prefs62.identities[k]=next;
         Store62(false);
     }
@@ -125,7 +127,7 @@ partial class Luz {
             host63=host;virtualKey.Visible=true;virtualKey.AccessibleName="Salida en Windows";
             tips.SetToolTip(virtualKey,"Elige el mando que verán los juegos.");
             pulse.Tick+=delegate{
-                if(!Visible||!ContainsFocus)return;
+                if(!Visible||(!ContainsFocus&&!LogicalPad156(this)))return;
                 string next=host.Actual63()+host.Policy63(game)+host.face62;
                 if(next==last63)return;
                 last63=next;virtualKey.Invalidate();Invalidate(new Rectangle(518,343,365,104));

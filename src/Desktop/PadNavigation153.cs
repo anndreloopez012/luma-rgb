@@ -290,6 +290,8 @@ partial class Luz {
             if(n>=0&&n<box.Items.Count){box.SelectedIndex=n;return true;}
         }
         if(key==Keys.Left||key==Keys.Right){
+            var axis=active as PadKey61;
+            if(axis!=null&&axis.adjust158!=null){axis.adjust158(step);return true;}
             var number=active as NumericUpDown;
             if(number!=null){if(step>0)number.UpButton();else number.DownButton();return true;}
             var slider=active as TrackBar;
@@ -335,7 +337,8 @@ partial class Luz {
         internal bool PickerPad153(Keys key){
             if(chooser==null||!chooser.Visible)return false;
             if(key==Keys.Escape)DismissPicker();
-            else if(key==Keys.Enter&&(query.Focused||options.Focused))ChooseProfile(options.SelectedIndex);
+            else if(key==Keys.Enter&&(query.Focused||options.Focused||LogicalPad156(this)))ChooseProfile(options.SelectedIndex);
+            else if((key==Keys.Up||key==Keys.Down)&&options.Items.Count>0)options.SelectedIndex=Math.Max(0,Math.Min(options.Items.Count-1,options.SelectedIndex+(key==Keys.Down?1:-1)));
             else if(key==Keys.Enter||Arrow153(key))MoveForm153(chooser,key);
             return true;
         }

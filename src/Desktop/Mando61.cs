@@ -8,15 +8,22 @@ using System.Windows.Forms;
 
 partial class Luz
 {
-    async void OpenPad61(){
+    void OpenPad61(){
+        if(wide154!=null&&wide154.Alive){OpenGamePad158(null,wide154.previous,false);return;}
+        OpenPadPage158(null);
+    }
+    async void OpenPadPage158(PadScope158 scope){
         if(!Require110("controllers")||!Start57(9))return;
+        editingPad158=scope;
         try{
-            using(var page=new PadPage61(()=>PadGames61(),s=>Layout62(s),(s,v)=>ChangeMap62(s,v),
-                s=>Virtual62(s),(s,v)=>ChangeVirtual62(s,v),()=>PadStatus61(),()=>PadCalibrate61())){
+            using(var page=new PadPage61(()=>PadGames61(),s=>Layout62(Reference158(s)),(s,v)=>ChangeMap62(s,v),
+                s=>Virtual62(Reference158(s)),(s,v)=>ChangeVirtual62(s,v),()=>PadStatus61(),()=>PadCalibrate61(""))){
                 page.Connect62(this);page.Setup63(this);
+                if(scope!=null)page.Bind158(scope);
                 if(standalone57)page.ShowDialog(this);else await Page57(page,9);
             }
         }catch(Exception){MessageBox.Show(this,"No se pudo abrir la configuración del mando.","Luma");}
+        finally{if(editingPad158==scope)editingPad158=null;}
     }
 
     // Face positions are always south, east, west, north. PlayStation is a
@@ -41,6 +48,7 @@ partial class Luz
     }
     sealed class PadKey61:Button {
         readonly Action<Graphics,bool,bool> draw;
+        internal Action<int> adjust158;
         bool hover,down;
         public PadKey61(Action<Graphics,bool,bool> renderer){
             draw=renderer;
@@ -59,8 +67,9 @@ partial class Luz
             g.SmoothingMode=SmoothingMode.AntiAlias;
             g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
             if(down)g.TranslateTransform(0,1);
-            draw(g,Enabled&&(hover||Focused),Enabled);
-            if(Focused&&ShowFocusCues){
+            bool ring=LogicalRing156(this)||Focused;
+            draw(g,Enabled&&(hover||ring),Enabled);
+            if(ring){
                 using(var line=new Pen(Color.White,1.3f))
                 using(var path=Round(2,2,Width-5,Height-5,Math.Min(10,(Height-6)/2f)))g.DrawPath(line,path);
             }
@@ -109,11 +118,7 @@ partial class Luz
             illustration=new Bitmap(503,367);
             using(var g=Graphics.FromImage(illustration))DrawPad(g);
             picker=Key61("profile","Elegir perfil",519,5,364,62,ShowPicker,(g,hot,on)=>{
-                Tile(g,0,0,363,61,14,hot?0x292943:0x1b1e30,hot?0xa897f8:0x393d57);
-                Glyph(g,General?0xe77b:0xe7fc,12,12,36,36,20,purple);
-                Copy(g,General?"PERFIL":"PERFIL DE JUEGO",52,5,264,18,11,purple);
-                Copy(g,DisplayKey(game),52,22,266,36,16,text);
-                Glyph(g,0xe70d,326,13,28,34,15,sub);
+                DrawProfile158(g,hot);
             });
             for(int i=0;i<3;i++){
                 int n=i,w=i==1?118:94;
@@ -163,13 +168,13 @@ partial class Luz
                 Circle(g,virtualOn?312:288,18,8.4f,virtualOn?dark:text);
             });
             ActionKey("calibrate","Calibrar",0xe7fc,418,164,()=>{
-                try{calibrate();ReadStatus();}catch(Exception){Feedback("No se pudo iniciar la calibración.",true);}
+                try{if(host63!=null)host63.PadCalibrate61(game);else calibrate();ReadStatus();}catch(Exception){Feedback("No se pudo iniciar la calibración.",true);}
             });
             undo=ActionKey("undo","Deshacer",0xe7a7,592,125,Undo);
             restore=ActionKey("reset","Restablecer",0xe72c,727,155,()=>EditMap(General?"xbox":""));
             SetProfile("");
             ReadStatus();
-            pulse.Tick+=delegate{if(Visible&&Enabled&&ContainsFocus)ReadStatus();};
+            pulse.Tick+=delegate{if(Visible&&Enabled&&(ContainsFocus||LogicalPad156(this)))ReadStatus();};
             Shown+=delegate{pulse.Start();};
         }
         PadKey61 Key61(string id,string label,int x,int y,int w,int h,Action action,Action<Graphics,bool,bool> draw){
@@ -202,7 +207,7 @@ partial class Luz
                 string detail=key==""?"":read(key)??"";
                 bool use=key!=""&&getVirtual(key);
                 general=basic;local=detail;game=key;virtualOn=use;canUndo=false;selected=0;
-                Feedback(General?"Perfil general":local==""?"Usa el perfil general":"Perfil propio del juego",false);
+                Feedback(General?"Perfil general":Context158?(local==""?"Elige un modo para guardar":"Perfil de juego activo"):local==""?"Usa el perfil general":"Perfil propio del juego",false);
                 RefreshUI();
             }catch{Feedback("No se pudo leer el perfil.",true);}
         }
@@ -223,10 +228,14 @@ partial class Luz
             undo.Enabled=canUndo;
             Invalidate(true);
         }
-        void Choose(int index){selected=index;RefreshUI();}
+        void Choose(int index){
+            selected=index;RefreshUI();
+            if(Context158&&host63!=null&&host63.wide154!=null)
+                PadFocus153(outputs["ABXY".IndexOf(Map[index])]);
+        }
         void EditMap(string next){
             string before=General?general:local;
-            if(next==before)return;
+            if(next==before&&(!Context158||host63==null||host63.Reference158(game)==game))return;
             try{
                 write(game,next);
                 previous=before;undoToggle=false;canUndo=true;
@@ -253,6 +262,7 @@ partial class Luz
             if(disposing){
                 pulse.Dispose();tips.Dispose();
                 if(illustration!=null){illustration.Dispose();illustration=null;}
+                if(thumbnail158!=null){thumbnail158.Dispose();thumbnail158=null;}
             }
             base.Dispose(disposing);
         }
@@ -394,7 +404,7 @@ partial class Luz
             }
             Rule(g,1,462,882,462,0x303448);
             Copy(g,notice,2,476,238,25,15,failed?C(0xffaba7):sea);
-            Copy(g,"Elige el modo antes de jugar.",2,500,239,31,13,sub);
+            Copy(g,Context158?"Se aplica al iniciar este juego.":"Elige el modo antes de jugar.",2,500,239,31,13,sub);
         }
 
         static void Copy(Graphics g,string value,int x,int y,int w,int h,int size,Color color,bool center=false,bool right=false){

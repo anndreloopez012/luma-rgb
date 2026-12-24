@@ -39,9 +39,10 @@ partial class Luz
         if(!String.IsNullOrEmpty(id)&&Prefs62.names68.TryGetValue(id,out name)&&
            !String.IsNullOrWhiteSpace(name)&&name.Length<=240&&name.IndexOfAny(Path.GetInvalidFileNameChars())<0)
             return name;
-        return id??"";
+        return IsTitle158(id)?"":id??"";
     }
     string GameLabel68(string id){
+        string label=PadLabel158(id);if(label!="")return label;
         var name=GameName68(id);
         return name==id||String.IsNullOrEmpty(id)?name:name+"  ·  "+id.Substring(Math.Max(0,id.Length-6)).ToUpperInvariant();
     }
@@ -118,6 +119,7 @@ partial class Luz
         }catch(IOException){}catch(UnauthorizedAccessException){}
         foreach(var title in Games62())games.Add(title);
         foreach(var name in Prefs62.names68.Keys)games.Add(name);
+        foreach(var id in Prefs62.titles158.Keys)if(IsTitle158(id))games.Add(id);
         if(!String.IsNullOrEmpty(gameTitle))games.Add(ProfileKey68(currentPath));
         games.Add(padGame61);
         return games.Where(x=>!String.IsNullOrWhiteSpace(x)).OrderBy(GameLabel68,StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -174,6 +176,7 @@ partial class Luz
                 var exe=PadName61(path);
                 if(exe!=""&&(Layout62(exe)!=""||Virtual62(exe)||GetPads62().pads.Any(p=>Prefs62.tuning.ContainsKey(Key62(p.id,exe)))||Prefs62.identities.ContainsKey(Key62("",exe))||Prefs62.identities.ContainsKey(Key62(Id62,exe))))active=exe;
             }
+            active=ForegroundPad158(active);
             if(active!=""&&active.Length<=240&&active.IndexOfAny(Path.GetInvalidFileNameChars())<0){
                 padLastGame61=now;
             }else{
@@ -184,6 +187,7 @@ partial class Luz
                    (now-padLastGame61).TotalMilliseconds<1500)active=padGame61;
             }
             if(!String.Equals(active,padGame61,StringComparison.OrdinalIgnoreCase)){
+                if(IsTitle158(active))loadout62=padTemporary61="";
                 padGame61=active;
             }
             var click=new FileInfo(Path.Combine(wd,"padclick61.txt"));
@@ -193,9 +197,8 @@ partial class Luz
                 if(choice!=""){padSeen61=stamp;padTemporary61=choice=="auto"?"":choice;padWidget61="";}
             }
             var profile=loadout62!=""?loadout62:active;
-            var mode=padTemporary61!=""?padTemporary61:loadout62==""&&smartPad115!=""?smartPad115:Layout62(profile);
-            if(mode=="")mode=Layout62("");
-            var next=PadResult61(GetPads62().xboxForced?"xbox":mode,Calibrated62());
+            var mode=ResolveMode158(profile);
+            var next=PadResult61(GetPads62().xboxForced?"xbox":mode,Calibrated62(CurrentPad62,profile));
             var dest=Policy63(profile)=="auto"&&Virtual62(active)?GameName68(active):"";
             var cache=next+"|"+dest;
             if(cache!=padWritten61){
@@ -227,7 +230,7 @@ partial class Luz
         return Fit42(p.name,34)+(padTemporary61!=""?"  ·  Temporal":p.outputStatus=="fallback"?"  ·  Físico":p.virtualOn?(p.activeOutput=="ps"?"  ·  DualShock 4":"  ·  Xbox virtual"):"  ·  Conectado");
     }
 
-    async void PadCalibrate61(){
+    async void PadCalibrate61(string game){
         string target=Id62;
         if(CurrentPad62==null){MessageBox.Show(this,"Enciende o elige un mando en Ajustes.","Luma");return;}
         using(var dialog=new StudioForm117{Name="PadCalibration61",Text="Luma   ·   Calibrar mando",FormBorderStyle=FormBorderStyle.FixedDialog,
@@ -247,7 +250,7 @@ partial class Luz
                     notice="Vuelve a conectar el mando seleccionado.";
                     dialog.Invalidate();return;
                 }
-                try{Prefs62.calibration[target]=map;Store62(false);}
+                try{ClaimPad158(game);Prefs62.calibration[game==""?target:Key62(target,game)]=map;Store62(false);}
                 catch{notice="No se pudo guardar la calibración. Vuelve a intentarlo.";dialog.Invalidate();return;}
                 dialog.Close();
             };
@@ -257,7 +260,7 @@ partial class Luz
                 var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                 var sea=Studio117.Sea;var violet=Studio117.Violet;var text=Studio117.Paper;var dim=Studio117.Dim;
                 var tile=Studio117.Tile;var edge=Studio117.Border;
-                Studio117.Heading(g,0xe7fc,"Calibrar mando",261,525);
+                Studio117.Heading(g,0xe7fc,game==""?"Calibrar mando":"Calibrar para este juego",368,525);
                 Studio117.Text(g,done?"CONFIGURACIÓN LISTA":"PASO   "+(step+1)+"   /   4",new Rectangle(574,9,300,43),14,done?sea:violet,true,true);
                 Studio117.Plate(g,new Rectangle(5,76,510,368),Studio117.Tint(tile,violet,11),tile,edge,20);
                 Studio117.Plate(g,new Rectangle(529,76,350,368),Studio117.Tint(tile,sea,9),tile,edge,20);
@@ -289,11 +292,23 @@ partial class Luz
                 Studio117.Text(g,notice,new Rectangle(86,324,401,92),16,text,false,false,true);
             };
             timer.Tick+=delegate{
-                if(done||dialog.IsDisposed||!dialog.Visible){timer.Stop();released=false;return;}
+                if(dialog.IsDisposed||!dialog.Visible){timer.Stop();released=false;return;}
+                if(!PagePad156(dialog)){released=false;return;}
                 var physical=GetPads62().pads.FirstOrDefault(p=>p.id==target);
                 int bits=physical==null?-1:physical.bits;
                 var last=notice;var before=step;
                 if(bits<0||Id62!=target){notice="Vuelve a conectar el mando seleccionado.";released=false;}
+                else if(done){
+                    if(bits==0)released=true;
+                    else if(released){
+                        released=false;
+                        int slot=Array.IndexOf(new[]{1,2,4,8},bits);
+                        if(slot>=0&&letters[slot]==sequence[0])apply.PerformClick();
+                        else if(slot>=0&&letters[slot]==sequence[1])cancel.PerformClick();
+                        return;
+                    }
+                    notice="Botón inferior para guardar · botón derecho para cancelar.";
+                }
                 else if(bits==0){released=true;notice="Pulsa y suelta el botón indicado en tu mando.";}
                 else if(released){
                     released=false;
@@ -302,8 +317,8 @@ partial class Luz
                     else{
                         sequence+=letters[slot];step++;
                         if(step==4){
-                            timer.Stop();done=true;apply.Enabled=true;
-                            notice="Los cuatro botones son distintos. Guarda para aplicar a tus perfiles.";
+                            done=true;apply.Enabled=true;
+                            notice="Botón inferior para guardar · botón derecho para cancelar.";
                         }else notice="Suelta antes de continuar.";
                     }
                 }
@@ -313,7 +328,7 @@ partial class Luz
             // Check visibility in Tick as well and require a fresh button release.
             dialog.VisibleChanged+=delegate{
                 released=false;
-                if(dialog.Visible&&!dialog.IsDisposed&&!dialog.Disposing&&!done)timer.Start();else timer.Stop();
+                if(dialog.Visible&&!dialog.IsDisposed&&!dialog.Disposing)timer.Start();else timer.Stop();
             };
             try{
                 if(standalone57)dialog.ShowDialog(this);
