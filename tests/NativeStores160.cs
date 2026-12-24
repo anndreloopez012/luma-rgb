@@ -75,6 +75,10 @@ internal static class NativeStoresChecks160 {
         check(Stores160.Official(feed)&&!Stores160.Official(feed.Replace(".com/",".com.invalid/")),"Origen oficial verificado");
         check(Stores160.ResolveImage("luma-store:cover:..\\other.exe")==""&&Stores160.ResolveImage("luma-store:test")==""&&
             Stores160.ResolveImage("local.jpg")=="local.jpg","Resolver solo claves de imágenes de tiendas registradas");
+        byte[] png={137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,2,88,0,0,3,132};
+        check(Stores160.EmbeddedPng160(png)&&!Stores160.EmbeddedPng160(png.Take(23).ToArray()),"Detectar portada PNG guardada con extensión JPG");
+        png[16]=127;
+        check(!Stores160.EmbeddedPng160(png),"Rechazar dimensiones de PNG excesivas antes de decodificar");
         string args=Stores160.Command(code);
         check(args.Contains("--exact --id "+code)&&args.Contains("--disable-interactivity")&&!args.Contains("--accept"),"Sin aceptar licencias automáticamente");
         bool threw=false;try{Stores160.Command(code+" --force");}catch(ArgumentException){threw=true;}

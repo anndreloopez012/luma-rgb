@@ -102,6 +102,15 @@ internal static partial class NativeStores160 {
     }
     static readonly string covers=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Playnite\library\files");
     static string CoverPath(Title row){return Path.Combine(art,row.Key+".jpg");}
+    // Some exported .jpg files contain PNGs. Validate the real header and
+    // IHDR dimensions before the existing decoder re-encodes a bounded JPEG.
+    internal static bool EmbeddedPng160(byte[] header){
+        if(header==null||header.Length<24||BitConverter.ToUInt64(header,0)!=0x0A1A0A0D474E5089UL||
+            BitConverter.ToUInt32(header,8)!=0x0D000000||BitConverter.ToUInt32(header,12)!=0x52444849)return false;
+        int w=System.Net.IPAddress.NetworkToHostOrder(BitConverter.ToInt32(header,16));
+        int h=System.Net.IPAddress.NetworkToHostOrder(BitConverter.ToInt32(header,20));
+        return w>0&&h>0&&w<=8192&&h<=8192&&(long)w*h<=18000000;
+    }
     static void CopyCover(Title row,ConsoleLibrary80.Entry candidate,ref long remaining){
         // Restrict the legacy artwork to JPEG/PNG files under its library root.
         // Never follow URLs, take command data or retain a path into that library.
@@ -109,7 +118,10 @@ internal static partial class NativeStores160 {
         string dest=CoverPath(row);
         if(File.Exists(dest)||!Ensure(art))return;
         string original=Library160.NativeArt(candidate.cover);
-        if(String.IsNullOrEmpty(original))return;
+        if(String.IsNullOrEmpty(original)){
+            using(var reader=new BinaryReader(File.OpenRead(candidate.cover)))
+                if(!EmbeddedPng160(reader.ReadBytes(24)))return;
+        }
         var bytes=ConsoleLibrary80.Cover(candidate);
         if(bytes==null||bytes.Length==0||bytes.Length>remaining)return;
         using(var output=new FileStream(dest,FileMode.CreateNew,FileAccess.Write))output.Write(bytes,0,bytes.Length);

@@ -339,7 +339,7 @@ partial class Luz
                     var shelf=currentShelf102;
                     Shortcut entry;
                     if(shelf==null||!shelf.byId.TryGetValue(value,out entry)||!Review127(entry))return null;
-                    return Json4(new{note="Solicitud enviada a Playnite. Revisa el destino y confirma en la PC."});
+                    return Json4(new{note="Solicitud enviada a Luma. Revisa la ficha y confirma en la PC."});
                 }
                 if (action == "switch")
                     return Windows4(value);

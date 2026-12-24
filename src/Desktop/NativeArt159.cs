@@ -12,7 +12,8 @@ using Title159=NativeLibrary159.Entry;
 partial class Luz {
     static Bitmap LocalArt159(string path,bool hero){
         try{
-            if(String.IsNullOrEmpty(path)||!NativeLibrary159.LocalFile(path,8388608))return null;
+            path=NativeStores160.ResolveImage(path);
+            if(String.IsNullOrEmpty(path)||!NativeLibrary159.LocalFile(path,24<<20))return null;
             string folder=Path.GetDirectoryName(path);
             return GameData156.Picture(path,folder,hero?1500:390,hero?870:530,24000000);
         }catch{return null;}
@@ -69,7 +70,7 @@ partial class Luz {
             float w=target.Width/scale,h=target.Height/scale;
             g.DrawImage(img,target,(img.Width-w)*.5f,(img.Height-h)*.5f,w,h,GraphicsUnit.Pixel);
         }
-        void FreeArt159(){revision++;foreach(var image in images.Values)if(image!=null)image.Dispose();images.Clear();}
+        void FreeArt159(){FreeShelf160();revision++;foreach(var image in images.Values)if(image!=null)image.Dispose();images.Clear();}
         Bitmap Art(string path,bool hero=false){
             Bitmap hit;
             return path!=null&&images.TryGetValue((hero?"b":"c")+path,out hit)?hit:null;
@@ -109,42 +110,16 @@ partial class Luz {
         static void Shade(Graphics g,Rectangle rect,int hex,int from,int to,float angle){
             using(var b=new LinearGradientBrush(rect,Tone(hex,from),Tone(hex,to),angle)){b.WrapMode=WrapMode.TileFlipXY;g.FillRectangle(b,rect);}
         }
-        void Sky(Graphics g,float t,bool gallery){
+        void Sky(Graphics g,float t,bool gallery,bool still){
             var sky=new Rectangle(0,0,1600,900);
             using(var b=new LinearGradientBrush(sky,Tone(0x142c47),Tone(night),90f))g.FillRectangle(b,sky);
             var title=Selected;
             var bg=title==null||More?null:Art(title.background!=""?title.background:title.cover,true);
             bool backdrop=bg!=null&&title.background!=""&&bg.Width>bg.Height;
-            if(!gallery&&backdrop){
-                int pan=(int)((1-t)*22);
-                int high=Math.Max(495,Math.Min(667,(int)(1600.0*bg.Height/bg.Width)));
-                Cover(g,bg,new Rectangle(-pan,-pan,1600+2*pan,high+pan*2));
-                Shade(g,new Rectangle(0,high-126,1600,126),night,0,255,90);
-                using(var ink=new SolidBrush(Tone(night)))g.FillRectangle(ink,0,high,1600,900-high);
-            }else{
-                using(var ellipse=new GraphicsPath()){
-                    ellipse.AddEllipse(160,-390,1750,1160);
-                    using(var b=new PathGradientBrush(ellipse){CenterColor=Tone(0x31819b),SurroundColors=new[]{Tone(0x11263a,0)}})
-                        g.FillPath(b,ellipse);
-                }
-                var random=new Random(82);
-                using(var b=new SolidBrush(Tone(paper,155)))for(int i=0;i<170;i++){
-                    int x=random.Next(0,1600),y=random.Next(0,610),r=i%11==0?2:1;g.FillEllipse(b,x,y,r,r);
-                }
-                var state=g.Save();g.TranslateTransform(1100,288);g.RotateTransform(-13f+(1-t)*3);
-                for(int i=0;i<25;i++)using(var pen=new Pen(Tone(i%3==0?0xd3b5ff:mint,25+2*i),i%7==0?2:1))
-                    g.DrawEllipse(pen,-680+i*8,-112+i,1360-16*i,224-2*i);
-                if(bg==null||gallery){
-                    using(var b=new LinearGradientBrush(new Rectangle(-165,-165,330,330),Tone(0x94f0e8),Tone(night),82))g.FillEllipse(b,-165,-165,330,330);
-                    using(var b=new SolidBrush(Tone(night)))g.FillEllipse(b,-163,-151,326,326);
-                }
-                g.Restore(state);
-                if(!gallery&&bg!=null){
-                    var r=new Rectangle(998+(int)((1-t)*26),102,388,397);
-                    var s=g.Save();using(var clip=Shape(r,26))g.SetClip(clip);
-                    Cover(g,bg,r);g.Restore(s);Box(g,r,night,0,0x8aacc1,26);
-                }
-            }
+            DrawBackdrop160(g,new Rectangle(0,0,1600,655),title==null||More?null:title,backdrop?bg:null,gallery,still);
+        }
+        void Mask160(Graphics g,bool gallery){
+            var sky=new Rectangle(0,0,1600,900);
             Shade(g,new Rectangle(0,0,1090,900),night,255,0,0);
             Shade(g,new Rectangle(0,0,900,900),night,214,0,0);
             Shade(g,new Rectangle(0,0,1600,190),night,219,0,90);
@@ -159,20 +134,20 @@ partial class Luz {
                     g.FillPolygon(b,new[]{new Point(x,65),new Point(x+14,31),new Point(x+24,31),new Point(x+10,65)});
             }
             TextAt(g,"L U M A",114,21,128,52,29,paper,true);
-            TextAt(g,"/   Biblioteca",252,24,220,46,24,0xd3e2f4);
-            var icons=new[]{0xe721,grid?0xe8fd:0xe80a,0xe72c,0xe710,0xe713,0xe711};
-            var labels=new[]{"Buscar","Vista","Actualizar","Añadir","Ajustes","Salir"};
+            TextAt(g,expanding160?"/   Actualizando…":"/   Biblioteca",252,24,220,46,expanding160?20:24,0xd3e2f4);
+            var icons=new[]{0xe721,grid?0xe8fd:0xe80a,0xe72c,0xe710,0xe716,0xe700};
+            var labels=new[]{"Buscar","Vista","Actualizar","Añadir","Amigos","Menú"};
             if(offerImport159){
-                var box=new Rectangle(507,23,157,50);
+                var box=new Rectangle(482,23,157,50);
                 bool active=hoverTop==6;
                 Box(g,box,active?mint:0x123b44,246,active?mint:0x347074,24);
-                Graphic(g,0xe896,new Rectangle(517,23,39,50),active?night:mint,19);
-                TextAt(g,"Importar",558,22,103,50,19,active?night:mint,true);
+                Graphic(g,0xe896,new Rectangle(492,23,39,50),active?night:mint,19);
+                TextAt(g,"Importar",533,22,103,50,19,active?night:mint,true);
                 hits[box]=ReadImport159;
             }
-            int x0=674;
+            int x0=649;
             for(int n=0;n<6;n++){
-                int local=n,w=new[]{129,112,158,128,135,102}[n];
+                int local=n,w=new[]{129,112,158,128,135,127}[n];
                 var rect=new Rectangle(x0,23,w,50);
                 bool on=hoverTop==n;
                 Box(g,rect,on?mint:0x112339,on?255:209,on?mint:0x345067,24);
@@ -208,21 +183,22 @@ partial class Luz {
             var item=Selected;
             int shift=(int)((1-t)*12);
             string tag=More?"BIBLIOTECA":item==null?groups[group].ToUpperInvariant():item.source.ToUpperInvariant();
-            TextAt(g,"●   "+tag+"     /     "+(More?visible.Length+" JUEGOS":item==null?"0 JUEGOS":"INSTALADO"),60,131+shift,795,38,18,mint,true);
+            TextAt(g,"●   "+tag+"     /     "+(More?visible.Length+" JUEGOS":item==null?"0 JUEGOS":Remote160(item)?"EN LA BIBLIOTECA":"INSTALADO"),60,131+shift,795,38,18,mint,true);
             string headline=More?"Todos los juegos":item!=null?item.name:busy?"Preparando tu biblioteca…":
                 term!=""?"Sin coincidencias":group==2?"Tus favoritos":group==1?"Tus últimos juegos":"Tu biblioteca empieza aquí";
             TextAt(g,headline,new Rectangle(54,177+shift,850,164),headline.Length>55?38:headline.Length>30?48:60,paper,true,false,true);
             bool star=!More&&item!=null&&order.favorites.Contains(item.id);
             string info=More?"Explora el catálogo completo en cuadrícula.":item==null?
                 (group==2?"Marca un juego con X para encontrarlo aquí.":group==1?"Aquí verás los juegos que abras desde Luma.":"Añade un ejecutable o actualiza la biblioteca."):
-                (star?"Favorito    /    ":"")+(order.recent.Contains(item.id)?"Jugado recientemente":"Disponible en este equipo");
+                (star?"Favorito    /    ":"")+(Remote160(item)?"Pendiente de instalación":order.recent.Contains(item.id)?"Jugado recientemente":"Disponible en este equipo");
             History159 past;
             if(!More&&item!=null&&order.history.TryGetValue(item.id,out past))
                 info=(star?"Favorito    /    ":"")+"Al importar    ·    "+past.Caption();
-            TextAt(g,info,61,345+shift,820,38,23,soft);
+            if(item!=null&&!More)info=Summary160(item,info);
+            TextAt(g,info,61,345+shift,940,38,22,soft);
             var play=new Rectangle(61,412,225,64);Box(g,play,mint,255,0,18);
-            Graphic(g,0xe768,new Rectangle(77,412,52,64),night,23);
-            TextAt(g,More?"Ver todos":item==null?(group!=0||term!=""?"Instalados":"Añadir"):"Jugar",137,412,146,63,25,night,true);
+            Graphic(g,Remote160(item)&&!More?0xe896:0xe768,new Rectangle(77,412,52,64),night,23);
+            TextAt(g,More?"Ver todos":item==null?(group!=0||term!=""?"Instalados":"Añadir"):Remote160(item)?"Instalar":"Jugar",137,412,146,63,25,night,true);
             hits[play]=()=>{hoverTop=-1;detail=false;Input(Keys.Enter);};
             if(item==null||More)return;
             var favorite=new Rectangle(305,412,215,64);
@@ -230,13 +206,20 @@ partial class Luz {
             Graphic(g,star?0xeb52:0xeb51,new Rectangle(319,412,46,64),star?0xff93ad:soft,23);
             TextAt(g,star?"Guardado":"Favorito",373,412,144,62,22,paper,true);
             hits[favorite]=Star;
-            var energy=new Rectangle(538,412,197,64);
-            Box(g,energy,0x132438,232,0x405970,18);
-            Graphic(g,0xe945,new Rectangle(547,412,54,64),0xffd383,22);
-            TextAt(g,"Energía",611,412,115,62,22,paper,true);
-            hits[energy]=OpenEnergyForSelected159;
+            var profile=new Rectangle(538,412,243,64);
+            Box(g,profile,0x132438,232,0x405970,18);
+            Graphic(g,0xe7c1,new Rectangle(549,412,50,64),0xffd383,22);
+            TextAt(g,"Ficha y logros",607,412,168,62,22,paper,true);
+            hits[profile]=()=>OpenPage160("game");
+            var energy=new Rectangle(798,412,177,64);
+            if(!Remote160(item)){
+                Box(g,energy,0x132438,232,0x405970,18);
+                Graphic(g,0xe945,new Rectangle(808,412,44,64),mint,22);
+                TextAt(g,"Energía",860,412,111,62,22,paper,true);
+                hits[energy]=OpenEnergyForSelected159;
+            }
             if(detail){
-                var focus=new[]{play,favorite,energy}[action159];focus.Inflate(6,6);
+                var focus=new[]{play,favorite,profile,energy}[Math.Min(action159,ActionCount160-1)];focus.Inflate(6,6);
                 Box(g,focus,night,0,mint,21,3);
             }
         }
@@ -270,6 +253,10 @@ partial class Luz {
                 using(var brush=new SolidBrush(Tone(color)))g.FillRectangle(brush,rect.X,rect.Y,rect.Width,23);
                 string mark=entry.source.ToUpperInvariant();
                 TextAt(g,mark,rect.X+1,rect.Y,rect.Width-2,23,grid?14:mark.Length>11?11:13,paper,true,true);
+                if(Remote160(entry)){
+                    Box(g,new Rectangle(rect.X+7,rect.Y+30,30,30),night,229);
+                    Graphic(g,0xe896,new Rectangle(rect.X+7,rect.Y+30,30,30),mint,16);
+                }
                 if(order.favorites.Contains(entry.id)){
                     var corner=new Rectangle(rect.Right-36,rect.Y+30,29,29);
                     Box(g,corner,night,221);
@@ -309,7 +296,17 @@ partial class Luz {
             g.SmoothingMode=SmoothingMode.AntiAlias;
             float progress=still||quiet129?1:Math.Min(1,(watch.ElapsedMilliseconds-changed)/290f);
             float t=1-(1-progress)*(1-progress)*(1-progress);
-            Sky(g,t,grid);Mark(g);
+            Sky(g,t,grid,still);
+            if(!still&&progress==1&&!grid&&page160==""&&!keyboard&&migration159==null&&!busy&&width>0&&height>0)
+                PaintShelf160(g,scale);
+            else DrawShelf160(g,t);
+            if(page160!="")DrawPage160(g,still);
+            if(keyboard)Keyboard(g);
+            if(migration159!=null)ImportBox159(g);
+            g.Restore(state);
+        }
+        void DrawShelf160(Graphics g,float t){
+            Mask160(g,grid);Mark(g);
             if(grid){
                 Groups(g,99);
                 string text=term!=""?"Resultados para «"+term+"»":Selected==null?"Sin juegos":Selected.name;
@@ -325,23 +322,30 @@ partial class Luz {
             }
             using(var pen=new Pen(Tone(0x293e58)))g.DrawLine(pen,48,823,1551,823);
             string controls=busy?"Preparando…":alert!=""?alert:detail?"←   →   Elegir acción           A   Confirmar           B   Volver":
-                "A   "+(More?"Ver todos":Selected==null?(group==0&&term==""?"Añadir":"Instalados"):"Jugar")+"       X   Favorito       Y   Buscar       RT   "+(grid?"Fila":"Cuadrícula")+"       "+(grid?"": "↓   Opciones       ")+"B   "+(grid?"Volver":"Salir");
+                "A   "+(More?"Ver todos":Selected==null?(group==0&&term==""?"Añadir":"Instalados"):Remote160(Selected)?"Instalar":"Jugar")+"       X   Favorito       Y   Buscar       RT   "+(grid?"Fila":"Cuadrícula")+"       "+(grid?"Back   Ficha       ": "↓   Opciones       ")+"B   "+(grid?"Volver":"Salir");
             TextAt(g,controls,47,831,1466,56,22,alert==""?paper:mint,true);
-            if(keyboard)Keyboard(g);
-            if(migration159!=null)ImportBox159(g);
-            g.Restore(state);
         }
         protected override void OnPaint(PaintEventArgs e){DrawLibrary159(e.Graphics,ClientSize.Width,ClientSize.Height,false);}
         protected override void OnMouseDown(MouseEventArgs e){
-            if(e.Button==MouseButtons.Right){Input(Keys.Escape);return;}
-            if(e.Button!=MouseButtons.Left||busy)return;
+            if(busy||(e.Button!=MouseButtons.Left&&e.Button!=MouseButtons.Right))return;
             float s=Math.Min(ClientSize.Width/1600f,ClientSize.Height/900f);
             if(s<=0)return;
             var p=new Point((int)((e.X-ClientSize.Width/2)/s+800),(int)((e.Y-ClientSize.Height/2)/s+450));
+            if(e.Button==MouseButtons.Right){
+                if(!keyboard&&!detail&&page160==""&&migration159==null){
+                    int first=grid?at/capacity*capacity:0;
+                    for(int i=0;i<Math.Min(grid?capacity:10,visible.Length-first);i++){
+                        var cell=grid?new Rectangle(54+188*(i%cols),235+283*(i/cols),170,259):new Rectangle(48+138*i,604,123,183);
+                        if(cell.Contains(p)){PointAt(first+i);Input(Keys.Home);return;}
+                    }
+                }
+                Input(Keys.Escape);return;
+            }
             var action=hits.FirstOrDefault(k=>k.Key.Contains(p)).Value;
             if(action!=null)action();
         }
         protected override void OnMouseWheel(MouseEventArgs e){
+            if(page160!=""){PageInput160(e.Delta<0?Keys.Down:Keys.Up);return;}
             if(!busy&&!keyboard&&migration159==null)PointAt(at+(e.Delta<0?1:-1)*(grid?cols:1));
         }
     }

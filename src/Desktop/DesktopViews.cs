@@ -423,7 +423,7 @@ partial class Luz
         }
         else
             Chip("Buscar juego    Ctrl + F", 493, 78, 230, StartSearch42, false, 0xe721);
-        if(library.Any(x=>x.id=="console"))Chip("Playnite", 733, 78, 159, () => Launch42("console"), true, 0xe80f);
+        if(library.Any(x=>x.id=="console"))Chip("Luma", 733, 78, 159, () => Launch42("console"), true, 0xe80f);
         for (int i = 0; i < libraryFilters.Length; i++)
         {
             int n = i;

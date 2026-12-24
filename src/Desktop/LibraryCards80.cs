@@ -12,8 +12,7 @@ partial class Luz {
         if(DateTime.UtcNow<nextLibrary80)return;
         nextLibrary80=DateTime.UtcNow.AddSeconds(5);
         try{
-            var f=new FileInfo(ConsoleLibrary80.FileName);
-            long stamp=f.Exists?f.LastWriteTimeUtc.Ticks:0;
+            long stamp=ShelfStamp160;
             if(stamp==imported80)return;
             LoadLibrary(); Render();
         }catch(IOException){}catch(UnauthorizedAccessException){}
