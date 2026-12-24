@@ -10,7 +10,7 @@ async function test(browser,width,height){
     const page=await ctx.newPage(),errors=[],calls=[];
     page.setDefaultTimeout(4900);
     page.on('pageerror',e=>errors.push(e.message));
-    const state={access:255,inventory66:1,lighting66:1,deckScope:'fixture_user_x',on:true,rgb:true,media:true,color:0x228855,brightness:65,leds:14,mode:2,game:true,revision:1,backend:'Prueba',consoleName:'Playnite'};
+    const state={access:255,inventory66:1,lighting66:1,deckScope:'fixture_user_x',on:true,rgb:true,media:true,color:0x228855,brightness:65,leds:14,mode:2,game:true,revision:1,backend:'Prueba',consoleName:'Luma'};
     const layout={revision:1,favorites:[],panels:[{name:'home',rows:2,cols:2,keys:[
       {id:'play',title:'Música',tone:0},{id:'toggle',title:'Luces',tone:1,metric:'brightness'},
       {id:'monitor',title:'GPU',tone:4,metric:'gpu'},{id:'monitor',title:'CPU',tone:2,metric:'cpu'}
@@ -20,7 +20,7 @@ async function test(browser,width,height){
     events.push({id:10,kind:'friend',title:'Ari · En el juego de pelea <img>',utc:'2026-12-09T15:05:00Z'},{id:11,kind:'achievement',title:'Primer fragmento',utc:'2026-12-08T15:05:00Z'});
     const checks=[{id:'a',name:'Iluminación',detail:'Motor principal y memoria disponibles.',state:'ok'},
       {id:'b',name:'Salida del mando',detail:'Revisa la entrada virtual en Mando.',state:'attention'},
-      {id:'c',name:'Biblioteca',detail:'Playnite está listo.',state:'ok'},
+      {id:'c',name:'Biblioteca',detail:'Luma está listo.',state:'ok'},
       {id:'d',name:'Estadísticas',detail:'Abre un juego para ver los FPS.',state:'idle'}];
     const pad={identity:'follow',canFollow:true,provider:'none',output:'xbox',activeOutput:'switch',outputStatus:'fallback',mode:'xbox',connected:true,family:'ps',profiles:[],device:'Mando de prueba',players:[{slot:1,family:'ps',activeOutput:'switch',outputStatus:'fallback'},{slot:2,family:'switch',activeOutput:'switch',outputStatus:'ready'}]};
     const apps=[{id:'arc',name:'El arco de Orión',source:'Steam',platform:'PC',installed:true,seconds:18307,plays:13,last:'2026-12-05T12:00:00Z',unlocked:12,total:32,cover:true},
@@ -92,9 +92,9 @@ async function test(browser,width,height){
     await press('Jugar en PC');
     await press('Ver instalación · La ciudad tras la lluvia');
     await see('.console100:has-text("6 GB")');assert.equal(count('review127'),0);
-    await shot('review127');await press('Revisar en Playnite');await press('Cerrar');
+    await shot('review127');await press('Revisar en Luma');await press('Cerrar');
     await press('Ver descarga · Sin gravedad');await see('.console100:has-text("33 %")');
-    await press('Ver en Playnite');await press('Cerrar');
+    await press('Ver en Luma');await press('Cerrar');
     assert.deepEqual(calls.filter(([r])=>r==='review127').map(([,v])=>v),['c','f']);
     assert.deepEqual(calls.filter(([r])=>r==='open').map(([,v])=>v),['arc']);
     playing127='pn123';apps[2].percent127=71;
