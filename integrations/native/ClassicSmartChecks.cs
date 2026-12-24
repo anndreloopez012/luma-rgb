@@ -44,7 +44,54 @@ internal sealed partial class ClassicHost {
             file.Position=0;return NativeCommunity160.ReadSmartTags(file,new HashSet<uint>{1,2,3,4});
         }
     }
+    // v42 shards have a per-file key table and variable-length index summaries.
+    static byte[] ShardFixture(uint inner=1,bool repeated=false,bool released=true,int kind=1){
+        var names=System.Text.Encoding.ASCII.GetBytes("appinfo\0appid\0common\0category\0category_39\0");
+        using(var file=new MemoryStream())
+        using(var w=new BinaryWriter(file)){
+            int n=repeated?2:1;
+            w.Write(0x0756442a);w.Write(1);w.Write(NativeCommunity160.SmartShard(1));w.Write(256);
+            w.Write(n);w.Write(84*n);w.Write(5);w.Write(names.Length);w.Write(55);
+            w.Write(0L);
+            for(int i=0;i<n;i++){
+                w.Write(1);w.Write(0);w.Write(55);w.Write(68);
+                w.Write(new byte[16]);w.Write((byte)(released?0:1));w.Write(new byte[20]);
+                w.Write(kind);w.Write(new byte[27]);
+            }
+            w.Write(names);w.Write(new byte[20]);
+            w.Write((byte)0);w.Write(0);
+            w.Write((byte)2);w.Write(1);w.Write(inner);
+            w.Write((byte)0);w.Write(2);
+            w.Write((byte)0);w.Write(3);
+            w.Write((byte)1);w.Write(4);w.Write((byte)'1');w.Write((byte)0);
+            w.Write(new byte[]{8,8,8,8});
+            return file.ToArray();
+        }
+    }
+    internal static void CheckSmartShards(){
+        int shard=NativeCommunity160.SmartShard(1);
+        Func<byte[],uint,int,int> lookup=(bytes,id,index)=>{
+            try{
+                using(var input=new MemoryStream(bytes)){
+                    var parsed=NativeCommunity160.ReadSmartShard(input,new HashSet<uint>{id},index,System.Diagnostics.Stopwatch.StartNew());
+                    return parsed.Count==0?0:parsed["steam_1"];
+                }
+            }catch(InvalidDataException){return 0;}
+        };
+        var valid=ShardFixture();
+        Require(shard==183&&lookup(valid,1,shard)==3,"Steam v42 shard lookup and indexed VDF");
+        Require(lookup(valid,2,shard)==0&&lookup(valid,1,shard^1)==0,"other app or other shard");
+        Require(lookup(ShardFixture(2),1,shard)==0&&lookup(ShardFixture(1,true),1,shard)==0,"mismatched or duplicate app");
+        Require(lookup(ShardFixture(1,false,false),1,shard)==0&&lookup(ShardFixture(1,false,true,32),1,shard)==0,"prerelease and DLC excluded");
+        Require(lookup(valid.Take(valid.Length-1).ToArray(),1,shard)==0,"truncated shard");
+        foreach(int offset in new[]{0,4,12,16,20,24,28,32,48,52,56}){
+            var corrupt=valid.ToArray();
+            Buffer.BlockCopy(BitConverter.GetBytes(uint.MaxValue),0,corrupt,offset,4);
+            Require(lookup(corrupt,1,shard)==0,"malformed v42 header/index");
+        }
+    }
     static void CheckSmart(){
+        CheckSmartShards();
         foreach(uint version in new uint[]{0x07564427,0x07564428,0x07564429}){
             var tags=SmartFixture(version);
             Require(tags.Count==2&&tags["steam_1"]==3&&tags["steam_2"]==2,"co-op vs online, duplicate ignored");

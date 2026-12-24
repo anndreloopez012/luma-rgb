@@ -1,12 +1,14 @@
 # ¿Puede el lanzador nativo sustituir a la biblioteca clásica?
 
-> **Estado de la migración.** La nueva [prueba WPF](README.md) ya ejecuta el carril clásico con su propio motor. En esta rama A consulta la ficha, X juega o pide confirmar una instalación, ↑ alterna Favoritos y B abre el menú. En la cuadrícula hay 24 títulos por página. Falta validar la experiencia completa y corregir las diferencias restantes antes de considerar una sustitución.
+> **Estado de la migración.** La nueva [prueba WPF](README.md) ya ejecuta el carril clásico con su propio motor. En esta rama A consulta la ficha, X juega o pide confirmar una instalación, ↑ alterna Favoritos y B abre el menú. En la cuadrícula hay 24 títulos por página, A abre la ficha y X alterna el favorito o borra al escribir. Falta validar la experiencia completa y corregir las diferencias restantes antes de considerar una sustitución.
 
 Este documento conserva la comparación de partida entre Luma Deck y la interfaz WinForms de 16.0, previa al trabajo WPF. Las columnas que describen aquella interfaz sirven para localizar pérdidas de funcionalidad. Consulta los [resultados de WPF](README.md#validación) para saber qué se ha recuperado. La referencia de uso diario sigue siendo Luma Deck sobre Playnite.
 
 Las fuentes de comparación son la [guía de controles](../playnite/Guia-Playnite.md), el [contrato de integración](../playnite/README.md) y el código de la rama experimental. Los recorridos son pruebas de aceptación, incluidas las que aún quedan pendientes.
 
 ## Registro actual de la prueba nativa
+
+El [laboratorio local](README.md#comprobar-juegos-y-mandos-locales) comprobó inicio, ventana de Unity, cierre normal y retorno con dos juegos de GOG, sin cargar ensamblados de Playnite. Se verificaron dos mandos físicos independientes en la cuadrícula y dos canales XInput simultáneos durante ambos juegos. Falta comprobar la incorporación de jugadores dentro de cada título. Las pruebas de clientes con sesión, superposición, emulación y transmisión siguen teniendo criterios propios.
 
 | Recorrido | Evidencia en esta rama | Por verificar |
 | --- | --- | --- |

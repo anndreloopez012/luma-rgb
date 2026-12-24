@@ -40,6 +40,8 @@ internal sealed partial class ClassicDetails {
     ClassicReader.SteamGuide guidePage;
     ClassicReader.OfflinePage guideFixture;
     ScrollViewer scroll;
+    readonly System.Diagnostics.Stopwatch glide=new System.Diagnostics.Stopwatch();
+    double fromOffset;
     CancellationTokenSource pending;
     int epoch;
     internal bool Active{get{return current!=null;}}
@@ -51,10 +53,12 @@ internal sealed partial class ClassicDetails {
     internal ClassicDetails(Grid host,Func<Game,string,ImageSource> art,Action<Game,string> pick,Action back){
         this.host=host;this.art=art;this.pick=pick;this.back=back;
         host.Visibility=Visibility.Collapsed;
+        host.PreviewMouseDown+=delegate{StopGlide();};
+        host.Unloaded+=delegate{StopGlide();};
         host.PreviewMouseWheel+=delegate(object s,MouseWheelEventArgs e){
-            if(!Active||gallery!=null)return;
+            if(!Active||gallery!=null||e.Delta==0||Keyboard.Modifiers!=ModifierKeys.None)return;
             e.Handled=true;
-            if(scroll!=null)MoveScroll(-Math.Sign(e.Delta)*147);
+            if(scroll!=null)MoveScroll(-e.Delta*1.12);
             else Input(e.Delta>0?Keys.Up:Keys.Down);
         };
     }
@@ -69,6 +73,7 @@ internal sealed partial class ClassicDetails {
         Show(new Place{page=page});
     }
     internal void Close(){
+        StopGlide();
         Cancel();
         if(gallery!=null){gallery.Dispose();gallery=null;}
         guidePage=null;guideFixture=null;
@@ -96,11 +101,30 @@ internal sealed partial class ClassicDetails {
         if(action=="play"||action=="install-confirmed"||action=="xbox-confirmed")Close();
         if(pick!=null)pick(saved,action);
     }
-    void SaveScroll(){if(scroll!=null&&current!=null)current.top=scroll.VerticalOffset;}
+    void SaveScroll(){if(scroll!=null&&current!=null&&!glide.IsRunning)current.top=scroll.VerticalOffset;}
+    void StopGlide(){
+        if(!glide.IsRunning)return;
+        glide.Stop();CompositionTarget.Rendering-=GlideFrame;
+    }
+    void GlideFrame(object sender,EventArgs e){
+        if(scroll==null||!scroll.IsVisible||current==null){StopGlide();return;}
+        double remaining=Math.Max(0,1-glide.Elapsed.TotalMilliseconds/180.0);
+        scroll.ScrollToVerticalOffset(current.top+(fromOffset-current.top)*remaining*remaining*remaining);
+        if(remaining==0)StopGlide();
+    }
     void MoveScroll(double n){
-        if(scroll==null)return;
-        current.top=Math.Max(0,Math.Min(scroll.ScrollableHeight,scroll.VerticalOffset+n));
-        scroll.ScrollToVerticalOffset(current.top);
+        if(scroll==null||scroll.ScrollableHeight<=0)return;
+        fromOffset=scroll.VerticalOffset;
+        // Same 180 ms cubic glide as DetailsInput. Queue repeated steps,
+        // reverse immediately, and never animate behind a different page.
+        var start=glide.IsRunning&&(current.top-fromOffset)*n>0?current.top:fromOffset;
+        current.top=Math.Max(0,Math.Min(scroll.ScrollableHeight,start+n));
+        if(current.page!="game"||Preview||!scroll.IsVisible||!SystemParameters.ClientAreaAnimation||
+           SystemParameters.HighContrast||Math.Abs(current.top-fromOffset)<1){
+            StopGlide();scroll.ScrollToVerticalOffset(current.top);return;
+        }
+        if(!glide.IsRunning)CompositionTarget.Rendering+=GlideFrame;
+        glide.Restart();
     }
     void Show(Place place){
         Cancel();
@@ -199,6 +223,7 @@ internal sealed partial class ClassicDetails {
     void Redraw(){SaveScroll();Draw(false);}
     void Draw(bool enter){
         if(!Active)return;
+        StopGlide();
         host.Children.Clear();scroll=null;
         var layer=new Grid{ClipToBounds=true,Background=Ink};
         host.Children.Add(layer);
@@ -219,6 +244,7 @@ internal sealed partial class ClassicDetails {
         if(k==Keys.Escape||k==Keys.Back||k==Keys.B){Back();return;}
         if(k==Keys.A)k=Keys.Enter;
         if(k==Keys.X&&current.page=="article"){Illustrations();return;}
+        if(current.page=="game"&&(k==Keys.F7||k==Keys.F9)){MoveScroll(k==Keys.F7?-72:72);return;}
         if(k==Keys.F7)k=Keys.Up;
         if(k==Keys.F9)k=Keys.Down;
         var place=current;
@@ -235,8 +261,9 @@ internal sealed partial class ClassicDetails {
         }
         if(scroll!=null){
             if(place.page=="article"&&(k==Keys.PageUp||k==Keys.PageDown)){JumpSection(k==Keys.PageDown?1:-1);return;}
-            if(k==Keys.Up||k==Keys.Down){MoveScroll(k==Keys.Up?-115:115);return;}
-            if(k==Keys.BrowserBack||k==Keys.BrowserForward){MoveScroll(k==Keys.BrowserBack?-714:714);return;}
+            if(k==Keys.Up||k==Keys.Down){MoveScroll(k==Keys.Up?-92:92);return;}
+            if(k==Keys.BrowserBack||k==Keys.BrowserForward){MoveScroll(scroll.ViewportHeight*(k==Keys.BrowserBack?-.82:.82));return;}
+            if(k==Keys.End){MoveScroll(scroll.ScrollableHeight);return;}
         }
         if(place.page=="article")return;
         if(place.page!="game"){MenuInput(k);return;}
@@ -401,11 +428,11 @@ internal sealed partial class ClassicDetails {
     }
     static void Fact(StackPanel parent,int icon,string name,string value){
         if(String.IsNullOrWhiteSpace(value))return;
-        var row=new DockPanel{Margin=new Thickness(0,6,0,6)};
-        var glyph=Glyph(icon,25,icon==0xe7c1?Gold:Mint);
-        row.Children.Add(new Grid{Width=41,Children={glyph}});
-        var label=Label(name,25,Muted);label.Margin=new Thickness(5,0,20,0);row.Children.Add(label);
-        var data=Label(value,25,Paper,true,true);data.TextAlignment=TextAlignment.Right;
+        var row=new DockPanel{Margin=new Thickness(0,5,0,5)};
+        var glyph=Glyph(icon,27,icon==0xe7c1?Gold:ColorOf(0x75eeec));
+        row.Children.Add(new Grid{Width=40,Children={glyph}});
+        var label=Label(name,27,Muted);label.Margin=new Thickness(5,0,18,0);row.Children.Add(label);
+        var data=Label(value,27,ColorOf(0xf3f8fd),true,true);data.TextAlignment=TextAlignment.Right;
         row.Children.Add(data);parent.Children.Add(row);
     }
     static string Duration(long seconds){
@@ -454,10 +481,10 @@ internal sealed partial class ClassicDetails {
         var split=new Grid{Margin=new Thickness(88,23,72,42)};
         split.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.85,GridUnitType.Star)});
         split.ColumnDefinitions.Add(new ColumnDefinition());
-        var main=new StackPanel{Margin=new Thickness(0,0,74,0)};
+        var main=new StackPanel{Margin=new Thickness(0,0,75,0)};
         var stats=new StackPanel();
-        var divider=new Border{Child=stats,BorderBrush=ColorOf(0x3d7493,120),BorderThickness=new Thickness(1,0,0,0),
-            Padding=new Thickness(46,0,0,0),VerticalAlignment=VerticalAlignment.Top};
+        var divider=new Border{Child=stats,BorderBrush=ColorOf(0x3d7493,73),BorderThickness=new Thickness(1,0,0,0),
+            Padding=new Thickness(48,0,0,0),VerticalAlignment=VerticalAlignment.Top};
         Grid.SetColumn(divider,1);split.Children.Add(main);split.Children.Add(divider);
         var aura=new RadialGradientBrush{Center=new Point(.25,0),GradientOrigin=new Point(.25,0),RadiusX=.69,RadiusY=1,
             GradientStops={new GradientStop(Color.FromArgb(41,21,145,183),0),new GradientStop(Color.FromArgb(23,80,137,255),.48),
@@ -481,7 +508,8 @@ internal sealed partial class ClassicDetails {
             Fact(main,0xeeda,"Espacio en disco",meta.size);
             Fact(main,0xe735,"Crítica en Galaxy",meta.rating);
         }
-        stats.Children.Add(Label("Tu actividad",36,Paper,true));
+        var activity=Label("Tu actividad",36,ColorOf(0xf5faff),true);
+        activity.Margin=new Thickness(0,2,0,9);stats.Children.Add(activity);
         Luz.History159 past=null;long played=0;string last="";DateTime date;
         if(order!=null){
             order.history.TryGetValue(game.id,out past);
@@ -510,14 +538,19 @@ internal sealed partial class ClassicDetails {
             Fact(stats,0xe787,"Última partida",date.ToLocalTime().ToString("d MMM yyyy",CultureInfo.GetCultureInfo("es-ES")));
         else if(played==0&&past==null)Fact(stats,0xe823,"Partidas","Sin registro local");
         if(notice!="")stats.Children.Add(Label(notice,21,Gold,false,true));
-        At(layer,new Border{Background=Fade(0x060b12,0,235,90),IsHitTestVisible=false},0,838,1920,32);
-        Dock(layer);
+        var fade=At(layer,new Border{Background=Fade(0x060b12,0,235,90),IsHitTestVisible=false},0,838,1920,32);
+        var hints=Dock(layer);
+        var reader=scroll;
+        fade.Visibility=hints.Visibility=Visibility.Collapsed;
+        reader.ScrollChanged+=delegate{
+            fade.Visibility=hints.Visibility=reader.ScrollableHeight>0?Visibility.Visible:Visibility.Collapsed;
+        };
     }
     static FrameworkElement Meter(int wins,int total){
         var grid=new Grid{Height=9,Margin=new Thickness(0,8,0,14)};
-        grid.Children.Add(Tag(null,ColorOf(0x23405c),5));
+        grid.Children.Add(Tag(null,ColorOf(0x3f769d,51),4.5));
         if(wins>0&&total>=wins){
-            var bar=Tag(null,Sea(),5);
+            var bar=Tag(null,Veil(0,new[]{0d,.57,1},"5089FF","79EAFF","59F8DC"),4.5);
             bar.RenderTransform=new ScaleTransform((double)wins/total,1);grid.Children.Add(bar);
         }
         return grid;
@@ -557,7 +590,7 @@ internal sealed partial class ClassicDetails {
         }
         return new Viewbox{Child=bar,StretchDirection=StretchDirection.DownOnly};
     }
-    void Dock(Grid layer){
+    FrameworkElement Dock(Grid layer){
         var dock=At(layer,new Grid{Background=Veil(11,new[]{0d,.65,1},"132331","0C1621","070E18")},0,870,1920,210);
         At(dock,Tag(null,Veil(0,new[]{0d,.09,.37,.8,1},"0025506A","A459F8DC","735DABFA","105089FF","005089FF")),0,0,1920,2);
         At(dock,new Border{Background=new RadialGradientBrush(Color.FromArgb(83,89,248,220),Colors.Transparent)},-84,0,685,250);
@@ -567,7 +600,7 @@ internal sealed partial class ClassicDetails {
         for(int i=0;i<3;i++){
             int n=i;bool on=i==current.at;
             var row=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center};
-            var fg=i==0?ColorOf(0x051c22):Paper;
+            var fg=i==0?ColorOf(0x051c22):ColorOf(0xf1faff);
             var prompt=host.TryFindResource("ButtonPromptY") as DataTemplate;
             FrameworkElement symbol=i==1&&prompt!=null?(FrameworkElement)new ContentControl{
                 ContentTemplate=prompt,Height=32,Focusable=false,VerticalAlignment=VerticalAlignment.Center}:Glyph(icons[i],34,fg);
@@ -575,16 +608,24 @@ internal sealed partial class ClassicDetails {
             row.Children.Add(symbol);row.Children.Add(Label(titles[i],i==0?39:31,fg,true));
             var button=At(dock,new Button{Content=row,Focusable=false,Cursor=Cursors.Hand,Tag=on?"Current":"",
                 Template=(ControlTemplate)Shapes()["Action"],Background=i==0?
-                    (Installed?Veil(0,new[]{0d,.62,1},"59F8DC","64F4EC","79EAFF"):Sea()):
+                    Veil(0,new[]{0d,.62,1},"59F8DC","64F4EC","79EAFF"):
                     Veil(0,new[]{0d,1},"DF263544","CB142431")},starts[i],28,widths[i],92);
             dockButtons[i]=button;
             System.Windows.Automation.AutomationProperties.SetName(button,titles[i]);
             button.Click+=delegate{DockSelect(n);};
         }
-        if(cover!=null)At(dock,Photo(cover,Stretch.Uniform),1255,27,72,93);
-        var title=Label(game.name,28,Paper,true,true);title.MaxWidth=560;
-        At(dock,new Viewbox{Child=title,StretchDirection=StretchDirection.DownOnly},1346,26,454,94);
-        At(dock,Hints("LB/RB","Cambiar de juego","RS","Desplazar","LT/RT","Pasar página"),83,143,831,46);
-        At(dock,Hints("X","Favorito","Y","Logros","A","Seleccionar","B","Volver"),1051,143,788,46);
+        var sleeve=new DockPanel{LastChildFill=true,VerticalAlignment=VerticalAlignment.Center};
+        if(cover!=null){
+            var image=Photo(cover,Stretch.Uniform);image.Width=67;image.Height=89;
+            image.Margin=new Thickness(0,0,21,0);sleeve.Children.Add(image);
+        }
+        var title=Label(game.name,29,Paper,true,true);title.MaxWidth=752;
+        sleeve.Children.Add(new Viewbox{Child=title,HorizontalAlignment=HorizontalAlignment.Left,StretchDirection=StretchDirection.DownOnly});
+        At(dock,new Grid{Children={sleeve}},1295,28,537,92);
+        var keys=At(dock,new DockPanel(),88,142,1744,56);
+        var first=Hints("LB/RB","Cambiar de juego");keys.Children.Add(first);
+        var last=Hints("A","Seleccionar","B","Volver");DockPanel.SetDock(last,System.Windows.Controls.Dock.Right);keys.Children.Add(last);
+        var middle=Hints("RS","Desplazar","LT/RT","Pasar página");middle.HorizontalAlignment=HorizontalAlignment.Center;
+        middle.Name="ScrollHints";keys.Children.Add(middle);return middle;
     }
 }

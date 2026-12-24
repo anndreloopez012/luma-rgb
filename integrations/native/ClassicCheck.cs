@@ -206,7 +206,7 @@ internal sealed partial class ClassicHost {
         if(reference==null){CheckLibraryPads();ClassicSaves.Check();Require(NativeStores160.OwnershipCheck(),"isolated ownership");CheckIntro();VerifyOverlay();CheckSmart();ClassicDetails.Check();ClassicCommunity.Check();Require(ClassicRemote.Check(),"Moonlight");Require(ClassicInstall.Check(),"installations");Require(ClassicStore.Check(),"store");Require(ClassicReader.Check(),"reader");}
         using(var h=new ClassicHost(true)){
             var view=h.Canvas();
-            if(reference==null){h.VerifyPad(view);h.VerifyDesktop(view);h.VerifyRemote();h.VerifyContinue(view);h.VerifyLayout(view);}
+            if(reference==null){h.VerifyClassicGrid();h.VerifyPad(view);h.VerifyDesktop(view);h.VerifyRemote();h.VerifyContinue(view);h.VerifyLayout(view);}
             else h.ReferenceCheck(reference,view);
         }
         Require(!AppDomain.CurrentDomain.GetAssemblies().Any(a=>a.GetName().Name.StartsWith("Playnite",StringComparison.OrdinalIgnoreCase)),"Playnite runtime");

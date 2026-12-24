@@ -23,10 +23,10 @@ internal sealed class ClassicGrid {
     readonly Action<Entry,string> pick;
     readonly Action back;
     readonly UniformGrid tiles,keys;
-    readonly TextBlock total,scope,queryText,typed,title,empty,position,page,playLabel;
+    readonly TextBlock total,scope,queryText,typed,title,empty,position,page;
     readonly Border keyboard,progress;
     readonly Button favorite;
-    readonly StackPanel play,details;
+    readonly StackPanel details;
     readonly List<int> matches=new List<int>();
     readonly List<ClassicRail.Card> visible=new List<ClassicRail.Card>();
     Entry[] games=new Entry[0];
@@ -47,6 +47,7 @@ internal sealed class ClassicGrid {
     }
     // This also fires for pointer-driven changes, which never enter Input().
     internal event Action PageChanged;
+    internal event Action SelectionChanged;
 
     internal ClassicGrid(Grid host,Func<Entry,ImageSource> cover,Func<Entry,string> awards,Action<Entry,string> pick,Action back){
         this.host=host;this.cover=cover;this.awards=awards;this.pick=pick;this.back=back;
@@ -65,17 +66,16 @@ internal sealed class ClassicGrid {
         queryText=Part<TextBlock>("LumaQuery131");typed=Part<TextBlock>("LumaTyped131");
         title=Part<TextBlock>("LumaTitle131");empty=Part<TextBlock>("LumaEmpty131");
         position=Part<TextBlock>("LumaPosition131");page=Part<TextBlock>("LumaPage131");
-        play=Part<StackPanel>("NativePlay");playLabel=Part<TextBlock>("NativePlayLabel");
         details=Part<StackPanel>("NativeDetails");favorite=Part<Button>("LumaGridFavorite118");
         Scope="Colección actual";
         Part<ContentControl>("LumaBack131").SetResourceReference(ContentControl.ContentTemplateProperty,"ButtonPromptB");
         Part<ContentControl>("LumaAccept131").SetResourceReference(ContentControl.ContentTemplateProperty,"ButtonPromptA");
-        Part<TextBlock>("LumaTypingHint131").Text="A   Escribir     X   Borrar     Y   Ver resultados     B   Volver";
+        UpdateHints();
         Navigation("LumaSearch131","Buscar",ToggleKeys);
         Navigation("LumaExit131","Volver",Back);
         Navigation("LumaPrevious131","Página anterior",()=>MovePage(-1));
         Navigation("LumaNext131","Página siguiente",()=>MovePage(1));
-        Click(play,()=>Choose("play"));Click(details,()=>Choose("details"));
+        Click(details,()=>Choose("details"));
         favorite.Click+=delegate{Choose("favorite");};
         host.PreviewMouseWheel+=delegate(object sender,MouseWheelEventArgs e){
             if(!Active)return;
@@ -145,6 +145,11 @@ internal sealed class ClassicGrid {
         Filter(selected);Reveal(scene,0,26,265);
         if(search)ToggleKeys();
     }
+    internal void Restore(){
+        if(!Active)return;
+        pointer=Mouse.GetPosition(Window.GetWindow(host));
+        Reveal(scene,0,-16,200);
+    }
     internal void Close(){
         if(!Active)return;
         Active=false;host.Visibility=Visibility.Collapsed;keyboard.Visibility=Visibility.Collapsed;
@@ -212,13 +217,17 @@ internal sealed class ClassicGrid {
     }
     void AddTile(int n){
         var card=new ClassicRail.Card(games[matches[n]]);
+        // Late pointer or accessibility events from a replaced page must
+        // never select a different game now occupying the same cell.
+        Func<bool> current=()=>Active&&!Typing&&n>=first&&n<first+visible.Count&&
+            n<matches.Count&&visible[n-first]==card&&games[matches[n]]==card.item;
         var paper=new ContentControl{DataContext=card,Focusable=false,Template=ClassicRail.Template("Paper")};
         var tile=new ClassicTile{Content=paper,MaxWidth=210,Template=ClassicRail.Template("Frame"),
             IsTabStop=false,Focusable=false,SnapsToDevicePixels=true,Cursor=Cursors.Hand,
             HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};
         AutomationProperties.SetName(tile,card.DisplayName);
         tile.PreviewMouseMove+=delegate(object sender,MouseEventArgs e){
-            if(!Active||Typing||n==cursor||e.LeftButton!=MouseButtonState.Released||e.RightButton!=MouseButtonState.Released)return;
+            if(n==cursor||!current()||e.LeftButton!=MouseButtonState.Released||e.RightButton!=MouseButtonState.Released)return;
             var window=Window.GetWindow(host);
             if(window==null||!window.IsActive)return;
             bool recent=navigated&&unchecked((uint)(Environment.TickCount-lastNavigation))<240;
@@ -226,7 +235,7 @@ internal sealed class ClassicGrid {
             cursor=n;Render();
         };
         AutomationProperties.SetAutomationId(tile,"GridTile"+n);
-        tile.Open=()=>{if(Active&&!Typing){cursor=n;Render();Choose("details");}};
+        tile.Open=()=>{if(current()){cursor=n;Render();Choose("details");}};
         Click(tile,tile.Open);
         tiles.Children.Add(tile);visible.Add(card);
         paper.ApplyTemplate();
@@ -246,10 +255,8 @@ internal sealed class ClassicGrid {
         }
         for(int i=0;i<tiles.Children.Count;i++)((ListBoxItem)tiles.Children[i]).IsSelected=first+i==cursor;
         favorite.DataContext=count==0?null:visible[cursor-first];
-        favorite.Visibility=play.Visibility=details.Visibility=count==0?Visibility.Collapsed:Visibility.Visible;
+        favorite.Visibility=details.Visibility=count==0?Visibility.Collapsed:Visibility.Visible;
         title.Text=count==0?"":games[Index].name;
-        if(count>0&&ClassicArchive.Info(games[Index]))play.Visibility=Visibility.Collapsed;
-        playLabel.Text=count>0&&games[Index].start==null?"Instalar":"Jugar";
         position.Text=count==0?"SIN RESULTADOS":(cursor+1)+"  /  "+count;
         page.Text=count==0?"0 / 0":(first/Capacity+1)+"  /  "+((count+Capacity-1)/Capacity);
         progress.Width=count==0?0:1768.0*(cursor+1)/count;
@@ -257,15 +264,20 @@ internal sealed class ClassicGrid {
         pointer=Mouse.GetPosition(Window.GetWindow(host));
         Reveal(title,0,5,130);
         var notify=PageChanged;if(changed&&notify!=null)notify();
+        var select=SelectionChanged;if(select!=null)select();
     }
     internal void Refresh(){
         if(!Active)return;
         foreach(var card in visible)card.Refresh(cover,awards);
     }
 
+    void UpdateHints(){
+        Part<TextBlock>("LumaTypingHint131").Text=Skin62.Prompt("A   Escribir     X   Borrar     Y   Ver resultados     B   Volver");
+        AutomationProperties.SetHelpText(favorite,Skin62.Prompt("X   Favorito")+"   ·   F8");
+    }
     void ToggleKeys(){
         keyboard.Visibility=Typing?Visibility.Collapsed:Visibility.Visible;
-        if(Typing){keyIndex=10;PaintKeys();Reveal(keys,0,10,150);}
+        if(Typing){UpdateHints();keyIndex=10;PaintKeys();Reveal(keys,0,10,150);}
         pointer=Mouse.GetPosition(Window.GetWindow(host));
     }
     void BuildKeyboard(){
@@ -312,7 +324,7 @@ internal sealed class ClassicGrid {
             case Keys.A:case Keys.Enter:if(Typing)Letter();else Choose("details");return;
             case Keys.Tab:case Keys.Y:ToggleKeys();return;
             case Keys.Back:case Keys.Delete:Delete();return;
-            case Keys.X:if(Typing)Delete();else Choose("play");return;
+            case Keys.X:if(Typing)Delete();else Choose("favorite");return;
             case Keys.F8:Choose("favorite");return;
             case Keys.PageUp:case Keys.BrowserBack:MovePage(-1);return;
             case Keys.PageDown:case Keys.BrowserForward:MovePage(1);return;

@@ -14,12 +14,29 @@ internal sealed partial class ClassicController {
         last[i]=-1;repeat[i]=0;session[i]=0;seen[i]=0;
     }
     static int Axis(int percent){return Math.Max(-100,Math.Min(100,percent))*327;}
+    // Bridges before 16 expose the mapped face buttons and menu directions,
+    // but no mask161. Require a complete SDL seat before consuming that ABI.
+    // Never infer a Favorite gesture from the left stick (menu152 merges both).
+    internal static bool Legacy(Seat p){
+        return p!=null&&p.mask161==-1&&p.sdl&&p.session81>0&&p.player132>0&&
+            p.id!=null&&p.id.Length==24&&p.menu152>=0&&p.menu152<2048;
+    }
+    static int LegacyMask(int menu,int ty){
+        int mask=((menu&15)<<12)|((menu&240)>>4)|(menu&768);
+        // Menu152 uses 19000 raw units, rounded to a 58% telemetry value.
+        // Keep the upward stick gesture even at that exact threshold.
+        if(ty<=-58&&(mask&1)!=0)mask=(mask&~1)|((mask&14)==0?65536:0);
+        if((menu&1024)!=0)mask|=16;
+        return mask;
+    }
+    readonly int[] oldAccept=new int[8];
+    internal long LastSeat{get;private set;}
     // The bridge reports physical sessions, including DS4 and Switch modes.
     // While it owns input, do not poll another copy of the same controller.
     internal bool ReadBridge(Frame frame,long utc,long now,out Keys result){
-        result=Keys.None;
+        result=Keys.None;LastSeat=0;
         if(frame==null||frame.pads==null||frame.pads.Length==0||frame.pads.Length>8||
-           !Array.Exists(frame.pads,p=>p!=null&&p.mask161>=0&&p.session81>0)){
+           !Array.Exists(frame.pads,p=>p!=null&&p.session81>0&&(p.mask161>=0&&p.mask161<=65535||Legacy(p)))){
             if(bridged){Reset();bridged=false;}
             return false;
         }
@@ -34,21 +51,36 @@ internal sealed partial class ClassicController {
         }
         int used=0;
         foreach(var p in frame.pads){
-            if(p==null||p.mask161<0||p.mask161>65535||p.session81<=0)continue;
+            bool legacy=Legacy(p);
+            if(p==null||p.mask161<0&&!legacy||p.mask161>65535||p.session81<=0)continue;
             int slot=Array.IndexOf(session,p.session81);
             if(slot<0){
                 slot=Array.IndexOf(session,0L);
                 if(slot<0)continue;
-                session[slot]=p.session81;seen[slot]=p.stamp161;
+                session[slot]=p.session81;seen[slot]=legacy?p.sequence152:p.stamp161;oldAccept[slot]=p.accept152;
             }
             if((used&(1<<slot))!=0)continue;
             used|=1<<slot;
             int mask=p.mask161;
-            if(p.stamp161!=seen[slot]&&mask==0&&p.edge161>0&&p.edge161<=32768&&
-               (p.edge161&(p.edge161-1))==0&&last[slot]==0)mask=p.edge161;
-            seen[slot]=p.stamp161;
+            if(legacy){
+                mask=LegacyMask(p.menu152,p.ty);
+                if(p.tl>=63)mask|=1024;
+                if(p.tr>=63)mask|=2048;
+                if(mask==0&&last[slot]==0){
+                    if(p.accept152>oldAccept[slot])mask=4096;
+                    // An old Up edge does not distinguish stick and D-pad.
+                    // Ignore that one ambiguous released edge to protect favorites.
+                    else if(p.sequence152>seen[slot]&&p.press152>0&&p.press152<=1024&&
+                        p.press152!=16&&(p.press152&(p.press152-1))==0)mask=LegacyMask(p.press152,0);
+                }
+                oldAccept[slot]=p.accept152;seen[slot]=p.sequence152;
+            }else{
+                if(p.stamp161!=seen[slot]&&mask==0&&p.edge161>0&&p.edge161<=32768&&
+                   (p.edge161&(p.edge161-1))==0&&last[slot]==0)mask=p.edge161;
+                seen[slot]=p.stamp161;
+            }
             var pressed=Step(slot,mask,Axis(p.tx),-Axis(p.ty),Axis(p.ux),-Axis(p.uy),0,0,now);
-            if(result==Keys.None)result=pressed;
+            if(result==Keys.None&&pressed!=Keys.None){result=pressed;LastSeat=p.session81;}
         }
         return true;
     }
@@ -84,5 +116,36 @@ internal sealed partial class ClassicHost {
         control.Reset();Require(sample()==Keys.None,"foreground requires neutral");
         Keys ignored;
         Require(!control.ReadBridge(new Frame{pads=new[]{new Seat{session81=43}}},now,0,out ignored),"old bridge uses existing route");
+        var old=new Seat{session81=45,sdl=true,player132=1,id=new string('0',24),accept152=4,sequence152=2};
+        frame.pads=new[]{old,pads[1]};pads[1].mask161=0;
+        Require(sample()==Keys.None,"mixed bridge neutral");
+        old.menu152=16;old.ty=-58;
+        Require(sample()==Keys.F2&&control.LastSeat==45,"old stick opens menu");
+        old.ty=-70;Require(sample()==Keys.None,"legacy threshold stays one gesture");
+        old.menu152=old.ty=0;sample();old.press152=16;old.sequence152++;
+        Require(sample()==Keys.None,"old ambiguous release cannot favorite");
+        old.menu152=16;Require(sample()==Keys.Up,"old physical d-pad up");
+        old.menu152=0;sample();old.accept152++;
+        Require(sample()==Keys.Enter&&sample()==Keys.None,"old short confirm once");
+        old.menu152=128;Require(sample()==Keys.Right,"old right");
+        old.menu152=0;sample();Array.Reverse(frame.pads);pads[1].mask161=4;
+        Require(sample()==Keys.Left&&control.LastSeat==pads[1].session81,"mixed seats reorder");
+        pads[1].mask161=0;sample();old.press152=32;old.sequence152++;
+        Require(sample()==Keys.Down&&sample()==Keys.None,"old short down once");
+        old.tr=67;Require(sample()==Keys.BrowserForward,"old trigger");
+        old.tr=0;sample();
+        using(var host=new ClassicHost(true)){
+            var view=host.Canvas();host.BuildPhysicalGrid();
+            var size=new System.Windows.Size(1280,720);
+            view.Measure(size);view.Arrange(new System.Windows.Rect(size));view.UpdateLayout();
+            var start=host.grid.Current;
+            old.menu152=128;
+            Require(host.PhysicalMove(sample())&&control.LastSeat==old.session81,"legacy WPF right");
+            old.menu152=0;sample();pads[1].mask161=4;
+            Require(host.PhysicalMove(sample())&&control.LastSeat==pads[1].session81&&host.grid.Current==start,
+                "second seat WPF left");
+            Require(!host.PhysicalMove(Keys.X)&&!host.PhysicalMove(Keys.Enter)&&host.grid.Current==start,
+                "observer cannot activate actions");
+        }
     }
 }

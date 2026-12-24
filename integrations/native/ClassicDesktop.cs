@@ -268,7 +268,12 @@ internal sealed partial class ClassicHost {
             order.played160[timed]=Math.Min(3155760000L,prior+(now-credited));
             credited=now;Save();
         }
-        if(finish){elapsed=null;timed="";}
+        if(finish){
+            // Both the native launcher and the tray can observe the exit first.
+            string finished=timed;
+            elapsed=null;timed="";
+            if(!test&&!disposed)RefreshAfterPlay(finished);
+        }
     }
     void EndContext(){
         ++activity;running=null;

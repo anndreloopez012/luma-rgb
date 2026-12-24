@@ -138,13 +138,16 @@ internal static partial class NativeStores160 {
 
     // Only true on local confirmation. Read(false) never opens the former library.
     internal static Game160[] Read(Game160[] installed,bool includeSnapshot){
+        return ReadCatalog160(installed,includeSnapshot,true);
+    }
+    static Game160[] ReadCatalog160(Game160[] installed,bool includeSnapshot,bool useArchive){
 #if LUMA_PARITY
         if(includeSnapshot)throw new InvalidOperationException("Use the isolated import.");
 #endif
         lock(gate){
             var owned=new Dictionary<string,Title>();
             var present=WithXboxCodes(installed);
-            try{foreach(var row in Saved())Add(owned,row);}catch{if(includeSnapshot)throw;}
+            if(useArchive)try{foreach(var row in Saved())Add(owned,row);}catch{if(includeSnapshot)throw;}
             var oldArt=new Dictionary<string,ConsoleLibrary80.Entry>();
             if(includeSnapshot){
                 var catalog=ConsoleLibrary80.Read();
@@ -157,6 +160,9 @@ internal static partial class NativeStores160 {
                 if(owned.Count>0)Save(owned.Values.ToArray());
             }
             try{foreach(var row in Galaxy())Add(owned,row);}catch{}
+#if LUMA_PARITY
+            IncludeXbox172(owned,present);
+#endif
             var egl=EpicDir();
             Dictionary<string,Title> epic=null;
             try{
@@ -174,7 +180,7 @@ internal static partial class NativeStores160 {
             string steam=SteamRoot();
             string[] caches=Library160.GalaxyCaches160();
             var result=new List<Game160>();
-            var index=new ImageIndex(steam,caches,egl,epicArt);
+            var index=new ImageIndex(steam,caches,egl,epicArt,useArchive);
             long remaining=96L<<20;
             foreach(var pair in owned){
                 if(present.Contains(pair.Key))continue;
@@ -199,11 +205,18 @@ internal static partial class NativeStores160 {
     static Title Validate(Game160 item){
         if(!CanInstall(item))return null;
         var installed=Library160.Read();
-        if(WithXboxCodes(installed).Contains(item.id))return null;
+        var present=WithXboxCodes(installed);
+        if(present.Contains(item.id))return null;
         var records=new Dictionary<string,Title>();
         lock(gate){
             try{foreach(var t in Saved())Add(records,t);}catch{}
             try{foreach(var t in Galaxy())Add(records,t);}catch{}
+#if LUMA_PARITY
+            if(item.source=="Xbox"){
+                IncludeXbox172(records,present);
+                if(present.Contains(item.id))return null;
+            }
+#endif
             if(item.source=="Epic"){
                 var epic=Epic(EpicDir());
                 Title matched;

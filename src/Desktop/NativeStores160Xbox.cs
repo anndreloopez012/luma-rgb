@@ -121,6 +121,9 @@ internal static partial class NativeStores160 {
     static HashSet<string> WithXboxCodes(IEnumerable<Game160> games){
         var installed=Installed(games);
         lock(gate)try{MatchXboxCodes(installed,ReadPackages());}catch{}
+#if LUMA_PARITY
+        try{DiscoverInstalled172(installed,games);}catch{}
+#endif
         return installed;
     }
     internal static bool AllowedManifest(Product item,Object160 response){

@@ -65,6 +65,7 @@ internal sealed partial class ClassicHost:IDisposable {
         ClassicRail.Favorite=e=>order.favorites.Contains(e.id);
         grid=new ClassicGrid(Part<Grid>("Collection"),Cover,Award,Pick,Return);
         grid.PageChanged+=WarmGrid;
+        grid.SelectionChanged+=Motion;
         details=new ClassicDetails(Part<Grid>("Details"),ClassicArt.Get,Pick,Return){Preview=test};
         details.Activity=Notice;
         On("PART_ButtonPlay",()=>Pick(chosen,"play"));
@@ -286,17 +287,8 @@ internal sealed partial class ClassicHost:IDisposable {
                 if(covers.Count>=80)foreach(string key in covers.Keys.Where(k=>!visible.Take(10).Any(x=>x.id==k)&&!grid.VisibleEntries.Any(x=>x.id==k)).Take(40).ToList())covers.Remove(key);
                 covers[game.id]=image;
                 if(toolOpen&&menu=="continue"&&focus<resumeRows.Length&&resumeRows[focus]==game)ContinuePreview();
-                if(game.start!=null&&!awards.ContainsKey(game.id)){
-                    var data=await Task.Run(()=>ClassicCommunity.Awards(game));
-                    if(disposed)return;
-                    if(data.total>0&&data.unlocked>=0){
-                        awards[game.id]=data.unlocked+" / "+data.total;percents[game.id]=100*data.unlocked/data.total;
-                        if(chosen==game){
-                            surface.Resources["LumaAchievementSummary"]=awards[game.id]+" logros";
-                            surface.Resources["LumaAchievementProgress"]=(double)percents[game.id];
-                        }
-                    }
-                }
+                await WarmProgress(game);
+                if(disposed)return;
                 if(grid.Active)grid.Refresh();if(visible.Take(10).Contains(game))Cards();
             }finally{workers.Release();}
         }catch{if(!disposed)covers[game.id]=null;}
@@ -336,6 +328,7 @@ internal sealed partial class ClassicHost:IDisposable {
     void Return(){
         if(SmartReturn())return;
         if(!details.Active){target=null;Cards();if(grid.Active)grid.Refresh();}
+        if(grid.Active&&!details.Active&&!anyPanel)grid.Restore();
         Motion();
     }
     void Pick(Game game,string action){
@@ -367,8 +360,10 @@ internal sealed partial class ClassicHost:IDisposable {
     bool active=true;
     void Motion(){
         bool home=active&&!launch.Active&&!pending&&!details.Active&&!grid.Active&&!anyPanel;
-        sky.SetActive(home);music.SetActive(home||active&&music.Active);
-        if(home)music.Select(chosen);
+        bool gallery=active&&grid.Active&&!launch.Active&&!pending&&!details.Active&&!anyPanel;
+        sky.SetActive(home);
+        if(home||gallery)music.Select(gallery?grid.Current:chosen);
+        music.SetActive(home||gallery||active&&music.Active);
     }
     void Input(Keys key){
         if(key==Keys.None||disposed||SkipIntro())return;
@@ -465,6 +460,12 @@ internal sealed partial class ClassicHost:IDisposable {
             if(args.Length==1&&args[0]=="--import-awards")return ClassicCommunity.Import();
             if(args.Length==1&&args[0]=="--import-art")return ClassicArchive.Import();
             if(args.Length>0&&(args[0]=="--preview"||args[0]=="--compare"))ClassicArchive.Load();
+            if(args.Length==1&&args[0]=="--lab-community")return CommunityLab();
+            if(args.Length==1&&args[0]=="--check-local-catalog")return NativeStores160.CheckLocalCatalog172();
+            if(args.Length==1&&args[0]=="--lab-controllers")return PhysicalLab();
+#if LUMA_OWNED_LAB
+            if(args.Length==1&&args[0]=="--lab-owned")return OwnedLab();
+#endif
             if(args.Length==1&&args[0]=="--lab-profiles")return ProfileLab();
             if(args.Length==1&&args[0]=="--lab-session")return GameLab();
             if(args.Length==1&&args[0]=="--lab-game")return GameLabChild();

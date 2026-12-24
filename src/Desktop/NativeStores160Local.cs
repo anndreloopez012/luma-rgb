@@ -12,7 +12,7 @@ using Library160=NativeLibrary159;
 using Object160=System.Collections.Generic.Dictionary<string,object>;
 
 internal static partial class NativeStores160 {
-    static string SteamRoot(){
+    internal static string SteamRoot(){
         try{
             string dir=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam","SteamPath","") as string;
             if(!String.IsNullOrEmpty(dir)&&Library160.LocalFolder(dir.Replace('/','\\')))return dir.Replace('/','\\');

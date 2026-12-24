@@ -10,20 +10,13 @@ const cinema = require('../playnite/cinema.cjs');
 const source = file => fs.readFileSync(path.join(theme, file), 'utf8');
 
 function galleryTemplate() {
-  // The native host uses X for direct launch, while favorites remain on the
-  // heart (and F8). Keep the rest of the gallery contract, including dimensions.
+  // Gallery131 binds X to the heart. Keep its original controller prompt
+  // and the full width for the title. The wrapper only adds a pointer target.
   const favorite = source('body.xml').match(/<Style x:Key="LumaFavoriteButton118"[\s\S]*?<\/Style>/);
   if (!favorite) throw Error('ClassicRail: missing favorite style');
   const gallery = source('gallery.xml')
     .replace('Grid.RowSpan="3" Visibility="Collapsed"', '')
-    .replace('AutomationProperties.HelpText="Botón X"', 'AutomationProperties.HelpText="F8"')
-    .replace(/<ContentControl ContentTemplate="\{DynamicResource ButtonPromptX\}"[^>]*\/>/,
-      '<TextBlock Text="F8" Foreground="#FFCBDA" FontSize="17" FontWeight="SemiBold"/>')
     .replace('<ContentControl x:Name="LumaAccept131"', [
-      '<StackPanel x:Name="NativePlay" Background="Transparent" Orientation="Horizontal" VerticalAlignment="Center" Cursor="Hand">',
-      '<ContentControl Height="36" Focusable="False" ContentTemplate="{DynamicResource ButtonPromptX}"/>',
-      '<TextBlock x:Name="NativePlayLabel" Text="Jugar" FontSize="26" Foreground="White" Margin="14,0,29,0" VerticalAlignment="Center"/>',
-      '</StackPanel>',
       '<StackPanel x:Name="NativeDetails" Background="Transparent" Orientation="Horizontal" VerticalAlignment="Center" Cursor="Hand">',
       '<ContentControl x:Name="LumaAccept131"'
     ].join(''))
@@ -76,7 +69,7 @@ function build() {
       .replace('<Setter Property="Canvas.ZIndex" Value="90"/>','<Setter Property="Canvas.ZIndex" Value="90"/><Setter TargetName="zoomHost" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.055" ScaleY="1.055"/></Setter.Value></Setter>').replaceAll(' To="1.055"', ' From="1" To="1.055"').replaceAll(' To="1" Duration="0:0:0.16"', ' From="1.055" To="1" Duration="0:0:0.16"')+'\n'+cover+'\n'+galleryTemplate()+'\n</ResourceDictionary>';
   if (/@(?:names|intl|fallback)|\{Settings |\{Binding Game[.,}]|<!--native-->/.test(result) ||
       !['MainBorder','LumaCardAwards','caseMark','specular','emptyCover','pictogram','{Binding Awards}',
-        'LumaTiles131','LumaKeys131','NativeDetails','NativePlayLabel']
+        'LumaTiles131','LumaKeys131','NativeDetails','LumaGridFavorite118','ButtonPromptX']
         .every(name=>result.includes(name))) throw Error('ClassicRail: check the shared theme bindings');
   return result;
 }

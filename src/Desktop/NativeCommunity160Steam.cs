@@ -99,6 +99,9 @@ internal static partial class NativeCommunity160 {
                         Prop(entry,"rtUnlocked",0),id,SteamIcon(id,Prop(entry,"strImage",""))));
                 }
             }
+            // Highlights are often incomplete, but an impossible subset means
+            // the summary and rows came from different updates.
+            if(awards.Count(x=>x.unlocked)>earned||awards.Count(x=>!x.unlocked)>total-earned)return null;
             return Set("Steam",awards,total,earned);
         }catch{return null;}
     }
@@ -145,6 +148,29 @@ internal static partial class NativeCommunity160 {
             return Set("Steam",rows,rows.Count,won);
         }catch{return partial;}
     }
+    // Steam can atomically replace either cache while the game exits. Losing a
+    // single file during that exchange should not discard the other source.
+    static byte[] SteamRead(string path,int max,out DateTime stamp){
+        stamp=DateTime.MinValue;
+        try{
+            if(!NativeLibrary159.LocalFile(path,max))return null;
+            DateTime before=File.GetLastWriteTimeUtc(path);
+            byte[] content=Bounded(path,max);
+            if(content==null||File.GetLastWriteTimeUtc(path)!=before)return null;
+            stamp=before;
+            return content;
+        }catch(IOException){return null;}
+        catch(UnauthorizedAccessException){return null;}
+    }
+    internal static Result SteamCurrent(Result detailed,DateTime stateTime,Result highlights,DateTime summaryTime){
+        if(detailed==null)return highlights;
+        if(highlights==null||detailed==highlights||detailed.total!=highlights.total)return detailed;
+        // The game statistics usually arrive first. Prefer the summary only if
+        // it carries additional unlocks from a newer synchronization. Do not
+        // splice achievements from two revisions of the store.
+        if(summaryTime>stateTime&&highlights.unlocked>detailed.unlocked)return highlights;
+        return detailed;
+    }
     static Result SteamAwards(string id){
         uint user;
         string root=SteamFolder(out user);
@@ -152,9 +178,11 @@ internal static partial class NativeCommunity160 {
         string account=user.ToString(CultureInfo.InvariantCulture);
         var stats=Path.Combine(root,@"appcache\stats");
         var library=Path.Combine(root,"userdata",account,"config","librarycache");
-        var highlights=SummarySteam(id,Bounded(Path.Combine(library,id+".json"),2097152));
-        var total=StatSteam(id,Bounded(Path.Combine(stats,"UserGameStatsSchema_"+id+".bin"),8388608),
-            Bounded(Path.Combine(stats,"UserGameStats_"+account+"_"+id+".bin"),1048576),highlights);
+        DateTime summaryTime,stateTime,schemaTime;
+        var highlights=SummarySteam(id,SteamRead(Path.Combine(library,id+".json"),2097152,out summaryTime));
+        var details=StatSteam(id,SteamRead(Path.Combine(stats,"UserGameStatsSchema_"+id+".bin"),8388608,out schemaTime),
+            SteamRead(Path.Combine(stats,"UserGameStats_"+account+"_"+id+".bin"),1048576,out stateTime),highlights);
+        var total=SteamCurrent(details,stateTime,highlights,summaryTime);
         uint current;
         return SteamFolder(out current)==root&&current==user?total:null;
     }

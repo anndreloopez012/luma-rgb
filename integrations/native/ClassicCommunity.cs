@@ -190,6 +190,14 @@ internal static class ClassicCommunity {
         if(Combine(xbox,new Result(),read,"2 / 3").items.Length!=0)throw new InvalidDataException("Conflicting unlock state");
         var demo=Combine(xbox,new Result(),read,"1 / 3");
         if(demo.total!=3||demo.items.Length!=3||demo.unlocked!=1||!demo.items[1].hidden)throw new InvalidDataException("Import totals");
+        var detailed=new Result{unlocked=4,total=18};
+        var summary=new Result{unlocked=5,total=18};
+        DateTime early=new DateTime(2020,1,1),late=early.AddHours(1);
+        if(NativeCommunity160.SteamCurrent(detailed,early,summary,late)!=summary||
+           NativeCommunity160.SteamCurrent(detailed,late,summary,early)!=detailed||
+           NativeCommunity160.SteamCurrent(summary,early,detailed,late)!=summary||
+           NativeCommunity160.SteamCurrent(detailed,early,new Result{unlocked=5,total=19},late)!=detailed)
+            throw new InvalidDataException("Steam cache reconciliation");
         ClassicActivity.Check();
     }
 }

@@ -17,8 +17,10 @@ internal static partial class NativeCommunity160 {
         var empty=new Dictionary<string,int>();
         if(appIds.Count==0)return empty;
         try{
-            uint user;var dir=SteamFolder(out user);
+            var dir=NativeStores160.SteamRoot();
             if(String.IsNullOrEmpty(dir))return empty;
+            var shards=Path.Combine(dir,@"appcache\appinfo");
+            if(NativeLibrary159.LocalFolder(shards))return ReadSmartShards(shards,appIds);
             var file=Path.Combine(dir,@"appcache\appinfo.vdf");
             if(!NativeLibrary159.LocalFile(file,512L<<20))return empty;
             DateTime stamp=File.GetLastWriteTimeUtc(file);
@@ -29,6 +31,80 @@ internal static partial class NativeCommunity160 {
             }
         }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
         return empty;
+    }
+    // v42 layout reference: https://github.com/xPaw/SteamAppInfo#appinfovdf
+    // Steam distributes app metadata using the low byte of MurmurHash3 fmix32.
+    // Only open shards for known library IDs. A cache hit never adds a game.
+    internal static int SmartShard(uint id){
+        unchecked{
+            id=(id^(id>>16))*0x85ebca6bU;
+            id=(id^(id>>13))*0xc2b2ae35U;
+            return (int)((id^(id>>16))&255);
+        }
+    }
+    internal static Dictionary<string,int> ReadSmartShards(string folder,HashSet<uint> apps){
+        var tags=new Dictionary<string,int>();
+        var watch=Stopwatch.StartNew();
+        long budget=256L<<20;
+        foreach(int number in apps.Select(SmartShard).Distinct().OrderBy(i=>i)){
+            if(watch.ElapsedMilliseconds>5000)break;
+            string path=Path.Combine(folder,"appinfo_"+number.ToString("x2")+".vdf");
+            if(!NativeLibrary159.LocalFile(path,64L<<20))continue;
+            try{
+                var stamp=File.GetLastWriteTimeUtc(path);
+                using(var input=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete,32768)){
+                    long length=input.Length;
+                    budget-=length;
+                    if(budget<0)break;
+                    var rows=ReadSmartShard(input,apps,number,watch);
+                    if(length!=input.Length||stamp!=File.GetLastWriteTimeUtc(path))continue;
+                    foreach(var row in rows)tags.Add(row.Key,row.Value);
+                }
+            }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
+        }
+        return tags;
+    }
+    internal static Dictionary<string,int> ReadSmartShard(Stream input,HashSet<uint> selected,int number,Stopwatch watch){
+        var result=new Dictionary<string,int>();
+        if(input.Length<44||input.Length>(64L<<20)||number<0||number>255)return result;
+        using(var r=new BinaryReader(input,Encoding.UTF8,true)){
+            if(r.ReadUInt32()!=0x0756442A||r.ReadUInt32()!=1||r.ReadUInt32()!=number||r.ReadUInt32()!=256)return result;
+            uint apps=r.ReadUInt32(),indexSize=r.ReadUInt32(),keys=r.ReadUInt32(),keySize=r.ReadUInt32(),bytes=r.ReadUInt32();
+            long names=44L+indexSize,data=names+keySize;
+            if(apps==0||apps>40000||indexSize<apps*80||keys==0||keys>250000||keySize>16<<20||
+               keySize<keys||data+bytes!=input.Length)return result;
+            var entries=new List<Tuple<uint,long,long>>();
+            var seen=new HashSet<uint>();
+            input.Position=44;
+            for(int i=0;i<apps;i++){
+                if(input.Position+16>names)throw new InvalidDataException();
+                uint id=r.ReadUInt32(),offset=r.ReadUInt32(),length=r.ReadUInt32(),summary=r.ReadUInt32();
+                long stop=input.Position+summary;
+                if(summary<64||stop>names||data+offset+length>input.Length||id==0||
+                    SmartShard(id)!=number||!seen.Add(id))throw new InvalidDataException();
+                if(selected.Contains(id)&&length>20&&length<=2<<20){
+                    // Seek over all private fields, inspect only release type and public VDF.
+                    input.Position+=16;
+                    bool released=r.ReadByte()==0;
+                    input.Position+=20;
+                    if(released&&r.ReadUInt32()==1)entries.Add(Tuple.Create(id,data+offset+20,data+offset+length));
+                }
+                input.Position=stop;
+            }
+            if(input.Position!=names||entries.Count==0)return result;
+            var table=new string[keys];
+            for(int i=0;i<keys;i++)table[i]=SmartName(r,data,1024);
+            if(input.Position!=data)throw new InvalidDataException();
+            foreach(var e in entries){
+                if(watch.ElapsedMilliseconds>5000)throw new InvalidDataException();
+                input.Position=e.Item2;
+                try{
+                    int tag=new SmartEntry(r,table,e.Item3,e.Item1).Read();
+                    if(tag>0)result.Add("steam_"+e.Item1.ToString(System.Globalization.CultureInfo.InvariantCulture),tag);
+                }catch(InvalidDataException){}
+            }
+        }
+        return result;
     }
     static string SmartName(BinaryReader reader,long end,int max){
         var name=new StringBuilder();

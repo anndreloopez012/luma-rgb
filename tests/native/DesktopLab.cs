@@ -36,7 +36,7 @@ static class DesktopLab {
         if(!GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,name,512,out size))throw new Win32Exception();
         return name.ToString();
     }
-    static void Run(string arg){
+    static int Run(string arg){
         Console.WriteLine("Running "+arg);
         var start=new ProcessStartInfo(Path.Combine(Environment.CurrentDirectory,"Luma.Native.exe"),arg){
             UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,CreateNoWindow=true
@@ -49,10 +49,12 @@ static class DesktopLab {
                 app.Kill();throw new TimeoutException(arg);
             }
             Console.Write(stdout.Result);Console.Write(stderr.Result);
+            if(arg=="--lab-controllers"&&(app.ExitCode==3||app.ExitCode==4))return app.ExitCode;
             if(app.ExitCode!=0)throw new Exception(arg+" exited "+app.ExitCode);
+            return 0;
         }
     }
-    static int Suites(string name,bool network){
+    static int Suites(string name,string suite){
         Guid id;
         if(String.IsNullOrEmpty(name)||!name.StartsWith("LumaLab",StringComparison.Ordinal)||
             !Guid.TryParseExact(name.Substring(7),"N",out id)||name!=Desktop())return 3;
@@ -60,8 +62,13 @@ static class DesktopLab {
             log.AutoFlush=true;Console.SetOut(log);
             try{
                 Console.WriteLine("Private desktop verified: "+name);
-                foreach(var suite in new[]{"--check-integrated","--check","--check-window","--lab-session","--lab-profiles"})Run(suite);
-                if(network)Run("--lab-public");
+                if(suite=="controllers")return Run("--lab-controllers");
+                else if(suite=="community")Run("--lab-community");
+                else if(suite=="owned")Run("--lab-owned");
+                else{
+                    foreach(var check in new[]{"--check-integrated","--check","--check-window","--lab-session","--lab-profiles"})Run(check);
+                    if(suite=="public")Run("--lab-public");
+                }
                 return 0;
             }catch(Exception e){Console.WriteLine(e);return 1;}
         }
@@ -70,14 +77,14 @@ static class DesktopLab {
         string folder=AppDomain.CurrentDomain.BaseDirectory;
         Environment.CurrentDirectory=folder;
         const string key="LUMA_LAB_DESKTOP";
-        if(args.Length==1&&args[0]=="child")return Suites(Environment.GetEnvironmentVariable(key),Environment.GetEnvironmentVariable("LUMA_LAB_PUBLIC")=="1");
-        if(args.Length>1||args.Length==1&&args[0]!="public"||File.Exists("report.log")||Directory.Exists("Preview"))return 2;
+        if(args.Length==1&&args[0]=="child")return Suites(Environment.GetEnvironmentVariable(key),Environment.GetEnvironmentVariable("LUMA_LAB_SUITE"));
+        if(args.Length>1||args.Length==1&&Array.IndexOf(new[]{"public","controllers","community","owned"},args[0])<0||File.Exists("report.log")||Directory.Exists("Preview"))return 2;
         var old=Desktop();var name="LumaLab"+Guid.NewGuid().ToString("N");
         var desk=CreateDesktop(name,null,IntPtr.Zero,0,0x000F01FF,IntPtr.Zero);
         if(desk==IntPtr.Zero)throw new Win32Exception();
         try{
             Environment.SetEnvironmentVariable(key,name);
-            Environment.SetEnvironmentVariable("LUMA_LAB_PUBLIC",args.Length==1?"1":"0");
+            Environment.SetEnvironmentVariable("LUMA_LAB_SUITE",args.Length==1?args[0]:"");
             foreach(string v in new[]{"TEMP","TMP","USERPROFILE","APPDATA","LOCALAPPDATA"})
                 Environment.SetEnvironmentVariable(v,Directory.CreateDirectory(Path.Combine(folder,"scratch",v)).FullName);
             string exe=typeof(DesktopLab).Assembly.Location;

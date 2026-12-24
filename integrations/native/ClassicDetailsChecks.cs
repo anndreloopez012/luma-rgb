@@ -68,16 +68,24 @@ internal sealed partial class ClassicDetails {
             grid.Measure(new Size(1920,1080));grid.Arrange(new Rect(0,0,1920,1080));grid.UpdateLayout();
         };
         view.Open(game,"game",order);
-        view.meta=new ClassicMetadata{description=String.Join("\n\n",Enumerable.Repeat("Una descripción larga para comprobar la lectura con el mando.",12))};
+        view.meta=new ClassicMetadata{description=String.Join("\n\n",Enumerable.Repeat("Una descripción larga para comprobar la lectura con el mando.",28))};
         view.awards=new NativeCommunity160.Result{summary="Prueba local",total=6,unlocked=2,items=Enumerable.Range(0,6)
             .Select(i=>new Award{title="Explorador "+i,detail="Objetivo "+i,unlocked=i<2}).ToArray()};
         view.Draw(false);layout();view.Input(Keys.Down);layout();
-        verify(view.scroll.VerticalOffset>0,"desplazamiento con la cruceta");
+        verify(view.scroll.VerticalOffset==92,"cruceta, 92 unidades por pulso");
         var offset=view.scroll.VerticalOffset;
         view.Input(Keys.F9);layout();
-        verify(view.scroll.VerticalOffset>offset,"palanca derecha hacia abajo");
+        verify(view.scroll.VerticalOffset==offset+72,"palanca derecha, 72 unidades por pulso");
         view.Input(Keys.F7);layout();
         verify(view.scroll.VerticalOffset==offset,"palanca derecha hacia arriba");
+        view.Input(Keys.BrowserForward);layout();
+        verify(Math.Abs(view.scroll.VerticalOffset-Math.Min(view.scroll.ScrollableHeight,offset+.82*view.scroll.ViewportHeight))<1,
+            "gatillo avanza un 82 % del área de lectura");
+        view.Input(Keys.BrowserBack);layout();
+        verify(Math.Abs(view.scroll.VerticalOffset-offset)<1,"gatillo vuelve al párrafo");
+        view.Input(Keys.End);layout();
+        verify(view.scroll.VerticalOffset==view.scroll.ScrollableHeight,"fin de la ficha");
+        view.MoveScroll(-view.scroll.ScrollableHeight);layout();view.Input(Keys.Down);layout();
         view.Input(Keys.Right);layout();
         verify(view.current.at==1&&(string)view.dockButtons[1].Tag=="Current"&&view.scroll.VerticalOffset==offset,"foco sin perder la lectura");
         view.Input(Keys.Y);view.Input(Keys.X);

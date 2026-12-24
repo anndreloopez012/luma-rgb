@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Validate,[switch]$Integrated,[string]$Reference)
+param([switch]$LocalGames,[switch]$Validate,[switch]$Integrated,[string]$Reference)
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 Push-Location -LiteralPath $repo
@@ -33,7 +33,9 @@ try {
     foreach($n in 'ClassicRail','ClassicHome','ClassicSky'){$assets+="/resource:$out\$n.xaml,$n.xaml"}
     $exe=Join-Path $out 'Luma.Native.exe'
     $files=@('src\Desktop\*.cs','src\Controller\GameExit155.cs','integrations\native\*.cs','integrations\playnite\DeepSpace155.cs','integrations\playnite\Accretion151.cs',"$out\ClassicBoot.cs","$out\ClassicPrompts.cs","$out\ClassicLegacy.cs","$out\ClassicStoreData.cs")
-    & $csc /nologo /target:exe /platform:x64 /optimize+ /define:LUMA_PARITY /main:ClassicHost /win32manifest:src\Desktop\Luma.manifest /win32icon:src\Desktop\Luma.ico "/out:$exe" @refs @assets @files
+    $extra=@()
+    if($LocalGames){$extra+=@('/define:LUMA_OWNED_LAB','tests\native\OwnedLab.cs')}
+    & $csc /nologo /target:exe /platform:x64 /optimize+ /define:LUMA_PARITY /main:ClassicHost /win32manifest:src\Desktop\Luma.manifest /win32icon:src\Desktop\Luma.ico "/out:$exe" @refs @assets @extra @files
     if($LASTEXITCODE){throw 'Native host compilation'}
     if($Integrated){
         $web=Get-ChildItem src\Hub -File | ForEach-Object { "/resource:$($_.FullName),Hub.$($_.Name)" }

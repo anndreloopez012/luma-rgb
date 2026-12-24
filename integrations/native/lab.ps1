@@ -1,6 +1,8 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([switch]$CheckMachine,[switch]$CleanMachine,[switch]$PrivateDesktop,[switch]$PublicServices)
+param([switch]$CheckMachine,[switch]$CleanMachine,[switch]$PrivateDesktop,[switch]$PublicServices,
+    [ValidateSet("Controllers","Community","Owned")][string]$LocalProbe,
+    [ValidateRange(1,120)][int]$Seconds=60,[string]$GameFolder)
 $ErrorActionPreference='Stop'
 if(!$IsWindows){throw 'Use a Windows test machine.'}
 function Test-LumaCleanMachine {
@@ -14,6 +16,21 @@ function Test-LumaCleanMachine {
     if(Get-Command Playnite.FullscreenApp.exe,Playnite.DesktopApp.exe -ErrorAction SilentlyContinue){throw 'Found Playnite on PATH.'}
     Write-Host "Windows $([Environment]::OSVersion.Version) without a launcher or prior profile."
 }
+function Clear-LumaStagedGame([string]$Lab,[string]$Root){
+    $folder=Get-Item -LiteralPath $Lab
+    if($folder.Name -notmatch '^luma-test-[a-f0-9]{32}$' -or $folder.Parent.FullName -ne $Root){throw 'Unknown lab'}
+    $path=Join-Path $folder.FullName 'Owned'
+    if(!(Test-Path -LiteralPath $path)){return}
+    foreach($part in @($path,$folder.FullName,$Root,(Split-Path $Root -Parent))){
+        if((Get-Item -LiteralPath $part).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Unexpected link during cleanup'}
+    }
+    $target=(Get-Item -LiteralPath $path).FullName
+    if($target -ne $path -or (Get-ChildItem -LiteralPath $target -Force -Recurse -Attributes ReparsePoint|Select-Object -First 1)){throw 'Invalid game staging path'}
+    if(Get-Process -Name Overcooked,Overcooked2,Guard,UnityCrashHandler64 -ErrorAction SilentlyContinue|Where-Object {$_.Path -and $_.Path.StartsWith($target+'\',[StringComparison]::OrdinalIgnoreCase)}){throw 'A staged process is still running'}
+    Remove-Item -LiteralPath $target -Force -Recurse
+    Write-Host 'Temporary game files removed. The test report is retained.'
+}
+if($LocalProbe -and (!$PrivateDesktop -or $CheckMachine -or $CleanMachine -or $PublicServices)){throw 'Local probes require -PrivateDesktop alone.'}
 if($CheckMachine -or $CleanMachine){Test-LumaCleanMachine}
 if($CheckMachine){return}
 if(!$CleanMachine -and !$PrivateDesktop){throw 'Choose -CheckMachine, -CleanMachine or -PrivateDesktop.'}
@@ -35,7 +52,18 @@ try {
     $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     & $csc /nologo /target:exe /platform:x64 /out:DesktopLab.exe (Join-Path $repo 'tests\native\DesktopLab.cs')
     if($LASTEXITCODE){throw 'Failed to compile desktop harness'}
-    if($PublicServices){& .\DesktopLab.exe public}else{& .\DesktopLab.exe}
+    if($LocalProbe){
+        if($LocalProbe -eq 'Owned'){
+            & (Join-Path $repo 'tests\native\StageOwned.ps1') -Source $GameFolder -Destination $dir
+        }
+        $env:LUMA_LAB_SECONDS=$Seconds
+        Write-Host "Private lab ready: $LocalProbe ($dir)"
+        & .\DesktopLab.exe ($LocalProbe.ToLowerInvariant())
+    }elseif($PublicServices){& .\DesktopLab.exe public}else{& .\DesktopLab.exe}
+    if($LocalProbe -eq 'Controllers' -and $LASTEXITCODE -in 3,4){
+        Write-Warning 'Incomplete controller test. See report.log for the missing input.'
+        exit $LASTEXITCODE
+    }
     if($LASTEXITCODE){throw "Lab error $LASTEXITCODE"}
     if($CleanMachine){
         Test-LumaCleanMachine
@@ -55,4 +83,7 @@ try {
             $app.Dispose()
         }
     }
-} finally {Pop-Location}
+} finally {
+    Pop-Location
+    if($LocalProbe -eq 'Owned'){Clear-LumaStagedGame $dir $root}
+}

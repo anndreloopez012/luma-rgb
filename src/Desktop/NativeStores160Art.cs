@@ -13,8 +13,9 @@ internal static partial class NativeStores160 {
         readonly string[] galaxy;
         readonly Library160.EpicArt159 epic;
         readonly Dictionary<string,string> paths=new Dictionary<string,string>();
-        internal ImageIndex(string steam,string[] galaxy,string egl,Library160.EpicArt159 epic){
-            this.steam=steam;this.galaxy=galaxy;this.egl=egl;this.epic=epic;
+        readonly bool useArchive;
+        internal ImageIndex(string steam,string[] galaxy,string egl,Library160.EpicArt159 epic,bool useArchive){
+            this.steam=steam;this.galaxy=galaxy;this.egl=egl;this.epic=epic;this.useArchive=useArchive;
         }
         internal bool HasPoster(Title row){
             if(Library160.LocalFile(CoverPath(row),8388608))return true;
@@ -54,8 +55,11 @@ internal static partial class NativeStores160 {
                             break;
                     }
                 }catch{}
-                if(!Library160.LocalFile(cover,8388608))cover=Library160.NativeArt(CoverPath(row));
+                if(!Library160.LocalFile(cover,8388608))cover=useArchive?Library160.NativeArt(CoverPath(row)):"";
                 if(!Library160.LocalFile(bg,8388608))bg="";
+#if LUMA_PARITY
+                try{Library160.GalleryFallback172(galaxy,row,ref cover,ref bg);}catch{}
+#endif
                 if(cover!="")paths[Poster+key]=cover;
                 if(bg!="")paths[Scene+key]=bg;
                 return wall?bg:cover;
