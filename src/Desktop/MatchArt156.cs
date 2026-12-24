@@ -71,10 +71,8 @@ partial class Luz {
             string source=data156==null?"":data156.store!=""?data156.store:data156.platform;
             Block(g,466,37,9,9,4.5f,Aqua);
             Label(g,"EN PARTIDA"+(source.Length>0?"   /   "+source.ToUpperInvariant():""),482,41,330,14,Aqua,true);
-            if(logo156!=null){
-                float scale=Math.Min(327f/logo156.Width,77f/logo156.Height);
-                g.DrawImage(logo156,465,91-logo156.Height*scale/2f,logo156.Width*scale,logo156.Height*scale);
-            }else MatchTitle156(g,CurrentTitle156,462,50,354);
+            if(logo156!=null)Logo158(g);
+            else MatchTitle156(g,CurrentTitle156,462,50,354);
             string time="Sesión activa";
             if(data156!=null&&data156.started>0&&data156.started<DateTime.UtcNow.Ticks)
                 time=Duration156((DateTime.UtcNow.Ticks-data156.started)/TimeSpan.TicksPerSecond)+" en sesión";

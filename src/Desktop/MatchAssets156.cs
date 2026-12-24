@@ -34,9 +34,10 @@ partial class Luz {
         async void Artwork156(){
             if(preview||data156==null||loadingArt156||ending||IsDisposed||clock.ElapsedMilliseconds<tryArt156)return;
             var data=data156;
-            bool needCover=cover156==null&&data.cover!="";
-            bool needSky=wideArt156==null&&data.background!="";
-            bool needLogo=logo156==null&&data.logo!="";
+            bool steam=data.SteamArt158;
+            bool needCover=cover156==null&&(data.cover!=""||steam);
+            bool needSky=wideArt156==null&&(data.background!=""||steam);
+            bool needLogo=logo156==null&&(data.logo!=""||steam);
             if(!needCover&&!needSky&&!needLogo)return;
             tryArt156=clock.ElapsedMilliseconds+2500;loadingArt156=true;
             var job=++artJob156;
@@ -50,7 +51,7 @@ partial class Luz {
                 if(ending||IsDisposed||job!=artJob156||data156==null||data156.born!=data.born||data156.id!=data.id)return;
                 if(needCover){cover156=cover;cover=null;}
                 if(needSky){wideArt156=sky;sky=null;}
-                if(needLogo){logo156=logo;logo=null;}
+                if(needLogo){logo156=logo;logo=null;lightMat158=DarkLogo158(logo156);}
                 Invalidate();
             }catch(Exception){/* A missing codec cannot close the active menu. */}
             finally{

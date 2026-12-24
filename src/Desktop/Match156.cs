@@ -35,9 +35,9 @@ partial class Luz {
             Artwork156();
             if(refreshed156!=0&&clock.ElapsedMilliseconds-refreshed156<(data156==null||article156=="awards"?1700:6500))return;
             refreshed156=clock.ElapsedMilliseconds+1;
-            var next=GameData156.Read(origin.previous);
+            var next=app.ReadGame158(origin.previous);
             if(next==null){if(data156!=null)Forget156();return;}
-            if(data156!=null&&next.id==data156.id&&data156.born==next.born&&data156.Revision==next.Revision)return;
+            if(data156!=null&&next.id==data156.id&&data156.born==next.born&&data156.Revision==next.Revision&&data156.cover==next.cover&&data156.logo==next.logo&&data156.background==next.background)return;
             if(data156==null||next.id!=data156.id||next.born!=data156.born){
                 if(data156!=null)Forget156();
             }else if(next.cover!=data156.cover||next.background!=data156.background||next.logo!=data156.logo){
@@ -48,7 +48,7 @@ partial class Luz {
         }
         void GameActions156(){
             Add("resume",0xe768,"Continuar","",()=>End(true));
-            Add("maps",0xe7fc,"Ajustes del mando","",()=>Wide(app.OpenPad61));
+            Add("maps",0xe7fc,"Perfil del mando","",()=>Wide(app.OpenPad61));
             Add("info",0xe946,"Ficha del juego","",()=>Read156("info"));
             Add("awards",0xe735,"Logros","",()=>Read156("awards"));
             Add("guide",0xe8f1,"Guías y notas","",()=>Read156("guide"));

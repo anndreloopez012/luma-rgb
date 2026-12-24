@@ -169,9 +169,10 @@ partial class Luz {
                 }catch{inGame=false;}
                 verified156=CanExit;
                 inGame|=verified156;
+                UpdateMatch156();
                 if(!RightSide){
                     if((page=="quit"&&!verified156)||(inGame&&page=="more"))page="";
-                    UpdateMatch156();return;
+                    return;
                 }
             }
             Volume(false,-1);
@@ -251,6 +252,7 @@ partial class Luz {
                 Add("power",0xe7e8,app.enabled?"Apagar luces":"Encender luces","",Power);
                 Add("zones",0xe713,"Zonas y efectos","",()=>Wide(()=>app.Navigate57(0)));
             }else if(page=="pad"&&controls){
+                if(inGame)Add("maps",0xe9e9,"Perfil del mando","Para este juego",()=>Wide(app.OpenPad61));
                 string[] codes={"","xbox","ps","switch"},names={"Automático","Xbox","PlayStation","Nintendo"};
                 for(int j=0;j<4;j++){
                     string code=codes[j];
@@ -262,7 +264,7 @@ partial class Luz {
                     },null,pads.xboxForced?j==1:app.padTemporary61==code);
                 }
                 Add("players",0xe716,"Jugadores","Orden y conexión de los mandos",()=>Wide(app.OpenRoom152));
-                Add("maps",0xe9e9,"Configurar mando","Botones, sensibilidad y calibración",()=>Wide(app.OpenPad61));
+                if(!inGame)Add("maps",0xe9e9,"Configurar mando","Botones, sensibilidad y calibración",()=>Wide(app.OpenPad61));
             }else{
                 page="";
                 Add("level",silent?0xe74f:0xe767,"Volumen",level<0?"Sin salida":"",()=>Volume(true,-1),

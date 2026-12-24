@@ -13,6 +13,21 @@ using System.Windows.Forms;
 partial class Luz {
     internal static void CheckData156(Action<bool,string> check){
         check(GameData156.Read(IntPtr.Zero)==null,"Sin ventana no hay juego");
+        var lib=new ConsoleLibrary80.Catalog();
+        var steam=new ConsoleLibrary80.Entry{id=Guid.NewGuid().ToString(),installed=true,name="Juego",source="Steam",storeId="123"};
+        var rom=new ConsoleLibrary80.Entry{id=Guid.NewGuid().ToString(),installed=true,name="Consola",source="Playnite",storeId="123"};
+        string key=ConsoleLibrary80.Key(steam.id),otherKey=ConsoleLibrary80.Key(rom.id);
+        lib.items.Add(key,steam);lib.items.Add(otherKey,rom);
+        check(GameData156.Exact158(lib,new[]{otherKey},false,"")==null,"El GUID solo no adjudica una partida");
+        check(GameData156.Exact158(lib,new[]{otherKey},true,"")==rom,"Un juego de emulador con recibo");
+        check(GameData156.Exact158(lib,new[]{otherKey,key},true,"")==null,"Sesiones ambiguas sin coincidencia de tienda");
+        check(GameData156.Exact158(lib,new[]{otherKey,key},true,"123")==steam,"El manifiesto distingue dos títulos");
+        check(GameData156.Exact158(lib,null,false,"123")==steam,"Steam abierto fuera de Playnite");
+        steam.downloading=true;check(GameData156.Exact158(lib,null,false,"123")==null,"No aplicar durante la instalación");steam.downloading=false;
+        var fallback=GameData156.FromEntry158(steam,971,309);
+        check(fallback!=null&&fallback.Revision<0&&fallback.SteamArt158&&fallback.id==steam.id,"Portada de respaldo desde la biblioteca");
+        check(!GameData156.FromEntry158(rom,970,307).SteamArt158,"Sin arte de otra tienda");
+        steam.storeId="123/../";check(!GameData156.FromEntry158(steam,971,309).SteamArt158,"Identificador de Steam inválido");
         using(var app=Process.GetCurrentProcess())
         using(var window=new Form()){
             var hwnd=window.Handle;

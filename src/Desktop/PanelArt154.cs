@@ -98,7 +98,7 @@ partial class Luz {
         void Top155(Graphics g,float time){
             var snap=g.Save();
             // An unframed sliver of the sky keeps the list clear at television distance.
-            for(int i=0;i<16;i++){
+            if(!RightSide||data156==null)for(int i=0;i<16;i++){
                 using(var pen=new Pen(Ink(i%3==0?Blue:Aqua,18+i),.8f))
                     g.DrawBezier(pen,53,-24+i,175,54+i*4,292,-45+i*4,446,3+i*3+(time-1)*30);
             }
@@ -202,6 +202,8 @@ partial class Luz {
             using(var bg=new LinearGradientBrush(new PointF(0,-3),new PointF(0,H+3),Ink(0x101d30),Ink(0x080f1b)))
                 g.FillRectangle(bg,0,0,W,H);
             using(var line=new Pen(Ink(0x33526a)))g.DrawLine(line,RightSide?1:425,0,RightSide?1:425,H);
+            if(RightSide&&data156!=null)QuickBanner158(g);
+            else{
             for(int i=0;i<3;i++){
                 float x=24+i*12;
                 using(var b=new SolidBrush(Ink(new[]{Aqua,0x76d5e9,0xafa9ff}[i])))
@@ -209,6 +211,7 @@ partial class Luz {
             }
             Label(g,"L U M A",76,41,140,19,White,true);
             Label(g,DateTime.Now.ToString("HH:mm"),251,41,98,17,Gray,true,-1);
+            }
             Block(g,361,22,42,40,13,0x213249);
             Symbol(g,page==""?0xe711:0xe72b,382,42,17,White);
             Top155(g,time);

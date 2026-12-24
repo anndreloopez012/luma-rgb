@@ -18,7 +18,7 @@ using Wic=System.Windows.Media.Imaging;
 partial class Luz {
     // A snapshot for the original game window, before the overlay took focus.
     // No writes to Playnite or disk. Nothing here is served by the mobile Hub.
-    internal sealed class GameData156 {
+    internal sealed partial class GameData156 {
         const int Capacity=262144;
         static readonly string Files=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Playnite\library\files");
         static readonly string Cache=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"LumaPC\Art156");
@@ -162,11 +162,11 @@ partial class Luz {
 
         [DllImport("kernel32.dll",CharSet=CharSet.Unicode,EntryPoint="GetFinalPathNameByHandleW",ExactSpelling=true)]
         static extern uint Resolved(SafeFileHandle handle,StringBuilder dest,uint size,uint flags);
-        internal Bitmap Artwork(){return Picture(cover,Files);}
+        internal Bitmap Artwork(){return Picture(cover,Files)??SteamImage158("library_600x900.jpg",512,720,16000000);}
         internal Bitmap Background(){
-            return Picture(background,Cached(background,"background.png")?session:Files,1600,900,28000000);
+            return Picture(background,Cached(background,"background.png")?session:Files,1600,900,28000000)??SteamImage158("library_hero.jpg",1600,900,28000000);
         }
-        internal Bitmap Logo(){return Cached(logo,"logo.png")?Picture(logo,session,768,384,4000000):null;}
+        internal Bitmap Logo(){return (Cached(logo,"logo.png")?Picture(logo,session,768,384,4000000):null)??SteamImage158("logo.png",768,384,4000000);}
         internal Bitmap Icon(Award156 row){
             if(row==null||(row.hidden&&!row.unlocked)||!AwardPath(row.icon))return null;
             return Picture(row.icon,session,144,144,144*144);
