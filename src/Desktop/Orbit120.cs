@@ -36,6 +36,11 @@ partial class Luz
     {
         if(!enabled||!OrbitBase120(mode,effect,smart)||playing||identify>=0||active!=null||smartLight115!=null||
             !String.IsNullOrEmpty(gameTitle)||window==IntPtr.Zero)return null;
+#if LUMA_PARITY
+        var cue=ClassicSky.CueFor(window);
+        if(cue==null||window!=GetForegroundWindow())return null;
+        return orbitFrame120=OrbitColors120(cue.bits,cue.pulse,cue.stamp,DateTime.UtcNow.Ticks);
+#else
         try{
             if(!String.Equals(Path.GetFileName(currentPath),"Playnite.FullscreenApp.exe",StringComparison.OrdinalIgnoreCase))return null;
             int pid;
@@ -52,5 +57,6 @@ partial class Luz
         }catch(IOException){return null;}
         catch(UnauthorizedAccessException){return null;}
         catch(ArgumentException){return null;}
+#endif
     }
 }

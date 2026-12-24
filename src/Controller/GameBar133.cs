@@ -285,6 +285,23 @@ public partial class Pad {
     static bool RecoverLibrary133(long age,bool closed,bool xboxClient){
         return closed&&xboxClient&&age>=0&&age<=1800;
     }
+#if LUMA_PARITY
+    [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="FindWindowW",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern IntPtr FindLibrary161(string type,string title);
+    static IntPtr DeckWindow133(){
+        var window=FindLibrary161(null,"Luma · Biblioteca");
+        int pid;
+        if(window==IntPtr.Zero||GetWindowThreadProcessId(window,out pid)==0||pid<=4)return IntPtr.Zero;
+        try{
+            using(var self=Process.GetCurrentProcess())
+            using(var app=Process.GetProcessById(pid)){
+                if(self.SessionId==app.SessionId&&String.Equals(Path.Combine(profileDir,"Luma.exe"),app.MainModule.FileName,StringComparison.OrdinalIgnoreCase))
+                    return window;
+            }
+        }catch{}
+        return IntPtr.Zero;
+    }
+#else
     static IntPtr DeckWindow133(){
         string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Playnite\Playnite.FullscreenApp.exe");
         foreach(var p in Process.GetProcessesByName("Playnite.FullscreenApp"))using(p){
@@ -295,10 +312,15 @@ public partial class Pad {
         }
         return IntPtr.Zero;
     }
+#endif
     static void OpenDeck133(long now){
         focusBy133=now+12500;focusAgain133=now+50;focusedSince133=0;
         lastBar133="Abriendo Luma";nextStatus=0;
+#if LUMA_PARITY
+        try{ConsoleHome();}catch{focusBy133=0;lastBar133="Luma no disponible";}
+#else
         try{ConsoleHome();}catch{focusBy133=0;lastBar133="Playnite no disponible";}
+#endif
     }
     static void CheckDeck133(bool current,long now){
         if(focusBy133==0||now<focusAgain133)return;

@@ -389,6 +389,9 @@ static void GameBar(){
  finally{keybd_event(0x5b,0,3,UIntPtr.Zero);}
 }
 static void ConsoleHome(){
+#if LUMA_PARITY
+ if(!OpenPanel154(PanelAction154.Library159,clock.ElapsedMilliseconds))Balloon("La biblioteca de Luma no está disponible.");
+#else
  string file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Playnite\Playnite.FullscreenApp.exe");
  foreach(var p in Process.GetProcessesByName("Playnite.FullscreenApp"))using(p){
    try{
@@ -398,6 +401,7 @@ static void ConsoleHome(){
    }catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
  }
  if(File.Exists(file))Process.Start(new ProcessStartInfo(file,"--startfullscreen --hidesplashscreen"){WorkingDirectory=Path.GetDirectoryName(file),UseShellExecute=false});else Balloon("No se encontró Playnite");
+#endif
 }
 static string folder=AppDomain.CurrentDomain.BaseDirectory;
 static string status=Path.Combine(folder,"estado.txt");
@@ -459,7 +463,11 @@ static void UpdateContext(long now){
   checkGame=0;contextAt=now+180;contextHandle=h;
   string foreground=Foreground();
   overlay=panels154.visible||BarOpen()||foreground=="gamebar"||foreground=="gamebarftserver"||foreground=="lumapanel";
+#if LUMA_PARITY
+  playnite=false;
+#else
   playnite=foreground=="playnite.fullscreenapp"||foreground=="playnite.desktopapp";
+#endif
   // Keep the foreground application's decision during the overlay only.
   // Never let an Xbox session's grace period follow the user into Playnite.
   if(!overlay){
@@ -488,6 +496,11 @@ static void ToggleXbox(){
 // Solo se solicita una vez al iniciar sesión. No se cambia el shell ni la identidad del equipo.
 static bool bootPending;
 static long bootRequested=-1;
+#if LUMA_PARITY
+const string LauncherOnly161="Solo Luma";
+#else
+const string LauncherOnly161="Solo Playnite";
+#endif
 static string bootState="Normal";
 static void AtLogin(long now){
  if(!bootPending)return;
@@ -497,17 +510,25 @@ static void AtLogin(long now){
   if(now-bootRequested>12500){bootPending=false;return;}
   if(now<bootScan)return;bootScan=now+400;
   if(now-bootRequested>1200&&IsXboxWindow(GetForegroundWindow())){
+#if LUMA_PARITY
+   ConsoleHome();bootState="Abriendo Luma";bootPending=false;
+#else
    ConsoleHome();bootState="Playnite al frente";bootPending=false;
+#endif
   }
   return;
  }
  if(now<bootScan)return;bootScan=now+750;
  string focus=Foreground();
+#if LUMA_PARITY
+ if(focus!="luma"||DeckWindow133()!=GetForegroundWindow())return;
+#else
  if(focus!="playnite.fullscreenapp")return;
+#endif
  if(GetShellWindow()==IntPtr.Zero||BarOpen())return;
  foreach(int k in new int[]{0x5b,0x5c,0x10,0x11,0x12,0x7a})if(GetAsyncKeyState(k)<0)return;
  using(var cfg=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\GamingConfiguration")){
-  if(cfg==null||String.IsNullOrEmpty(cfg.GetValue("GamingHomeApp","") as string)){bootPending=false;bootState="Solo Playnite";return;}
+  if(cfg==null||String.IsNullOrEmpty(cfg.GetValue("GamingHomeApp","") as string)){bootPending=false;bootState=LauncherOnly161;return;}
  }
  bootRequested=now;bootState="Solicitud Xbox enviada";
  WinShortcut(ActionKey.XboxMode);
@@ -620,7 +641,11 @@ static string prev="";
  autoXbox=menu.MenuItems.Add("Xbox en perfiles automáticos de otros juegos",delegate{ToggleXbox();});autoXbox.Checked=!File.Exists(Path.Combine(folder,"sin-xbox.txt"));
  menu.MenuItems.Add("Xbox y su nube siempre solicitan XInput").Enabled=false;
  menu.MenuItems.Add("Vista de tareas",delegate{Dispatch(ActionKey.TaskView);});
+#if LUMA_PARITY
+ menu.MenuItems.Add("Abrir biblioteca de Luma",delegate{ConsoleHome();});
+#else
  menu.MenuItems.Add("Abrir Playnite",delegate{ConsoleHome();});
+#endif
  menu.MenuItems.Add("Aplicación anterior",delegate{Dispatch(ActionKey.PreviousApp);});
  menu.MenuItems.Add("Mostrar escritorio",delegate{Dispatch(ActionKey.Desktop);});
  menu.MenuItems.Add("Volver al último juego",delegate{ReturnToGame();});

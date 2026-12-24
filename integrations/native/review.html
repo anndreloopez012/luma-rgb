@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Luma · Revisión de la biblioteca</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 0 0,#103740 0,transparent 55vw),#060b13;color:#f1fcff;font:16px/1.45 'Segoe UI',sans-serif}
+main{width:min(96%,1920px);margin:auto;padding:26px 0 50px}header,nav,section,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,section,footer{justify-content:space-between}header{padding-bottom:20px;border-bottom:1px solid #b7dff22b}header span{font-size:13px;letter-spacing:2px;color:#8ce8e2}
+h1{font-size:clamp(21px,2.1vw,31px);font-weight:600;margin:0}b{color:#62f6df;letter-spacing:5px;margin-right:25px}h2{margin:0;font-size:21px;font-weight:600}
+p,small{color:#b9d3de;margin:6px 0 0}nav{gap:5px}nav[hidden]{display:none}button,a{font:inherit;background:#132534;border:1px solid #345162;color:#eefaff;padding:8px 17px;border-radius:24px;cursor:pointer;text-decoration:none}
+button:hover,a:hover{background:#1b3e50}button[aria-pressed=true]{color:#02181e;background:#62eee3;font-weight:600;border-color:transparent}
+:focus-visible,figure:focus-within{outline:2px solid #72d3ff;outline-offset:3px}
+figure{position:relative;overflow:hidden;margin:16px 0;aspect-ratio:16/9;background:#080e17;outline:1px solid #294453;--cut:50%}
+figure img{position:absolute;top:0;left:0;width:100%;height:auto;pointer-events:none;user-select:none}#original{clip-path:inset(0 calc(100% - var(--portion)) 0 0)}
+#handle{position:absolute;inset:0 auto 0 var(--cut);background:#73f9df;width:2px;pointer-events:none;box-shadow:0 0 7px #011421}
+#handle:after{content:"↔";display:grid;place-items:center;position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;font-size:24px;background:#6bf7e0;color:#042532}
+figure input{position:absolute;inset:0;height:100%;width:100%;opacity:0;touch-action:none;margin:0;cursor:ew-resize}
+#screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:12px;margin:20px 0}
+#screens button{border-radius:14px;padding:5px 5px 8px;font-size:15px;overflow:hidden}
+#screens img{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;border-radius:9px;background:#060c14;margin-bottom:6px}
+#screens button[hidden]{display:none}
+footer{margin-top:26px;border-top:1px solid #b7dff22b;padding-top:20px}
+@media(max-width:650px){main{width:94%}b{display:block}button,a{font-size:14px;padding:7px 12px}#screens{grid-template-columns:repeat(2,1fr)}}
+</style>
+<main>
+<header><h1><b>/// LUMA</b> Biblioteca clásica</h1><span>REVISIÓN LOCAL &nbsp; / &nbsp; SIN INSTALAR</span></header>
+<section style="margin-top:18px"><div><h2 id="title">Biblioteca</h2><p id="note"></p></div><nav><button data-part="100">Clásica</button><button data-part="50">Comparar</button><button data-part="0">Nativa</button></nav></section>
+<figure><img id="native" src="reference.png" alt="Vista nativa"><img id="original" src="original.png" alt="Referencia clásica"><i id="handle"></i>
+<input type="range" aria-label="Porción visible de la captura clásica" min="0" max="100" step=".1" value="50"></figure>
+<section><small id="state" aria-live="polite"></small><a id="link" href="reference.png">Abrir a tamaño real ↗</a></section>
+<div id="screens"></div>
+<footer><small>El reloj y la escena se fijaron al comparar la biblioteca. El contador de FPS de la referencia es externo. Las otras vistas solo tienen captura nativa.</small><a href="original.png">Referencia original ↗</a></footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), frame=$('figure'), input=$('input'), photo=$('#original'), native=$('#native');
+const screens=[
+ ['reference','Biblioteca','Arrastra la línea para comparar la versión clásica a la izquierda y la nativa a la derecha.'],
+ ['intro','Inicio','Fotograma de la animación de entrada.'],
+ ['catalogue','Cuadrícula','Primera página de la colección de referencia.'],
+ ['details','Ficha','Una ficha de la biblioteca de prueba.'],
+ ['launch','Lanzamiento','Presentación del título sin ejecutar el juego.'],
+ ['quick','Ajustes','Panel de la biblioteca en la prueba independiente.'],
+ ['players','Jugadores','Selección de perfil local.'],
+ ['continue','Continuar','Sesiones simuladas con prioridad a los favoritos.'],
+ ['smart','Colecciones','Clasificación con datos de prueba.'],
+ ['smart-profile','Estado','Preferencias por juego y jugador.'],
+ ['store','Tienda','Prueba sin conexión.'],
+ ['downloads','Descargas','Estado sin solicitudes activas.'],
+ ['empty','Sin resultados','Categoría vacía en una pantalla de formato 16:10.']
+];
+const switches=[...document.querySelectorAll('[data-part]')];
+let at=0;
+function set(value){
+ const p=Number(value),w=photo.naturalWidth||1920;
+ input.value=p;frame.style.setProperty('--cut',p+'%');
+ frame.style.setProperty('--portion',Math.min(100,p*1920/w)+'%');
+ photo.style.width=(100*w/1920)+'%';
+ $('#handle').hidden=at!==0||p===0||p===100;
+ switches.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.part)===p));
+ $('#state').textContent=at===0?(p===0?'Motor nativo':p===100?'Captura clásica':'Clásica '+p.toFixed(1)+' %   /   Nativa '+(100-p).toFixed(1)+' %'):'Motor nativo · Vista de prueba';
+ $('#link').href=at===0&&p===100?'original.png':native.getAttribute('src');
+}
+function select(i){
+ at=i;const [name,label,note]=screens[i];
+ $('#title').textContent=label;$('#note').textContent=note;
+ native.src=name+'.png';native.alt=label;
+ frame.style.aspectRatio=name==='empty'?'16/10':'16/9';
+ $('nav').hidden=photo.hidden=input.hidden=i!==0;
+ Array.from($('#screens').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ set(i===0?50:0);
+}
+screens.forEach(([file,label],i)=>{
+ const b=document.createElement('button'),im=new Image();
+ im.onerror=()=>{b.hidden=true;};im.alt='';im.src=file+'.png';b.append(im,label);
+ b.onclick=()=>select(i);$('#screens').append(b);
+});
+switches.forEach(b=>b.onclick=()=>set(b.dataset.part));
+photo.onload=()=>set(input.value);input.oninput=()=>set(input.value);select(0);
+</script>
+</html>

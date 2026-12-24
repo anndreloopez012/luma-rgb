@@ -18,8 +18,11 @@ internal sealed partial class ClassicHost {
     public sealed class Options {
         public int seat;
         public bool labels;
+        public bool? ambient;
+        public int? intro;
+        public bool[] favoritesFirst=new bool[8],localOnly=new bool[8];
         public int[] avatars=Enumerable.Range(0,8).ToArray();
-        public bool Valid(){return seat>=0&&seat<8&&avatars!=null&&avatars.Length==8&&avatars.All(i=>i>=0&&i<8);}
+        public bool Valid(){return localOnly!=null&&localOnly.Length==8&&favoritesFirst!=null&&favoritesFirst.Length==8&&(!intro.HasValue||intro>=0&&intro<=2)&&seat>=0&&seat<8&&avatars!=null&&avatars.Length==8&&avatars.All(i=>i>=0&&i<8);}
     }
     Options prefs=new Options();
     readonly Dictionary<int,Order> sandbox=new Dictionary<int,Order>();
@@ -58,7 +61,7 @@ internal sealed partial class ClassicHost {
             ClosePanel();Announce("No se pudo cambiar el perfil. Se conserva el jugador anterior.");return;
         }
         positions.Clear();grid.Close();details.Close();target=null;
-        ClosePanel();Category(0);
+        ClosePanel();Category(0);Publish();
     }
     void PlayerList(bool picking){
         for(int i=0;i<8;i++){
@@ -89,6 +92,11 @@ internal sealed partial class ClassicHost {
             name.FontSize=24;
             strip.Children.Add(sky);strip.Children.Add(name);slot.Content=strip;
         }
-        if(!picking)Row("Cambiar mi avatar",()=>Tools("avatars"));
+        if(!picking){
+            Row("Cambiar mi avatar",()=>Tools("avatars"));
+            Row("Priorizar favoritos   ·   "+(prefs.favoritesFirst[player]?"Sí":"No"),()=>ToggleContinue(true));
+            Row("Solo en este equipo   ·   "+(prefs.localOnly[player]?"Sí":"No"),()=>ToggleContinue(false));
+            Row("Continuar jugando",ContinuePage);
+        }
     }
 }

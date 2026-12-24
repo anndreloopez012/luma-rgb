@@ -107,7 +107,11 @@ internal sealed class GameExit155 {
     internal static Func<string,int,long,bool> NativeSession159=null;
     static bool Known(string image,int pid,long birth){
         var session=NativeSession159;
+#if LUMA_PARITY
+        return Eligible(image)&&(Emulator(image)||Steam(image)||(session!=null&&session(image,pid,birth)));
+#else
         return Eligible(image)&&(Emulator(image)||Playnite(pid,birth)||Steam(image)||(session!=null&&session(image,pid,birth)));
+#endif
     }
 
     static bool Trusted(SafeProcessHandle process){

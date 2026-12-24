@@ -36,6 +36,9 @@ internal sealed partial class ClassicDetails {
     ImageSource wall,cover,logo;
     string notice="",article="",headline="",installStatus="";
     Guide[] guides;
+    ClassicReader gallery;
+    ClassicReader.SteamGuide guidePage;
+    ClassicReader.OfflinePage guideFixture;
     ScrollViewer scroll;
     CancellationTokenSource pending;
     int epoch;
@@ -49,7 +52,7 @@ internal sealed partial class ClassicDetails {
         this.host=host;this.art=art;this.pick=pick;this.back=back;
         host.Visibility=Visibility.Collapsed;
         host.PreviewMouseWheel+=delegate(object s,MouseWheelEventArgs e){
-            if(!Active)return;
+            if(!Active||gallery!=null)return;
             e.Handled=true;
             if(scroll!=null)MoveScroll(-Math.Sign(e.Delta)*147);
             else Input(e.Delta>0?Keys.Up:Keys.Down);
@@ -67,10 +70,12 @@ internal sealed partial class ClassicDetails {
     }
     internal void Close(){
         Cancel();
+        if(gallery!=null){gallery.Dispose();gallery=null;}
+        guidePage=null;guideFixture=null;
         trail.Clear();current=null;game=null;order=null;scroll=null;
         awards=social=null;meta=null;guides=null;cover=wall=logo=null;icons.Clear();
         rows.Clear();listFor=null;Array.Clear(dockButtons,0,dockButtons.Length);
-        article=headline=notice=installStatus="";
+        article=headline=notice=installStatus="";guideHeadings.Clear();
         host.Children.Clear();host.Visibility=Visibility.Collapsed;
     }
     void Cancel(){
@@ -82,6 +87,7 @@ internal sealed partial class ClassicDetails {
         Show(new Place{page=page});
     }
     void Back(){
+        if(current.page=="article"){guidePage=null;article=headline="";guideHeadings.Clear();}
         if(trail.Count>0){Show(trail.Pop());return;}
         Close();if(back!=null)back();
     }
@@ -140,7 +146,7 @@ internal sealed partial class ClassicDetails {
                 meta=value;Redraw();
             }
             if((page=="game"||page=="awards")&&awards==null){
-                var data=await Task.Run(()=>NativeCommunity160.Awards(entry),token);
+                var data=await Task.Run(()=>ClassicCommunity.Awards(entry),token);
                 if(ticket!=epoch)return;
                 awards=data;
             }else if(page=="friends"&&social==null){
@@ -161,10 +167,11 @@ internal sealed partial class ClassicDetails {
                 if(ticket!=epoch)return;
                 guides=data;
             }else if(page=="article"){
-                string id=entry.token,guide=guides[trail.Peek().at].id;
-                var text=await Task.Run(()=>Guide.Read(id,Guide.Fetch(id,guide,true,token)),token);
+                string id=entry.token;
+                var guide=guides[trail.Peek().at];
+                var value=await Task.Run(()=>new ClassicReader.SteamGuide(id,guide.id,guide.title,Guide.Fetch(id,guide.id,true,token)),token);
                 if(ticket!=epoch)return;
-                article=String.IsNullOrWhiteSpace(text)?"Esta guía no contiene texto que Luma pueda mostrar.":text;
+                LoadGuide(value);
             }
             if(ticket==epoch)Redraw();
         }catch(OperationCanceledException){}
@@ -173,6 +180,21 @@ internal sealed partial class ClassicDetails {
             notice="No se pudieron leer los datos. Vuelve a intentarlo con Y.";
             Redraw();
         }
+    }
+    void LoadGuide(ClassicReader.SteamGuide guide){
+        if(!HasGuides||current==null||current.page!="article"||guides==null||trail.Count==0||trail.Peek().page!="guides"||
+           trail.Peek().at>=guides.Length||guide.Id!=guides[trail.Peek().at].id||guide.App!=game.token)
+            throw new InvalidOperationException("La guía no corresponde a la selección");
+        guidePage=guide;
+        article=!String.IsNullOrWhiteSpace(guide.Text)?guide.Text:guide.Pictures>0?
+            "Esta guía usa imágenes. Pulsa "+Skin62.Button("X")+" para ver las ilustraciones.":
+            "Esta guía no contiene texto ni imágenes que Luma pueda mostrar.";
+    }
+    bool HasGallery{get{return guidePage!=null&&guidePage.Pictures>0&&current!=null&&current.page=="article";}}
+    void Illustrations(){
+        if(!HasGallery||gallery!=null||Preview&&guideFixture==null)return;
+        SaveScroll();
+        gallery=ClassicReader.Illustrations(host,guidePage,()=>{gallery=null;},guideFixture);
     }
     void Redraw(){SaveScroll();Draw(false);}
     void Draw(bool enter){
@@ -193,18 +215,26 @@ internal sealed partial class ClassicDetails {
 
     internal void Input(Keys k){
         if(!Active)return;
-        if(k==Keys.Escape||k==Keys.Back){Back();return;}
+        if(gallery!=null){gallery.Input(k);return;}
+        if(k==Keys.Escape||k==Keys.Back||k==Keys.B){Back();return;}
+        if(k==Keys.A)k=Keys.Enter;
+        if(k==Keys.X&&current.page=="article"){Illustrations();return;}
         if(k==Keys.F7)k=Keys.Up;
         if(k==Keys.F9)k=Keys.Down;
         var place=current;
+        if(k==Keys.Y&&place.page=="friends"&&place.filter!=3){
+            place.filter=3;place.at=0;notice="";Draw(false);return;
+        }
         if(k==Keys.Y&&place.page!="game"){
             if(place.page=="awards")awards=null;
             else if(place.page=="friends")social=null;
             else if(place.page=="guides")guides=null;
-            else if(place.page!="article")return;
+            else if(place.page=="article"){SaveScroll();guidePage=null;}
+            else return;
             Show(place);return;
         }
         if(scroll!=null){
+            if(place.page=="article"&&(k==Keys.PageUp||k==Keys.PageDown)){JumpSection(k==Keys.PageDown?1:-1);return;}
             if(k==Keys.Up||k==Keys.Down){MoveScroll(k==Keys.Up?-115:115);return;}
             if(k==Keys.BrowserBack||k==Keys.BrowserForward){MoveScroll(k==Keys.BrowserBack?-714:714);return;}
         }

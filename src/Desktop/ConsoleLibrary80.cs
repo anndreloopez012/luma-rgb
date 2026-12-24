@@ -102,7 +102,11 @@ internal static class ConsoleLibrary80 {
         if(e.native160==null){
             if(!Allowed(file,Covers))return null;
         }else{
+#if LUMA_PARITY
+            file=ClassicHost.CardFile(e.native160);
+#else
             file=NativeStores160.ResolveImage(e.native160.cover);
+#endif
             if(!NativeLibrary159.LocalFile(file,24<<20))return null;
         }
         lock(artGate)try{

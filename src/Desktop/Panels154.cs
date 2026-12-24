@@ -154,7 +154,11 @@ partial class Luz {
     void Hint154(string note){
         try{tray.ShowBalloonTip(3300,"Luma",note,ToolTipIcon.Info);}catch{}
     }
-    static readonly string[] routes154={"Home","Library","Search","Friends","Store","Music","Profile","Native","Classic","Console","Orbit"};
+    static readonly string[] routes154={"Home","Library","Search","Friends","Store","Music","Profile","Native","Classic","Console","Orbit"
+#if LUMA_PARITY
+        ,"Downloads"
+#endif
+    };
     static IntPtr LauncherWindow154(){
         IntPtr result=IntPtr.Zero;
         foreach(var p in Process.GetProcessesByName("Playnite.FullscreenApp")){
@@ -164,9 +168,16 @@ partial class Luz {
         }
         return result;
     }
+#if LUMA_PARITY
+    static string LibraryRoute160(string route){return route=="Native"?"Console":route;}
+#else
     static string LibraryRoute160(string route){return route=="Native"?"Console":route=="Music"?"Orbit":route;}
+#endif
     async void Route154(string route){
         if(!routes154.Contains(route))return;
+#if LUMA_PARITY
+        if(route=="Classic")route="Library";
+#endif
         if(route!="Classic"){
             OpenNative159();
             if(HasNative159)native159.Go160(LibraryRoute160(route));

@@ -19,7 +19,7 @@ using Space=LumaCollections.DeepSpace155;
 
 // The generator embeds the actual 2041 x 770 compositor used by Luma.
 // No external theme, runtime script interpreter or plugin host is required.
-internal sealed class ClassicSky : IDisposable {
+internal sealed partial class ClassicSky : IDisposable {
     static readonly string[] Tints={"#FFD19C","#71F9F0","#60F0CA","#FFA25D","#BD9AFF","#55BFFF","#72DCF8","#FF9CCC","#FFA975","#77C4FE"};
     static readonly int[] Orbit={1,4,6,3,5,7,8,9,2,0};
     readonly Grid host,sky,hero;
@@ -255,6 +255,7 @@ internal sealed class ClassicSky : IDisposable {
         previous=now;
         if(release!=0&&now>=release){release=0;Release(bank=="A"?"B":"A");}
         bool live=Visible();
+        PublishLight(live);
         bool animate=live&&SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast;
         if(animate!=moving)SetMotion(animate);
         if(!animate){if(clip!=null)StopVideo();}
@@ -315,7 +316,7 @@ internal sealed class ClassicSky : IDisposable {
 
     public void Dispose(){
         if(disposed)return;
-        disposed=true;epoch++;clock.Stop();clock.Tick-=Tick;
+        WithdrawLight();disposed=true;epoch++;clock.Stop();clock.Tick-=Tick;
         StopVideo();SetMotion(false);
         Release("A");Release("B");sky.Resources.Clear();hero.Children.Clear();
         host.Children.Remove(hero);host.Children.Remove(sky);

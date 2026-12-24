@@ -32,7 +32,12 @@ partial class Luz {
             if(order.history.TryGetValue(row.id,out old)){
                 e.unlocked=old.wins;e.total=old.total;e.seconds+=old.seconds;
             }
+#if LUMA_PARITY
+            e.platform=ClassicHost.Platform(row);
+            e.cover=ClassicHost.CardFile(row);
+#else
             e.cover=row.cover;
+#endif
             if(String.IsNullOrWhiteSpace(e.cover))e.cover="";
             c.items[ConsoleLibrary80.Key(e.id)]=e;
         }
@@ -55,9 +60,15 @@ partial class Luz {
     void TrayShelf160(Game160[] games,int ticket){
         if(ticket!=trayScan160||stopSheet154||IsDisposed||HasNative159)return;
         NativeOrder159 profile;
+#if LUMA_PARITY
+        try{profile=ClassicHost.TrayOrder();}
+        catch{profile=new NativeOrder159();}
+        nativeShelf160=SharedShelf(games,profile);
+#else
         try{profile=NativeView159.ActiveOrder160();}
         catch{profile=new NativeOrder159();} // read-only fallback, never overwrite an invalid file
         nativeShelf160=Shelf160(games,profile);
+#endif
     }
     async void LoadShelf160(){
         int ticket=++trayScan160;
@@ -66,7 +77,11 @@ partial class Luz {
             if(ticket!=trayScan160||stopSheet154||IsDisposed||HasNative159)return;
             nativeList159=games;
             TrayShelf160(games,ticket);
+#if LUMA_PARITY
+            var all=await Task.Run(()=>games.Concat(NativeStores160.Read(games,false)).Concat(ClassicRemote.Read()).ToArray());
+#else
             var all=await Task.Run(()=>games.Concat(NativeStores160.Read(games,false)).ToArray());
+#endif
             TrayShelf160(all,ticket);
         }catch{}
     }
@@ -76,6 +91,12 @@ partial class Luz {
         ConsoleLibrary80.Entry known;
         if(catalog==null||!catalog.items.TryGetValue(ConsoleLibrary80.Key(entry.guid),out known)||known.native160!=entry)return false;
         if(nativePid159>0||nativeRequest159!=""&&DateTime.UtcNow<nativeDeadline159)return false;
+#if LUMA_PARITY
+        // RemoteSuite already runs this validated request on the UI thread.
+        if(InvokeRequired||wide154!=null||sheet154!=null)return false;
+        OpenNative159();
+        return HasNative159&&native159.Queue161(entry.id,install);
+#else
         if(install){
             BeginInvoke((Action)delegate{
                 OpenNative159();
@@ -89,6 +110,7 @@ partial class Luz {
             nativeDeadline159=DateTime.UtcNow.AddMinutes(3);nativeRequest159=entry.id;scan115=next115=0;
         });
         return true;
+#endif
     }
     sealed partial class NativeView159 {
         string reviewKey160="";

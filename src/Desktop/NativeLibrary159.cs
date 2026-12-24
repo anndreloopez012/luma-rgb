@@ -150,6 +150,9 @@ internal static partial class NativeLibrary159 {
             var items=new List<Entry>();
             try{Steam(items);}catch{}
             try{Epic(items);}catch{}
+#if LUMA_PARITY
+            try{ClassicInstall.LegendaryGames(items);}catch{}
+#endif
             try{Gog(items);}catch{}
             try{Xbox(items);}catch{}
             try{Locals(items);}catch{}

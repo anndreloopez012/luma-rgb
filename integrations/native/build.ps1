@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Validate,[string]$Reference)
+param([switch]$Validate,[switch]$Integrated,[string]$Reference)
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 Push-Location -LiteralPath $repo
@@ -18,6 +18,9 @@ try {
         Copy-Item -LiteralPath $lib.FullName -Destination $out -Force
         $refs+="/r:$out\$n.dll"
     }
+    & "$PSScriptRoot\webview.ps1" -Output $out
+    $refs+="/r:$out\Microsoft.Web.WebView2.Wpf.dll"
+    $refs+="/r:$out\Microsoft.Web.WebView2.Core.dll"
     node integrations/native/home.cjs $out
     if($LASTEXITCODE){throw 'home.cjs'}
     node integrations/native/rail.cjs "$out\ClassicRail.xaml"
@@ -29,16 +32,38 @@ try {
     $assets=@('/resource:integrations\playnite\Cosmos.png,Luma.Cosmos.png')
     foreach($n in 'ClassicRail','ClassicHome','ClassicSky'){$assets+="/resource:$out\$n.xaml,$n.xaml"}
     $exe=Join-Path $out 'Luma.Native.exe'
-    $files=@('src\Desktop\*.cs','src\Controller\GameExit155.cs','integrations\native\*.cs','integrations\playnite\DeepSpace155.cs','integrations\playnite\Accretion151.cs',"$out\ClassicPrompts.cs","$out\ClassicLegacy.cs","$out\ClassicStoreData.cs")
+    $files=@('src\Desktop\*.cs','src\Controller\GameExit155.cs','integrations\native\*.cs','integrations\playnite\DeepSpace155.cs','integrations\playnite\Accretion151.cs',"$out\ClassicBoot.cs","$out\ClassicPrompts.cs","$out\ClassicLegacy.cs","$out\ClassicStoreData.cs")
     & $csc /nologo /target:exe /platform:x64 /optimize+ /define:LUMA_PARITY /main:ClassicHost /win32manifest:src\Desktop\Luma.manifest /win32icon:src\Desktop\Luma.ico "/out:$exe" @refs @assets @files
     if($LASTEXITCODE){throw 'Native host compilation'}
+    if($Integrated){
+        $web=Get-ChildItem src\Hub -File | ForEach-Object { "/resource:$($_.FullName),Hub.$($_.Name)" }
+        $web+=@('/resource:installer\OpenRGB120.txt,OpenRGB120.sha256','/resource:build\package\dist\jsQR.js,Hub.jsQR.js','/resource:build\package\LICENSE,Hub.jsQR-license.txt')
+        $desktop=Join-Path $out 'Luma.exe'
+        & $csc /nologo /target:winexe /platform:x64 /optimize+ /define:LUMA_PARITY /main:Luz /win32manifest:src\Desktop\Luma.manifest /win32icon:src\Desktop\Luma.ico "/out:$desktop" @web @refs @assets @files
+        if($LASTEXITCODE){throw 'Integrated desktop compilation'}
+        $bridge=Join-Path $out 'ManbaConsola.exe'
+        & $csc /nologo /platform:x64 /target:winexe /codepage:65001 /optimize+ /define:LUMA_PARITY /r:System.Web.Extensions.dll "/r:$framework\WPF\WindowsBase.dll" "/r:$framework\WPF\UIAutomationClient.dll" "/r:$framework\WPF\UIAutomationTypes.dll" "/out:$bridge" 'src\Controller\*.cs'
+        if($LASTEXITCODE){throw 'Controller bridge compilation'}
+        # Verify only the manifest. Do not run a second tray or open devices.
+        & $exe --check-integrated
+        if($LASTEXITCODE){throw 'Integrated desktop manifest'}
+    }
     if($Validate){
         & $exe --check
         if($LASTEXITCODE){throw 'Controller and rendering checks'}
+        & $exe --check-window
+        if($LASTEXITCODE){throw 'WPF window integration'}
     }
     if($Reference){
         & $exe --compare (Resolve-Path -LiteralPath $Reference).Path
         if($LASTEXITCODE){throw 'Reference validation'}
+        foreach($name in 'original.png','revisar.html'){
+            $dest=Join-Path $out $name
+            if((Test-Path -LiteralPath $dest) -and ((Get-Item -LiteralPath $dest).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid proof path'}
+        }
+        $original=(Resolve-Path -LiteralPath $Reference).Path
+        if($original -ne (Join-Path $out 'original.png')){Copy-Item -LiteralPath $original -Destination "$out\original.png" -Force}
+        Copy-Item -LiteralPath "$PSScriptRoot\review.html" -Destination "$out\revisar.html" -Force
     }
     Write-Host "Build only · $exe"
 }finally{Pop-Location}

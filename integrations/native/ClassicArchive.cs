@@ -12,7 +12,7 @@ using Library=NativeLibrary159;
 // application's database, plugin, login, executable, protocol or arguments.
 internal static class ClassicArchive {
     public sealed class Record {
-        public string id,name;
+        public string id,name,previous;
         public int total,unlocked;
     }
     static readonly string Root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview","Art");
@@ -21,6 +21,14 @@ internal static class ClassicArchive {
     static readonly string[] tools={"431960","1628350","228980","1391110","1070560"};
     static Dictionary<string,Record> records=new Dictionary<string,Record>();
     static string ArtFile(string key){return Path.Combine(Root,Library.NativeHash(key)+".image");}
+    // Keep earlier per-game tuning and rules. This ID is never interpreted
+    // as a command, accepted from the phone or used to determine ownership.
+    internal static string ProfileId(Game game){
+        if(game==null)return "";
+        string key=game.source=="Xbox"?NativeStores160.KeyOf("Xbox",(game.token??"").Split('!')[0]):game.id;
+        Record row;Guid id;
+        return records.TryGetValue(key,out row)&&Guid.TryParseExact(row.previous,"D",out id)&&id!=Guid.Empty?id.ToString("D"):game.guid;
+    }
     internal static string Art(Game g){
         if(records.Count==0)return null;
         if(records.ContainsKey(g.id))return ArtFile(g.id);
@@ -74,7 +82,7 @@ internal static class ClassicArchive {
         foreach(var pair in cat.items.Values.GroupBy(Key).Where(x=>x.Count()==1)){
             var row=pair.First();
             int total;totals.TryGetValue(row.id,out total);
-            rows.Add(new Record{id=pair.Key,name=row.name,total=total,unlocked=row.unlocked});
+            rows.Add(new Record{id=pair.Key,previous=row.id,name=row.name,total=total,unlocked=row.unlocked});
             if(!ConsoleLibrary80.Allowed(row.cover,baseDir)||!Library.LocalFile(row.cover,8<<20))continue;
             string outPath=ArtFile(pair.Key);
             if(File.Exists(outPath))continue;

@@ -128,7 +128,11 @@ partial class Luz
         library.Add(new Shortcut { id = id ?? HubIdentity.Hash(path).Substring(0, 16), name = title, source = source, target = path });
     }
 
+#if LUMA_PARITY
+    internal static readonly string PlaynitePath=String.Empty;
+#else
     internal static readonly string PlaynitePath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Playnite\Playnite.FullscreenApp.exe");
+#endif
     internal static string ConsoleNameFor(string selected,bool installed){
         return installed?"Playnite":"Biblioteca";
     }
@@ -227,7 +231,11 @@ partial class Luz
         }
         if(app.id=="console"){BeginInvoke((Action)OpenNative159);return true;}
         if(app.game!=null&&app.game.native160!=null)return ViaNative160(app.game.native160,false);
+#if LUMA_PARITY
+        if(app.game!=null||app.target==null)return false;
+#else
         if(app.game!=null&&(app.target==null||ConsoleName=="Playnite"&&app.game.installed&&File.Exists(PlaynitePath)))return Play80(app);
+#endif
         if (app.target.StartsWith("shell:"))
             Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), app.target);
         else
@@ -254,6 +262,9 @@ partial class Luz
     // or command. Playnite rechecks visibility/state and still needs local consent.
     bool Review127(Shortcut item){
         if(item!=null&&item.review127&&item.game.native160!=null)return ViaNative160(item.game.native160,true);
+#if LUMA_PARITY
+        return false;
+#else
         if(item==null||!item.review127||!File.Exists(PlaynitePath)||Smart115.ConsoleGames(stream115).Length!=0)return false;
         ConsoleLibrary80.Entry game;
         if(!ConsoleLibrary80.Read().items.TryGetValue(item.session127,out game)||game.id!=item.game.id)return false;
@@ -284,6 +295,7 @@ partial class Luz
         }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
         finally{try{File.Delete(temp);}catch(IOException){}catch(UnauthorizedAccessException){}}
         return false;
+#endif
     }
 
     [DllImport("user32.dll")]

@@ -49,7 +49,11 @@ partial class Luz {
         var watch=Stopwatch.StartNew();
         var state=new ExitRoute158(InputTime158());
         try{
+#if LUMA_PARITY
+            if(!stopSheet154){
+#else
             if(HasNative159||!Playing158()){
+#endif
                 if(!HasNative159)OpenNative159();
                 if(!HasNative159)return;
                 var library=native159;
@@ -58,6 +62,9 @@ partial class Luz {
                 if(native159==library&&HasNative159&&ticket==routeTicket154&&GetForegroundWindow()==IntPtr.Zero)Focus154(library.Handle);
                 return;
             }
+#if LUMA_PARITY
+            if(stopSheet154)return;
+#endif
             if(!System.IO.File.Exists(PlaynitePath)){Hint154("Activa Playnite en los módulos de Luma.");return;}
             // Keep the fullscreen window underneath during the game's teardown.
             IntPtr host=LauncherWindow154();

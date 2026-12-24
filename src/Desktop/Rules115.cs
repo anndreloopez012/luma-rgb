@@ -85,9 +85,19 @@ partial class Luz {
             if(key!=""&&(any&&rules.Any(r=>r.enabled&&r.key==key)||gameTitle!=""&&String.Equals(gameTitle,PadName61(path),StringComparison.OrdinalIgnoreCase)&&Recognized128(path)))heldExe115=path;
             if(rhythm.ElapsedMilliseconds>=scan115){
                 scan115=rhythm.ElapsedMilliseconds+1600;
+#if LUMA_PARITY
+                games115=new string[0];
+#else
                 games115=edition110.Has("playnite")||any&&(general||rules.Any(r=>r.enabled&&r.key.StartsWith("pn")))?Smart115.ConsoleGames(stream115):new string[0];
+#endif
                 var nativeActive=RunningNative159();
+#if LUMA_PARITY
+                if(nativeActive.Length>0&&profileAlias161!=""&&profileAlias161!=nativeActive[0])
+                    games115=new[]{nativeActive[0],profileAlias161};
+                else games115=nativeActive;
+#else
                 if(nativeActive.Length>0)games115=nativeActive;
+#endif
                 if(heldExe115!=""&&!String.Equals(path,heldExe115,StringComparison.OrdinalIgnoreCase)&&!Running115(heldExe115))heldExe115="";
             }
             // An explicit Playnite rule distinguishes two titles in the same emulator.
@@ -110,8 +120,15 @@ partial class Luz {
             int ac=game==null?-1:game.ac,dc=game==null?-1:game.dc;
             bool battery=PowerBattery115();
             if(wattLease159!=null)wattLease159.Schedule(currentRule115,game==null?-1:battery?game.dcWatts:game.acWatts,battery);
+#if LUMA_PARITY
+            bool playingNative=nativePid159>0&&nativeGame159!="";
+            var leaseKey=currentRule115!=""?currentRule115:nativeGame159;
+            ac115.Step(leaseKey,battery?-1:FallbackPower161(ac,profilePower161,playingNative));
+            dc115.Step(leaseKey,battery?FallbackPower161(dc,profilePower161,playingNative):-1);
+#else
             ac115.Step(currentRule115,battery?-1:ac);
             dc115.Step(currentRule115,battery?dc:-1);
+#endif
             powerHint115=ac115.status!=""?ac115.status:dc115.status;
             if(audioHub113==null||audioHub113.Busy)return;
             if(any&&rhythm.ElapsedMilliseconds>=audioScan115&&rules.Any(r=>r.Device&&r.enabled)){

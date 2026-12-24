@@ -13,7 +13,7 @@ internal sealed partial class ClassicHost {
     ClassicStore store;
     Grid overlay;
     bool readOnly,toolOpen;
-    bool anyPanel{get{return toolOpen||music.Active||store.Active;}}
+    bool anyPanel{get{return toolOpen||music.Active||store.Active||installs.Active;}}
     readonly List<Button> tools=new List<Button>();
     readonly List<Action> commands=new List<Action>();
     readonly List<string> log=new List<string>();
@@ -53,6 +53,7 @@ internal sealed partial class ClassicHost {
             tools[i].Foreground=Ink(i==focus?"#071423":"#EDF5FC");
         }
         tools[focus].BringIntoView();
+        if(menu=="continue")ContinuePreview();
     }
     void HideTools(){
         toolOpen=false;overlay.Visibility=Visibility.Collapsed;commands.Clear();tools.Clear();overlay.Children.Clear();
@@ -61,6 +62,7 @@ internal sealed partial class ClassicHost {
     void Tools(string page){
         var game=details.Active?target:grid.Active?grid.Current:chosen;
         HideTools();
+        if(page=="downloads"){installs.Downloads();Motion();return;}
         if(page=="music"&&game!=null){music.Open(game);Motion();return;}
         if(page=="store"){store.Open(game,all);Motion();return;}
         if(page=="game"&&game==null){if(!grid.Active)Gallery(false);return;}
@@ -72,7 +74,7 @@ internal sealed partial class ClassicHost {
             Background=new LinearGradientBrush(Color.FromArgb(253,15,34,48),Color.FromArgb(252,7,15,26),90)};
         overlay.Children.Add(plate);
         string title=page=="quick"?"Ajustes rápidos":page=="downloads"?"Descargas":page=="alerts"?"Notificaciones":
-            page=="menu"?"L U M A":page=="avatars"?"Elige tu avatar":page=="players"?"Jugadores":page=="energy"?"Energía":page=="game"?game.name:page=="filter"?"Filtrar biblioteca":"Colecciones";
+            page=="menu"?"L U M A":page=="avatars"?"Elige tu avatar":page=="modules"?"Consolas y streaming":page=="players"?"Jugadores":page=="energy"?"Energía":page=="game"?game.name:page=="filter"?"Filtrar biblioteca":"Colecciones";
         var heading=new TextBlock{Text=title,FontSize=36,FontWeight=FontWeights.Bold,TextWrapping=TextWrapping.Wrap,MaxHeight=142,
             TextTrimming=TextTrimming.CharacterEllipsis,Foreground=Ink("#F2FCFF"),Margin=new Thickness(20,0,0,28)};
         var legend=new TextBlock{Text=Skin62.Button("A")+"   Elegir          "+Skin62.Button("B")+"   Volver",
@@ -84,14 +86,19 @@ internal sealed partial class ClassicHost {
         area.Children.Add(align);
         if(page=="menu"){
             Row("Inicio",()=>{ClosePanel();Category(0);});
+            Row("Continuar jugando",ContinuePage);
             Row("Biblioteca",()=>OpenGrid(Collection("Todos"),0,"Todos",false));
             Row("Buscar",()=>OpenGrid(Collection("Todos"),0,"Todos",true));
+            Row("Colecciones inteligentes",()=>OpenSmart());
+            Row("Consolas y streaming",()=>Tools("modules"));
             Row("Tienda",()=>Tools("store"));
             Row("Amigos",()=>{ClosePanel();Pick(game,"friends");});
             Row("Descargas",()=>Tools("downloads"));
             Row("Jugadores",()=>Tools("players"));
             Row("Ajustes rápidos",()=>Tools("quick"));
             Row("Volver al escritorio",()=>{if(test){ClosePanel();return;}Window.GetWindow(surface).Close();});
+        }else if(page=="modules"){
+            ModuleRows();
         }else if(page=="players"||page=="avatars"){
             PlayerList(page=="avatars");
         }else if(page=="filter"||page=="collections"){
@@ -102,11 +109,15 @@ internal sealed partial class ClassicHost {
                     else OpenGrid(selection,0,tab,false);
                 });
             }
+            if(page=="collections"){Row("Continuar jugando",ContinuePage);Row("Colecciones inteligentes",()=>OpenSmart());}
         }else if(page=="game"){
             if(!ClassicArchive.Info(game))Row(game.start!=null?"Jugar":"Instalar",()=>{ClosePanel();Pick(game,"play");});
             Row("Ver ficha",()=>{ClosePanel();Pick(game,"details");});
             Row("Ver logros",()=>{ClosePanel();Pick(game,"awards");});
             Row(order.favorites.Contains(game.id)?"Quitar de Favoritos":"Añadir a Favoritos",()=>{ClosePanel();Favorite(game);});
+            if(!ClassicArchive.Info(game))Row("Estado y multijugador",()=>OpenSmartGame(game));
+            if(game.start!=null&&openSaves!=null&&(game.source=="Epic"||game.source=="GOG"))
+                Row("Partidas portátiles",()=>{ClosePanel();openSaves(game);});
             if(game.source=="Steam")Row("Guías",()=>{ClosePanel();Pick(game,"guides");});
             Row("Música",()=>Tools("music"));Row("Tienda",()=>Tools("store"));
             if(game.start!=null)Row("Energía por juego",()=>Tools("energy"));
@@ -134,6 +145,8 @@ internal sealed partial class ClassicHost {
             if(game!=null&&game.start!=null)Row("Energía por juego",()=>Tools("energy"));
             sceneRow=tools.Count;Row("Fondo   ·   "+sky.SceneName,()=>Scene(1));
             Row(sky.Always?"Paisaje siempre":"Priorizar el fondo del juego",()=>Scene(0));
+            Row("Introducción   ·   "+new[]{"Cine","Aurora","Omitir"}[IntroChoice()],()=>ChangeIntro(false));
+            if(openSide!=null)Row("Luz ambiental   ·   "+(sky.Lamp?"Activada":"Desactivada"),()=>ChangeIntro(true));
             Row("Luces, sonido y mando",OpenQuickHub);
             Row("Actualizar biblioteca",()=>{ClosePanel();Refresh();});
             Row("Añadir juego local",()=>{ClosePanel();AddLocal();});
@@ -158,6 +171,7 @@ internal sealed partial class ClassicHost {
         if(test)return;
         ClosePanel();
         try{
+            if(openSide!=null){openSide(true);return;}
             using(var panel=System.Threading.EventWaitHandle.OpenExisting(@"Local\Luma.Panels154.Quick",System.Security.AccessControl.EventWaitHandleRights.Modify)){
                 if(panel.Set())return;
             }
@@ -165,6 +179,10 @@ internal sealed partial class ClassicHost {
         Announce("Abre Luma Hub para acceder a los dispositivos.");
     }
     void ToolInput(Keys key){
+        if(menu=="continue"&&(key==Keys.Escape||key==Keys.Back)){
+            Tools(resumeFrom);MoveTool(resumeSlot);return;
+        }
+        if(SmartInput(key))return;
         if(menu=="quick"&&(key==Keys.Left||key==Keys.Right)&&focus==sceneRow){Scene(key==Keys.Left?-1:1);return;}
         if(key==Keys.Escape||key==Keys.Back){if(menu=="avatars"){Tools("players");MoveTool(player);return;}ClosePanel();return;}
         if(key==Keys.Up||key==Keys.Down)MoveTool(focus+(key==Keys.Up?-1:1));

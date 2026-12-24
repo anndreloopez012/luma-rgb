@@ -11,6 +11,29 @@ partial class Luz {
         int artJob156;
         bool loadingArt156;
         long tryArt156;
+#if LUMA_PARITY
+        readonly long[] wants156=new long[512];
+        int loadingMedals161;
+        async void WantArt156(int index){
+            var data=book156;
+            if(data==null||index<0||index>=data.awards.Length||index>=wants156.Length||
+                preview||ending||loadingMedals161>=6||clock.ElapsedMilliseconds<wants156[index])return;
+            var medal=data.awards[index];
+            if(medal==null||medal.hidden||String.IsNullOrEmpty(medal.icon))return;
+            wants156[index]=clock.ElapsedMilliseconds+30000;
+            int page=artPage156;
+            Bitmap image=null;
+            loadingMedals161++;
+            try{
+                image=await Task.Run(()=>data.Icon(medal,true));
+                if(ending||IsDisposed||page!=artPage156||book156!=data||icons156.ContainsKey(index))return;
+                if(image!=null){icons156.Add(index,image);image=null;Invalidate();}
+            }catch{}finally{
+                if(image!=null)image.Dispose();
+                loadingMedals161--;
+            }
+        }
+#else
         readonly long[] wants156=new long[32];
         void WantArt156(int index){
             if(data156==null||index<0||index>=512||preview||ending)return;
@@ -25,6 +48,7 @@ partial class Luz {
                     using(request)request.Set();
             }catch(UnauthorizedAccessException){}catch(WaitHandleCannotBeOpenedException){}
         }
+#endif
         void ClearScene156(){
             artJob156++;tryArt156=0;loadingArt156=false;
             if(wideArt156!=null)wideArt156.Dispose();wideArt156=null;
@@ -39,7 +63,13 @@ partial class Luz {
             bool needSky=wideArt156==null&&(data.background!=""||steam);
             bool needLogo=logo156==null&&(data.logo!=""||steam);
             if(!needCover&&!needSky&&!needLogo)return;
+#if LUMA_PARITY
+            // One pass per game and sheet. A title without a logo should
+            // not repeat file lookups every 2.5 seconds throughout a match.
+            tryArt156=Int64.MaxValue;loadingArt156=true;
+#else
             tryArt156=clock.ElapsedMilliseconds+2500;loadingArt156=true;
+#endif
             var job=++artJob156;
             Bitmap cover=null,sky=null,logo=null;
             try{

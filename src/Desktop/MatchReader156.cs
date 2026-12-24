@@ -25,6 +25,9 @@ partial class Luz {
         void ClearArt156(){
             foreach(var image in icons156.Values)if(image!=null)image.Dispose();
             icons156.Clear();artPage156=-1;retryIcon156=0;
+#if LUMA_PARITY
+            Array.Clear(wants156,0,wants156.Length);
+#endif
         }
         void DropReader156(){
             if(guideCode156!=null)guideCode156.Dispose();
@@ -102,7 +105,11 @@ partial class Luz {
                 bool more=false;
                 do{
                     var tile=new Medal156{number=i,secret=secret,earned=item.unlocked,
+#if LUMA_PARITY
+                        status=more?"Continuación":secret?"Secreto":item.unlocked?"Desbloqueado":data.unlocked<0?"Sin verificar":"Por conseguir",
+#else
                         status=more?"Continuación":secret?"Secreto":item.unlocked?"Desbloqueado":"Por conseguir",
+#endif
                         date=item.unlocked&&!more?Or156(item.date,""):""};
                     // Long descriptions use another page rather than being truncated
                     // or reducing text to the point it is unreadable from the sofa.
@@ -129,9 +136,15 @@ partial class Luz {
             if(section=="guide"){
                 ReadCodes156(data);
                 if(resume){zoomGuide156=true;codePage156=oldPage;}
+#if LUMA_PARITY
+                text=Or156(data.notes,guideCode156!=null?"Consulta las guías de la comunidad sin salir de la partida. También puedes leerlas desde el teléfono.":"Este título no tiene notas ni guías vinculadas en Luma.");
+            }else text=Or156(data.description,
+                "La biblioteca local aún no tiene una descripción de este título.\n\nPulsa Casa para abrir los ajustes rápidos y usa LB o RB para cambiar de menú.");
+#else
                 text=Or156(data.notes,"Abre la ficha del juego en Playnite y edita tus notas. Guarda una pista, una ruta o una combinación de botones para consultarla en la próxima partida.");
             }else text=Or156(data.description,
                 "Falta la descripción de este título. Puedes completarla en la ficha de Playnite.\n\nMientras juegas, pulsa Home para abrir los ajustes rápidos y usa LB o RB para cambiar de lado.");
+#endif
             var rect=Body156(section,guideCode156!=null);
             while(text.Length>0){
                 int ignored;
@@ -151,7 +164,11 @@ partial class Luz {
             Block(g,219,148,62,62,31,accent,23);
             Symbol(g,awards?0xe7c1:0xe8f1,250,178,27,accent);
             Label(g,counts?"Sin detalle de los logros":"Sin ficha de la partida",15,241,470,23,White,true,1);
+#if LUMA_PARITY
+            Label(g,awards?"Luma no encontró detalles de logros locales.":"Abre el juego desde la biblioteca de Luma.",12,282,476,18,Gray,false,1);
+#else
             Label(g,awards?"Consulta los logros en la ficha de Playnite.":"Abre el juego desde la biblioteca de Luma.",12,282,476,18,Gray,false,1);
+#endif
             Label(g,awards?"Revisa la sincronización de la tienda.":"Así se vinculan las notas y los logros.",12,309,476,18,Gray,false,1);
             Label(g,"LB / RB   ·   Cambiar de menú",12,351,476,16,accent,true,1);
         }
@@ -205,7 +222,11 @@ partial class Luz {
                     using(var path=Capsule(89,60,width,8,4))
                     using(var b=new LinearGradientBrush(new Point(89,60),new Point(89+(int)width,60),Ink(0xff975e),Ink(0xffe8ae)))g.FillPath(b,path);
                 }
+#if LUMA_PARITY
+            }else Label(g,data!=null&&data.total>0?data.total+" logros   ·   Avance sin confirmar":"No hay un total confirmado por la tienda.",86,62,393,16,Gray);
+#else
             }else Label(g,"No hay un total confirmado por la tienda.",86,62,393,16,Gray);
+#endif
         }
         void PageArt156(int index,List<Medal156> list){
             if(artPage156!=index){ClearArt156();artPage156=index;}
@@ -214,9 +235,13 @@ partial class Luz {
             retryIcon156=now+2*TimeSpan.TicksPerSecond;
             foreach(var tile in list){
                 if(tile.secret||icons156.ContainsKey(tile.number))continue;
+#if LUMA_PARITY
+                WantArt156(tile.number);
+#else
                 var image=book156.Icon(book156.awards[tile.number]);
                 if(image==null)WantArt156(tile.number);
                 else icons156.Add(tile.number,image);
+#endif
             }
         }
         void Emblem156(Graphics g,Medal156 tile,int mid,int tone){
@@ -291,7 +316,11 @@ partial class Luz {
             Block(g,20,17,41,41,13,hue,26);
             Symbol(g,manual?0xe8f1:0xe70b,40,37,20,hue);
             Label(g,manual?"Documentación":notes?"Mis notas":"Notas de partida",73,37,250,22,White,true);
+#if LUMA_PARITY
+            Label(g,manual?"STEAM":"LUMA",330,38,146,14,Gray,true,-1);
+#else
             Label(g,manual?"STEAM":"PLAYNITE",330,38,146,14,Gray,true,-1);
+#endif
             Print156(g,font,format,leaves156[index],Body156("guide",code!=null),0xd9e6f7);
             if(!manual&&manualCode156!=null)Label(g,"Manual del editor en la página "+leaves156.Count,21,255,451,15,hue,true);
             if(code==null)return;
@@ -323,7 +352,11 @@ partial class Luz {
                 if(guide){Guide156(g,index,font,format);return;}
                 long now=DateTime.UtcNow.Ticks;
                 string elapsed=data.started>0&&data.started<=now?PlayTime156((now-data.started)/TimeSpan.TicksPerSecond):"—";
+#if LUMA_PARITY
+                Stat156(g,2,180,"Origen",Or156(data.store,"Luma"),White);
+#else
                 Stat156(g,2,180,"Origen",Or156(data.store,"Playnite"),White);
+#endif
                 Stat156(g,191,147,"Tiempo jugado",PlayTime156(data.seconds),Blue);
                 Stat156(g,347,151,"Esta partida",elapsed,Aqua);
                 Symbol(g,0xe7fc,29,113,20,Blue);

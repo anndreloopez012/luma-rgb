@@ -93,6 +93,11 @@ partial class Luz {
                 UseWaitCursor=true;
                 run.Open();
                 Runspace.DefaultRunspace=run;
+#if LUMA_PARITY
+                // Preserve an empty native catalog as an explicit empty result.
+                // Never expose launchers, tokens, file paths or the hub object.
+                if(index==2)run.SessionStateProxy.SetVariable("LumaNativeGames161",ClassicSaves.PanelRows(nativeList159));
+#endif
                 run.SessionStateProxy.SetVariable("LumaPage116",new Action<object>(item=>{
                     if(opened)throw new InvalidOperationException();
                     var wrap=item as PSObject;

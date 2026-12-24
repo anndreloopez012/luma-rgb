@@ -111,12 +111,24 @@ partial class Luz {
                 if(file.Exists){
                     if(file.Length>2097152||(file.Attributes&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
                     var config=new JavaScriptSerializer().Deserialize<SaveConfig>(File.ReadAllText(file.FullName));
+#if LUMA_PARITY
+                    var native=nativeShelf160;
+                    var entries=native==null?new NativeLibrary159.Entry[0]:native.items.Values
+                        .Where(e=>e.installed&&!e.downloading&&e.native160!=null).Select(e=>e.native160).ToArray();
+                    var catalog=ClassicSaves.PanelRows(entries).ToDictionary(e=>e.id,StringComparer.OrdinalIgnoreCase);
+#else
                     var catalog=ConsoleLibrary80.Read();
+#endif
                     foreach(var link in config.games??new Link[0]){
                         Guid id;
                         if(!Guid.TryParseExact(link.id,"D",out id)||id==Guid.Empty)continue;
+#if LUMA_PARITY
+                        ClassicSaves.PanelGame item;
+                        bool known=catalog.TryGetValue(link.id,out item)&&String.Equals(link.key,item.key,StringComparison.OrdinalIgnoreCase);
+#else
                         ConsoleLibrary80.Entry item;
                         bool known=catalog.items.TryGetValue(ConsoleLibrary80.Key(link.id),out item);
+#endif
                         data.saves.Add(new Game{id=link.id,name=known?item.name:"Vínculo "+link.id.Substring(0,8),store=known?item.source:"Partidas"});
                     }
                     data.saves=data.saves.OrderBy(g=>g.name).ToList();
@@ -125,7 +137,11 @@ partial class Luz {
             return data;
         }
         #pragma warning disable 0649
+#if LUMA_PARITY
+        public sealed class Link { public string id,key; }
+#else
         public sealed class Link { public string id; }
+#endif
         public sealed class SaveConfig { public Link[] games; }
         public sealed class Snapshot {
             public string token;

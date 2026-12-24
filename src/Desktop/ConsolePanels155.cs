@@ -46,7 +46,9 @@ partial class Luz {
                 Link("Profile",0xe77b,"Mi perfil","Jugador y preferencias");
                 Link("Orbit",0xe714,"Tráilers y ambiente");
                 Add("moments",0xeb9f,"Momentos","Capturas y grabaciones",()=>Wide(()=>app.OpenCentro145(true)));
+#if !LUMA_PARITY
                 if(File.Exists(PlaynitePath))Link("Classic",0xe713,"Playnite","Abrir la experiencia clásica");
+#endif
             }else if(page=="system"){
                 if(!inGame)Add("desktop",0xe7f4,"Ir al escritorio","Minimizar la biblioteca",Desktop);
                 Add("sleep",0xe708,"Suspender","",()=>Sub("sleep"));
@@ -62,7 +64,11 @@ partial class Luz {
                 Link("Search",0xe721,"Buscar");
                 if(!inGame)Link("Store",0xe7bf,"Tienda");
                 Link("Friends",0xe716,"Amigos");
+#if LUMA_PARITY
+                Link("Downloads",0xe896,"Descargas");
+#else
                 Add("downloads",0xe896,"Descargas","",()=>Wide(()=>app.OpenCentro145(false)));
+#endif
                 if(!inGame)Add("more",0xe712,"Más","Mi consola, perfil, música y capturas",()=>Sub("more"));
                 Add("panel",0xe713,"Panel de control","",()=>Wide(app.HomeScreen129));
                 if(!inGame)Add("system",0xe7e8,"Sistema","Escritorio y energía",()=>Sub("system"));

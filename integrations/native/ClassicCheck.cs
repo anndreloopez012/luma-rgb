@@ -166,7 +166,7 @@ internal sealed partial class ClassicHost {
             guest.history["steam_1"].seconds==42,"guest import accepts only matched IDs");
         var old=chosen;
         Favorite(old);
-        Tools("players");Require(tools.Count==9,"eight profiles and avatar control");
+        Tools("players");Require(tools.Count==12,"eight profiles, avatar and resume controls");
         MoveTool(7);press(4096);Require(player==7&&order.favorites.Count==0,"guest has separate favorites");
         Tools("players");MoveTool(8);press(4096);Require(menu=="avatars","avatar page");
         press(4096);Require(prefs.avatars[7]==0&&menu=="players","choose avatar");
@@ -178,7 +178,7 @@ internal sealed partial class ClassicHost {
         click("PART_ButtonDetails");Require(details.Active,"details button");press(8192);
         click("LumaAwards");Require(details.Active&&lastAction=="awards","awards button");press(8192);
         click("LumaFriends");Require(details.Active&&lastAction=="friends","friends button");press(8192);
-        click("Downloads");Require(toolOpen&&menu=="downloads","downloads button");press(8192);
+        click("Downloads");Require(installs.Active,"downloads button");press(8192);
         click("Notifications");Require(toolOpen&&menu=="alerts","notifications button");press(8192);
         click("PART_ButtonSearch");Require(grid.Typing,"search button");press(8192);press(8192);
         click("Filters");Require(toolOpen&&menu=="filter","filter button");press(8192);
@@ -196,10 +196,10 @@ internal sealed partial class ClassicHost {
     }
     static int Check(string reference){
         Require(!typeof(ClassicHost).Assembly.GetReferencedAssemblies().Any(x=>x.Name.StartsWith("Playnite",StringComparison.OrdinalIgnoreCase)),"Playnite assembly");
-        if(reference==null){ClassicDetails.Check();Require(ClassicStore.Check(),"store");}
+        if(reference==null){CheckLibraryPads();ClassicSaves.Check();Require(NativeStores160.OwnershipCheck(),"isolated ownership");CheckIntro();VerifyOverlay();CheckSmart();ClassicDetails.Check();ClassicCommunity.Check();Require(ClassicRemote.Check(),"Moonlight");Require(ClassicInstall.Check(),"installations");Require(ClassicStore.Check(),"store");Require(ClassicReader.Check(),"reader");}
         using(var h=new ClassicHost(true)){
             var view=h.Canvas();
-            if(reference==null)h.VerifyPad(view);
+            if(reference==null){h.VerifyPad(view);h.VerifyDesktop(view);h.VerifyRemote();h.VerifyContinue(view);h.VerifyLayout(view);}
             else h.ReferenceCheck(reference,view);
         }
         Require(!AppDomain.CurrentDomain.GetAssemblies().Any(a=>a.GetName().Name.StartsWith("Playnite",StringComparison.OrdinalIgnoreCase)),"Playnite runtime");

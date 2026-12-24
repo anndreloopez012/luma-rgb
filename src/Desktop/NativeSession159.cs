@@ -19,11 +19,18 @@ partial class Luz {
             catch(InvalidOperationException){}
         },null,Timeout.Infinite,false);
         GameExit155.NativeSession159=(image,pid,born)=>pid==nativePid159&&born==nativeBirth159&&
+#if LUMA_PARITY
+            ClassicRemote.Active(image,pid,born)!=null;
+#else
             NativeLibrary159.Active(image,pid,born)!=null;
+#endif
         if(start)BeginInvoke(new Action(OpenNative159));
         else BeginInvoke(new Action(LoadShelf160));
     }
     void EndLibrary159(){
+#if LUMA_PARITY
+        EndStream161();
+#endif
         if(currentTitle160!="")Presence160("");
         GameExit155.NativeSession159=null;
         if(libraryWait159!=null)libraryWait159.Unregister(null);
@@ -35,7 +42,11 @@ partial class Luz {
     }
     ConsoleLibrary80.Entry[] PowerSources159(){
         if(HasNative159||nativeList159.Length>0)return nativeList159.Select(AsLocal159).ToArray();
+#if LUMA_PARITY
+        return new ConsoleLibrary80.Entry[0];
+#else
         return ConsoleLibrary80.Read().items.Values.Where(x=>x.installed&&!x.downloading).ToArray();
+#endif
     }
     long nativeBirth159;
     int nativePid159;
@@ -67,6 +78,7 @@ partial class Luz {
         }
         return new string[0];
     }
+#if !LUMA_PARITY
     internal sealed partial class GameData156 {
         string nativeCover159="",nativeWall159="";
         static GameData156 NativePc159(int pid,long born,string path){
@@ -79,6 +91,7 @@ partial class Luz {
             data.Revision=-1;return data;
         }
     }
+#endif
     sealed partial class NativeView159 {
         int action159;
         void OpenEnergyForSelected159(){

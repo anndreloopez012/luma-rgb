@@ -5,16 +5,20 @@ using Keys=System.Windows.Forms.Keys;
 
 // Scoped to the focused window. Only direction buttons repeat. A held button
 // cannot confirm the screen it just opened. Different pads never share edges.
-internal sealed class ClassicController {
+internal sealed partial class ClassicController {
     [DllImport("xinput1_4.dll")] static extern int XInputGetState(uint index,[Out] byte[] value);
-    readonly int[] last={-1,-1,-1,-1};
-    readonly long[] repeat=new long[4];
+    readonly int[] last={-1,-1,-1,-1,-1,-1,-1,-1};
+    readonly long[] repeat=new long[8];
     readonly byte[] data=new byte[16];
     readonly Stopwatch clock=Stopwatch.StartNew();
     bool fallback;
-    internal void Reset(){for(int i=0;i<4;i++){last[i]=-1;repeat[i]=0;}}
+    internal void Reset(){for(int i=0;i<8;i++)Drop(i);}
     internal Keys Read(){
         Keys result=Keys.None;bool found=false;
+        if(Bridge!=null){
+            var frame=Bridge();
+            if(ReadBridge(frame,DateTime.UtcNow.Ticks,clock.ElapsedMilliseconds,out result))return result;
+        }
         try{
             for(int i=0;i<4;i++){
                 if(XInputGetState((uint)i,data)!=0){if(!fallback||i!=0)last[i]=-1;continue;}
@@ -60,8 +64,8 @@ internal sealed class ClassicController {
         if((edge&1048576)!=0)return Keys.F9;
         if((s&~(15|65536))!=0||s!=old&&edge==0||s==old&&now<repeat[i])return Keys.None;
         repeat[i]=now+(s==old?105:390);
-        if((s&65536)!=0)return edge==0?Keys.None:Keys.F2;
-        if((s&1)!=0)return edge==0?Keys.None:Keys.Up;
+        if((s&65536)!=0)return edge==0&&!RepeatUp?Keys.None:Keys.F2;
+        if((s&1)!=0)return edge==0&&!RepeatUp?Keys.None:Keys.Up;
         if((s&2)!=0)return Keys.Down;
         if((s&4)!=0)return Keys.Left;
         if((s&8)!=0)return Keys.Right;

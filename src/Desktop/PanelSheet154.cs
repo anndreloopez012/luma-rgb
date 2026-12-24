@@ -162,6 +162,12 @@ partial class Luz {
         void Read(){
             if(preview){level=46;micKnown=true;return;}
             {
+#if LUMA_PARITY
+                // A verified native match may offer guides without authorizing
+                // termination. Keep the destructive action on its own guard.
+                verified156=CanExit;
+                inGame=origin.Alive&&(verified156||app.ReadGame158(origin.previous)!=null);
+#else
                 try{
                     System.Threading.EventWaitHandle flag;
                     if(System.Threading.EventWaitHandle.TryOpenExisting(@"Local\Luma.Playnite154.Playing",System.Security.AccessControl.EventWaitHandleRights.Synchronize,out flag)){
@@ -170,6 +176,7 @@ partial class Luz {
                 }catch{inGame=false;}
                 verified156=CanExit;
                 inGame|=verified156;
+#endif
                 UpdateMatch156();
                 if(!RightSide){
                     if((page=="quit"&&!verified156)||(inGame&&page=="more"))page="";

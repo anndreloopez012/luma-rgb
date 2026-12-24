@@ -193,6 +193,33 @@ function Invoke-GameSaves110([string]$Conf,[string]$GameId,[string]$Stage,[strin
         Save-LumaJson110 $Conf $data
     }finally{$lock.Dispose()}
 }
+# The native host passes only validated identities and display text, including
+# an explicit empty array on a PC without Epic or GOG. Never fall through to
+# the old catalog when the native shelf is empty or malformed.
+function Get-NativeSaveRows161([object[]]$Items){
+    $ids=@{};$keys=@{}
+    foreach($item in $Items){
+        $id=[guid]::ParseExact([string]$item.id,'D')
+        $native=[guid]::ParseExact([string]$item.nativeId,'D')
+        $key=[string]$item.key
+        if($id -eq [guid]::Empty -or $native -eq [guid]::Empty -or $key -notmatch '\A[a-f0-9]{32}\z' -or
+           $item.source -cnotin 'Epic','GOG' -or [string]::IsNullOrWhiteSpace($item.name) -or
+           $ids.ContainsKey($id) -or $ids.ContainsKey($native) -or $keys.ContainsKey($key)){
+            throw 'Revisa la identidad de los juegos vinculados.'
+        }
+        $ids[$id]=$true;$ids[$native]=$true;$keys[$key]=$true
+        $item
+    }
+}
+function Get-NativeSaveLink161($Data,$Item){
+    $records=@($Data.games|Where-Object {$_.key -eq $Item.key -or $_.id -eq $Item.id -or $_.id -eq $Item.nativeId})
+    if(!$records.Count){return}
+    $row=$records[0]
+    if($records.Count -ne 1 -or $row.key -ne $Item.key -or $row.id -notin $Item.id,$Item.nativeId){
+        throw 'El vínculo de la partida cambió. Vuelve a abrir Partidas.'
+    }
+    return $row
+}
 function Show-SavePanel110 {
     Add-Type -AssemblyName System.Windows.Forms,System.Drawing
     [Windows.Forms.Application]::EnableVisualStyles()
@@ -213,16 +240,26 @@ function Show-SavePanel110 {
     $select.TabIndex=0;$rootLabel.TabIndex=1;$list.TabIndex=2;$local.TabIndex=3
     $choose.TabIndex=4;$unlink.TabIndex=5;$close.TabIndex=6
     $close.Add_Click({$form.Close()})
-    $lib=Join-Path (Split-Path $PSScriptRoot -Parent) 'Console\library.json'
     $entries=@()
     $problem=$false
-    if([IO.File]::Exists($lib)){
-        try{$entries=@(([IO.File]::ReadAllText($lib)|ConvertFrom-Json).games|Where-Object {$_.source -match 'Epic|GOG' -and $_.installed -and $_.id -match '^[A-Fa-f0-9-]{32,36}$'}|Sort-Object name)}
+    $nativeMode=$embedded -and !!(Get-Variable -Name LumaNativeGames161 -ErrorAction SilentlyContinue)
+    if($nativeMode){
+        try{$entries=@(Get-NativeSaveRows161 $LumaNativeGames161|Sort-Object name,source)}
         catch{$problem=$true}
+    }else{
+        $lib=Join-Path (Split-Path $PSScriptRoot -Parent) 'Console\library.json'
+        if([IO.File]::Exists($lib)){
+            try{$entries=@(([IO.File]::ReadAllText($lib)|ConvertFrom-Json).games|Where-Object {$_.source -match 'Epic|GOG' -and $_.installed -and $_.id -match '^[A-Fa-f0-9-]{32,36}$'}|Sort-Object name)}
+            catch{$problem=$true}
+        }
     }
     foreach($item in $entries){[void]$list.Items.Add("$($item.name)   ·   $($item.source)")}
     if(!$entries.Count){
-        [void]$list.Items.Add($(if($problem){'No se pudo leer la biblioteca. Actualízala en Playnite.'}else{'Abre Playnite para importar los juegos instalados de Epic y GOG.'}))
+        if($nativeMode){
+            [void]$list.Items.Add($(if($problem){'Revisa los vínculos y actualiza la biblioteca de Luma.'}else{'No hay juegos instalados de Epic o GOG.'}))
+        }else{
+            [void]$list.Items.Add($(if($problem){'No se pudo leer la biblioteca. Actualízala en Playnite.'}else{'Abre Playnite para importar los juegos instalados de Epic y GOG.'}))
+        }
         $list.Enabled=$false
     }
     $refresh={
@@ -244,7 +281,9 @@ function Show-SavePanel110 {
                 return
             }
             $item=$entries[$list.SelectedIndex]
-            $record=([IO.File]::ReadAllText($configuration)|ConvertFrom-Json).games|Where-Object id -eq $item.id
+            $settings=[IO.File]::ReadAllText($configuration)|ConvertFrom-Json
+            if($nativeMode){$record=Get-NativeSaveLink161 $settings $item}
+            else{$record=$settings.games|Where-Object id -eq $item.id}
             $form.Linked=!!$record
             $local.Text=if($record){$record.dir}else{'Elige la carpeta local donde este juego guarda sus partidas.'}
             $choose.Text=if($record){'Cambiar carpeta del juego'}else{'Vincular carpeta de este juego'}
@@ -263,18 +302,38 @@ function Show-SavePanel110 {
         param([bool]$add)
         try{
             $item=$entries[$list.SelectedIndex]
-            $data=[IO.File]::ReadAllText($configuration)|ConvertFrom-Json
-            $games=@($data.games|Where-Object id -ne $item.id)
+            $original=[IO.File]::ReadAllText($configuration)
+            $data=$original|ConvertFrom-Json
+            $gameId=$item.id
+            if($nativeMode){
+                $record=Get-NativeSaveLink161 $data $item
+                if($record.session -or (Test-Playing125)){throw 'Espera a que termine la sesión de juego antes de cambiar el vínculo.'}
+                $gameId=if($record){$record.id}else{$item.nativeId}
+            }
+            $games=@($data.games|Where-Object id -ne $gameId)
             if($add){
                 $dir=Pick-SaveFolder110 'Carpeta de partidas local del juego seleccionado'
                 if(!$dir){return}
                 $null=Get-GameTree110 $dir
                 if([Windows.Forms.MessageBox]::Show($form,'¿Confirmas que el juego está cerrado, no usa nube y solo guardarás archivos de partidas? Las diferencias entre dos copias detendrán el inicio.','Luma','YesNo') -ne 'Yes'){return}
                 $vendor=if($item.source -match 'Epic'){'Epic'}else{'GOG'}
-                $games+=@{id=$item.id;key=(Get-GameKey110 $vendor $item.storeId $item.name);dir=$dir;last='';session=''}
+                $gameKey=if($nativeMode){$item.key}else{Get-GameKey110 $vendor $item.storeId $item.name}
+                $games+=@{id=$gameId;key=$gameKey;dir=$dir;last='';session=''}
             }
             $data.games=$games
-            Save-LumaJson110 $configuration $data
+            if($nativeMode){
+                $mutex=[Threading.Mutex]::new($false,'Local\Luma.Saves110')
+                try{
+                    if(!$mutex.WaitOne(0)){throw 'Hay una sincronización en curso.'}
+                    try{
+                        if([IO.File]::ReadAllText($configuration) -cne $original -or (Test-Playing125)){
+                            throw 'Las partidas cambiaron. Actualiza la lista antes de continuar.'
+                        }
+                        [void](Get-LumaSaveRoot110 $configuration)
+                        Save-LumaJson110 $configuration $data
+                    }finally{$mutex.ReleaseMutex()}
+                }finally{$mutex.Dispose()}
+            }else{Save-LumaJson110 $configuration $data}
             & $refresh
         }catch{[void][Windows.Forms.MessageBox]::Show($form,$_.Exception.Message,'Partidas')}
     }
@@ -285,7 +344,9 @@ function Show-SavePanel110 {
         }catch{[void][Windows.Forms.MessageBox]::Show($form,$_.Exception.Message,'Partidas')}
     })
     $list.Add_SelectedIndexChanged($refresh);$index=0
-    for($i=0;$i -lt $entries.Count;$i++){if($entries[$i].id -eq $Id){$index=$i;break}}
+    for($i=0;$i -lt $entries.Count;$i++){
+        if($entries[$i].id -eq $Id -or ($nativeMode -and $entries[$i].nativeId -eq $Id)){$index=$i;break}
+    }
     $list.SelectedIndex=$index
     $choose.Add_Click({& $save $true});$unlink.Add_Click({& $save $false})
     try{if(Get-Variable -Name LumaPage116 -ValueOnly -ErrorAction SilentlyContinue){$LumaPage116.Invoke($form)}else{[void]$form.ShowDialog()}}finally{$form.Dispose()}

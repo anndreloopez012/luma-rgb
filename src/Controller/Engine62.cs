@@ -574,6 +574,9 @@ public partial class Pad
     object Snapshot()
     {
         return new{
+#if LUMA_PARITY
+            mask161,edge161,stamp161,
+#endif
             accept152,menu152,press152,sequence152,battery152,remember152,preferred152=Preferred152,
             player132,session81,hasDown81,down81,downEdges81,edgeAt81,motion81,gz81,accel101,
             feedback81,motor81,motorStops81,motorErrors81,rumbleLink81,

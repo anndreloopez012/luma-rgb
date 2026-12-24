@@ -29,6 +29,9 @@ internal sealed partial class ClassicDetails {
     void RowFor(int glyph,string title,string note,Action run,Item item=null){
         rows.Add(new Row{title=title,note=note,glyph=glyph,run=run,item=item});
     }
+    void InstallOptions(){
+        RowFor(0xe8b7,"Disco y ubicación","Bibliotecas, espacio libre y opciones de instalación",()=>Choose("install-options"));
+    }
     void Commands(){
         var requested=current.page=="awards"?awards:current.page=="friends"?social:null;
         if(requested!=null&&requested==listFor&&appliedFilter==current.filter)return;
@@ -45,10 +48,12 @@ internal sealed partial class ClassicDetails {
                 if(Installed)RowFor(0xe945,"Energía por juego","Ajustar el perfil para este título",()=>Choose("energy"));
                 break;
             case "install":
+                if(game.source=="Epic")InstallOptions();
                 if(NativeStores160.CanInstall(game)){
                     RowFor(0xe896,"Continuar con "+game.source,installStatus==""?NativeStores160.Describe(game):installStatus,()=>Go("confirm"));
                     if(game.source=="Xbox")RowFor(0xe896,"Instalar desde Windows","Comprobar el paquete y la licencia en Microsoft Store",()=>Go("xbox"));
                 }
+                if(game.source!="Epic")InstallOptions();
                 RowFor(0xe72b,"Volver","Salir sin descargar",Back);
                 break;
             case "xbox":case "confirm":
@@ -70,11 +75,21 @@ internal sealed partial class ClassicDetails {
                 bool friends=current.page=="friends";
                 var payload=friends?social:awards;
                 if(payload==null)break;
+                if(friends&&(current.filter==0||current.filter==3)&&
+                    (payload.items.Any(i=>i.action=="update.steam")||activity!=null&&activity.On)){
+                    bool watching=activity!=null&&activity.On;
+                    RowFor(0xe7ed,watching?"Desactivar avisos de Steam":"Avisarme cuando alguien se conecte",
+                        watching?"Activos durante esta sesión de Luma.":"Consulta pública del ID de Steam cada 75 s en esta sesión.",ToggleActivity);
+                }
                 foreach(var row in payload.items){
                     var item=row;
                     bool registered=!String.IsNullOrEmpty(item.action);
                     bool command=registered&&item.perform!=null;
-                    if(friends&&current.filter==1&&(!item.detail.Contains("Jugando a ")&&!item.detail.Contains("En partida")))continue;
+                    if(friends&&current.filter!=0){
+                        bool chat=item.action=="steam.chat";
+                        bool playing=chat&&(item.detail.Contains("Jugando a ")||item.detail.Contains("En partida"));
+                        if(current.filter==1&&!playing||current.filter==2&&!(playing||chat&&item.detail.Contains("En línea"))||current.filter==3&&chat)continue;
+                    }
                     if(!friends&&current.filter!=0&&(registered||item.unlocked!=(current.filter==2)))continue;
                     if(!command&&(friends||registered)){
                         RowFor(0xe946,item.title,item.detail,null);continue;
@@ -98,8 +113,8 @@ internal sealed partial class ClassicDetails {
             return;
         }
         if(k==Keys.X&&(current.page=="awards"||current.page=="friends")){
-            current.filter=(current.filter+1)%(current.page=="awards"?3:2);
-            current.at=0;Draw(false);return;
+            current.filter=(current.filter+1)%(current.page=="awards"?3:4);
+            current.at=0;notice="";Draw(false);return;
         }
         if(k==Keys.Enter||k==Keys.Space){ExecuteRow(current.at);return;}
         int step=k==Keys.Down?1:k==Keys.Up?-1:
@@ -146,7 +161,7 @@ internal sealed partial class ClassicDetails {
             token.ThrowIfCancellationRequested();
             image=await Task.Run(()=>{
                 token.ThrowIfCancellationRequested();
-                return ClassicArt.Read(online?NativeCommunity160.Artwork(item):item.image,"cover");
+                return ClassicArt.Read(online?NativeCommunity160.Picture(item):item.image,"cover");
             },token);
         }catch{}
         finally{loading.Remove(item);}
@@ -173,7 +188,7 @@ internal sealed partial class ClassicDetails {
         get{
             if(notice!="")return notice;
             switch(current.page){
-                case "friends":return social==null?"Leyendo contactos…":current.filter==0?social.summary:"En partida";
+                case "friends":return social==null?"Leyendo contactos…":current.filter==0?social.summary:new[]{"","En partida","Conectados","Invitaciones, contactos y ajustes"}[current.filter];
                 case "awards":return awards==null?"Consultando el progreso local…":awards.summary+"    /    "+new[]{"Todos","Pendientes","Conseguidos"}[current.filter];
                 case "guides":return guides==null?"Consultando Steam Community…":"Steam Community   ·   "+guides.Length+" guías";
                 case "options":return game.name;
@@ -204,17 +219,18 @@ internal sealed partial class ClassicDetails {
             At(inner,new Viewbox{Child=note,StretchDirection=StretchDirection.DownOnly},63,546,519,276);
         }else{
             if(personal){
-                At(inner,Glyph(0xe716,138,Mint),142,184,350,246);
-                At(inner,Label("COMUNIDAD",24,Mint,true),61,525,519,42);
+                if(item!=null&&item.action=="steam.chat")At(inner,TileImage(item,212,false),215,195,212,212);
+                else At(inner,Glyph(0xe716,138,Mint),142,184,350,246);
+                At(inner,Label(item!=null&&item.action=="steam.chat"?"STEAM    /    AMIGOS":"COMUNIDAD",24,Mint,true),61,525,519,42);
             }else{
                 if(cover!=null)At(inner,Photo(cover,Stretch.Uniform),127,66,390,450);
                 else if(logo!=null)At(inner,Photo(logo,Stretch.Uniform),73,99,495,352);
                 else At(inner,Glyph(0xe7fc,122,Ice),123,140,390,279);
                 At(inner,Label(game.source.ToUpperInvariant(),24,Mint,true),61,558,519,42);
             }
-            var label=Label(personal?"Amigos y actividad":game.name,40,Paper,true,true);label.MaxWidth=516;
+            var label=Label(personal?(item!=null&&item.action=="steam.chat"?item.title:"Amigos y actividad"):game.name,40,Paper,true,true);label.MaxWidth=516;
             At(inner,new Viewbox{Child=label,StretchDirection=StretchDirection.DownOnly},59,615,518,128);
-            var msg=personal?"Confirma las invitaciones en la plataforma que elijas.":page=="guides"?"Lee las guías sin salir de la biblioteca.":Installed?"Instalado":"Sin instalar";
+            var msg=personal?(item!=null&&item.action=="steam.chat"?item.detail:"Confirma las invitaciones en la plataforma que elijas."):page=="guides"?"Lee las guías sin salir de la biblioteca.":Installed?"Instalado":"Sin instalar";
             At(inner,Label(msg,23,Muted,false,true),61,751,516,100);
         }
         At(parent,Label(Heading,48,Paper,true),821,107,835,73);
@@ -246,11 +262,11 @@ internal sealed partial class ClassicDetails {
         if(rows.Count==0&&notice==""){
             string msg=page=="guides"&&guides!=null?"No hay guías legibles para este juego.":
                 page=="awards"&&awards!=null?"No hay logros en esta selección.":
-                page=="friends"&&social!=null?"Nadie figura en partida.":"Preparando la lista…";
+                page=="friends"&&social!=null?"Sin contactos con este estado. Usa X para cambiar de vista.":"Preparando la lista…";
             At(parent,Label(msg,29,Muted,true,true),827,432,890,133);
         }
         bool feed=page=="awards"||page=="friends";
-        var keys=Hints(feed?"X":"","Filtrar",feed||page=="guides"?"Y":"","Actualizar",selected!=null&&selected.run!=null?"A":"","Elegir","B","Volver");
+        var keys=Hints(feed?"X":"","Filtrar",feed||page=="guides"?"Y":"",page=="friends"&&current.filter!=3?"Grupos":"Actualizar",selected!=null&&selected.run!=null?"A":"","Elegir","B","Volver");
         At(parent,keys,824,916,716,60);
         if(rows.Count>0){
             var count=At(parent,Label((current.at+1)+"   /   "+rows.Count,22,Muted,true),1530,917,230,58);
@@ -269,16 +285,48 @@ internal sealed partial class ClassicDetails {
         At(box,new Viewbox{Child=text,StretchDirection=StretchDirection.DownOnly},438,248,972,248);
         var close=At(box,Chip("B    Volver",Mint),435,531,190,62);Tap(close,"Volver",Back);
     }
+    readonly List<FrameworkElement> guideHeadings=new List<FrameworkElement>();
+    void JumpSection(int direction){
+        if(scroll==null||guideHeadings.Count==0)return;
+        var offsets=guideHeadings.Select(x=>x.TranslatePoint(new Point(),scroll).Y+scroll.VerticalOffset).ToArray();
+        double top=scroll.VerticalOffset;
+        double target=direction>0?offsets.FirstOrDefault(y=>y>top+6):offsets.LastOrDefault(y=>y<top-6);
+        if(direction>0&&target==0)target=scroll.ScrollableHeight;
+        MoveScroll(target-top);
+    }
+    StackPanel GuideBody(){
+        var body=new StackPanel{Margin=new Thickness(0,0,52,40)};
+        guideHeadings.Clear();
+        string content=notice!=""?notice:article==""?"Abriendo la guía…":article;
+        // Community156.Read emits CRLF between sections. Preserve paragraphs
+        // inside a section. No markup, URLs or controls come from guide text.
+        foreach(var block in content.Split(new[]{"\r\n\r\n"},StringSplitOptions.RemoveEmptyEntries)){
+            string section=block;int split=section.IndexOf("\r\n",StringComparison.Ordinal);
+            if(split>0&&split<=242&&guideHeadings.Count<150){
+                var title=Label(section.Substring(0,split),32,Mint,true,true);
+                title.Margin=new Thickness(0,0,0,16);guideHeadings.Add(title);body.Children.Add(title);
+                section=section.Substring(split+2);
+            }
+            var text=Label(section,29,ColorOf(0xd3dfec),false,true);
+            text.Margin=new Thickness(0,0,0,35);text.LineHeight=45;body.Children.Add(text);
+        }
+        return body;
+    }
     void Article(Grid layer){
-        At(layer,Label("STEAM COMMUNITY    /    GUÍAS",24,Mint,true),198,57,1480,43);
+        string author=guides!=null&&trail.Count>0&&trail.Peek().at<guides.Length?guides[trail.Peek().at].author:"";
+        At(layer,Label("STEAM COMMUNITY    /    GUÍAS"+(String.IsNullOrWhiteSpace(author)?"":"     ·     "+author),24,Mint,true),198,57,1480,43);
         var text=Label(headline,45,Paper,true,true);text.MaxWidth=1490;
         At(layer,new Viewbox{Child=text,StretchDirection=StretchDirection.DownOnly},196,105,1495,120);
-        var body=Label(notice!=""?notice:article==""?"Abriendo la guía…":article,29,ColorOf(0xd3dfec),false,true);
-        body.Padding=new Thickness(0,0,52,40);body.LineHeight=45;body.VerticalAlignment=VerticalAlignment.Top;
+        var body=GuideBody();
         scroll=At(layer,new ScrollViewer{Content=body,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility=ScrollBarVisibility.Hidden,CanContentScroll=false,Focusable=false},202,266,1498,652);
         ScrollPosition(layer,1700,266,652);
-        At(layer,Label("↑  ↓    Leer          LT  /  RT    Pasar página          Y    Actualizar",24,Muted,true),202,969,1160,53);
+        var hints=Label(Skin62.Prompt("↑ ↓   Leer       LT / RT   Página"+(guideHeadings.Count>1?"       LB / RB   Sección":"")+"       Y   Actualizar"),24,Muted,true);
+        At(layer,new Viewbox{Child=hints,StretchDirection=StretchDirection.DownOnly},202,969,HasGallery?920:1160,53);
+        if(HasGallery){
+            var show=At(layer,Chip(Skin62.Button("X")+"    Guía visual",Ice),1180,960,278,63);
+            Tap(show,"Ver la guía ilustrada",Illustrations);
+        }
         var close=At(layer,Chip("B    Volver",Mint),1489,960,198,63);Tap(close,"Volver",Back);
     }
 }

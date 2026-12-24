@@ -18,7 +18,11 @@ partial class Luz {
     PadScope158 editingPad158;
     static string TitleKey158(GameData156 game){
         Guid id;
+#if LUMA_PARITY
+        return game!=null&&Guid.TryParseExact(game.ProfileId161,"D",out id)&&id!=Guid.Empty?
+#else
         return game!=null&&Guid.TryParseExact(game.id,"D",out id)&&id!=Guid.Empty?
+#endif
             TitlePrefix158+id.ToString("N"):"";
     }
     static bool IsTitle158(string key){
@@ -26,6 +30,9 @@ partial class Luz {
     }
     static bool SharedEngine158(string file){
         string name=PadName61(file).ToLowerInvariant();
+#if LUMA_PARITY
+        if(name=="moonlight")return true;
+#endif
         return GameExit155.Emulator(file)||new[]{"eden","ryujinx","yuzu","suyu","retroarch","pcsx2","pcsx2-qt",
             "rpcs3","shadps4","dolphin","dolphin-emu","citra","citra-qt","lime3ds","azahar","melonds","mgba",
             "ppssppwindows64","mame","project64","xenia","duckstation-qt-x64-release","cemu"}.Contains(name);
@@ -104,7 +111,11 @@ partial class Luz {
     void OpenGamePad158(GameData156 supplied,IntPtr window,bool required=true){
         var origin=wide154;
         if(origin==null||origin.previous!=window||!origin.Alive){if(required)ExplainPad158();else OpenPadPage158(null);return;}
+#if LUMA_PARITY
+        var data=ReadGame158(window);
+#else
         var data=ReadGame158(window)??supplied;
+#endif
         string path=ImageFile158(window);
         var scope=PadContext158(data,path,origin.game!=null&&origin.game.Available);
         if(scope==null&&(required||origin.game!=null||supplied!=null||SharedEngine158(path))){
@@ -119,7 +130,11 @@ partial class Luz {
                 Studio117.Heading(e.Graphics,0xe7fc,"Perfil del mando",260,484);
                 Studio117.Badge(e.Graphics,0xe946,407,115,70,Studio117.Sea);
                 Studio117.Text(e.Graphics,"Falta identificar el juego",new Rectangle(70,211,744,47),26,Studio117.Paper,true,true);
+#if LUMA_PARITY
+                Studio117.Text(e.Graphics,"Vuelve a la partida y abre el menú otra vez. Si usas un emulador, inicia el título desde Luma para guardar un perfil independiente.",new Rectangle(119,268,646,84),17,Studio117.Dim,false,true,true);
+#else
                 Studio117.Text(e.Graphics,"Vuelve a la partida y abre el menú otra vez. Si usas un emulador, inicia el título desde Playnite para guardar un perfil independiente.",new Rectangle(119,268,646,84),17,Studio117.Dim,false,true,true);
+#endif
             };
             new StudioButton117(page,"Volver",287,394,310,55,()=>Back57());
             await Page57(page,9);

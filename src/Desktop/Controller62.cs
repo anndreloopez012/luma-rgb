@@ -13,6 +13,9 @@ partial class Luz {
     internal sealed class LivePad62 {
         public long session81=0,route81=0,edgeAt81=-1;
         public int player132=0;
+#if LUMA_PARITY
+        public int mask161=-1,edge161,stamp161;
+#endif
         public int preferred152=0,menu152=0,accept152=0,battery152=-1,press152=0,sequence152=0;
         public bool remember152=false;
         public int downEdges81=0,sentEdges81=0,motion81=0,gz81=0;

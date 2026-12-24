@@ -227,6 +227,7 @@ internal sealed partial class ClassicStore {
         host.Visibility=Visibility.Visible;Active=true;Load(0,false);
     }
     internal void Close(){
+        if(reader!=null){reader.Dispose();reader=null;}
         Active=false;Stop();host.Visibility=Visibility.Collapsed;
         options.Clear();list.Children.Clear();drawn.Clear();feature.Children.Clear();
         offers=null;current=detail=selectedDeal=null;game=null;library=null;
@@ -259,13 +260,14 @@ internal sealed partial class ClassicStore {
         }
         Animate();
     }
+    ClassicReader reader;
     void OpenUrl(string url,Offer offer=null){
         if(!Active||test)return;
         if(offer!=null&&offer.Expires!=default(DateTime)&&offer.Expires<=DateTime.UtcNow){Load(tab,true);return;}
         if(!ClassicStoreData.BrowseAllowed(url,null)){hint.Text="Enlace no disponible. Actualiza el catálogo.";return;}
         try{
-            Process.Start(new ProcessStartInfo(new Uri(url).AbsoluteUri){UseShellExecute=true});
-        }catch(Exception){hint.Text="Windows no pudo abrir el navegador predeterminado.";}
+            if(reader==null)reader=new ClassicReader(host,url,()=>{reader=null;});
+        }catch(Exception){hint.Text="No se pudo abrir el visor de Luma.";}
     }
     void Send(Entry item,string action){
         if(test||!Active||pick==null||item==null)return;
@@ -328,7 +330,7 @@ internal sealed partial class ClassicStore {
         if(current!=null&&current.Url!=""){
             bool search=current.Url.Contains("?q=")||current.Url.Contains("?query=")||current.Url.Contains("?term=");
             Add("\uE8A7",(search?"Buscar en ":"Abrir en ")+current.Store,
-                search?"Comparte el título al abrir la búsqueda.":"Comprueba el precio y la edición antes de comprar.","Navegador ↗",()=>OpenUrl(current.Url,current));
+                search?"Comparte el título al abrir la búsqueda.":"Comprueba el precio y la edición antes de comprar.","Abrir aquí",()=>OpenUrl(current.Url,current));
         }
         if(game!=null){
             bool install=game.start==null&&current!=null;
@@ -353,12 +355,12 @@ internal sealed partial class ClassicStore {
             Add("\uE72C","Consultar de nuevo",note,"Reintentar",()=>Load(tab,true),()=>Info("GUATEMALA   /   GT",message,note));
         }
         if(sale){
-            Add("\uE8A7","Especiales de Epic","Promociones en la tienda oficial.","Navegador ↗",
+            Add("\uE8A7","Especiales de Epic","Promociones en la tienda oficial.","Abrir aquí",
                 ()=>OpenUrl("https://store.epicgames.com/sales-and-specials?lang=es-MX"),()=>Info("EPIC   /   GT","Especiales","Compara las ediciones disponibles en la tienda oficial."),Blue);
             Add(Symbols[2],"Regalos de Epic","Juegos gratis por tiempo limitado.","Ver gratis",()=>Load(2,false),
                 ()=>Info("EPIC   /   GT","Gratis","Consulta qué títulos se pueden reclamar esta semana."),ColorsByTab[2]);
         }else{
-            Add("\uE8A7","Catálogo de Epic Games","Consulta las próximas promociones.","Navegador ↗",
+            Add("\uE8A7","Catálogo de Epic Games","Consulta las próximas promociones.","Abrir aquí",
                 ()=>OpenUrl("https://store.epicgames.com/es-MX/free-games"),()=>Info("EPIC   /   GT","Regalos","Comprueba en Epic las condiciones y fechas de canje."));
         }
         Select(at);Animate();
@@ -369,7 +371,7 @@ internal sealed partial class ClassicStore {
         Clear("Ficha de la oferta","A    Elegir     ·     B    Volver a la lista     ·     Comprueba el precio final en la tienda.");
         Price(entry,null);
         Add("\uE72B","Volver a la lista","Mantener el filtro y la selección.","B",Back,null,Mint);
-        Add("\uE8A7","Ver en "+entry.Store,"Consultar la edición en la tienda oficial.","Navegador ↗",()=>OpenUrl(entry.Url,entry));
+        Add("\uE8A7","Ver en "+entry.Store,"Consultar la edición en la tienda oficial.","Abrir aquí",()=>OpenUrl(entry.Url,entry));
         // An identical title isn't evidence of ownership. Only match one
         // existing library record with the same validated store and app ID.
         if(!String.IsNullOrEmpty(entry.Key)){
@@ -418,6 +420,7 @@ internal sealed partial class ClassicStore {
     }
     internal void Input(Keys key){
         if(!Active)return;
+        if(reader!=null){reader.Input(key);return;}
         switch(key){
             case Keys.Enter:case Keys.A:Invoke();break;
             case Keys.B:case Keys.Back:case Keys.Escape:Back();break;

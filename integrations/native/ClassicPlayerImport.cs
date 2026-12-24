@@ -11,6 +11,9 @@ using Order=Luz.NativeOrder159;
 // but can never confer permission to launch a path or install a product.
 internal sealed partial class ClassicHost {
     public sealed class SavedPlayer {
+        public string[] pending145=new string[0],finished145=new string[0];
+        public bool favoritesFirst{get;set;}
+        public bool localOnly{get;set;}
         public int avatar{get;set;}
         public string[] favorites=new string[0];
         public Dictionary<string,SavedSession> sessions=new Dictionary<string,SavedSession>();
@@ -73,6 +76,8 @@ internal sealed partial class ClassicHost {
         for(int i=0;i<team.players.Length;i++){
             var converted=ConvertPlayer(team.players[i],ids,i==0?merged:null);
             prefs.avatars[i]=team.players[i].avatar;
+            prefs.favoritesFirst[i]=team.players[i].favoritesFirst;prefs.localOnly[i]=team.players[i].localOnly;
+            ImportSmart(files,i,team.players[i].pending145,team.players[i].finished145,ids);
             files["player-"+(i+1)+".json"]=serializer.Serialize(converted);
         }
         files["players.json"]=serializer.Serialize(prefs);

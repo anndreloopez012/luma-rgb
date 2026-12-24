@@ -37,6 +37,9 @@ partial class Luz {
             refreshed156=clock.ElapsedMilliseconds+1;
             var next=app.ReadGame158(origin.previous);
             if(next==null){if(data156!=null)Forget156();return;}
+#if LUMA_PARITY
+            next.Refresh161();
+#endif
             if(data156!=null&&next.id==data156.id&&data156.born==next.born&&data156.Revision==next.Revision&&data156.cover==next.cover&&data156.logo==next.logo&&data156.background==next.background)return;
             if(data156==null||next.id!=data156.id||next.born!=data156.born){
                 if(data156!=null)Forget156();

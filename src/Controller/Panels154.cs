@@ -6,7 +6,11 @@ using System.Threading;
 
 public partial class Pad {
     const string panelBus154=@"Local\Luma.Panels154.";
-    enum PanelAction154 { None,Menu,Quick }
+    enum PanelAction154 { None,Menu,Quick
+#if LUMA_PARITY
+        ,Library159
+#endif
+    }
     static readonly PanelLease154 panels154=new PanelLease154();
 
     // Luma owns both events. A hung UI cannot renew this lease. Stop suppressing
@@ -60,6 +64,9 @@ public partial class Pad {
             if(running)return SignalPanel154(panelBus154+action);
             nextPanelLaunch154=now+4000;
             string args=action==PanelAction154.Quick?"--rapido-luma":"--menu-luma";
+#if LUMA_PARITY
+            if(action==PanelAction154.Library159)args="--biblioteca-luma";
+#endif
             using(var process=Process.Start(new ProcessStartInfo(file,args){
                 UseShellExecute=false,WorkingDirectory=profileDir
             }))return process!=null;

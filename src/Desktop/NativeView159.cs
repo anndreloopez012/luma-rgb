@@ -10,7 +10,11 @@ using System.Web.Script.Serialization;
 using Title159=NativeLibrary159.Entry;
 
 partial class Luz {
+#if LUMA_PARITY
+    WpfLibrary161 native159;
+#else
     NativeView159 native159;
+#endif
     internal static string NativePrefs159{get{return Path.Combine(DataDir,"biblioteca-local159.json");}}
     internal sealed class NativeOrder159 {
         public List<string> favorites=new List<string>(),recent=new List<string>();
@@ -49,8 +53,13 @@ partial class Luz {
         if(wide154!=null)LeaveWide156(false);
         if(sheet154!=null)sheet154.End(false);
         if(!HasNative159){
+#if LUMA_PARITY
+            native159=new WpfLibrary161(this);
+            native159.Show();
+#else
             native159=new NativeView159(this,false);
             native159.Icon=Icon;native159.Show();
+#endif
         }
         Focus154(native159.Handle);
     }

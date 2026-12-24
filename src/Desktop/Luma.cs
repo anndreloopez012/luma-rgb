@@ -1983,6 +1983,13 @@ partial class Luz : Form
         bool first;
         show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\LumaPC.Open", out first);
         var dock154=PanelArg154(args);
+#if LUMA_PARITY
+        Guid streamKey;
+        if(StreamKey161(args,out streamKey)){
+            if(!ClassicRemote.Published(streamKey))return;
+            if(!first){SendStream161(streamKey);return;}
+        }else if(args.Contains("--stream-game"))return;
+#endif
         if(!first&&args.Contains("--biblioteca-luma")){
             // A tray shortcut may still be creating the first instance's event.
             for(int n=0;n<80&&!Signal154("Library159");n++)System.Threading.Thread.Sleep(100);
@@ -2017,6 +2024,9 @@ partial class Luz : Form
         f.StartMacros51();
         f.BeginPanels154(dock154);
         f.BindLibrary159(args.Contains("--biblioteca-luma"));
+#if LUMA_PARITY
+        f.BeginStream161(streamKey);
+#endif
         f.StartApps155();
         if (args.Length == 0||args.Contains("--bienvenida"))f.Show();
         if(args.Contains("--bienvenida"))f.Tour80();

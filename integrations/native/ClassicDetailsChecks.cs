@@ -16,6 +16,41 @@ internal sealed partial class ClassicDetails {
         Redraw();
     }
 
+    static ClassicReader.SteamGuide GuideSample(string id){
+        const string picture="<img src='https://images.steamusercontent.com/ugc/123/demo/' alt='Ejemplo'>";
+        return new ClassicReader.SteamGuide("321",id,"Mapa de la zona",picture+
+            "<div data-appid=\"321\"><div class=\"subSectionTitle\">Mapa</div><div class=\"subSectionDesc\">"+
+            picture+"<img src='https://other.invalid/ugc/123/demo/'>"+
+            "<a href='https://other.invalid/'>Pista</a><script>alert(1)</script>"+new string('a',1800)+
+            "</div><div class=\"subSectionTitle\">Coches</div><div class=\"subSectionDesc\">"+new string('b',1700)+"</div></div>");
+    }
+    internal static async System.Threading.Tasks.Task CheckGallery(Grid panel,ClassicReader.OfflinePage page){
+        var game=new Game("steam_321","Prueba de galería","Steam","","",null){token="321"};
+        var view=new ClassicDetails(panel,null,null,null){Preview=true};
+        try{
+            view.Open(game,"guides",new Luz.NativeOrder159());
+            view.guideFixture=page;
+            view.guides=Enumerable.Range(1,8).Select(i=>new Luz.Community156{id=i.ToString(),title="Guía "+i,author="Luma",summary="Local"}).ToArray();
+            view.Draw(false);view.Input(Keys.Right);view.Input(Keys.A);
+            bool stale=false;
+            try{view.LoadGuide(GuideSample("1"));}catch(InvalidOperationException){stale=true;}
+            if(!stale)throw new InvalidOperationException("Se aceptó una guía anterior");
+            view.LoadGuide(GuideSample("6"));view.Redraw();panel.UpdateLayout();
+            view.Input(Keys.Down);panel.UpdateLayout();
+            var offset=view.scroll.VerticalOffset;
+            if(offset<1||!view.HasGallery||view.guidePage.Pictures!=1||view.headline!="Guía 6")throw new InvalidOperationException("Guía de prueba");
+            view.Input(Keys.X);
+            if(view.gallery==null)throw new InvalidOperationException("Abrir la galería");
+            await view.gallery.CheckGuide();
+            view.Input(Keys.B);panel.UpdateLayout();
+            if(view.gallery!=null||view.current.page!="article"||view.scroll.VerticalOffset!=offset)throw new InvalidOperationException("Volver al párrafo");
+            view.Input(Keys.B);
+            if(view.current.page!="guides"||view.current.at!=5||view.HasGallery)throw new InvalidOperationException("Volver a la misma guía");
+            view.Input(Keys.B);
+            if(view.Active)throw new InvalidOperationException("Cerrar la ficha");
+        }finally{view.Close();}
+    }
+
     internal static void Check(){
         var grid=new Grid{Width=1920,Height=1080};
         var order=new Luz.NativeOrder159();
@@ -66,13 +101,39 @@ internal sealed partial class ClassicDetails {
         view.guides=new[]{new Luz.Community156{title="Ejemplo",id="1",author="Luma",summary="Prueba"}};
         view.Draw(false);view.Input(Keys.Enter);
         verify(view.current.page=="article","abrir guía");
-        view.Input(Keys.Escape);view.Input(Keys.Escape);
+        view.article="Pistas\r\n"+new string('a',1800)+"\r\n\r\nCoches\r\n"+new string('b',1600);
+        view.Redraw();layout();
+        verify(view.guideHeadings.Count==2,"secciones");
+        view.Input(Keys.PageDown);layout();verify(view.scroll.VerticalOffset>0,"siguiente sección");
+        view.Input(Keys.PageUp);layout();verify(view.scroll.VerticalOffset<1,"sección anterior");
+        var sample=GuideSample("1");
+        verify(sample.Pictures==1&&sample.Text.Contains("Pista"),"ilustración dentro de la guía");
+        verify(!ClassicReader.Allowed(sample.Url(false),null),"sin ampliar la tienda");
+        foreach(string address in new[]{"http://images.steamusercontent.com/ugc/123/demo/",
+            "https://images.steamusercontent.com.bad.invalid/ugc/123/demo/","https://images.steamusercontent.com/account",
+            "https://evil@images.steamusercontent.com/ugc/123/demo/","https://images.steamusercontent.com:444/ugc/123/demo/"})
+            verify(!ClassicReader.SteamGuide.Asset(address),"rechazar imagen ajena a Steam");
+        bool blocked=false;
+        try{GuideSample("1&other=2");}catch(System.IO.InvalidDataException){blocked=true;}
+        verify(blocked,"ID de guía validado");
+        view.Input(Keys.B);view.Input(Keys.B);
         view.Open(null,"friends",order);
         view.social=new NativeCommunity160.Result{items=new[]{new Award{title="Discord",detail="Sin configurar"}}};
         view.Draw(false);layout();view.Input(Keys.Enter);
         verify(view.current.page=="friends"&&view.rows[0].run==null&&view.notice=="Sin configurar","Discord sin acción disponible");
+        view.social=new NativeCommunity160.Result{items=new[]{
+            new Award{title="J1",detail="Steam   ·   Jugando a Demo",action="steam.chat",perform=()=>""},
+            new Award{title="J2",detail="Steam   ·   En línea",action="steam.chat",perform=()=>""},
+            new Award{title="J3",detail="Steam   ·   Contacto local",action="steam.chat",perform=()=>""},
+            new Award{title="Discord",detail="Voz",action="discord",perform=()=>""}}};
+        view.Draw(false);view.Input(Keys.X);verify(view.rows.Count==1&&view.rows[0].title=="J1","solo en partida");
+        view.Input(Keys.X);verify(view.rows.Count==2,"en línea");
+        view.Input(Keys.X);verify(view.rows.Count==1&&view.rows[0].title=="Discord","ajustes e invitaciones");
         view.Input(Keys.Escape);
         verify(!view.Active,"abrir y cerrar Amigos sin juego");
+        view.Open(null,"friends",order);view.Input(Keys.Y);
+        verify(view.current.filter==3,"acceso a invitaciones");
+        view.Input(Keys.Escape);
         var tool=new Game("utility_431960","Herramienta","Steam","","",null){token="431960"};
         view.Open(tool,"install",order);view.Input(Keys.Enter);layout();
         verify(view.current.page=="options"&&calls==3,"herramienta sin instalación");

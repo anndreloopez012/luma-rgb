@@ -24,6 +24,7 @@ internal sealed partial class ClassicHost:IDisposable {
     readonly ClassicGrid grid;
     readonly ClassicDetails details;
     readonly ClassicLaunch launch;
+    readonly ClassicInstall installs;
     readonly Grid rail,categories;
     int group,at,revision,player;
     string[] groups=new string[0];
@@ -65,13 +66,14 @@ internal sealed partial class ClassicHost:IDisposable {
         grid=new ClassicGrid(Part<Grid>("Collection"),Cover,Award,Pick,Return);
         grid.PageChanged+=WarmGrid;
         details=new ClassicDetails(Part<Grid>("Details"),ClassicArt.Get,Pick,Return){Preview=test};
+        details.Activity=Notice;
         On("PART_ButtonPlay",()=>Pick(chosen,"play"));
         On("PART_ButtonInstall",()=>Pick(chosen,"install"));
         On("PART_ButtonDetails",()=>Pick(chosen,"details"));
         On("PART_ButtonSearch",()=>Gallery(true));
         On("LumaFavorite118",()=>Favorite(chosen));
-        On("LumaRailHome",()=>Tools("menu"));
-        On("LumaRailQuick",()=>Tools("quick"));
+        On("LumaRailHome",()=>Side(false));
+        On("LumaRailQuick",()=>Side(true));
         On("LumaAwards",()=>Pick(chosen,"awards"));
         On("LumaRailAwards",()=>Pick(chosen,"awards"));
         On("LumaFriends",()=>Pick(chosen,"friends"));
@@ -80,7 +82,7 @@ internal sealed partial class ClassicHost:IDisposable {
         On("LumaRailStore",()=>Tools("store"));
         On("Filters",()=>Tools("filter"));
         On("GameOptions",()=>Tools("game"));
-        On("Menu",()=>Tools("menu"));
+        On("Menu",()=>Side(false));
         On("Downloads",()=>Tools("downloads"));
         On("Notifications",()=>Tools("alerts"));
         var library=Part<TextBlock>("LumaBrowse131");
@@ -94,6 +96,7 @@ internal sealed partial class ClassicHost:IDisposable {
         Time();if(!test)clock.Start();
         InitPanels();
         launch=new ClassicLaunch(surface,Return);
+        installs=new ClassicInstall(surface,Return,Refresh,Notice,test,()=>OpenGrid(Collection("Por instalar"),0,"Por instalar",false));
     }
     string lastSkin="";
     void RefreshLook(){
@@ -113,27 +116,39 @@ internal sealed partial class ClassicHost:IDisposable {
         message.Stop();if(!test)message.Start();
     }
     static bool Pc(Game game){return new[]{"Steam","Epic","GOG","Local","Xbox"}.Contains(game.source);}
-    static string Platform(Game game){return Pc(game)?"PC (Windows)":game.source;}
+    internal static string Platform(Game game){return ClassicRemote.Streamed(game)?ClassicRemote.Platform:Pc(game)?"PC (Windows)":game.source;}
     static Game[] Read(){
         var local=NativeLibrary159.Read();
         var remote=NativeStores160.Read(local,false);
-        return local.Concat(remote).Concat(ClassicArchive.Tools()).GroupBy(g=>g.id).Select(g=>g.First()).ToArray();
+        return local.Concat(remote).Concat(ClassicRemote.Read()).Concat(ClassicArchive.Tools()).GroupBy(g=>g.id).Select(g=>g.First()).ToArray();
     }
-    void LoadPlayer(){
-        var file=PlayerFile;
+    internal static Luz.NativeOrder159 TrayOrder(){
+        int seat=0;
+        var path=FilePath.Combine(Home,"players.json");
+        if(File.Exists(path)){
+            if(!NativeLibrary159.LocalFile(path,4096))throw new InvalidDataException();
+            var profile=new JavaScriptSerializer().Deserialize<Options>(File.ReadAllText(path));
+            if(profile==null||!profile.Valid())throw new InvalidDataException();
+            seat=profile.seat;
+        }
+        return ReadOrder(seat);
+    }
+    void LoadPlayer(){order=ReadOrder(player);}
+    static Luz.NativeOrder159 ReadOrder(int player){
+        var file=FilePath.Combine(Home,"player-"+(player+1)+".json");
         if(!File.Exists(file)&&player<4){
             string source=player==0?Luz.NativePrefs159:FilePath.Combine(FilePath.GetDirectoryName(Luz.NativePrefs159),"jugador-"+(player+1)+"-160.json");
             if(NativeLibrary159.LocalFile(source,1<<20))file=source;
         }
-        order=Luz.NativeOrder159.Read(file);
+        return Luz.NativeOrder159.Read(file);
     }
     bool Save(){
-        if(test)return true;
+        if(test){Publish();return true;}
         if(readOnly)return false;
         try{
             var json=new JavaScriptSerializer().Serialize(order);
             if(System.Text.Encoding.UTF8.GetByteCount(json)>900000)throw new InvalidDataException();
-            Smart115.Atomic(PlayerFile,json);return true;
+            Smart115.Atomic(PlayerFile,json);Publish();return true;
         }catch{Announce("No se pudo guardar el perfil.");return false;}
     }
     async void Refresh(){
@@ -157,22 +172,24 @@ internal sealed partial class ClassicHost:IDisposable {
         finally{loading=false;}
     }
     void Bind(Game[] games,string tab){
-        all=games;
+        all=games;BindSmart(games);
         var from=all.Select(g=>g.source).Distinct().ToArray();
         var stores=new[]{"Steam","Epic","GOG","Xbox"};
         groups=new[]{"Instalados","Recientes","Favoritos"}.Concat(stores.Where(from.Contains))
             .Concat(all.Any(Pc)?new[]{"PC (Windows)"}:new string[0])
-            .Concat(from.Except(stores).Where(n=>n!="Local"&&n!="PC (Windows)").OrderBy(n=>n)).ToArray();
-        Category(Math.Max(0,Array.IndexOf(groups,tab)));
+            .Concat(from.Except(stores).Where(n=>n!="Local"&&n!="PC (Windows)").OrderBy(n=>n).Select(n=>n=="Moonlight"?ClassicRemote.Platform:n)).ToArray();
+        Category(Math.Max(0,Array.IndexOf(groups,tab)));Ready();
     }
     Game[] Sort(IEnumerable<Game> games){
         return games.OrderBy(x=>System.Text.RegularExpressions.Regex.Replace(x.name.TrimStart(' ','-'),@"^(?:the|a|an)\s+","",System.Text.RegularExpressions.RegexOptions.IgnoreCase),StringComparer.CurrentCultureIgnoreCase).ThenBy(x=>x.id,StringComparer.Ordinal).ToArray();
     }
     Game[] Collection(string tab){
+        if(SmartScope(tab))return SmartCollection(tab);
         if(tab=="Todos")return Sort(all);
         if(tab=="Recientes"||tab=="Favoritos")return order.Filter(all,tab,"");
         if(tab=="PC (Windows)")return Sort(all.Where(Pc));
-        if(tab=="Instalados")return Sort(all.Where(x=>x.start!=null));
+        if(tab==ClassicRemote.Platform)return Sort(all.Where(ClassicRemote.Streamed));
+        if(tab=="Instalados")return Sort(all.Where(x=>x.start!=null&&!ClassicRemote.Streamed(x)));
         if(tab=="Por instalar")return Sort(all.Where(x=>x.start==null&&!ClassicArchive.Info(x)));
         return Sort(all.Where(x=>x.source==tab));
     }
@@ -260,8 +277,9 @@ internal sealed partial class ClassicHost:IDisposable {
                 if(disposed)return;
                 if(covers.Count>=80)foreach(string key in covers.Keys.Where(k=>!visible.Take(10).Any(x=>x.id==k)&&!grid.VisibleEntries.Any(x=>x.id==k)).Take(40).ToList())covers.Remove(key);
                 covers[game.id]=image;
+                if(toolOpen&&menu=="continue"&&focus<resumeRows.Length&&resumeRows[focus]==game)ContinuePreview();
                 if(game.start!=null&&!awards.ContainsKey(game.id)){
-                    var data=await Task.Run(()=>NativeCommunity160.Awards(game));
+                    var data=await Task.Run(()=>ClassicCommunity.Awards(game));
                     if(disposed)return;
                     if(data.total>0&&data.unlocked>=0){
                         awards[game.id]=data.unlocked+" / "+data.total;percents[game.id]=100*data.unlocked/data.total;
@@ -297,6 +315,7 @@ internal sealed partial class ClassicHost:IDisposable {
     Game target;
     string lastAction="";
     void Return(){
+        if(SmartReturn())return;
         if(!details.Active){target=null;Cards();if(grid.Active)grid.Refresh();}
         Motion();
     }
@@ -315,6 +334,7 @@ internal sealed partial class ClassicHost:IDisposable {
             action="game";
         }
         if(ClassicArchive.Info(game)&&(action=="play"||action.StartsWith("install")||action=="xbox-confirmed"))action="details";
+        if(action=="install-options"){installs.Open(game);Motion();return;}
         if(action=="play"&&game.start==null)action="install";
         if(action=="play"||action=="install-confirmed"||action=="xbox-confirmed"){
             if(!test)Dispatch(game,action);else Return();return;
@@ -329,8 +349,9 @@ internal sealed partial class ClassicHost:IDisposable {
         if(home)music.Select(chosen);
     }
     void Input(Keys key){
-        if(key==Keys.None||disposed)return;
+        if(key==Keys.None||disposed||SkipIntro())return;
         if(launch.Active){launch.Input(key);return;}
+        if(installs.Active){installs.Input(key);return;}
         if(grid.Active&&!details.Active&&!anyPanel&&!grid.Typing){
             if(key==Keys.Home){Tools("game");return;}
             if(key==Keys.F7){Pick(grid.Current,"awards");return;}
@@ -343,7 +364,9 @@ internal sealed partial class ClassicHost:IDisposable {
         if(store.Active){store.Input(key);return;}
         if(details.Active){details.Input(key);return;}
         if(grid.Active){grid.Input(key);WarmGrid();return;}
-        if(key==Keys.Escape||key==Keys.Back||key==Keys.F2){Tools("menu");return;}
+        if(key==Keys.Escape||key==Keys.Back||key==Keys.F2){
+            Side(false);return;
+        }
         if(key==Keys.F5){Refresh();return;}
         if(groups.Length==0)return;
         switch(key){
@@ -364,16 +387,28 @@ internal sealed partial class ClassicHost:IDisposable {
             case Keys.F9:Pick(chosen,"friends");break;
             case Keys.F10:Tools("store");break;
             case Keys.F11:Tools("music");break;
-            case Keys.F12:Tools("quick");break;
+            case Keys.F12:Side(true);break;
         }
     }
+    internal Func<Luz.Pads62> bridge;
     internal void Mount(Window window){
         var pad=new ClassicController();
         var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(18)};
         window.Activated+=delegate{active=true;RefreshLook();pad.Reset();Motion();timer.Start();};
-        window.Deactivated+=delegate{active=false;pad.Reset();Motion();timer.Stop();};
+        window.Deactivated+=delegate{StopIntro();active=false;pad.Reset();Motion();timer.Stop();};
+        window.Closing+=(s,e)=>{
+            if(!shuttingDown&&(installs.Running||pending)){
+                e.Cancel=true;
+                if(pending)window.WindowState=WindowState.Minimized;
+                else Announce("Espera a que termine la instalación antes de salir.");
+            }
+        };
         window.Closed+=delegate{timer.Stop();Dispose();};
-        timer.Tick+=delegate{if(window.IsActive&&!disposed)Input(pad.Read());};
+        timer.Tick+=delegate{
+            if(test||!window.IsActive||disposed)return;
+            pad.Bridge=bridge;pad.RepeatUp=grid.Active||details.Active||anyPanel;
+            Input(pad.Read());
+        };
         window.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e){
             if(e.Key==System.Windows.Input.Key.System)return;
             var k=(Keys)System.Windows.Input.KeyInterop.VirtualKeyFromKey(e.Key);
@@ -387,31 +422,36 @@ internal sealed partial class ClassicHost:IDisposable {
         surface.PreviewMouseWheel+=delegate(object sender,System.Windows.Input.MouseWheelEventArgs e){
             if(!grid.Active&&!details.Active&&!anyPanel&&!launch.Active){Input(e.Delta<0?Keys.Right:Keys.Left);e.Handled=true;}
         };
-        window.Loaded+=delegate{try{ReadProfiles();LoadPlayer();}catch{Announce("Perfil ilegible. Se conserva el archivo original.");readOnly=true;}Refresh();};
+        window.PreviewMouseDown+=(s,e)=>{if(SkipIntro())e.Handled=true;};
+        window.PreviewTouchDown+=(s,e)=>{if(SkipIntro())e.Handled=true;};
+        window.Loaded+=delegate{if(test)return;try{ReadProfiles();LoadPlayer();}catch{Announce("Perfil ilegible. Se conserva el archivo original.");readOnly=true;}StartIntro();Refresh();};
     }
     public void Dispose(){
         if(disposed)return;
-        if(lease!=null)lease.Dispose();
+        StopIntro();if(lease!=null)lease.Dispose();
         disposed=true;clock.Stop();message.Stop();++revision;
-        launch.Close();grid.Close();details.Close();music.Dispose();store.Close();sky.Dispose();ClassicRail.Favorite=null;
+        EndContext();launch.Close();installs.Dispose();grid.Close();details.DisposeActivity();details.Close();music.Dispose();store.Close();sky.Dispose();ClassicRail.Favorite=null;
     }
     [STAThread] static int Main(string[] args){
         try{
             if(!NativeLibrary159.LocalFolder(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'))||
                 Directory.Exists(Home)&&!NativeLibrary159.LocalFolder(Home))throw new IOException("Invalid preview directory");
+            if(args.Length==1&&args[0]=="--import-library")return NativeStores160.ImportLibrary();
             if(args.Length==1&&args[0]=="--import-players")return ImportPlayers();
+            if(args.Length==1&&args[0]=="--import-awards")return ClassicCommunity.Import();
             if(args.Length==1&&args[0]=="--import-art")return ClassicArchive.Import();
             if(args.Length>0&&(args[0]=="--preview"||args[0]=="--compare"))ClassicArchive.Load();
+            if(args.Length==1&&args[0]=="--check-window")return CheckWindow();
+            if(args.Length==1&&args[0]=="--check-integrated")return IntegratedCheck();
+            if(args.Length==1&&args[0]=="--check-reader")return ClassicReader.Smoke();
             if(args.Length==1&&args[0]=="--check")return Check(null);
             if(args.Length==2&&args[0]=="--compare")return Check(args[1]);
             if(args.Length!=1||args[0]!="--preview"){
-                Console.WriteLine("Luma Native · --check | --import-art | --import-players | --compare imagen.png | --preview");return 2;
+                Console.WriteLine("Luma Native · --check | --check-window | --check-integrated | --check-reader | --import-library | --import-art | --import-awards | --import-players | --compare imagen.png | --preview");return 2;
             }
             var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};
             using(var host=new ClassicHost(false)){
-                var win=new Window{Title="Luma · Biblioteca",WindowStyle=WindowStyle.None,WindowState=WindowState.Maximized,
-                    Background=Brushes.Black,ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterScreen};
-                win.Content=host.Canvas();host.Mount(win);return app.Run(win);
+                return app.Run(host.MakeWindow());
             }
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }

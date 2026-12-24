@@ -169,6 +169,9 @@ public partial class Pad {
         if(bits==0)armed152=true;
         else if(armed152&&(face&1)!=0){armed152=false;accept152++;}
         int current=Menu152(face);
+#if LUMA_PARITY
+        ReadLibrary161(face,current);
+#endif
         int edge=current&~menu152&2046;
         if(edge!=0&&(edge&(edge-1))==0){press152=edge;sequence152++;}
         menu152=current;

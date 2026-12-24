@@ -20,9 +20,15 @@ partial class Luz {
     // No writes to Playnite or disk. Nothing here is served by the mobile Hub.
     internal sealed partial class GameData156 {
         const int Capacity=262144;
+#if LUMA_PARITY
+        static readonly string Files=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview","Art");
+#else
         static readonly string Files=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Playnite\library\files");
+#endif
         static readonly string Cache=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"LumaPC\Art156");
+#if !LUMA_PARITY
         static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
+#endif
         string session;
         internal int Revision{get;private set;}
         public sealed class Award156 {
@@ -115,6 +121,9 @@ partial class Luz {
         internal static GameData156 Read(IntPtr hwnd){
             int process;
             if(hwnd==IntPtr.Zero||GetWindowThreadProcessId(hwnd,out process)==0||process<=0)return null;
+#if LUMA_PARITY
+            return Resolve158(hwnd,process);
+#else
             try{
                 using(var app=Process.GetProcessById(process)){
                     var born=app.StartTime.ToUniversalTime().Ticks;
@@ -145,9 +154,14 @@ partial class Luz {
                     }
                 }
             }catch{return null;} // The publisher or the game can exit during a frame.
+#endif
         }
 
         internal bool RequestIcons(){
+#if LUMA_PARITY
+            // The native reader resolves only the visible awards on demand.
+            return nativeEntry161!=null&&awards!=null&&awards.Length!=0;
+#else
             if(session==null)return false;
             string suffix=Path.GetFileName(session);
             try{
@@ -158,10 +172,12 @@ partial class Luz {
                     using(request)return request.Set();
                 }
             }catch{return false;}
+#endif
         }
 
         [DllImport("kernel32.dll",CharSet=CharSet.Unicode,EntryPoint="GetFinalPathNameByHandleW",ExactSpelling=true)]
         static extern uint Resolved(SafeFileHandle handle,StringBuilder dest,uint size,uint flags);
+#if !LUMA_PARITY
         internal Bitmap Artwork(){return Picture(cover,Files)??NativeEmulatorArtwork159()??LocalArt159(nativeCover159,false)??SteamImage158("library_600x900.jpg",512,720,16000000);}
         internal Bitmap Background(){
             return Picture(background,Cached(background,"background.png")?session:Files,1600,900,28000000)??LocalArt159(nativeWall159,true)??SteamImage158("library_hero.jpg",1600,900,28000000);
@@ -171,6 +187,7 @@ partial class Luz {
             if(row==null||(row.hidden&&!row.unlocked)||!AwardPath(row.icon))return null;
             return Picture(row.icon,session,144,144,144*144);
         }
+#endif
         internal static Bitmap Picture(string path,string root,int width=512,int height=720,int pixels=16000000){
             try{
                 if(!LocalPath(path,root))return null;

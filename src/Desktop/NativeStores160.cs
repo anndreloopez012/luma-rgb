@@ -14,7 +14,11 @@ using Library160=NativeLibrary159;
 // commands, executable paths, URLs or evidence of a currently valid license.
 internal static partial class NativeStores160 {
     static readonly string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+#if LUMA_PARITY
+    static readonly string home=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview","Stores");
+#else
     static readonly string home=Path.Combine(local,@"LumaPC\Native159\Stores");
+#endif
     static readonly string archive=Path.Combine(home,"library.dat");
     static readonly string art=Path.Combine(home,"art");
     static readonly byte[] scope=Encoding.ASCII.GetBytes("Luma.Stores.160");
@@ -80,9 +84,10 @@ internal static partial class NativeStores160 {
         return Library160.LocalFolder(path);
     }
     static JavaScriptSerializer Json(){return new JavaScriptSerializer{MaxJsonLength=MaxBytes,RecursionLimit=14};}
-    static Title[] Saved(){
-        if(!Library160.LocalFile(archive,MaxBytes))return new Title[0];
-        byte[] bytes=ProtectedData.Unprotect(File.ReadAllBytes(archive),scope,DataProtectionScope.CurrentUser);
+    static Title[] Saved(){return ReadArchive(archive);}
+    static Title[] ReadArchive(string path){
+        if(!Library160.LocalFile(path,MaxBytes))return new Title[0];
+        byte[] bytes=ProtectedData.Unprotect(File.ReadAllBytes(path),scope,DataProtectionScope.CurrentUser);
         var raw=Json().Deserialize<Title[]>(Encoding.UTF8.GetString(bytes));
         if(raw==null||raw.Length>Limit)throw new InvalidDataException();
         return raw.Where(x=>x!=null).Select(x=>new Title(x.source,x.token,x.name)).ToArray();

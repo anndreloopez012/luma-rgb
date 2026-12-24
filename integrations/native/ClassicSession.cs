@@ -11,8 +11,14 @@ using W=System.Windows;
 internal sealed partial class ClassicHost {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out int process);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder name,int size);
+    static bool IsDesktop(IntPtr window){
+        var type=new System.Text.StringBuilder(128);
+        return GetClassName(window,type,type.Capacity)>0&&
+            new[]{"Progman","WorkerW","Shell_TrayWnd","Shell_SecondaryTrayWnd"}.Contains(type.ToString());
+    }
     static string SchemeFile(Game g){return Path.Combine(Home,"power-"+NativeLibrary159.NativeHash(g.id)+".txt");}
-    int PowerMode(Game g){
+    internal int PowerMode(Game g){
         if(test)return -1;
         int mode;string f=SchemeFile(g);
         try{if(NativeLibrary159.LocalFile(f,8)&&Int32.TryParse(File.ReadAllText(f),out mode)&&mode>=0&&mode<=2)return mode;}catch{}
@@ -54,7 +60,7 @@ internal sealed partial class ClassicHost {
         Process p=null;
         try{
             p=Process.GetProcessById(pid);
-            var same=NativeLibrary159.Active(p.MainModule.FileName,pid,p.StartTime.ToUniversalTime().Ticks);
+            var same=ClassicRemote.Active(p.MainModule.FileName,pid,p.StartTime.ToUniversalTime().Ticks);
             if(same!=null&&same.id==g.id)return p;
         }catch{}
         if(p!=null)p.Dispose();return null;
@@ -69,27 +75,30 @@ internal sealed partial class ClassicHost {
             if(!disposed)launch.Art(ticket,art.box,art.logo,art.photo);
         }catch{}
     }
-    readonly System.Collections.Generic.HashSet<string> installing=new System.Collections.Generic.HashSet<string>();
+    internal static bool ReturnAllowed(long absent,string name,bool desktop){
+        if(absent<0||absent>3900)return false;
+        return desktop||new[]{"steam","steamwebhelper","galaxyclient","epicgameslauncher","gamingapp"}.Contains(name);
+    }
+    void RestoreAfterGame(long absent){
+        try{
+            var foreground=GetForegroundWindow();
+            int pid;GetWindowThreadProcessId(foreground,out pid);
+            string name="";bool desktop=foreground==IntPtr.Zero;
+            if(pid>0)using(var owner=Process.GetProcessById(pid)){
+                name=owner.ProcessName.ToLowerInvariant();
+                if(name=="explorer")desktop=IsDesktop(foreground);
+            }
+            if(!ReturnAllowed(absent,name,desktop))return;
+            var window=W.Window.GetWindow(surface);
+            if(window==null||foreground!=GetForegroundWindow())return;
+            if(window.WindowState==W.WindowState.Minimized)window.WindowState=W.WindowState.Maximized;
+            window.Activate();
+        }catch{}
+    }
     async void Dispatch(Game g,string action){
         if(test||disposed||g==null||!all.Contains(g))return;
         if(action=="xbox-confirmed"||action=="install-confirmed"){
-            if(!installing.Add(g.id)){Notice("Hay una solicitud en curso para "+g.name);Return();return;}
-            try{
-                Notice("Solicitud de instalación · "+g.name);
-                string status=await Task.Run(()=>action=="xbox-confirmed"?NativeStores160.DownloadXbox(g):NativeStores160.Install(g));
-                if(disposed)return;
-                Notice(!String.IsNullOrEmpty(status)?status:"Solicitud enviada a "+g.source);
-                if(String.IsNullOrEmpty(status)){
-                    for(int n=0;n<30&&!disposed;n++){
-                        await Task.Delay(n==0?3000:30000);
-                        if(disposed)return;
-                        bool ready=await Task.Run(()=>NativeLibrary159.Read().Any(v=>v.id==g.id));
-                        if(!disposed&&ready){Refresh();break;}
-                    }
-                }
-            }catch{if(!disposed)Notice("No se pudo confirmar la instalación.");}
-            finally{installing.Remove(g.id);if(!disposed)Return();}
-            return;
+            installs.Confirmed(g,action=="xbox-confirmed");Motion();return;
         }
         if(action!="play"||g.start==null||pending){Return();return;}
         pending=true;music.SetActive(false);sky.SetActive(false);
@@ -97,31 +106,43 @@ internal sealed partial class ClassicHost {
         LoadSplash(g,ticket);
         try{
             Notice("Abriendo "+g.name);
-            string reason=await Task.Run(()=>NativeLibrary159.Launch(g));
+            ClassicSaves.Session saves=null;
+            string protection=await Task.Run(()=>ClassicSaves.Prepare(g,out saves));
+            if(disposed)return;
+            if(!String.IsNullOrEmpty(protection)){Notice(protection);launch.Fail(ticket,protection);return;}
+            string reason=await Task.Run(()=>ClassicRemote.Launch(g));
             if(disposed)return;
             if(!String.IsNullOrEmpty(reason)){Notice(reason);launch.Fail(ticket,reason);return;}
-            var wait=Stopwatch.StartNew();
+            var wait=Stopwatch.StartNew();long lastGameFocus=0;
             while(!disposed&&wait.Elapsed.TotalMinutes<3){
                 await Task.Delay(430);if(disposed)return;
                 using(var p=await Task.Run(()=>Match(g))){
                     if(disposed)return;
-                    if(p==null)continue;
-                    launch.Success(ticket);order.Push(g.id);Save();Cards();
-                    var watch=Stopwatch.StartNew();
-                    lease=new GamePower(PowerMode(g));
+                    if(p==null){
+                        string failed=ClassicRemote.Failure(g);
+                        if(failed!=""){Notice(failed);launch.Fail(ticket,failed);return;}
+                        continue;
+                    }
+                    lastGameFocus=wait.ElapsedMilliseconds;
+                    launch.Success(ticket);Observed(g.id);
+                    if(onRunning!=null)onRunning(g,p.Id,p.StartTime.ToUniversalTime().Ticks);
+                    PrepareGame(g,p.Id,p.StartTime.ToUniversalTime().Ticks);ClassicCommunity.Session(g.name);
+                    if(onRunning==null)lease=new GamePower(PowerMode(g));
                     try{
-                        while(!disposed&&!p.HasExited)await Task.Delay(580);
-                        long seconds;order.played160.TryGetValue(g.id,out seconds);
-                        order.played160[g.id]=seconds+(long)watch.Elapsed.TotalSeconds;Save();
-                    }finally{lease.Dispose();lease=null;}
+                        while(!disposed&&!p.HasExited){
+                            await Task.Delay(580);
+                            UpdateElapsed(false);
+                            int front;
+                            if(GetWindowThreadProcessId(GetForegroundWindow(),out front)!=0&&front==p.Id)lastGameFocus=wait.ElapsedMilliseconds;
+                        }
+                    }finally{if(lease!=null)lease.Dispose();lease=null;EndContext();}
                     if(disposed)return;
                     if(groups[group]=="Recientes")Category(group);
-                    int current;
-                    GetWindowThreadProcessId(GetForegroundWindow(),out current);
-                    string name="";
-                    try{using(var fg=Process.GetProcessById(current))name=fg.ProcessName.ToLowerInvariant();}catch{}
-                    if(current==0||new[]{"steam","steamwebhelper","galaxyclient","epicgameslauncher","gamingapp"}.Contains(name))
-                        W.Window.GetWindow(surface).Activate();
+                    RestoreAfterGame(wait.ElapsedMilliseconds-lastGameFocus);
+                    if(saves!=null&&p.HasExited){
+                        var result=await Task.Run(()=>saves.Finish());
+                        if(!disposed&&!String.IsNullOrEmpty(result))Notice(result);
+                    }
                     return;
                 }
             }
@@ -130,6 +151,6 @@ internal sealed partial class ClassicHost {
                 launch.Fail(ticket,message);Notice(message);
             }
         }catch{if(!disposed){launch.Fail(ticket,"Comprueba el juego y su tienda.");Notice("Comprueba el juego y su tienda.");}}
-        finally{pending=false;if(!disposed)Return();}
+        finally{EndContext();pending=false;if(!disposed)Return();}
     }
 }

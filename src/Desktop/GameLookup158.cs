@@ -29,6 +29,7 @@ partial class Luz {
     }
 
     internal sealed partial class GameData156 {
+#if !LUMA_PARITY
         static string LocalSteamId158(string image){
             const string common=@"\steamapps\common\";
             int off=image.IndexOf(common,StringComparison.OrdinalIgnoreCase);
@@ -57,7 +58,22 @@ partial class Luz {
                 .Take(2).ToArray();
             return matches.Length==1?matches[0]:null;
         }
+#endif
         internal static GameData156 Resolve158(IntPtr hwnd,int pid){
+#if LUMA_PARITY
+            // The same PID, birth time and image that own the launch must
+            // still own this window. Never infer a title from the last card.
+            if(hwnd==IntPtr.Zero||pid<=4)return null;
+            try{
+                using(var app=Process.GetProcessById(pid)){
+                    long birth=app.StartTime.ToUniversalTime().Ticks;
+                    var game=ClassicRemote.Active(app.MainModule.FileName,pid,birth);
+                    int owner;
+                    if(game==null||app.HasExited||GetWindowThreadProcessId(hwnd,out owner)==0||owner!=pid)return null;
+                    return FromNative161(game,pid,birth);
+                }
+            }catch{return null;}
+#else
             var rich=Read(hwnd);
             try{
                 if(rich!=null){
@@ -89,6 +105,7 @@ partial class Luz {
                     return result;
                 }
             }catch{return rich;}
+#endif
         }
         internal static GameData156 FromEntry158(ConsoleLibrary80.Entry entry,int pid,long birth){
             if(entry==null)return null;
