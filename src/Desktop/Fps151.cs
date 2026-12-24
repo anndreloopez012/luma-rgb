@@ -50,8 +50,9 @@ partial class Luz {
             return new Rectangle(x,y,w,h);
         }
     }
-    sealed class Counter151:Form {
+    sealed partial class Counter151:Form {
         FpsStyle151 theme;
+        Hud155 extra;
         string number;
         float unit;
         internal Counter151(){
@@ -69,14 +70,15 @@ partial class Luz {
             if(m.Msg==0x21){m.Result=(IntPtr)3;return;}
             base.WndProc(ref m);
         }
-        internal void Present(FpsStyle151 style,Rectangle area,float scale,int value,bool show=true){
+        internal void Present(FpsStyle151 style,Rectangle area,float scale,int value,bool show=true,Hud155 metrics=null){
             string next=value>0&&value<=10000?value.ToString(CultureInfo.InvariantCulture):"—";
-            var box=style.Place(area,scale,next.Length);
-            if(theme==style&&number==next&&Bounds==box&&Visible)return;
-            theme=style;number=next;unit=style.size*scale;
+            var box=metrics==null?style.Place(area,scale,next.Length):metrics.Place(style,area,scale);
+            if(theme==style&&number==next&&extra==metrics&&Bounds==box&&Visible)return;
+            theme=style;number=next;extra=metrics;unit=style.size*scale;
             if(Bounds!=box){
                 Bounds=box;
-                using(var path=Luz.Round(0,0,box.Width,box.Height,(int)Math.Ceiling(unit*.39)))Region=new Region(path);
+                int radius=(int)Math.Ceiling((metrics==null?unit:box.Width/Hud155.Width)*.39);
+                using(var path=Luz.Round(0,0,box.Width,box.Height,radius))Region=new Region(path);
             }
             if(show&&!Visible)Show();
             Invalidate();
@@ -86,6 +88,7 @@ partial class Luz {
             var g=e.Graphics;
             g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
             var tone=Color.FromArgb(255,Color.FromArgb(theme.color));
+            if(extra!=null){extra.Draw(g,ClientSize,number,tone);return;}
             var luma=(tone.R*299+tone.G*587+tone.B*114)/1000;
             if(luma<92){g.Clear(Color.FromArgb(235,242,247));}
             using(var ink=new SolidBrush(tone))
@@ -119,6 +122,7 @@ partial class Luz {
         bool allow=false;
         try{using(var k=Registry.CurrentUser.OpenSubKey(key))if(k!=null){
             fps151=FpsStyle151.Parse(k.GetValue("Fps151") as string)??fps151;
+            metricMask155=Hud155.Decode(k.GetValue("Metrics155"));
             allow=1.Equals(k.GetValue("FpsStartRtss151"));
         }}catch{}
         fpsToggle151=new ToolStripMenuItem("Mostrar FPS"){Checked=fps151.on};
@@ -142,6 +146,7 @@ partial class Luz {
         try{using(var k=Registry.CurrentUser.CreateSubKey(key))k.SetValue("Fps151",next.Fields);}catch{}
         if(!next.on){
             Interlocked.Increment(ref launch151);display151=null;errorRtss151="";
+            trace155=null;hud155=null;
             if(counter151!=null){counter151.Dispose();counter151=null;}
         }
         // A restored preference never starts a second program on login.
@@ -309,7 +314,9 @@ partial class Luz {
             if(counter151==null||counter151.IsDisposed)counter151=new Counter151();
             float scale=1;
             try{scale=Math.Max(1,Math.Min(3,Dpi151(h)/96f));}catch(EntryPointNotFoundException){}
-            counter151.Present(fps151,Screen.FromHandle(h).Bounds,scale,n);
+            var area=Screen.FromHandle(h).Bounds;
+            if(sheet154!=null&&sheet154.Visible)area=Hud155.ClearPanel(area,sheet154.Bounds);
+            counter151.Present(fps151,area,scale,n,true,CurrentHud155());
         }catch(Exception){if(counter151!=null&&!counter151.IsDisposed)counter151.Hide();}
     }
     [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="GetDpiForWindow")]

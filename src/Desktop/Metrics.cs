@@ -138,6 +138,7 @@ partial class Luz
         bool active=foreground!=""&&String.Equals(foreground,PadName61(path),StringComparison.OrdinalIgnoreCase);
         if(active&&title=="")title=foreground;
         performance128.Add(point,id,title,active);
+        if(fps151.on && metricMask155!=0) trace155=performance128.Trace145();
         PublishWidget129(point);
     }
     readonly List<string> history = new List<string>();

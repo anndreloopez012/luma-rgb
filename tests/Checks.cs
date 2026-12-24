@@ -26,6 +26,7 @@ static class Checks
         }
         Luz.CheckHome153(Check);
         Luz.CheckPanels154(Check);
+        Luz.CheckMetrics155(Check);
         Luz.CheckPadNavigation153(Check);
         Luz.CheckGallery152(Check,null);
         Luz.CheckCentro145();
