@@ -1983,6 +1983,7 @@ partial class Luz : Form
         bool first;
         show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\LumaPC.Open", out first);
         var dock154=PanelArg154(args);
+        if(!first&&args.Contains("--biblioteca-luma")){Signal154("Library159");return;}
         if(!first&&dock154!=null){Signal154(dock154);return;}
         Route116(args);
         if (!first)
@@ -2011,6 +2012,7 @@ partial class Luz : Form
         if(args.Length==1 && args[0]=="--equipo")f.BeginInvoke((Action)delegate{f.Devices51();});
         f.StartMacros51();
         f.BeginPanels154(dock154);
+        f.BindLibrary159(args.Contains("--biblioteca-luma"));
         f.StartApps155();
         if (args.Length == 0||args.Contains("--bienvenida"))f.Show();
         if(args.Contains("--bienvenida"))f.Tour80();

@@ -86,6 +86,8 @@ partial class Luz {
             if(rhythm.ElapsedMilliseconds>=scan115){
                 scan115=rhythm.ElapsedMilliseconds+1600;
                 games115=edition110.Has("playnite")||any&&(general||rules.Any(r=>r.enabled&&r.key.StartsWith("pn")))?Smart115.ConsoleGames(stream115):new string[0];
+                var nativeActive=RunningNative159();
+                if(nativeActive.Length>0)games115=nativeActive;
                 if(heldExe115!=""&&!String.Equals(path,heldExe115,StringComparison.OrdinalIgnoreCase)&&!Running115(heldExe115))heldExe115="";
             }
             // An explicit Playnite rule distinguishes two titles in the same emulator.

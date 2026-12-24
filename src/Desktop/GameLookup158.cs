@@ -68,6 +68,8 @@ partial class Luz {
                     }
                     return rich;
                 }
+                var emulator=NativeEmulator159(pid);
+                if(emulator!=null)return emulator;
                 using(var app=Process.GetProcessById(pid)){
                     long birth=app.StartTime.ToUniversalTime().Ticks;
                     bool marked=Marker158(pid,birth);
@@ -75,6 +77,7 @@ partial class Luz {
                     try{
                         var image=app.MainModule.FileName;
                         if(!GameExit155.Eligible(image))return null;
+                        if(!marked){var local=NativePc159(pid,birth,image);if(local!=null)return local;}
                         steam=LocalSteamId158(image);
                     }catch{if(!marked)return null;}
                     if(!marked&&steam=="")return null;

@@ -29,7 +29,8 @@ partial class Luz {
         bool rgb=edition110.Has("lighting"),mobile=edition110.Has("mobile"),pad=edition110.Has("controllers");
         bool console=System.IO.File.Exists(PlaynitePath);
         add(0,0xe7fc,"Biblioteca",console?"Abrir Playnite a pantalla completa":"Añadir Playnite a esta PC","consola jugar amigos logros tienda sofa salón",()=>{if(console)Route154("Home");else Modules123();});
-        add(0,0xe8f1,"Mis juegos","Buscar en la biblioteca y favoritos","steam epic gog xbox recientes instalados juegos playnite",()=>Navigate57(3));
+        add(0,0xe8f1,"Luma nativa","Biblioteca local en vista previa","lanzador juegos nativos sin playnite consola",OpenNative159);
+        add(3,0xe8f1,"Mis juegos","Buscar en la biblioteca y favoritos","steam epic gog xbox recientes instalados juegos playnite",()=>Navigate57(3));
         add(0,0xe73e,"Preparar partida","Revisar mandos, sonido y conexión","chequeo jugadores amigos local streaming prueba antes",Prepare152);
         add(0,0xe839,"Streaming",edition110.handheld?"Recibir juegos del escritorio":"Compartir juegos con Moonlight","transmision sunshine winpollo",()=>RunModule110("Stream110"));
         add(0,0xe950,"Emuladores","Consolas, mandos e idioma","juegos switch eden firmware actualizaciones llaves",()=>RunModule110("Emulators110"));
@@ -108,6 +109,7 @@ partial class Luz {
     }
     void MenuTray115(ContextMenuStrip ctx){
         ctx.Items.Add("Abrir Luma",null,delegate{OpenWindow153();});
+        ctx.Items.Add("Luma · Biblioteca nativa",null,delegate{OpenNative159();});
         ctx.Items.Add("Buscar en Luma   ·   Ctrl + K",null,delegate{Explore153(true);});
         ctx.Items.Add(new ToolStripSeparator());
         ctx.Items.Add("Perfiles inteligentes…",null,delegate{OpenSmart115();});

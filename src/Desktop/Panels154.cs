@@ -47,7 +47,7 @@ partial class Luz {
         return false;
     }
     void StopPanels154(){
-        stopSheet154=true;routeTicket154++;
+        stopSheet154=true;routeTicket154++;EndLibrary159();
         if(wide154!=null)RestoreHost156();
         if(sheet154!=null)sheet154.End(false);
         DropCurtain156();
@@ -166,6 +166,11 @@ partial class Luz {
     }
     async void Route154(string route){
         if(!routes154.Contains(route))return;
+        if(HasNative159&&(route=="Home"||route=="Library"||route=="Classic"||route=="Search")){
+            Focus154(native159.Handle);
+            if(route=="Search")native159.Find();
+            return;
+        }
         if(wide154!=null){LeaveWide156(false);if(wide154!=null)return;}
         int token=++routeTicket154;
         try{

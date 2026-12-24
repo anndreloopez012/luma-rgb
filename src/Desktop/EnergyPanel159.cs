@@ -27,7 +27,9 @@ partial class Luz {
                 string file=ImageFile158(origin.previous);
                 if(!SharedEngine158(file))key=ExeKey115(file);
             }
-            draft159=EnergyRule159(app.book115,key,CurrentTitle156)??new Smart115.Rule();
+            var picked=app.pickedPower159;
+            if(picked!=null)key=ConsoleLibrary80.Key(picked.guid);
+            draft159=EnergyRule159(app.book115,key,picked!=null?picked.name:CurrentTitle156)??new Smart115.Rule();
         }
         async void ReadPower159(){
             if(busy159||preview)return;
@@ -84,7 +86,7 @@ partial class Luz {
             dirty159=true;alert159="";
         }
         void PowerGames159(){
-            if(!preview)library159=ConsoleLibrary80.Read().items.Values.Where(x=>x.installed&&!x.downloading).OrderBy(x=>x.name).ToArray();
+            if(!preview)library159=app.PowerSources159().OrderBy(x=>x.name).ToArray();
             if(gameOffset159>=library159.Length)gameOffset159=0;
             alert159="";Sub("powerGames");
         }

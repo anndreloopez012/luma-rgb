@@ -36,6 +36,7 @@ static class Checks
         Luz.CheckSystem159(Check);
         NativeLibraryChecks159.Run(Check);
         NativeEmuChecks159.Run(Check);
+        Luz.CheckNativeView159(Check);
         Luz.CheckFeed156(Check);
         Luz.CheckData156(Check);
         Luz.CheckMetrics155(Check);

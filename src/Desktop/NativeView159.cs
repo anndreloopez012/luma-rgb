@@ -1,0 +1,271 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Diagnostics;
+using System.IO;
+using System.Drawing;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using System.Web.Script.Serialization;
+using Title159=NativeLibrary159.Entry;
+
+partial class Luz {
+    NativeView159 native159;
+    internal static string NativePrefs159{get{return Path.Combine(DataDir,"biblioteca-local159.json");}}
+    internal sealed class NativeOrder159 {
+        public List<string> favorites=new List<string>(),recent=new List<string>();
+        internal void Push(string id){
+            recent.Remove(id);recent.Insert(0,id);if(recent.Count>256)recent.RemoveRange(256,recent.Count-256);
+        }
+        internal void Star(string id){if(!favorites.Remove(id))favorites.Insert(0,id);}
+        internal Title159[] Filter(IEnumerable<Title159> all,string group,string term){
+            var query=all.Where(x=>String.IsNullOrWhiteSpace(term)||
+                System.Globalization.CultureInfo.CurrentCulture.CompareInfo.IndexOf(x.name,term.Trim(),
+                    System.Globalization.CompareOptions.IgnoreCase|System.Globalization.CompareOptions.IgnoreNonSpace)>=0);
+            if(group=="Favoritos"||group=="Recientes"){
+                var list=group=="Favoritos"?favorites:recent;
+                return query.Where(x=>list.Contains(x.id)).OrderBy(x=>list.IndexOf(x.id)).ToArray();
+            }
+            return query.Where(x=>group=="Instalados"||x.source==group).OrderBy(x=>x.name,StringComparer.CurrentCultureIgnoreCase).ToArray();
+        }
+        internal static NativeOrder159 Read(string path){
+            if(!File.Exists(path))return new NativeOrder159();
+            if(new FileInfo(path).Length>1048576)throw new InvalidDataException();
+            var data=new JavaScriptSerializer().Deserialize<NativeOrder159>(File.ReadAllText(path));
+            if(data==null||data.favorites==null||data.recent==null||data.recent.Count>256||
+                data.favorites.Concat(data.recent).Any(x=>String.IsNullOrEmpty(x)||x.Length>144))throw new InvalidDataException();
+            return data;
+        }
+    }
+    bool HasNative159{get{return native159!=null&&!native159.IsDisposed&&native159.Visible;}}
+    void OpenNative159(){
+        if(Disposing||IsDisposed)return;
+        if(wide154!=null)LeaveWide156(false);
+        if(sheet154!=null)sheet154.End(false);
+        if(!HasNative159){
+            native159=new NativeView159(this,false);
+            native159.Icon=Icon;native159.Show();
+        }
+        Focus154(native159.Handle);
+    }
+    sealed partial class NativeView159:Form{
+        readonly bool preview;
+        readonly Luz app;
+        readonly Stopwatch watch=Stopwatch.StartNew();
+        readonly Timer frame=new Timer{Interval=28};
+        readonly PadGesture153 gesture=new PadGesture153();
+        NativeOrder159 order=new NativeOrder159();
+        Title159[] all=new Title159[0],visible=new Title159[0];
+        string[] groups={"Instalados","Recientes","Favoritos"};
+        int group,at,keyboardAt,hoverTop=-1;
+        bool grid,keyboard,detail,busy,invalidPrefs;
+        long changed,alertUntil;
+        string alert="",term="",typed="";
+        const string letters="ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789 -<";
+        const int cols=8,capacity=16;
+        Title159 Selected{get{return at>=0&&at<visible.Length?visible[at]:null;}}
+        bool More{get{return !grid&&visible.Length>10&&at==10;}}
+        int Slots{get{return grid?visible.Length:Math.Min(11,visible.Length);}}
+        internal NativeView159(Luz host,bool test){
+            app=host;preview=test;
+            AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;KeyPreview=true;
+            FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
+            Bounds=preview?new Rectangle(0,0,1600,900):Screen.FromHandle(app.Handle).Bounds;
+            BackColor=Color.FromArgb(7,14,27);Text="Luma · Biblioteca nativa";
+            if(!preview){
+                try{order=NativeOrder159.Read(NativePrefs159);}catch{invalidPrefs=true;Say("No se pudo leer tu lista. Se conserva la copia local.");}
+                Shown+=delegate{frame.Start();Scan();};
+                Activated+=delegate{gesture.Reset();Invalidate();};
+                Deactivate+=delegate{gesture.Reset();};
+                frame.Tick+=delegate{
+                    bool foreground=GetForegroundWindow()==Handle&&app.sheet154==null&&Enabled;
+                    if(!foreground){gesture.Reset();frame.Interval=160;return;}
+                    frame.Interval=!quiet129&&watch.ElapsedMilliseconds-changed<330?16:35;
+                    try{
+                        Keys key=gesture.Step(PadInput60(true,app),watch.ElapsedMilliseconds);
+                        if(key!=Keys.None)Input(key);
+                    }catch{gesture.Reset();}
+                    if(IsDisposed)return;
+                    if(alert!=""&&watch.ElapsedMilliseconds> alertUntil){alert="";Invalidate();}
+                    if(frame.Interval==16||busy||DateTime.Now.Minute!=timeMinute)Invalidate();
+                };
+            }
+        }
+        protected override void Dispose(bool disposing){
+            if(disposing){frame.Stop();frame.Dispose();FreeArt159();}
+            base.Dispose(disposing);
+        }
+        void Say(string text){alert=text??"";alertUntil=watch.ElapsedMilliseconds+3900;Invalidate();}
+        void Store(){
+            if(preview)return;
+            if(invalidPrefs){Say("Lista en modo de lectura.");return;}
+            try{Smart115.Atomic(NativePrefs159,new JavaScriptSerializer().Serialize(order));}catch{Say("No se pudo guardar tu lista.");}
+        }
+        void SetItems(Title159[] source){
+            var old=groups[group];all=source;
+            var stores=new[]{"Steam","Epic","GOG","Xbox","Local"};
+            var sources=all.Select(x=>x.source).Distinct().ToArray();
+            groups=new[]{"Instalados","Recientes","Favoritos"}.Concat(stores.Where(sources.Contains)).Concat(sources.Except(stores).OrderBy(x=>x)).ToArray();
+            group=Math.Max(0,Array.IndexOf(groups,old));Filter();
+        }
+        async void Scan(){
+            if(busy||preview)return;
+            busy=true;Invalidate();
+            try{
+                var items=await Task.Run(()=>NativeLibrary159.Read());
+                if(IsDisposed)return;
+                SetItems(items);
+                app.nativeList159=items;
+            }catch{if(!IsDisposed)Say("No se pudo actualizar la biblioteca.");}
+            finally{if(!IsDisposed){busy=false;Invalidate();}}
+        }
+        void Filter(){
+            visible=order.Filter(all,groups[group],term);
+            at=0;hoverTop=-1;detail=false;Change();
+        }
+        void Change(){
+            changed=watch.ElapsedMilliseconds;
+            if(!preview)WarmArt159();
+            Invalidate();
+        }
+        void PointAt(int index){
+            hoverTop=-1;
+            index=Math.Max(0,Math.Min(Slots-1,index));
+            if(index==at)return;
+            at=index;if(More)detail=false;Change();
+        }
+        void Tab(int index){
+            group=(index+groups.Length)%groups.Length;
+            Filter();
+        }
+        void Star(){
+            if(Selected==null||More)return;
+            var id=Selected.id;order.Star(id);Store();
+            if(groups[group]=="Favoritos"){
+                int old=at;Filter();PointAt(old);
+            }
+            if(!invalidPrefs)Say(order.favorites.Contains(id)?"Añadido a Favoritos":"Eliminado de Favoritos");
+        }
+        void FullGrid(){
+            if(More)at=0;
+            grid=!grid;detail=false;
+            if(!grid&&at>=10)at=10;
+            Change();
+        }
+        internal void Find(){
+            keyboard=true;detail=false;typed=term;keyboardAt=0;hoverTop=-1;Change();
+        }
+        void NewSearch(){
+            term=typed.Trim();keyboard=false;grid=term!="";group=0;Filter();
+        }
+        void Character(int index){
+            if(index<0||index>=letters.Length)return;
+            char ch=letters[index];
+            if(ch=='<'){if(typed.Length>0)typed=typed.Substring(0,typed.Length-1);}
+            else if(typed.Length<32)typed+=ch;
+            Invalidate();
+        }
+        async void AddLocal(){
+            if(preview||busy)return;
+            using(var dialog=new OpenFileDialog{Filter="Juego de PC (*.exe)|*.exe",Title="Añadir juego instalado",RestoreDirectory=true,CheckFileExists=true}){
+                if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+                string file=dialog.FileName;
+                busy=true;
+                string result;
+                try{result=await Task.Run(()=>NativeLibrary159.AddLocal(file));}catch{result="No se pudo añadir el juego.";}
+                if(IsDisposed)return;
+                busy=false;
+                if(result==""){term="";group=0;Scan();}else Say(result);
+            }
+        }
+        internal void Played159(string id){
+            order.Push(id);Store();
+            if(groups[group]=="Recientes")Filter();else Invalidate();
+        }
+        async void Launch(){
+            var item=Selected;
+            if(preview||item==null||More||busy)return;
+            busy=true;Say("Abriendo "+item.name);
+            string msg;
+            try{msg=await Task.Run(()=>NativeLibrary159.Launch(item));}catch{msg="No se pudo iniciar el juego.";}
+            if(IsDisposed)return;
+            busy=false;gesture.Reset();
+            if(msg==""){
+                detail=false;
+                app.nativeDeadline159=DateTime.UtcNow.AddMinutes(3);app.nativeRequest159=item.id;app.scan115=app.next115=0;
+            }else Say(msg);
+            Invalidate();
+        }
+        void TopAction159(int index){
+            if(index==0)Find();else if(index==1)FullGrid();
+            else if(index==2)Scan();else if(index==3)AddLocal();
+            else if(index==4&&!preview)app.Panel154(true);
+            else if(index==5&&!preview)Close();
+        }
+        internal void Input(Keys k){
+            if(ending159||IsDisposed)return;
+            bool ok=k==Keys.Enter||k==Keys.Space;
+            if(keyboard){
+                if(k==Keys.Escape){keyboard=false;Invalidate();return;}
+                if(k==Keys.Y){NewSearch();return;}
+                if(k==Keys.X||k==Keys.Back)Character(letters.Length-1);
+                else if(k==Keys.Left||k==Keys.Right)keyboardAt=(keyboardAt+letters.Length+(k==Keys.Left?-1:1))%letters.Length;
+                else if(k==Keys.Up||k==Keys.Down)keyboardAt=(keyboardAt+letters.Length+(k==Keys.Up?-10:10))%letters.Length;
+                else if(ok)Character(keyboardAt);
+                Invalidate();return;
+            }
+            if(k==Keys.Escape||k==Keys.Back){
+                if(hoverTop>=0){hoverTop=-1;Invalidate();}
+                else if(detail){detail=false;Change();}
+                else if(term!=""){term="";grid=false;Filter();}
+                else if(grid)FullGrid();
+                else if(!preview){ending159=true;Close();}
+                return;
+            }
+            if(busy)return;
+            if(k==Keys.X){Star();return;}
+            if(k==Keys.Y){Find();return;}
+            if(k==Keys.PageUp||k==Keys.PageDown){Tab(group+(k==Keys.PageUp?-1:1));return;}
+            if(k==Keys.BrowserForward||k==Keys.BrowserBack){FullGrid();return;}
+            if(hoverTop>=0){
+                if(ok)TopAction159(hoverTop);
+                else if(k==Keys.Down)hoverTop=-1;
+                else if(k==Keys.Left||k==Keys.Right)hoverTop=(hoverTop+6+(k==Keys.Left?-1:1))%6;
+                Invalidate();return;
+            }
+            if(detail){
+                if(k==Keys.Up||k==Keys.Down)detail=false;
+                else if(k==Keys.Left||k==Keys.Right)action159=(action159+3+(k==Keys.Right?1:-1))%3;
+                else if(ok){if(action159==0)Launch();else if(action159==1)Star();else OpenEnergyForSelected159();}
+                Invalidate();return;
+            }
+            if(k==Keys.Left||k==Keys.Right){PointAt(at+(k==Keys.Right?1:-1));return;}
+            if(k==Keys.Up){
+                if(grid&&at>=cols&&!detail)PointAt(at-cols);
+                else{hoverTop=0;Invalidate();}
+            }else if(k==Keys.Down&&grid&&!detail)PointAt(at+cols);
+            else if(k==Keys.Down&&Selected!=null&&!More){detail=true;action159=0;Change();}
+            else if(ok){
+                if(More)FullGrid();
+                else if(Selected!=null)Launch();
+                else if(group!=0||term!=""){term="";Tab(0);}
+                else AddLocal();
+            }
+        }
+        bool ending159;
+        protected override bool ProcessCmdKey(ref Message msg,Keys key){
+            if(keyboard&&(key>=Keys.A&&key<=Keys.Z||key>=Keys.D0&&key<=Keys.D9||key==Keys.Space)){
+                if(typed.Length<32)typed+=(char)(int)key;
+                Invalidate();return true;
+            }
+            if(keyboard&&key==Keys.Enter){NewSearch();return true;}
+            if(key==Keys.F5){Scan();return true;}
+            if(key==Keys.Tab){FullGrid();return true;}
+            if(key==Keys.Escape||key==Keys.Back||key==Keys.Enter||key==Keys.Space||
+                key==Keys.Y||key==Keys.X||key==Keys.PageUp||key==Keys.PageDown||key>=Keys.Left&&key<=Keys.Down){
+                Input(key);return true;
+            }
+            return base.ProcessCmdKey(ref msg,key);
+        }
+    }
+}

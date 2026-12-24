@@ -208,6 +208,7 @@ Name: "{userprograms}\Luma Deck\Configurar Luma Deck"; Filename: "{sys}\WindowsP
 Name: "{userprograms}\Luma Deck\Guía de Luma Deck"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\Integraciones\Playnite\Guia-Playnite.md"""; IconFilename: "{app}\Luma-120.ico"; Tasks: playnite
 #endif
 Name: "{userprograms}\Luma · Modo seguro"; Filename: "{app}\Luma.exe"; Parameters: "--seguro"; WorkingDir: "{app}"; IconFilename: "{app}\Luma-120.ico"
+Name: "{userprograms}\Luma · Biblioteca nativa"; Filename: "{app}\Luma.exe"; Parameters: "--biblioteca-luma"; WorkingDir: "{app}"; IconFilename: "{app}\Luma-120.ico"
 Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Luma-120.ico"
 Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Tasks: desktopicon
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup

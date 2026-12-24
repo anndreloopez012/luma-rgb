@@ -49,6 +49,13 @@ partial class Luz {
         var watch=Stopwatch.StartNew();
         var state=new ExitRoute158(InputTime158());
         try{
+            if(HasNative159){
+                var library=native159;
+                Focus154(library.Handle);
+                while(source.Alive&&watch.ElapsedMilliseconds<10000&&ticket==routeTicket154)await Task.Delay(100);
+                if(native159==library&&HasNative159&&ticket==routeTicket154&&GetForegroundWindow()==IntPtr.Zero)Focus154(library.Handle);
+                return;
+            }
             if(!System.IO.File.Exists(PlaynitePath)){Hint154("Activa Playnite en los módulos de Luma.");return;}
             // Keep the fullscreen window underneath during the game's teardown.
             IntPtr host=LauncherWindow154();

@@ -104,8 +104,10 @@ internal sealed class GameExit155 {
                 MatchSteam(image,id,File.ReadAllText(file.FullName));
         }
     }
+    internal static Func<string,int,long,bool> NativeSession159=null;
     static bool Known(string image,int pid,long birth){
-        return Eligible(image)&&(Emulator(image)||Playnite(pid,birth)||Steam(image));
+        var session=NativeSession159;
+        return Eligible(image)&&(Emulator(image)||Playnite(pid,birth)||Steam(image)||(session!=null&&session(image,pid,birth)));
     }
 
     static bool Trusted(SafeProcessHandle process){
