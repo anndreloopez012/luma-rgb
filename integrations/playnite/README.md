@@ -1,4 +1,4 @@
-# Luma Deck 1.26.0 para Playnite
+# Luma Deck 1.26.1 para Playnite
 
 ## Inicio Luma
 
@@ -17,7 +17,7 @@ Al volver de una ficha se recupera la selección. **B** cierra la búsqueda, la 
 
 ### Enlace con los paneles de Luma
 
-Luma Deck 1.26.0 y Luma 15.6 se comunican por eventos de Windows en la misma sesión. El complemento atiende once rutas explícitas en `Local\Luma.Playnite154.*`. Tanto `Home` como `Classic` vuelven al carril. `Library` y `Search` abren el catálogo general. `Orbit` abre Fondos y ambiente.
+Luma Deck 1.26.1 y Luma 15.6 se comunican por eventos de Windows en la misma sesión. El complemento atiende once rutas explícitas en `Local\Luma.Playnite154.*`. Tanto `Home` como `Classic` vuelven al carril. `Library` y `Search` abren el catálogo general. `Orbit` abre Fondos y ambiente.
 
 `Playing` señala un lanzamiento o partida. Cuando se identifica la ventana del juego, el evento temporal `Local\Luma.Playnite155.Game.<PID>.<ticks>` identifica una sola instancia por proceso y hora de creación. Los eventos no envían comandos ni rutas de archivos. La navegación de Playnite se pausa mientras el panel de Luma indica `Visible`. Al salir de la aplicación se liberan los receptores.
 
@@ -65,7 +65,7 @@ La fila navega por índice incluso si el control nativo aún no ha creado el con
 
 [Guía de controles](Guia-Playnite.md#mi-consola) · [Pruebas de la consola](Console90Tests.cs) · [Contrato de biblioteca](Library70.cs)
 
-Luma Deck 1.26.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
+Luma Deck 1.26.1 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
 
 | Vista | Acceso desde el mando |
 | --- | --- |
@@ -224,7 +224,7 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 .\manage.ps1 -Action Verify
 ```
 
-Comprueba que el registro contiene `Luma Deck 1.26.0` y `Luma · Biblioteca clásica | carril nativo`. Abre el menú con **B**, elige **Biblioteca** y vuelve al carril. Si aún no hay una colección activa y hay juegos instalados visibles, la primera sesión selecciona Instalados. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
+Comprueba que el registro contiene `Luma Deck 1.26.1` y `Luma · Biblioteca clásica | carril nativo`. Abre el menú con **B**, elige **Biblioteca** y vuelve al carril. Si aún no hay una colección activa y hay juegos instalados visibles, la primera sesión selecciona Instalados. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
 

@@ -30,6 +30,14 @@ public sealed partial class LumaCollections {
         game.Hidden=true;Check(!accepts(),"hidden");game.Hidden=false;
         game.IsRunning=false;Check(!accepts(),"exited");game.IsRunning=true;
         game.IsUninstalling=true;Check(!accepts(),"removing");game.IsUninstalling=false;
+        IntPtr patcher=new IntPtr(11),render=new IntPtr(12),other=new IntPtr(13);
+        Func<IntPtr,bool> valid=h=>h==render;
+        Check(Return145.ResolveWindow156(patcher,valid,()=>IntPtr.Zero)==IntPtr.Zero&&accepts(),
+            "no focus while a patcher has gone away, same game session still current");
+        Check(Return145.ResolveWindow156(patcher,valid,()=>render)==render,"bind replacement render window of pinned process");
+        Check(Return145.ResolveWindow156(IntPtr.Zero,valid,()=>other)==IntPtr.Zero,"reject unrelated replacement");
+        Check(Return145.ResolveWindow156(render,valid,()=>{throw new Exception("redundant query");})==render,
+            "no replacement or process lookup while exact window is live");
         long ticks=DateTime.UtcNow.Ticks;
         var summary=new Game70{id=id.ToString("D"),name="Vía Láctea",platform="Windows",source="Steam",provider=SteamLibraryId,storeId="1234",
             seconds=4567,cover=@"\\server\cover.png"};

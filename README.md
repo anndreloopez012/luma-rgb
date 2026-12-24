@@ -28,7 +28,7 @@
 
 **Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [30 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
 
-## En desarrollo · Luma 15.6 y Luma Deck 1.26.0
+## En desarrollo · Luma 15.6 y Luma Deck 1.26.1
 
 **Menú de partida.** Con el juego al frente, pulsa Casa + LB. La columna del juego reúne Continuar, Ajustes del mando, Ficha, Logros, Guías y notas y Cerrar juego. Pulsa izquierda para ver los accesos generales y derecha para volver a las acciones de la partida. Los datos disponibles se leen localmente de Playnite. Las notas del jugador no se publican en el Hub. La ficha de Steam puede mostrar un QR para consultar las guías de la comunidad. **X** abre la confirmación de cierre. Está disponible también desde Ajustes rápidos. Forzar el cierre de un juego verificado puede descartar el progreso sin guardar.
 

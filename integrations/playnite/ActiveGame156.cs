@@ -154,13 +154,26 @@ public sealed partial class LumaCollections {
         ActiveGame156 page156;
         long next156;
         bool reading156,visible156;
+        void Revoke156(){
+            if(verified!=null){using(verified)verified.Reset();verified=null;}
+            if(page156!=null){try{page156.Dispose();}finally{page156=null;}}
+        }
         internal async void Update156(bool first=false){
-            if(disposed||verified==null||reading156)return;
+            if(disposed||pid<=0||reading156)return;
             try{
-                var game=Current();
+                // An HWND can disappear for several seconds between patcher
+                // and game. Retain the publisher through that transition only
+                // while the original process, title and player still match.
+                var game=Session156();
                 if(game==null){
-                    if(page156!=null){page156.Dispose();page156=null;}
+                    Revoke156();
                     return;
+                }
+                long born=process.PinnedTicks155(pid);
+                if(born<=0){Revoke156();return;}
+                if(verified==null){
+                    verified=Presence155(pid,born);
+                    if(verified==null)return;
                 }
                 bool shown=owner.Paused154;
                 bool opening=shown&&!visible156;
@@ -169,8 +182,6 @@ public sealed partial class LumaCollections {
                 if(!first&&!opening&&(page156!=null&&(!shown||now<next156)))return;
                 reading156=true;
                 next156=now+TimeSpan.FromSeconds(16).Ticks;
-                long born=process.PinnedTicks155(pid);
-                if(born<=0)return;
                 var platforms=owner.api.Database.Platforms.ToDictionary(p=>p.Id,p=>p.Name);
                 var metadata=Summary70(game,platforms,new Dictionary<Guid,string>());
                 if(metadata==null)return;
@@ -187,7 +198,8 @@ public sealed partial class LumaCollections {
                     ActiveGame156.Encode(card,progress,target.art);
                     return card;
                 });
-                if(disposed||verified==null||target!=page156||Current()==null||born!=process.PinnedTicks155(pid))return;
+                if(disposed||verified==null||target!=page156)return;
+                if(Session156()==null||born!=process.PinnedTicks155(pid)){Revoke156();return;}
                 target.Publish(snapshot);
             }catch(Exception ex){
                 if(owner.logger!=null)owner.logger.Warn("Luma · ficha de partida "+ex.GetType().Name);

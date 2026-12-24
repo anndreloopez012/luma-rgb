@@ -293,7 +293,7 @@ public sealed partial class LumaCollections : GenericPlugin
                 File.WriteAllText(marker,"1");
             }
             var ours=db.FilterPresets.Where(x=>x.ShowInFullscreeQuickSelection).Select(x=>x.Name).ToList();
-            logger.Info("Luma Deck 1.26.0 | added="+changes.Count+" | tabs="+ours.Count+" | stores="+String.Join(",",stores.Values.Where(k=>ours.Contains(k)))+" | installed="+db.FilterPresets.Any(p=>p.ShowInFullscreeQuickSelection&&IsReady155(p)));
+            logger.Info("Luma Deck 1.26.1 | added="+changes.Count+" | tabs="+ours.Count+" | stores="+String.Join(",",stores.Values.Where(k=>ours.Contains(k)))+" | installed="+db.FilterPresets.Any(p=>p.ShowInFullscreeQuickSelection&&IsReady155(p)));
         }catch(Exception ex){logger.Error(ex,"Luma Deck collection sync failed");}
     }
 }

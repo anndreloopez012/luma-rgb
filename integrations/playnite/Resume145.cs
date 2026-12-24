@@ -69,10 +69,30 @@ public sealed partial class LumaCollections {
         internal static bool MayWake(bool wasPlaying,bool onConsole,bool sameWindow,bool menuVisible,bool current){
             return wasPlaying&&onConsole&&sameWindow&&!menuVisible&&current;
         }
-        bool LiveWindow(){
+        // Some games replace the launcher's HWND with a new render window
+        // inside the same process. The pinned handle and birth time, not the
+        // original window, identify the game. Only a focus operation needs a
+        // visible window, and even then never substitute an unrelated PID.
+        bool UsableWindow156(IntPtr handle){
             int current;
-            return !disposed&&window!=IntPtr.Zero&&pid>0&&GetWindowThreadProcessId(window,out current)!=0&&
-                current==pid&&process.Pinned145(pid)&&IsWindowVisible(window)&&IsWindowEnabled(window);
+            return handle!=IntPtr.Zero&&GetWindowThreadProcessId(handle,out current)!=0&&
+                current==pid&&IsWindowVisible(handle)&&IsWindowEnabled(handle);
+        }
+        internal static IntPtr ResolveWindow156(IntPtr prior,Func<IntPtr,bool> valid,Func<IntPtr> main){
+            if(valid(prior))return prior;
+            var next=main();
+            return next!=IntPtr.Zero&&valid(next)?next:IntPtr.Zero;
+        }
+        IntPtr MainWindow156(){
+            try{
+                using(var same=System.Diagnostics.Process.GetProcessById(pid))return same.MainWindowHandle;
+            }catch(ArgumentException){}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
+            return IntPtr.Zero;
+        }
+        bool LiveWindow(){
+            if(disposed||pid<=0||!process.Pinned145(pid))return false;
+            window=ResolveWindow156(window,UsableWindow156,MainWindow156);
+            return window!=IntPtr.Zero&&process.Pinned145(pid);
         }
         void Sample(object sender,EventArgs e){
             // Start-up only. No permanent timer or desktop polling while playing.
@@ -82,10 +102,10 @@ public sealed partial class LumaCollections {
                 int foreground=process.ForegroundPid();
                 if(foreground<=0||candidate==IntPtr.Zero||candidate!=GetForegroundWindow())return;
                 pid=foreground;window=candidate;
-                if(!LiveWindow()){window=IntPtr.Zero;return;}
+                // First assignment still requires the actual window witnessed
+                // in the foreground. Only later may its owner replace it.
+                if(!process.Pinned145(pid)||!UsableWindow156(candidate)){window=IntPtr.Zero;pid=0;return;}
                 scan.Stop();
-                if(Current()!=null)try{verified=Presence155(pid,process.PinnedTicks155(pid));}
-                catch(Exception ex){if(owner.logger!=null)owner.logger.Warn("Luma · identidad de la partida "+ex.GetType().Name);}
                 Update156(true);
                 SystemEvents.PowerModeChanged+=PowerChanged;listening=true;
                 owner.Queue70();
@@ -122,12 +142,16 @@ public sealed partial class LumaCollections {
                 Focus(shell);
             }catch(Exception ex){if(owner.logger!=null)owner.logger.Warn("Luma · reanudación "+ex.GetType().Name);}
         }
-        internal Game Current(){
+        Game Session156(){
             try{
-                if(owner.active145!=this||!owner.running||!owner.artActive||!LiveWindow())return null;
+                if(disposed||owner.active145!=this||!owner.running||!owner.artActive||!process.Pinned145(pid))return null;
                 var game=owner.api.Database.Games.Get(id);
                 return Match(game,id,provider,storeId,player,CurrentPlayer)?game:null;
             }catch{return null;}
+        }
+        internal Game Current(){
+            var game=Session156();
+            return game!=null&&LiveWindow()?game:null;
         }
         static bool ConsoleActive(Window shell){
             return shell!=null&&shell.IsActive&&shell.IsVisible&&new WindowInteropHelper(shell).Handle==GetForegroundWindow();
@@ -140,8 +164,7 @@ public sealed partial class LumaCollections {
         public void Dispose(){
             if(disposed)return;
             disposed=true;sleep.Suspend(false);
-            if(verified!=null){using(verified)verified.Reset();verified=null;}
-            if(page156!=null){try{page156.Dispose();}catch{}page156=null;}
+            try{Revoke156();}catch{}
             scan.Stop();scan.Tick-=Sample;
             try{if(listening)SystemEvents.PowerModeChanged-=PowerChanged;}
             finally{process.Dispose();}
