@@ -28,6 +28,7 @@ foreach($binary in 'Luma.exe','LumaUpdate.exe'){
     }
 }
 $files=[ordered]@{
+    'Guias/Biblioteca nativa y energia.md'='docs/BIBLIOTECA-NATIVA.md'
     'Guias/Mandos.md'='docs/MANDO-64.md'
     'Guias/Deck movil.md'='docs/HUB-152.md'
     'Guias/Escenas.md'='docs/GALERIA-152.md'
@@ -60,6 +61,8 @@ $label
    Si el panel no abre, busca Luma · Modo seguro en el menú Inicio.
 6. Toca la casa para ajustes rápidos. Pulsa casa + LB para el menú de juego.
    Usa LB y RB para cambiar de lado y B para volver. Win + G conserva Game Bar.
+7. Para probar la biblioteca propia abre Luma · Biblioteca nativa desde Inicio.
+   Consulta la guía de biblioteca y energía para ver qué funciones incluye la prueba.
 
 SHA-256 de $exe
 $hash
