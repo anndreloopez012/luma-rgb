@@ -152,10 +152,38 @@ internal sealed partial class ClassicHost {
         Require(panel.connected==8&&!panel.conflict&&panel.lit==128,"eighth physical seat");
         frame.pads=pads.Take(1).ToArray();panel.Draw(frame,0,0,now);
         Require(panel.connected==1&&panel.lit==0,"disconnect clears last pulse");
+        pads[0].stamp161++;panel.Draw(frame,0,0,now);
+        Require(panel.lit==1,"released tap between frames");
+        frame.sample68=now+=3000000;panel.Draw(frame,0,0,now);
+        Require(panel.lit==0,"short tap displayed only once");
+        pads[0].session81++;pads[0].stamp161++;panel.Draw(frame,0,0,now);
+        Require(panel.lit==0,"reconnection does not replay last tap");
+        pads[0].mask161=-1;pads[0].sequence152++;panel.Draw(frame,0,0,now);
+        Require(panel.lit==1,"short tap from older bridge");
         panel.Draw(frame,0,0,now+=11000000);
         Require(panel.connected==0,"expired frame");
         panel.Draw(null,5,4,now);
         Require(panel.connected==2&&panel.lit==4,"XInput only, non-contiguous indexes");
+        var generic=new ClassicController();
+        uint first=0,last=0,axis=32768;bool both=true;
+        Func<uint,uint[],int> read=(i,data)=>{
+            if(i!=2&&(i!=7||!both))return 1;
+            data[2]=32768;data[3]=i==7?axis:32768;
+            data[8]=i==2?first:last;
+            return 0;
+        };
+        long ms=0;
+        Func<Keys> scan=()=>generic.ReadGeneric175(read,ms+=40);
+        Require(scan()==Keys.None&&generic.xOnline==132&&generic.xMoving==0,"two non-contiguous WinMM slots");
+        last=1;Require(scan()==Keys.Enter&&scan()==Keys.None,"generic eight does not accept twice");
+        first=2;Require(scan()==Keys.Escape&&generic.xMoving==132,"generic three independent of held eight");
+        panel.Draw(null,generic.xOnline,generic.xMoving,now+=3000000);
+        Require(panel.connected==2&&panel.lit==132,"display generic three and eight together");
+        both=false;first=0;Require(scan()==Keys.None&&generic.xOnline==4,"generic disconnect");
+        both=true;Require(scan()==Keys.None,"generic reconnect requires neutral");
+        last=0;scan();last=128;Require(scan()==Keys.Home,"generic start opens game options");
+        last=0;scan();axis=0;Require(scan()==Keys.F2,"generic stick up does not toggle favorite");
+        axis=32768;first=last=1;Require(scan()==Keys.Enter&&scan()==Keys.None,"two generic presses cause one menu action");
         Input(Keys.Escape);
         Require(menu=="smartgame"&&!panel.testing&&align.IsHitTestVisible&&focus==0&&smartFooter.Text==smartHint,"B restores the same row");
     }

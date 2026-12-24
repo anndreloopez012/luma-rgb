@@ -30,6 +30,7 @@ internal sealed partial class ClassicHost {
         readonly TextBlock[] labels=new TextBlock[8];
         internal readonly Border[] badges=new Border[8];
         readonly long[] pulse=new long[8],session=new long[8];
+        readonly int[] edge=new int[8],accept=new int[8];
         readonly Brush idle=Ink("#294155"),active=Ink("#65F5DF"),empty=Ink("#102133"),warning=Ink("#FACC76");
         internal bool testing,conflict;
         internal int connected,lit;
@@ -84,13 +85,18 @@ internal sealed partial class ClassicHost {
                             bad|=bit|(1<<(q.player132-1));
                     }
                     mask|=bit;
+                    int stamp=p.mask161<0?p.sequence152:p.stamp161;
+                    // A short press can be released between telemetry frames. Only
+                    // highlight a new edge within an already observed session.
                     if(session[i]!=p.session81){pulse[i]=0;session[i]=p.session81;}
+                    else if((stamp>0&&edge[i]!=stamp)||(p.mask161<0&&p.accept152>accept[i]))pressed|=bit;
+                    edge[i]=stamp;accept[i]=p.accept152;
                     if(ClassicController.Moving175(p))pressed|=bit;
                 }
             }
             if(mask==0&&bad==0){
-                mask=xSlots&15;pressed=xActive&mask;
-                for(int n=0;n<4;n++)if(session[n]!=0){pulse[n]=0;session[n]=0;}
+                mask=xSlots&255;pressed=xActive&mask;
+                for(int n=0;n<8;n++)if(session[n]!=0){pulse[n]=0;session[n]=0;}
             }
             int live=0;connected=0;conflict=bad!=0;
             for(int n=0;n<8;n++){

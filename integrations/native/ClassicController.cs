@@ -17,12 +17,15 @@ internal sealed partial class ClassicController {
         Keys result=Keys.None;bool found=false;
         shownFrame=null;xOnline=xMoving=0;
         if(Bridge!=null){
-            var frame=shownFrame=Bridge();
-            if(ReadBridge(frame,DateTime.UtcNow.Ticks,clock.ElapsedMilliseconds,out result))return result;
+            var frame=Bridge();
+            if(ReadBridge(frame,DateTime.UtcNow.Ticks,clock.ElapsedMilliseconds,out result)){
+                shownFrame=frame;
+                return result;
+            }
         }
         try{
             for(int i=0;i<4;i++){
-                if(XInputGetState((uint)i,data)!=0){if(!fallback||i!=0)last[i]=-1;continue;}
+                if(XInputGetState((uint)i,data)!=0){if(!fallback)Drop(i);continue;}
                 if(fallback){Reset();fallback=false;}
                 xOnline|=1<<i;
                 if(data[4]!=0||data[5]!=0||data[6]>63||data[7]>63||Math.Abs((int)BitConverter.ToInt16(data,8))>9800||
@@ -36,9 +39,32 @@ internal sealed partial class ClassicController {
             }
         }catch(DllNotFoundException){}
         if(found){fallback=false;return result;}
-        int bits=Luz.GenericClassic();
+        return ReadGeneric175(readWinMM,clock.ElapsedMilliseconds);
+    }
+    // Last resort only. WinMM can expose the same pad as XInput.
+    // Never merge these channels with either higher-priority input source.
+    readonly uint[] generic=new uint[13];
+    static readonly Func<uint,uint[],int> readWinMM=Luz.GenericClassic;
+    internal Keys ReadGeneric175(Func<uint,uint[],int> read,long now){
         if(!fallback){Reset();fallback=true;}
-        return Step(0,bits,0,0,0,0,0,0,clock.ElapsedMilliseconds);
+        xOnline=xMoving=0;
+        var result=Keys.None;
+        for(int i=0;i<8;i++){
+            Array.Clear(generic,0,generic.Length);
+            generic[0]=52;generic[1]=255;generic[10]=65535;
+            if(read((uint)i,generic)!=0){Drop(i);continue;}
+            uint buttons=generic[8],pov=generic[10];
+            int mask=pov>=36000?0:pov<4500||pov>=31500?1:pov<13500?8:pov<22500?2:4;
+            // Preserve the existing generic A, B, X, Y, shoulder and back mapping.
+            mask|=(int)((buttons&15)<<12|(buttons&48)<<4|(buttons&64)>>1|(buttons&128)>>3);
+            int x=(int)Math.Min(65535U,generic[2])-32768;
+            int y=32767-(int)Math.Min(65535U,generic[3]);
+            xOnline|=1<<i;
+            if(buttons!=0||mask!=0||Math.Abs(x)>9800||Math.Abs(y)>9800)xMoving|=1<<i;
+            var key=Step(i,mask,x,y,0,0,0,0,now);
+            if(result==Keys.None)result=key;
+        }
+        return result;
     }
     internal Keys Step(int i,int buttons,int lx,int ly,int rx,int ry,int lt,int rt,long now){
         if(buttons<0){last[i]=-1;return Keys.None;}
@@ -78,7 +104,9 @@ internal sealed partial class ClassicController {
     }
 }
 partial class Luz {
-    internal static int GenericClassic(){
-        try{return PadInput60(true);}catch{return -1;}
+    internal static int GenericClassic(uint index,uint[] data){
+        try{return joyGetPosEx(index,data);}
+        catch(DllNotFoundException){return -1;}
+        catch(EntryPointNotFoundException){return -1;}
     }
 }
