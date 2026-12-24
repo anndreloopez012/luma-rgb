@@ -10,6 +10,14 @@ PANEL SOBRE EL JUEGO
 
 Abre Todos los ajustes a la derecha o Panel de control a la izquierda para ampliar el menú. B regresa al lateral de origen. Casa o Cerrar te devuelve al juego. Si eliges Biblioteca, Luma cambia a Playnite. Las aplicaciones que abras y los diálogos de Windows mantienen su propia ventana. En juegos que impiden superposiciones, prueba el modo ventana sin bordes.
 
+MENÚ DE PARTIDA
+
+Con el juego en primer plano pulsa Casa + LB. El foco comienza en Continuar. Pulsa izquierda para recorrer los destinos generales y derecha para volver al juego activo. Ficha, Logros y Guías y notas se leen sin salir de la superposición. Si el juego se inició en Playnite, el contenido disponible depende de la tienda y de los datos locales. Usa arriba y abajo para pasar de página. Pulsa B para volver.
+
+La cabecera utiliza la portada, el logotipo y el fondo asociados al juego cuando están disponibles. Al entrar en Logros se solicitan los iconos disponibles. Un logro secreto bloqueado conserva su candado. En Guías y notas pulsa A para consultar las guías de Steam en español. Pulsa Y en el listado para cambiar de idioma, A para leer y B para volver. En una guía, Y abre un QR al original. El acceso a la comunidad necesita Internet y comunica tu dirección IP y el juego o guía consultada a Steam. Las notas personales se quedan en la PC.
+
+X abre la confirmación de cierre desde la columna de partida. También puedes elegir Cerrar juego en Ajustes rápidos. Solo se puede forzar la salida de un proceso de juego verificado. Cerrar a la fuerza descarta el avance sin guardar. La selección inicial es Cancelar.
+
 GESTOS DEL MÓVIL
 
 En vertical verás la barra abajo y en horizontal a la derecha. Arrastra el dedo por la barra y suéltalo sobre el destino. También puedes deslizar a los lados en una zona libre o bajar el título de paneles de consulta como el Mezclador para cerrarlos. El ratón remoto, el teclado, los carruseles y el editor de Deck conservan sus gestos propios. Más → Gestos de navegación reúne las instrucciones.
@@ -73,7 +81,7 @@ Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4
 
 En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.25.0. Comprueba que la cabecera del teléfono indique 15.6. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.26.0. Comprueba que la cabecera del teléfono indique 15.6. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 En Playnite usa la cruceta o la palanca izquierda para llegar hasta la décima portada y Ver todos. Confirma para abrir la cuadrícula. Al volver mantienes tu posición. En la fila, el gatillo derecho salta a Ver todos y el izquierdo a la primera portada.
 
