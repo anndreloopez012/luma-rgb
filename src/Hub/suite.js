@@ -66,6 +66,9 @@ const Suite=(()=>{
   async function api(route,value='',body,deadline=90000){
     if(paused)throw Error('Espera a que Luma vuelva a conectarse.');
     const session=generation60;
+    const watch175=route==='library'||route==='events';
+    const request175=watch175?++issued175:0;
+    const permission175=feedVersion71;
     const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),deadline);
     try{
       const r=await fetch('/'+route,{method:'POST',signal:ctrl.signal,body,redirect:'error',
@@ -84,6 +87,8 @@ const Suite=(()=>{
       if(!r.ok)throw Error(r.status===409?'conflict':r.status===413?'El Deck excede el tamaño permitido. Exporta un panel y libera espacio.':r.status===403?'Revisa los permisos en la PC.':r.status===429?'Espera un momento.':'Acción cancelada o función no disponible en esta PC.');
       const result=await r.json();
       if(session!==generation60)throw Error('Cambió la sesión.');
+      if(watch175&&(permission175!==feedVersion71||!can(2)||!syncShelf175(result,request175,route)))
+        throw Object.assign(Error('La biblioteca está cambiando. Vuelve a intentarlo.'),{superseded175:true});
       return result;
     }catch(e){if(e instanceof TypeError||e.name==='AbortError')throw Error('Sin respuesta de la PC.');throw e;}
     finally{clearTimeout(timeout);}
@@ -305,8 +310,40 @@ const Suite=(()=>{
   const alert71=button(el('controls'),'',openFeed71,'eventPopup71');
   alert71.setAttribute('aria-live','polite');alert71.hidden=true;
   let hideAlert71;
+  // One memory-only generation per player activation, never a player name
+  // or login. Library and events may arrive in either order on slow networks.
+  let issued175=0,shelf175=null;
+  function receive175(previous,data,request){
+    if(data?.profile175==null&&data?.revision175==null)
+      return previous?.profile?null:{profile:'',revision:0,request};
+    const profile=data?.profile175,revision=data?.revision175;
+    if(typeof profile!=='string'||!/^[a-f0-9]{32}$/.test(profile)||
+        !Number.isSafeInteger(revision)||revision<1)return null;
+    if(previous){
+      if(profile!==previous.profile&&request<=previous.request)return null;
+      if(profile===previous.profile&&revision<previous.revision)return null;
+    }
+    return {profile,revision,request:Math.max(previous?.request||0,request)};
+  }
+  function syncShelf175(data,request,route){
+    const next=receive175(shelf175,data,request);
+    if(!next)return false;
+    const changed=shelf175&&next.profile!==shelf175.profile;
+    shelf175=next;
+    if(changed){
+      // Keep pairing, mute, local favorites, Deck drafts and game links.
+      forgetNotices175();feedLabels71();
+      aliases152.clear();named152=null;
+      if(page===3)view.querySelector('.resume127')?.dispatchEvent(new CustomEvent('player175',{detail:route}));
+    }
+    return true;
+  }
   function clearFeed71(){
     feedVersion71++;lastPoll71=0;supported71=null;polling71=false;silence71=false;
+    shelf175=null;forgetNotices175();
+  }
+  function forgetNotices175(){
+    clearTimeout(hideAlert71);
     eventBase71=false;known71.clear();feed71=[];unread71=0;
     activity100=[];stream100=null;stale100=false;
     document.querySelectorAll("dialog.console100[open]").forEach(d=>d.close());
@@ -390,7 +427,7 @@ const Suite=(()=>{
         }
       }
     }catch(e){
-      if(session===feedVersion71&&!e.unsupported){stale100=true;updateConsole100();}
+      if(session===feedVersion71&&!e.unsupported&&!e.superseded175){stale100=true;updateConsole100();}
       if(session===feedVersion71&&e.unsupported){
         supported71=false;stale100=false;stream100=null;activity100=[];updateConsole100();document.querySelector('dialog.feed71[open]')?.dispatchEvent(new Event('notice71'));
       }
@@ -2440,16 +2477,12 @@ const Suite=(()=>{
   function trophy100(games,showGame){
     if(!can(2)||paused)return;
     const d=consoleSheet100('Logros');
-    const known=games.filter(achievements100);
-    const total=known.reduce((n,x)=>n+x.total,0),unlocked=known.reduce((n,x)=>n+x.unlocked,0);
     const hero=node(d,'div','','hero100');
-    const ring=node(hero,'strong',total?Math.floor(100*unlocked/total)+' %':'—','progress100');
-    ring.style.setProperty('--progress',total?unlocked*100/total+'%':'0%');
+    const ring=node(hero,'strong','','progress100');
     const summary=node(hero,'div');
-    node(summary,'strong',total?unlocked+' de '+total+' logros':'Sin progreso sincronizado');
-    node(summary,'small',total?known.length+' de '+games.length+' juegos con datos de Luma.':'Comprueba la sincronización de logros en Luma para ver tu progreso.');
+    const count=node(summary,'strong'),note=node(summary,'small');
     const tabs=node(d,'div','','actions100'),list=node(d,'div','','pulses100');
-    let mode=total?'Todos':'Actividad',limit=16;
+    let mode='',limit=16,known=[];
     function draw(){
       for(const b of tabs.children)b.setAttribute('aria-pressed',b.textContent===mode);
       if(mode==='Actividad')return noticeLog100(list,'achievement');
@@ -2458,6 +2491,7 @@ const Suite=(()=>{
         .sort((a,b)=>b.unlocked/b.total-a.unlocked/a.total);
       for(const g of visible.slice(0,limit)){
         const row=button(list,'',()=>{d.close();showGame(g);},'trophy100');
+        row.dataset.game=g.id;
         row.setAttribute('aria-label','Ver en biblioteca · '+g.name);
         node(row,'strong',g.name);node(row,'strong',g.unlocked+'/'+g.total);
         node(row,'small',[g.platform,g.source].filter(Boolean).join(' · ')+'  ›');
@@ -2467,9 +2501,26 @@ const Suite=(()=>{
       if(!visible.length)node(list,'p','No hay juegos con este filtro.');
       if(visible.length>limit)button(list,'Mostrar más',()=>{limit+=16;draw();});
     }
-    if(total)for(const name of ['Todos','Pendientes','Completos','Actividad'])button(tabs,name,()=>{limit=16;mode=name;draw();});
-    else node(tabs,'strong','Actividad reciente');
-    d.addEventListener('session100',()=>{if(mode==='Actividad')draw();});draw();pollFeed71();
+    function update175(rows){
+      const scroll=list.scrollTop,focus=list.contains(document.activeElement)?document.activeElement.dataset.game:null;
+      const previous=known.length>0;
+      known=rows.filter(achievements100);
+      const total=known.reduce((n,x)=>n+x.total,0),unlocked=known.reduce((n,x)=>n+x.unlocked,0);
+      ring.textContent=total?Math.floor(100*unlocked/total)+' %':'—';
+      ring.style.setProperty('--progress',total?unlocked*100/total+'%':'0%');
+      count.textContent=total?unlocked+' de '+total+' logros':'Sin progreso sincronizado';
+      note.textContent=total?known.length+' de '+rows.length+' juegos con datos de Luma.':'Comprueba la sincronización de logros en Luma para ver tu progreso.';
+      if(!mode||previous!==!!total){
+        mode=total?'Todos':'Actividad';tabs.replaceChildren();
+        if(total)for(const name of ['Todos','Pendientes','Completos','Actividad'])button(tabs,name,()=>{limit=16;mode=name;draw();});
+        else node(tabs,'strong','Actividad reciente');
+      }
+      draw();list.scrollTop=scroll;
+      if(focus)[...list.children].find(b=>b.dataset.game===focus)?.focus({preventScroll:true});
+    }
+    d.addEventListener('session100',()=>{if(mode==='Actividad')draw();});
+    d.addEventListener('games175',e=>update175(e.detail));
+    update175(games);pollFeed71();
   }
   function streamSheet100(){
     if(!can(2)||paused)return;
@@ -2724,11 +2775,30 @@ const Suite=(()=>{
       }
       await run('open',x.id);toast('Inicio solicitado · '+x.name);
     }
+    let revision175=0,refreshing175=false;
+    function background175(){
+      if(refreshing175||sorting||!card.isConnected||paused||!can(2))return;
+      refreshing175=true;
+      reload(true).catch(e=>{
+        if(!e.superseded175&&card.isConnected&&!apps.length)list.textContent=e.message;
+      }).finally(()=>{refreshing175=false;});
+    }
+    resume.addEventListener('player175',event=>{
+      // A different player's recent titles, time and progress must disappear
+      // even if the connection drops before the replacement catalogue arrives.
+      const replacing=event.detail==='library';
+      if(!replacing)++reading127;
+      sorting=false;apps=[];playing='';queue=[];revision175=0;
+      resume.hidden=transfers.hidden=totals.hidden=platformHost.hidden=true;
+      for(const area of [bar,filter,totals,list,resume,transfers,windows])area.replaceChildren();
+      covers.reset();search.value='';platform.value='';source='Todos';limit=36;
+      node(list,'p','Cargando el perfil activo…');if(!replacing)background175();
+    });
     resume.addEventListener('activity127',e=>{
       const data=e.detail,prev=playing;
       playing=data.playing127;
       const removed=queue127(data.transfers);session127();
-      if((prev!==playing||removed)&&!sorting)reload().catch(()=>{});
+      if(prev!==playing||removed||data.revision175>revision175)background175();
     });
     const emulator=x=>x.source==='Aplicaciones'&&/^(RetroArch|Dolphin|PCSX2|RPCS3|Cemu|Ryujinx|PPSSPP.*)$/i.test(x.name);
     platform.onchange=()=>{sorting=false;limit=36;drawGames();};
@@ -2799,10 +2869,13 @@ const Suite=(()=>{
       if(!sorting&&source!=='Favoritos'&&items.length>limit)button(list,'Mostrar más · '+(items.length-limit),()=>{limit+=36;drawGames();},'moreGames71');
       if(!list.children.length)node(list,'p',source==='Favoritos'?'Toca la estrella de un juego para tenerlo aquí.':'Sin coincidencias. Prueba con otro nombre.');
     }
-    async function reload(){
+    async function reload(passive=false){
       const reading=++reading127;
-      const data=await api('library');if(!card.isConnected||!can(2)||reading!==reading127)return;
+      const data=await api('library','',undefined,passive===true?10000:90000);if(!card.isConnected||!can(2)||reading!==reading127)return;
       if(!Array.isArray(data?.apps)||!Array.isArray(data?.windows))throw Error('La biblioteca no está disponible. Pulsa Actualizar para reintentar.');
+      if(passive===true&&sorting)return;
+      revision175=data.revision175||0;
+      const restore=passive===true&&list.contains(document.activeElement)?document.activeElement?.dataset.game:null;
       catalogue152(data);fav=layout.favorites.slice();launcher.hidden=!available('console');
       apps=data.apps;filter.replaceChildren();sorting=false;
       from127=data.from127;to127=/^pn[0-9a-f]{32}$/.test(data.to127)?data.to127:'';
@@ -2824,6 +2897,7 @@ const Suite=(()=>{
       platformHost.hidden=platform.options.length<3&&!apps.some(emulator);
       if(platformHost.hidden)platform.value='';
       consoleBar100(bar,games,apps,showGame);
+      document.querySelector('dialog.console100[open]')?.dispatchEvent(new CustomEvent('games175',{detail:games}));
       totals.hidden=!enhanced||!games.length;totals.replaceChildren();
       if(!totals.hidden){
         for(const [label,n] of [['Juegos',games.length],['Instalados',games.filter(x=>x.installed===true).length],['Tiempo de juego',playtime71(games.reduce((v,x)=>v+Math.max(Number(x.seconds)||0,0),0))||'—']]){
@@ -2840,12 +2914,13 @@ const Suite=(()=>{
       }
       search.oninput=()=>{limit=36;sorting=false;drawGames();};drawGames();windows.replaceChildren();
       session127();
+      if(restore)[...list.querySelectorAll('.launch42')].find(b=>b.dataset.game===restore)?.focus({preventScroll:true});
       data.windows.forEach(x=>button(windows,x.name,()=>run('switch',x.id)));
       if(!data.windows.length)node(windows,'p','Sin otras ventanas disponibles.');
     }
     const reloadBtn=button(row,'↻',reload,'reload42');reloadBtn.setAttribute('aria-label','Actualizar biblioteca');
     node(list,'p','Cargando biblioteca…');
-    reload().catch(e=>{list.textContent=e.message;});
+    reload().catch(e=>{if(!e.superseded175&&card.isConnected&&!apps.length)list.textContent=e.message;});
   }
   async function receive(card,route){
     toast('Confirma en la PC');

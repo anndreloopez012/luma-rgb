@@ -22,6 +22,8 @@ internal sealed partial class ClassicHost {
     int smartAnchor,smartSlot,smartGameAnchor;
     bool smartGrid;
     StackPanel smartPreview;
+    TextBlock smartFooter;
+    string smartHint;
     static TextBlock SmartText(string text,double size,string tone,bool bold=false){
         return new TextBlock{Text=text,FontSize=size,TextWrapping=TextWrapping.Wrap,Foreground=Ink(tone),
             FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal};
@@ -39,6 +41,7 @@ internal sealed partial class ClassicHost {
         top.Children.Add(SmartText("J"+(player+1)+"    /    "+Worlds[avatar],22,Tints[avatar],true));
         top.Children.Add(SmartText(title,45,"#F2FCFF",true));
         var footer=SmartText(Skin62.Button("A")+"   "+hint+"          "+Skin62.Button("B")+"   Volver",22,"#71EEE1",true);
+        smartFooter=footer;smartHint=footer.Text;
         footer.Margin=new Thickness(0,24,0,0);
         DockPanel.SetDock(top,Dock.Top);DockPanel.SetDock(footer,Dock.Bottom);
         frame.Children.Add(top);frame.Children.Add(footer);
@@ -132,8 +135,7 @@ internal sealed partial class ClassicHost {
             SmartModes[(int)mode],28,"#72F3E1",true);
         summary.Margin=new Thickness(0,16,0,8);smartPreview.Children.Add(summary);
         smartPreview.Children.Add(SmartText(source,21,"#A8C0D5"));
-        var note=SmartText("Los juegos cooperativos locales también aparecen en Multijugador. El estado automático usa tu historial de partidas.",23,"#EDF5FC");
-        note.Margin=new Thickness(0,18,0,0);smartPreview.Children.Add(note);
+        ShowSeats175();
         if(p==null||readOnly){
             Row("Perfil de solo lectura   ·   Volver",ClosePanel);
             MoveTool(0);return;
@@ -156,6 +158,10 @@ internal sealed partial class ClassicHost {
     bool SmartInput(Keys key){
         if(menu!="smart"&&menu!="smartgame")return false;
         bool gamePage=menu=="smartgame";
+        if(gamePage&&seats175!=null){
+            if(key==Keys.Y||seats175.testing&&(key==Keys.Escape||key==Keys.Back)){ToggleSeats175();return true;}
+            if(seats175.testing)return true;
+        }
         if(key==Keys.Back||key==Keys.Escape){
             if(gamePage){
                 if((details.Active?target:grid.Active?grid.Current:chosen)!=smartGame){ClosePanel();return true;}

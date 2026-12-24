@@ -11,6 +11,27 @@ using Game=NativeLibrary159.Entry;
 using Library=NativeLibrary159;
 
 internal static partial class ClassicRemote {
+    // Each remote card's opaque ID includes both desktop and title. These
+    // choices live with the preview only, independently of Moonlight's global
+    // settings. Missing or invalid preferences inherit the client's profile.
+    sealed class PadOption {
+        public string card{get;set;}
+        public bool? independent{get;set;}
+    }
+    static string PadFile(Game game){
+        if(!Streamed(game)||!Regex.IsMatch(game.id??"",@"\Astream_[a-f0-9]{32}\z"))throw new InvalidDataException();
+        return Path.Combine(Preview,"moon-pads-"+game.id+".json");
+    }
+    static bool? PadMode(PadOption pref,Game game){
+        return pref!=null&&Streamed(game)&&pref.card==game.id?pref.independent:null;
+    }
+    internal static bool? IndependentControllers(Game game){
+        try{return PadMode(Load<PadOption>(PadFile(game),512),game);}
+        catch{return null;}
+    }
+    internal static void SetControllers(Game game,bool? independent){
+        WriteStaged(PadFile(game),new PadOption{card=game.id,independent=independent});
+    }
     sealed class Saves {
         public string root{get;set;}
         public string volume{get;set;}
@@ -74,6 +95,24 @@ internal static partial class ClassicRemote {
 
 internal sealed partial class ClassicHost {
     bool fetchingRemote;
+    readonly Dictionary<string,bool?> labControllers=new Dictionary<string,bool?>();
+    void RemoteControllersRow(Game game){
+        int pos=tools.Count;
+        bool? mode;
+        if(test)labControllers.TryGetValue(game.id,out mode);
+        else mode=ClassicRemote.IndependentControllers(game);
+        string caption=mode==null?"Según Moonlight":mode.Value?"Independientes":"Un mando";
+        string title=menu=="modules"?"   ·   "+game.name:"";
+        Row("Mandos   ·   "+caption+title,()=>{
+            if(disposed||pending||!all.Contains(game))return;
+            bool? next=mode==null?true:mode.Value?false:(bool?)null;
+            try{
+                if(test)labControllers[game.id]=next;
+                else ClassicRemote.SetControllers(game,next);
+            }catch{Announce("No se pudo guardar la opción de mandos.");return;}
+            Tools(menu);MoveTool(pos);
+        });
+    }
     void ModuleRows(){
         var edition=test?new Edition110("handheld","stream,emulators,saves"):Edition110.Read();
         var emulated=all.Where(ClassicRemote.ConsoleGame).ToArray();
@@ -82,6 +121,8 @@ internal sealed partial class ClassicHost {
             if(streaming.Length>0)Row("Juegos en streaming   ·   "+streaming.Length,()=>OpenGrid(Collection(ClassicRemote.Platform),0,ClassicRemote.Platform,false));
             Row(fetchingRemote?"Sincronizando…":"Sincronizar con el escritorio",SyncRemote);
             Row("Moonlight   ·   Equipo y calidad",()=>RemotePage(0));
+            var selected=details.Active?target:grid.Active?grid.Current:chosen;
+            if(ClassicRemote.Streamed(selected))RemoteControllersRow(selected);
         }else if(edition.Has("stream")){
             var game=details.Active?target:grid.Active?grid.Current:chosen;
             if(ClassicRemote.Publishable(game)){

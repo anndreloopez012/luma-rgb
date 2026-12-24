@@ -24,6 +24,7 @@ internal sealed partial class ClassicHost {
         Require(!FromHub("Unknown",null)&&nextPage=="","unrecognized command before catalogue");
         Bind(items,"Instalados");
         var first=current;
+        Require(first.profile175.Length==32&&first.stamp>0,"opaque session for mobile polls");
         Require(first!=null&&first.items.Count==2&&first.items[active].installed&&!first.items[second].installed,
             "same-name editions, private programs and remote games filtered");
         Favorite(live);
@@ -42,6 +43,7 @@ internal sealed partial class ClassicHost {
         Observed(live.id);PrepareGame(live,91,10);PrepareGame(live,91,10);
         Require(current.items[active].last!=""&&current.events.Length==1&&current.events[0].kind=="play","one native session notice");
         var playing=current;
+        Require(first.profile175==playing.profile175&&first.stamp<playing.stamp,"activity preserves profile and advances revision");
         Luz.VerifyMobilePayload173(Require,current,live,personal);
         UpdateElapsed(true);EndContext();EndContext();
         Require(clears==1&&timed==""&&elapsed==null,"tray exit before WPF exit clears presence exactly once");
@@ -51,6 +53,7 @@ internal sealed partial class ClassicHost {
             current.events[0].title=="2 logros nuevos · Sendero"&&playing.items[active].unlocked==2&&playing.events.Length==1,
             "confirmed counter increase and immutable notice snapshot");
         var after=current;
+        Require(playing.profile175==after.profile175&&after.stamp>playing.stamp,"late badge refreshes same profile");
         hubFeed.Update(live,score,0,true);hubFeed.Update(live,new Badge{unlocked=42,total=12},0,true);
         hubFeed.Update(live,baseScore,1,true);
         Require(current==after&&current.stamp>playing.stamp,"duplicates, invalid totals and late player ignored");
@@ -60,6 +63,8 @@ internal sealed partial class ClassicHost {
         hubFeed.Update(other,score,0,true);
         Require(current.items[second].unlocked<0,"superseded edition object ignored");
         SwitchPlayer(1);
+        string visitor=current.profile175;
+        Require(visitor!=first.profile175,"player switch changes poll identity");
         Require(player==1&&current.events.Length==0&&!current.items[active].favorite&&current.items[active].unlocked<0,
             "new player receives no previous notifications or cached unlocks");
         hubFeed.Update(live,score,0,true);
@@ -67,6 +72,7 @@ internal sealed partial class ClassicHost {
         for(int p=0;p<54;p++)hubFeed.Started(live,100+p,11+p,player);
         Require(current.events.Length==48&&current.events.Select(x=>x.id).Distinct().Count()==48,"bounded deduplicated event feed");
         SwitchPlayer(0);
+        Require(current.profile175!=first.profile175&&current.profile175!=visitor,"return to owner starts fresh poll generation");
         Require(current.items[active].favorite&&current.items[active].unlocked==4&&current.events.Length==0,
             "restore first player and progress without guest activity");
         onShelf=null;hubFeed=null;onRunning=null;
@@ -100,6 +106,10 @@ partial class Luz {
             "public games JSON contains real flags and independent editions");
         string wire=ActivityPayload173(mobile,activeKey,shelf,null,new string[0]);
         var activity=parser.Deserialize<Dictionary<string,object>>(wire);
+        check((string)activity["profile175"]==shelf.profile175&&Convert.ToInt64(activity["revision175"])==shelf.stamp,
+            "mobile progress version in activity poll");
+        check(Coherent175(mobile,shelf)&&!Coherent175(mobile,new Catalog())&&!Coherent175(mobile,null)&&!Coherent175(null,shelf),
+            "unchanged catalog required to send library");
         var game=(Dictionary<string,object>)activity["game152"];
         check(game["id"].ToString()==stable&&game["name"].ToString()==title.name&&game["session127"].ToString()==activeKey&&
             activity["playing127"].ToString()==activeKey,"active game on mobile deck");

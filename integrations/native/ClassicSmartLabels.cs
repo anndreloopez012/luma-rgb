@@ -77,7 +77,14 @@ internal static partial class NativeStores160 {
                     foreach(var item in SmartGalaxy(db,ids))if(!tags.ContainsKey(item.Key))tags.Add(item.Key,item.Value);
             }catch{ /* Missing database or incompatible schema. */ }
         }
+        // The standalone GOG release verified during physical couch play.
+        // Never apply a tag by comparing names or to a different storefront.
+        IncludeVerifiedCouch175(ids,tags);
         return tags;
+    }
+    internal static void IncludeVerifiedCouch175(HashSet<string> ids,Dictionary<string,int> tags){
+        const string key="gog_1297999995";
+        if(ids.Contains(key))tags[key]=3;
     }
     internal static Dictionary<string,int> SmartEpic(string json,HashSet<string> ids){
         var result=new Dictionary<string,int>();

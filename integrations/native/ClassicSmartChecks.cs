@@ -96,6 +96,13 @@ internal sealed partial class ClassicHost {
             var tags=SmartFixture(version);
             Require(tags.Count==2&&tags["steam_1"]==3&&tags["steam_2"]==2,"co-op vs online, duplicate ignored");
         }
+        var known=new Dictionary<string,int>();
+        var products=new HashSet<string>{"steam_1297999995"};
+        NativeStores160.IncludeVerifiedCouch175(products,known);
+        Require(known.Count==0,"GOG couch confirmation must never match other stores");
+        products.Add(NativeStores160.KeyOf("GOG","1297999995"));
+        NativeStores160.IncludeVerifiedCouch175(products,known);
+        Require(known.Count==1&&known["gog_1297999995"]==3,"GOG couch release");
         var meta=new Dictionary<string,object>{{"description","Shared/Split Screen Co-op"},{"title","Multiplayer"}};
         Require(NativeStores160.SmartMetadata(meta)==0,"only explicit play labels");
         meta["gameModes"]=new[]{"Cooperativo en línea","Single Player"};
@@ -119,6 +126,39 @@ internal sealed partial class ClassicHost {
         Require(invalid,"contradictory progress");
         using(var h=new ClassicHost(true))h.VerifySmart();
     }
+    void CheckSeats175(System.Windows.FrameworkElement view){
+        var panel=seats175;
+        var pads=Enumerable.Range(1,8).Select(i=>new Luz.LivePad62{session81=i,player132=i,route81=i+50,virtualOn=true}).ToArray();
+        long now=DateTime.UtcNow.Ticks;
+        var frame=new Luz.Pads62{sample68=now,pads=pads.Take(2).ToArray()};
+        Require(panel!=null&&!panel.testing,"test is opt in");
+        Input(Keys.Y);Input(Keys.Down);Input(Keys.Enter);Input(Keys.X);
+        Require(panel.testing&&focus==0&&menu=="smartgame"&&!align.IsHitTestVisible&&smartFooter.Text.Contains("Terminar prueba"),"test does not mark or navigate");
+        pads[1].tx=83;
+        panel.Draw(frame,15,15,now);
+        Require(panel.connected==2&&panel.lit==2&&!panel.conflict,"two distinct pads, physical plus XInput counted once");
+        pads[1].tx=0;pads[0].mask161=4096;
+        frame.pads=frame.pads.Reverse().ToArray();
+        panel.Draw(frame,15,0,now+=3000000);
+        Require(panel.connected==2&&panel.lit==1&&!panel.conflict,"stable seats after reorder");
+        Capture(view,"pad-test",1280,720);
+        Require(smartPreview.DesiredSize.Height<=align.ActualHeight+1&&panel.badges.All(b=>b.ActualWidth>44),"all badges fit");
+        pads[1].route81=pads[0].route81;
+        panel.Draw(frame,0,0,now);
+        Require(panel.conflict,"duplicate virtual output");
+        pads[1].route81=52;pads[0].mask161=0;
+        frame.pads=pads;frame.pads[7].ty=-75;
+        panel.Draw(frame,15,0,now+=3000000);
+        Require(panel.connected==8&&!panel.conflict&&panel.lit==128,"eighth physical seat");
+        frame.pads=pads.Take(1).ToArray();panel.Draw(frame,0,0,now);
+        Require(panel.connected==1&&panel.lit==0,"disconnect clears last pulse");
+        panel.Draw(frame,0,0,now+=11000000);
+        Require(panel.connected==0,"expired frame");
+        panel.Draw(null,5,4,now);
+        Require(panel.connected==2&&panel.lit==4,"XInput only, non-contiguous indexes");
+        Input(Keys.Escape);
+        Require(menu=="smartgame"&&!panel.testing&&align.IsHitTestVisible&&focus==0&&smartFooter.Text==smartHint,"B restores the same row");
+    }
     void VerifySmart(){
         var view=Canvas();
         var local=new Game("steam_1","Planeta azul","Steam","","",()=>{throw new InvalidOperationException("Unexpected launch");}){token="1"};
@@ -138,6 +178,7 @@ internal sealed partial class ClassicHost {
         Require(grid.Active&&grid.Current==local,"smart grid");
         Input(Keys.Home);MoveTool(tools.FindIndex(b=>((TextBlock)b.Content).Text=="Estado y multijugador"));Input(Keys.Enter);
         Require(menu=="smartgame"&&tools.Count==7,"mode and completion controls");
+        CheckSeats175(view);
         Input(Keys.Down);Input(Keys.Down);Input(Keys.Enter);Capture(view,"smart-profile",1280,720);
         Require(Collection(SmartTitles[3]).Single()==local&&focus==2&&align.ScrollableHeight==0,"finish a game");
         Input(Keys.Escape);Input(Keys.Escape);Input(Keys.Escape);

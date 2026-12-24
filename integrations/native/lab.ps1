@@ -105,6 +105,10 @@ try {
     if($CleanMachine){
         Test-LumaCleanMachine
         & (Join-Path $repo 'tests\native\SaveLab.ps1')
+        foreach($test in 'tests\native\Hub175.cjs','tests\Deck58.cjs'){
+            & node (Join-Path $repo $test)
+            if($LASTEXITCODE){throw "Failed $test"}
+        }
         $wpf=Join-Path (Split-Path $csc -Parent) WPF
         & $csc /nologo /target:exe /platform:x64 /out:HostedLibrary.exe "/r:$wpf\UIAutomationClient.dll" "/r:$wpf\UIAutomationTypes.dll" "/r:$wpf\WindowsBase.dll" (Join-Path $repo 'tests\native\HostedLibrary.cs')
         if($LASTEXITCODE){throw 'Failed to compile the hosted probe'}

@@ -89,9 +89,38 @@ sealed class PrivateGameBox:IDisposable{
             return check.ExitCode-40;
         }
     }
+    [DllImport("userenv",CharSet=CharSet.Unicode,ExactSpelling=true)]
+    static extern int GetAppContainerFolderPath(string sid,out IntPtr value);
+    internal void VerifyTemp(){PrivateTemp();}
+    string PrivateTemp(){
+        IntPtr value;
+        int status=GetAppContainerFolderPath(new SecurityIdentifier(sid).Value,out value);
+        if(status!=0)Marshal.ThrowExceptionForHR(status);
+        try{
+            string folder=Marshal.PtrToStringUni(value).TrimEnd('\\');
+            if(String.Equals(Path.GetFileName(folder),"AC",StringComparison.OrdinalIgnoreCase))folder=Path.GetDirectoryName(folder);
+            string temp=Path.Combine(folder,"AC","Temp");
+            if(!String.Equals(Path.GetFileName(folder),id,StringComparison.OrdinalIgnoreCase)||
+                !NativeLibrary159.LocalFolder(temp))throw new InvalidDataException("No isolated temporary folder. Last segment="+Path.GetFileName(folder)+", AC="+Directory.Exists(Path.Combine(folder,"AC"))+", temp="+Directory.Exists(temp));
+            return temp;
+        }finally{Marshal.FreeCoTaskMem(value);}
+    }
     public Process Game(string exe){
         if(!verified||(exe!="Overcooked.exe"&&exe!="Overcooked2.exe"))throw new InvalidOperationException();
-        return Launch(exe," -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -silent-crashes -nolog");
+        const string flags=" -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -silent-crashes";
+        if(!interactive)return Launch(exe,flags+" -nolog");
+        // Save the diagnostic file strictly inside the new AppContainer. The
+        // entire profile is deleted on exit. Never expose logs in a report.
+        string temp=PrivateTemp();
+        string previous=Environment.GetEnvironmentVariable("TEMP"),prior=Environment.GetEnvironmentVariable("TMP");
+        try{
+            Environment.SetEnvironmentVariable("TMP",temp);
+            Environment.SetEnvironmentVariable("TEMP",temp);
+            return Launch(exe,flags+" -logFile \""+Path.Combine(temp,"trial-unity.log")+"\"");
+        }finally{
+            Environment.SetEnvironmentVariable("TEMP",previous);
+            Environment.SetEnvironmentVariable("TMP",prior);
+        }
     }
     Process Launch(string name,string args){
         var cfg=new Startup{size=Marshal.SizeOf(typeof(Startup)),desktop=interactive?null:Environment.GetEnvironmentVariable("LUMA_LAB_DESKTOP")};
@@ -246,7 +275,7 @@ internal sealed partial class ClassicHost {
         if(interactive&&file!="Overcooked2.exe")throw new InvalidDataException("Unexpected title");
         using(var box=new PrivateGameBox(interactive)){
             box.Verify();
-            if(verifyOnly){Console.WriteLine("Isolated XInput channel count: "+box.AvailableChannels());return 0;}
+            if(verifyOnly){box.VerifyTemp();Console.WriteLine("Isolated XInput channel count: "+box.AvailableChannels());return 0;}
             using(var host=new ClassicHost(true)){
                 var window=host.MakeWindow();
                 window.WindowState=WindowState.Normal;window.Width=1280;window.Height=720;

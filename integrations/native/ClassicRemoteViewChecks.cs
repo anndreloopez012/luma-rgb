@@ -32,7 +32,20 @@ internal sealed partial class ClassicHost {
         Input(Keys.Escape);Input(Keys.X);
         Require(!pending&&!details.Active&&!installs.Active&&lastAction=="play","streaming action without installation");
         Tools("modules");MoveTool(3);Input(Keys.Enter);
+        Require(menu=="modules"&&focus==3&&toolOpen&&labControllers[remote.id]==true,"separate controllers from streaming menu");
+        Input(Keys.Escape);Tools("game");
+        int pad=tools.FindIndex(btn=>System.Windows.Automation.AutomationProperties.GetName(btn).StartsWith("Mandos   ·   Independientes",StringComparison.Ordinal));
+        Require(pad>=0,"stream preferences from game options");
+        MoveTool(pad);Input(Keys.Enter);
+        Require(menu=="game"&&focus==pad&&toolOpen&&labControllers[remote.id]==false,"guest can choose a single seat");
+        Input(Keys.Enter);
+        Require(labControllers[remote.id]==null&&labControllers.Count==1,"back to the Moonlight default");
+        Input(Keys.Escape);Tools("modules");MoveTool(4);Input(Keys.Enter);
         Require(!toolOpen&&grid.Active&&grid.Current==emu&&grid.Scope==emu.source,"console grid");
+        Tools("game");
+        Require(tools.All(btn=>!System.Windows.Automation.AutomationProperties.GetName(btn).StartsWith("Mandos   ·",StringComparison.Ordinal)),
+            "Moonlight settings absent for emulator");
+        Input(Keys.Escape);
         Input(Keys.Escape);
         Require(!grid.Active&&chosen==remote,"return from console to streaming shelf");
     }

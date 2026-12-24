@@ -470,6 +470,7 @@ internal sealed partial class ClassicDetails {
         headline.Children.Add(tags);
         if(logo!=null){
             var brand=Photo(logo,Stretch.Uniform);brand.HorizontalAlignment=HorizontalAlignment.Left;
+            brand.Effect=ClassicArt.LogoShadow(logo);
             brand.MaxWidth=780;brand.MaxHeight=232;headline.Children.Add(brand);
         }else{
             var title=Label(game.name,94,Brushes.White,true,true);title.MaxWidth=2410;title.LineHeight=110;

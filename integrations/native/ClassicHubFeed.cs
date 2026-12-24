@@ -40,7 +40,7 @@ partial class Luz {
             if(!same){
                 if(!members.TryGetValue(player,out counters))members[player]=counters=new Dictionary<string,Score>();
                 seat=player;pid=0;birth=0;
-            }else full.events=Current.events;
+            }else{full.events=Current.events;full.profile175=Current.profile175;}
             foreach(var pair in full.items){
                 Score count;
                 var item=pair.Value;
@@ -67,7 +67,7 @@ partial class Luz {
             pid=process;birth=created;
             // Activity polling is independent of the full library. A notice
             // alone does not require re-scanning or re-serializing every app.
-            Send(new Catalog{stamp=Current.stamp,items=Current.items,
+            Send(new Catalog{profile175=Current.profile175,stamp=Current.stamp,items=Current.items,
                 events=Add(Current.events,"play","En partida · "+entry.name)});
         }
         internal void Update(Game game,Progress stats,int player,bool afterPlay){
@@ -90,8 +90,11 @@ partial class Luz {
                 unlocked=stats.unlocked,total=stats.total,percent127=old.percent127};
             var entries=new Dictionary<string,Entry>(Current.items);
             entries[key]=updated;
-            Send(new Catalog{stamp=Interlocked.Increment(ref revision160),events=events,items=entries});
+            Send(new Catalog{profile175=Current.profile175,stamp=Interlocked.Increment(ref revision160),events=events,items=entries});
         }
+    }
+    static bool Coherent175(Shelf102 batch,Catalog source){
+        return batch!=null&&source!=null&&batch.stamp==source.stamp&&!batch.invalid&&!source.invalid;
     }
     static string SharedPlaying173(Shelf102 batch,string key){
         Shortcut item;
@@ -99,13 +102,14 @@ partial class Luz {
             item.installed&&item.game!=null&&item.game.native160!=null&&item.session127==key?key:"";
     }
     static string ActivityPayload173(Shelf102 batch,string playing,Catalog source,object stream,string[] named){
-        if(batch!=null&&(source==null||batch.stamp!=source.stamp)){batch=null;named=null;}
+        if(!Coherent175(batch,source)){batch=null;named=null;}
         string active=batch==null?null:SharedPlaying173(batch,playing);
         Shortcut selected=null;
         if(!String.IsNullOrEmpty(active))batch.byId.TryGetValue(active,out selected);
         var transfers=batch==null?null:batch.items.Where(x=>x.downloading).Take(48)
             .Select(x=>new{x.id,x.session127,x.percent127,x.name,x.source,x.review127}).ToArray();
         return Json4(new{events=source==null?new Notice[0]:source.events,stream,named152=named,
+            profile175=source==null?null:source.profile175,revision175=source==null?0:source.stamp,
             game152=selected==null?null:new{selected.id,selected.name,selected.source,selected.session127},
             playing127=active,transfers});
     }

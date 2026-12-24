@@ -17,6 +17,9 @@
 - **Continuar jugando.** Hay hasta doce juegos recientes disponibles por perfil. Permite priorizar favoritos y limitar la selección a este equipo. Se inicia el título, que gestiona la elección de partida. Las colecciones inteligentes distinguen cooperativo local, multijugador, pendientes y terminados. Las etiquetas automáticas dependen de los datos locales. Se pueden corregir en Opciones del juego.
 - **Instalación.** Las fichas distinguen una solicitud y una descarga comprobada. Epic permite elegir disco y carpeta con el ejecutable verificado de Legendary y los datos de edición necesarios. Solo se puede cancelar una transferencia identificada como propia. Steam, GOG y Xbox pueden pedir confirmación en el cliente o en Windows. La unidad de destino que muestre el cliente prevalece.
 - **Partidas y dispositivos.** La vista de Epic y GOG recibe en memoria los títulos instalados y sus claves de catálogo. Reconoce vínculos anteriores, valida el medio y deja pendiente cualquier sincronización cuyo final no pueda comprobar. El acceso a una partida emulada usa los módulos existentes de Luma. El catálogo de Moonlight está separado de Instalados. El anfitrión de ensayo exporta una propuesta local de publicación y deja el servidor intacto.
+- **Mandos en la biblioteca.** En el menú del juego, abre **Estado y multijugador → Probar mandos**. Pulsa Y o su equivalente para probar los controles sin modificar el estado del juego. Cada puesto se ilumina con su propia entrada. B vuelve al mismo ajuste. Si hay una asignación duplicada, revisa la configuración de mandos. Las salidas XInput aparecen como alternativa cuando falta la lectura del puente. Los indicadores representan señales recibidas por Luma. El juego determina qué mandos se han unido.
+- **Mandos en streaming.** En Opciones del juego o Consolas y streaming, pulsa A en Mandos para alternar entre Según Moonlight, Independientes y Un mando. El ajuste se asocia al escritorio y al juego. Se conserva la configuración general del cliente.
+- **Hub y móvil.** Al cambiar de jugador, un identificador temporal permite descartar respuestas antiguas y quitar avisos del perfil anterior. Si llegan nuevos logros mientras tienes abierto el panel del teléfono, se actualizan los totales manteniendo filtro, desplazamiento y foco. La actualización de la caché conserva la vinculación.
 - **Comunidad.** Los avisos sobre amigos de Steam y la presencia en Discord son opcionales. Los logros importados son una copia puntual. El lector de guías conserva la sección y la selección al volver. Los accesos externos no sustituyen los permisos de cada cuenta.
 
 ## Controles
@@ -76,7 +79,7 @@ Estos recorridos son opcionales. Los informes y las copias de trabajo quedan baj
 | Prueba | Qué demuestra | Qué queda fuera |
 | --- | --- | --- |
 | `Luma.Native.exe --check-local-catalog` | Lee el índice local de las cuatro tiendas sin importar Playnite ni abrir clientes. Comprueba identidades, duplicados, candidatos y una muestra de arte. | Una ficha histórica, incluidas las de Xbox Play Anywhere, no certifica una licencia vigente. |
-| `Luma.Native.exe --compare-local-catalog` | Compara los identificadores descubiertos sin importación con los del catálogo migrado. Comprueba las correspondencias Xbox de paquete y producto en ambos sentidos. | Devuelve 2 si falta la referencia y 4 si quedan diferencias. La actividad de Steam permite recuperar títulos de Windows con historial local, sin acreditar la propiedad. |
+| `Luma.Native.exe --compare-local-catalog` | Compara los identificadores descubiertos sin importación con los del catálogo migrado. Comprueba las correspondencias Xbox de paquete y producto en ambos sentidos. | Devuelve 2 si falta la referencia y 4 si quedan diferencias. La actividad de Steam combina los contadores de juego y los logros locales de la cuenta activa con fichas inequívocas de Windows. Las recomendaciones de la tienda no acreditan propiedad. |
 | `lab.ps1 -PrivateDesktop -LocalProbe Recovery` | Parte de una copia de los índices y el arte de `build/classic/Preview` y del primer perfil. Compara nombre, fuente e identidad con el inventario inicial y verifica cada tarjeta, portada o texto de sustitución, favorito, recientes e historial en dos arranques. | El proceso de inventario copia solo etiquetas y carátulas de emuladores para las fichas de consola, sin comandos de lanzamiento. El ensayo usa la misma cuenta de Windows para abrir datos protegidos. |
 | `lab.ps1 -PrivateDesktop -LocalProbe Hub` | Comprueba los mensajes del Hub, cambio de jugador, partida, insignias, regreso y respuestas tardías. | No accede a los móviles vinculados ni publica en Discord. |
 | `Luma.Native.exe --check-local-remote` | Comprueba módulos e índices locales, órdenes de emulación y la vista previa de la configuración de transmisión. | No arranca emuladores, modifica el servidor ni empareja dispositivos. |
@@ -111,7 +114,7 @@ pwsh -NoProfile -File .\integrations\native\lab.ps1 -InteractiveCoop -GameFolder
 2. Entra en una cocina local. Mueve primero un chef y luego el otro. Comprueba que cada mando controla un personaje diferente. Después mueve los dos a la vez.
 3. Cierra la ventana de prueba al terminar. Al vencer el tiempo se solicita su cierre. El informe `trial.log` cuenta pulsaciones y movimiento por canal XInput mientras la ventana de esa copia tiene el foco. El registro no incluye entradas de otras aplicaciones.
 
-El código 4 indica que faltó evidencia de dos entradas separadas. El código 0 acredita la medición, y la aceptación del multijugador exige además ver a los dos chefs bajo control independiente. La copia del juego se retira al terminar el script. Los informes quedan en `build/laboratorio`. La prueba de recuperación también deja una copia privada de datos de catálogo en esa carpeta. Mantén todo `build/` fuera de los archivos que compartas.
+Durante la prueba interactiva, la carpeta temporal y el registro de Unity pertenecen al contenedor privado y se eliminan al cerrar la sesión de prueba. El código 4 indica que faltó evidencia de dos entradas separadas. El código 0 acredita la medición, y la aceptación del multijugador exige además ver a los dos chefs bajo control independiente. La copia del juego se retira al terminar el script. Los informes quedan en `build/laboratorio`. La prueba de recuperación también deja una copia privada de datos de catálogo en esa carpeta. Mantén todo `build/` fuera de los archivos que compartas.
 
 El laboratorio regular incluye procesos de prueba para verificar el retorno del emulador y del cliente de streaming. Para probar la conservación de dos versiones de partidas y los conflictos entre equipos, ejecuta `pwsh -NoProfile -File .\tests\native\SaveLab.ps1`. Este ensayo usa dos perfiles temporales y datos ficticios.
 
@@ -134,22 +137,23 @@ Para una migración voluntaria con datos locales, usa primero `--import-library`
 
 ## Validación
 
-En el equipo de desarrollo se completaron 448 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 15 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 20 comprobaciones de sesión y 38 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. El laboratorio de recuperación comprueba el contenido visual en todas las páginas del catálogo de prueba.
+En el equipo de desarrollo se completaron 467 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 15 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 20 comprobaciones de sesión y 38 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. El laboratorio de recuperación comprueba el contenido visual en todas las páginas del catálogo de prueba.
 
 Para repetir la comparación en el equipo con la referencia local, usa `build.ps1 -Validate -Reference <archivo.png>`. La comparación guarda una copia privada de la referencia y genera `build/classic/revisar.html` con un deslizador y una galería local. El comparador fija la hora y la escena para reducir variaciones. Dibuja los elementos desde el catálogo y los recursos de la aplicación. La imagen suministrada solo interviene al medir el resultado. Se compara el rectángulo común, sin escalar ni enmascarar. El informe indica el error absoluto medio por canal RGB, de 0 a 255, y cuántos píxeles coinciden en los tres canales. La ejecución satisfactoria del comparador no certifica igualdad visual.
 
 | Zona | Error medio en la captura de referencia |
 | --- | ---: |
 | Cabecera | 0,765 |
-| Identidad | 0,966 |
+| Identidad | 0,611 |
+| Logotipo dentro de la identidad | 0,343 |
 | Fondo | 0,277 |
 | Acciones | 0,944 |
 | Categorías | 0,111 |
 | Carril | 0,637 |
 | Pie | 2,033 |
-| **Conjunto** | **0,581** |
+| **Conjunto** | **0,544** |
 
-El 72,73 % de los píxeles coincidió exactamente en los tres canales en el área comparada. La lectura incluye el contador de FPS de la captura del usuario. La métrica solo cubre el fotograma de referencia de la biblioteca.
+El 72,83 % de los píxeles coincidió exactamente en los tres canales en el área comparada. La lectura incluye el contador de FPS de la captura del usuario. La métrica solo cubre el fotograma de referencia de la biblioteca.
 
 ### Pendiente antes de sustituir la clásica
 

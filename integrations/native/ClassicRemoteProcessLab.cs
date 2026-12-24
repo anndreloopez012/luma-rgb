@@ -29,9 +29,30 @@ internal static partial class ClassicRemote {
         ClassicHost.CheckRemoteProbe(image);
         lock(Gate){
             if(current!=null)throw new InvalidOperationException();
+            var early=new Session{game=game,process=new Process(),image=image};
+            current=early;
+            End(early);
+            if(Failure(game)==""||current!=null)throw new InvalidOperationException("Missing early Moonlight exit");
             failed=reason="";
             StartSession(game,Start(new Client{path=image},"--lab-game"));
+            End(early);
+            if(Failure(game)!=""||current==null)throw new InvalidOperationException("Late exit invalidated new Moonlight session");
         }
+    }
+    internal static bool ProbePending(){lock(Gate)return current!=null;}
+    internal static bool ProbeControllers(Game game){
+        // This fixture runs only in a newly staged lab folder. Never write
+        // controller choices to a real preview, global profile or client.
+        var root=new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+        Guid key;
+        if(!root.Name.StartsWith("luma-test-",StringComparison.Ordinal)||!Guid.TryParseExact(root.Name.Substring(10),"N",out key)||
+            !String.Equals(Environment.GetEnvironmentVariable("LOCALAPPDATA"),Path.Combine(root.FullName,"scratch","LOCALAPPDATA"),StringComparison.OrdinalIgnoreCase)||
+            File.Exists(PadFile(game)))return false;
+        foreach(bool? value in new bool?[]{true,false,null}){
+            SetControllers(game,value);
+            if(IndependentControllers(game)!=value)return false;
+        }
+        return true;
     }
 }
 
@@ -52,6 +73,7 @@ internal sealed partial class ClassicHost {
         string scope=stream?ClassicRemote.Platform:game.source;
         Bind(new[]{game},scope);
         Require(test&&MemoryProfiles&&chosen==game&&LabDesktop(),"private remote shell");
+        if(stream)Require(ClassicRemote.ProbeControllers(game),"remember distinct players, single controller and default");
         if(!stream){
             NativeLibrary159.Emu.ProbeOwner(game,path)();
             Require(ClassicRemote.Failure(game)!=""&&ClassicRemote.Failure(ClassicRemote.ProbeStream())=="",
@@ -101,6 +123,12 @@ internal sealed partial class ClassicHost {
                     Require(ClassicRemote.Active(path,pid,birth)==null&&
                         order.played160.TryGetValue(game.id,out duration)&&duration>0&&chosen==game,
                         "remote session expired and activity retained");
+                    if(stream){
+                        // Wait for the asynchronous Exited callback before
+                        // reading the reason preserved for this title.
+                        for(int n=0;n<60&&ClassicRemote.ProbePending();n++)await Task.Delay(50);
+                        Require(!ClassicRemote.ProbePending()&&ClassicRemote.Failure(game)=="","no false error after Moonlight returns");
+                    }
                     Input(Keys.Enter);Require(details.Active&&target==game,"remote details after exit");
                     Input(Keys.Escape);Require(!details.Active&&chosen==game,"remote selection retained");
                 }

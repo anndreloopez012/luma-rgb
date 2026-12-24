@@ -15,14 +15,19 @@ internal sealed partial class ClassicController {
     internal void Reset(){for(int i=0;i<8;i++)Drop(i);}
     internal Keys Read(){
         Keys result=Keys.None;bool found=false;
+        shownFrame=null;xOnline=xMoving=0;
         if(Bridge!=null){
-            var frame=Bridge();
+            var frame=shownFrame=Bridge();
             if(ReadBridge(frame,DateTime.UtcNow.Ticks,clock.ElapsedMilliseconds,out result))return result;
         }
         try{
             for(int i=0;i<4;i++){
                 if(XInputGetState((uint)i,data)!=0){if(!fallback||i!=0)last[i]=-1;continue;}
                 if(fallback){Reset();fallback=false;}
+                xOnline|=1<<i;
+                if(data[4]!=0||data[5]!=0||data[6]>63||data[7]>63||Math.Abs((int)BitConverter.ToInt16(data,8))>9800||
+                    Math.Abs((int)BitConverter.ToInt16(data,10))>9800||Math.Abs((int)BitConverter.ToInt16(data,12))>9800||
+                    Math.Abs((int)BitConverter.ToInt16(data,14))>9800)xMoving|=1<<i;
                 found=true;
                 var next=Step(i,BitConverter.ToUInt16(data,4),BitConverter.ToInt16(data,8),
                     BitConverter.ToInt16(data,10),BitConverter.ToInt16(data,12),BitConverter.ToInt16(data,14),

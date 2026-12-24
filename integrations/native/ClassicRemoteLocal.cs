@@ -83,7 +83,7 @@ internal static partial class ClassicRemote {
                 if(app!=null&&source!=null){
                     var games=Cards(source,p);
                     for(int i=0;i<games.Length;i++){
-                        var spec=Start(app,Arguments(p,source.games[i],games[i].token,app.major,false,100,0));
+                        var spec=Start(app,Arguments(p,source.games[i],games[i].token,app.major,false,100,0,IndependentControllers(games[i])));
                         if(spec.UseShellExecute||spec.FileName!=app.path)throw new InvalidDataException();
                         routes++;
                     }

@@ -56,6 +56,7 @@ internal sealed partial class ClassicHost {
             Console.WriteLine("{0}: {1:F3} / identical {2:F2}%",label,sum/(3*count),100*match/count);
         };
         area("Full",0,0,w,h);area("Header",0,0,w,108);area("Hero",50,156,735,465);
+        area("Wordmark",50,236,430,412);
         area("Sky",980,108,w,470);area("Actions",62,475,1240,568);area("Categories",0,638,w,720);
         area("Shelf",20,740,1895,968);area("Footer",0,994,w,h);
         Console.WriteLine(equal?"Visual comparison: identical":"Visual comparison: DIFFERENCES. Do not replace the installed launcher.");
@@ -203,7 +204,7 @@ internal sealed partial class ClassicHost {
     }
     static int Check(string reference){
         Require(!typeof(ClassicHost).Assembly.GetReferencedAssemblies().Any(x=>x.Name.StartsWith("Playnite",StringComparison.OrdinalIgnoreCase)),"Playnite assembly");
-        if(reference==null){CheckLibraryPads();ClassicSaves.Check();Require(NativeStores160.OwnershipCheck(),"isolated ownership");CheckIntro();VerifyOverlay();CheckSmart();ClassicDetails.Check();ClassicCommunity.Check();Require(ClassicRemote.Check(),"Moonlight");Require(ClassicInstall.Check(),"installations");Require(ClassicStore.Check(),"store");Require(ClassicReader.Check(),"reader");}
+        if(reference==null){Require(ClassicArt.ContrastCheck(),"classic title contrast");CheckLibraryPads();ClassicSaves.Check();Require(NativeStores160.OwnershipCheck(),"isolated ownership");CheckIntro();VerifyOverlay();CheckSmart();ClassicDetails.Check();ClassicCommunity.Check();Require(ClassicRemote.Check(),"Moonlight");Require(ClassicInstall.Check(),"installations");Require(ClassicStore.Check(),"store");Require(ClassicReader.Check(),"reader");}
         using(var h=new ClassicHost(true)){
             var view=h.Canvas();
             if(reference==null){h.VerifyClassicGrid();h.VerifyPad(view);h.VerifyDesktop(view);h.VerifyRemote();h.VerifyContinue(view);h.VerifyLayout(view);}

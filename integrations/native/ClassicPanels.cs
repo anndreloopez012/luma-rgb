@@ -26,7 +26,7 @@ internal sealed partial class ClassicHost {
         overlay=Part<Grid>("Tools");
         music=new ClassicMusic(Part<Grid>("Music"),Return,s=>surface.Resources["LumaMusicLabel"]=s??"",Home,test);
         store=new ClassicStore(Part<Grid>("Store"),(entry,action)=>{store.Close();Pick(entry,action);},Return,test);
-        overlay.PreviewMouseWheel+=delegate(object s,System.Windows.Input.MouseWheelEventArgs e){MoveTool(focus-Math.Sign(e.Delta));e.Handled=true;};
+        overlay.PreviewMouseWheel+=delegate(object s,System.Windows.Input.MouseWheelEventArgs e){if(seats175==null||!seats175.testing)MoveTool(focus-Math.Sign(e.Delta));e.Handled=true;};
     }
     static SolidColorBrush Ink(string value){return (SolidColorBrush)new BrushConverter().ConvertFromString(value);}
     void Row(string title,Action run){
@@ -57,6 +57,7 @@ internal sealed partial class ClassicHost {
         if(menu=="continue")ContinuePreview();
     }
     void HideTools(){
+        seats175=null;
         toolOpen=false;overlay.Visibility=Visibility.Collapsed;commands.Clear();tools.Clear();overlay.Children.Clear();
     }
     void ClosePanel(){HideTools();Return();}
@@ -117,6 +118,7 @@ internal sealed partial class ClassicHost {
             Row("Ver logros",()=>{ClosePanel();Pick(game,"awards");});
             Row(order.favorites.Contains(game.id)?"Quitar de Favoritos":"Añadir a Favoritos",()=>{ClosePanel();Favorite(game);});
             if(!ClassicArchive.Info(game))Row("Estado y multijugador",()=>OpenSmartGame(game));
+            if(ClassicRemote.Streamed(game))RemoteControllersRow(game);
             if(game.start!=null&&openSaves!=null&&(game.source=="Epic"||game.source=="GOG"))
                 Row("Partidas portátiles",()=>{ClosePanel();openSaves(game);});
             if(game.source=="Steam")Row("Guías",()=>{ClosePanel();Pick(game,"guides");});

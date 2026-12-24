@@ -8,7 +8,8 @@ const {chromium}=require(process.env.LUMA_TEST_PLAYWRIGHT||'playwright-core');
 const root=path.join(__dirname,'../src/Hub');
 const files=new Set(fs.readdirSync(root).map(f=>'/'+f));
 const shell=fs.readFileSync(path.join(root,'sw.js'),'utf8');
-const version=shell.match(/luma-shell-(\d+)/)[1];
+const cacheName=shell.match(/const cacheName='(luma-shell-[\w-]+)'/)[1];
+const version=shell.match(/\?v=(\d+)/)[1];
 const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png'};
 let old=true,offline=false;
@@ -21,7 +22,7 @@ const server=http.createServer((req,res)=>{
   if(file==='/'||file==='/sw.js'){
     res.setHeader('Content-Type',file==='/'?'text/html':'text/javascript');
     const data=file==='/'?index:shell;
-    return res.end(old?data.replaceAll('shell-'+version,'shell-001').replaceAll('?v='+version,'?v=001'):data);
+    return res.end(old?data.replaceAll(cacheName,'luma-shell-001').replaceAll('?v='+version,'?v=001'):data);
   }
   if(file==='/jsQR.js'){res.setHeader('Content-Type','text/javascript');return res.end('// fixture');}
   if(!files.has(file)){res.writeHead(404);return res.end();}
@@ -47,14 +48,14 @@ const server=http.createServer((req,res)=>{
       await (await navigator.serviceWorker.getRegistration()).update();
       await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('No controller change')),10000))]);
     });
-    await page.waitForFunction(async v=>{
+    await page.waitForFunction(async name=>{
       const names=await caches.keys();
-      return names.includes('luma-shell-'+v)&&!names.includes('luma-shell-001');
-    },version,{timeout:12000});
+      return names.includes(name)&&!names.includes('luma-shell-001');
+    },cacheName,{timeout:12000});
     offline=true;
-    const test=await page.evaluate(async v=>{
+    const test=await page.evaluate(async ({v,name})=>{
       const paths=['/actualizar',...Array.from({length:9},(_,i)=>'/?tab='+i)];
-      const keys=(await (await caches.open('luma-shell-'+v)).keys()).map(r=>new URL(r.url).pathname+new URL(r.url).search);
+      const keys=(await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname+new URL(r.url).search);
       for(const key of keys)if(!(await fetch(key)).ok)throw Error('Missing offline asset '+key);
       const manifest=await (await fetch('/app.webmanifest?v='+v)).json();
       for(const icon of manifest.icons){
@@ -68,7 +69,7 @@ const server=http.createServer((req,res)=>{
         if(available)throw Error('Unexpected cached response '+p);
       }
       return keys;
-    },version);
+    },{v:version,name:cacheName});
     for(const [,url] of index.matchAll(/(?:href|src)="(\/[^"]+\?v=\d+)"/g))assert.ok(test.includes(url),url);
     console.log('PASS PWA upgrade, '+test.length+' public assets, 9 offline tabs, no cached state or pairing');
   } finally {server.close();await browser.close();}

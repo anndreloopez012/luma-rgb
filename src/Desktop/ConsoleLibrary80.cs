@@ -30,6 +30,10 @@ internal static class ConsoleLibrary80 {
     #pragma warning restore 0649
     public sealed class Catalog {
         internal long stamp;
+#if LUMA_PARITY
+        // Rotates on player switch, never a persistent identity or a login.
+        internal string profile175=Guid.NewGuid().ToString("N");
+#endif
         internal bool invalid;
         internal Dictionary<string,Entry> items=new Dictionary<string,Entry>();
         internal Notice[] events=new Notice[0];

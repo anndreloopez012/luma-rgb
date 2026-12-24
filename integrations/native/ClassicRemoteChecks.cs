@@ -51,6 +51,23 @@ internal static partial class ClassicRemote {
         changed.codec="auto --foo";
         reject(()=>Arguments(changed,row,row.id,6,false,99,1000),"invalid quality");
         string high=Arguments(p,row,row.id,6,false,100,1000);
+        var alternate=Json().Deserialize<Profile>(stamp);alternate.address="10.1.2.3";
+        var second=Cards(ParseList(alternate,csv,true),alternate).Single();
+        var solo=new PadOption{card=games[0].id,independent=false};
+        var choice=Json().Deserialize<PadOption>(Json().Serialize(solo));
+        ok(PadMode(choice,games[0])==false&&PadMode(choice,second)==null&&PadMode(null,games[0])==null&&
+            PadFile(games[0])!=PadFile(second),"controller preference tied to a host and a game");
+        reject(()=>PadFile(primary),"no local controller override");
+        reject(()=>PadFile(new Game(@"stream_..\bad","Invalid","Moonlight","","",null)),"invalid controller preference key");
+        ok(Arguments(p,row,row.id,6,false,100,1000,PadMode(choice,games[0]))==high.Replace(" --multi-controller"," --no-multi-controller")&&
+            Arguments(p,row,row.id,6,false,100,1000,null)==high,"single seat and reset");
+        alternate.multi=false;
+        foreach(int version in new[]{5,6}){
+            string normal=Arguments(alternate,row,row.id,version,true,21,60);
+            string separate=Arguments(alternate,row,row.id,version,true,21,60,true);
+            ok(normal.Contains(" --no-multi-controller")&&separate==normal.Replace(" --no-multi-controller"," --multi-controller")&&
+                alternate.multi==false&&Json().Serialize(p)==stamp,"distinct players without changing the host profile");
+        }
         var info=Start(new Client{path=@"C:\Programs\Moonlight.exe",profile=p,major=6},high);
         ok(!info.UseShellExecute&&info.Arguments.StartsWith("stream "+p.address+" \""+label+"\"")&&info.Arguments.Contains("--multi-controller")&&
            info.Arguments.Contains("--video-codec AV1")&&info.Arguments.Contains("--bitrate 35000"),"launch");

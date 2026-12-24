@@ -116,7 +116,7 @@ const Relay121=(()=>{
   // No cookies, QR, pairing responses or secret path segments enter Cache Storage.
   async function policy(endpoint){
     try{
-      const name='luma-shell-1600',prefix=endpoint.slice(0,endpoint.lastIndexOf('/')+1);
+      const name='luma-shell-1600-hub175',prefix=endpoint.slice(0,endpoint.lastIndexOf('/')+1);
       if(!await caches.has(name))return;
       const cache=await caches.open(name);
       const trusted=r=>r?.ok&&r.headers.get('Content-Security-Policy')?.includes(' '+prefix);

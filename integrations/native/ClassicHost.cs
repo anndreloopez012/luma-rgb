@@ -233,6 +233,7 @@ internal sealed partial class ClassicHost:IDisposable {
         Part<Button>("PART_ButtonPlay").Visibility=game!=null&&game.start!=null?Visibility.Visible:Visibility.Collapsed;
         Part<Button>("PART_ButtonInstall").Visibility=game!=null&&!ClassicArchive.Info(game)&&game.start==null?Visibility.Visible:Visibility.Collapsed;
         surface.Resources.Remove("LumaLogo");
+        Part<Image>("wordmark").Effect=null;
         Header(game,"","");FavoriteStatus(game);
         if(!test){
             if(game==null)sky.Select(null,null);else LoadIdentity(game,revision);
@@ -263,13 +264,12 @@ internal sealed partial class ClassicHost:IDisposable {
     }
     void ShowIdentity(Game game,ImageSource logo,ImageSource wallpaper,string[] meta){
         if(logo!=null)surface.Resources["LumaLogo"]=logo;
-        Part<Image>("wordmark").Effect=logo!=null&&ClassicArt.IsDark(logo)?
-            new System.Windows.Media.Effects.DropShadowEffect{BlurRadius=12,Color=Colors.White,Opacity=.60,ShadowDepth=0}:null;
+        Part<Image>("wordmark").Effect=ClassicArt.LogoShadow(logo);
         Header(game,meta[0],meta[1]);sky.Select(game,wallpaper);
     }
     async void LoadIdentity(Game game,int stamp){
         try{
-            await Task.Delay(70);if(disposed||stamp!=revision)return;
+            await Task.Delay(105);if(disposed||stamp!=revision)return;
             var result=await Task.Run(()=>new{logo=ClassicArt.Get(game,"logo"),wall=ClassicArt.Get(game,"background"),meta=ClassicMetadata.Header(game)});
             if(disposed||stamp!=revision)return;
             ShowIdentity(game,result.logo,result.wall,result.meta);
@@ -427,6 +427,8 @@ internal sealed partial class ClassicHost:IDisposable {
             if(test||!window.IsActive||disposed)return;
             pad.Bridge=bridge;pad.RepeatUp=grid.Active||details.Active||anyPanel;
             Input(pad.Read());
+            if(toolOpen&&menu=="smartgame"&&seats175!=null)
+                seats175.Draw(pad.shownFrame,pad.xOnline,pad.xMoving,DateTime.UtcNow.Ticks);
         };
         window.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e){
             if(e.Key==System.Windows.Input.Key.System)return;

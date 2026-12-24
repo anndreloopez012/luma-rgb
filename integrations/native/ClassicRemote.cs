@@ -64,6 +64,7 @@ internal static partial class ClassicRemote {
         internal string image;
         internal int pid;
         internal long birth;
+        internal bool observed;
     }
     static Session current;
     static bool refresh;
@@ -185,7 +186,7 @@ internal static partial class ClassicRemote {
         return null;
     }
     static string Flag(bool? enabled,string feature){return (enabled==true?" --":" --no-")+feature;}
-    static string Arguments(Profile p,Row row,string token,int major,bool battery,int charge,long link){
+    static string Arguments(Profile p,Row row,string token,int major,bool battery,int charge,long link,bool? independent=null){
         if(!Valid(p)||row==null||major<5||row.id!=token||ParseLabel(row.app).id!=token)throw new InvalidDataException();
         bool limited=p.adaptive&&(battery&&charge>=0&&charge<=25||link>0&&link<100);
         bool saver=limited||p.adaptive&&battery;
@@ -193,7 +194,7 @@ internal static partial class ClassicRemote {
         var bitrate=Math.Min(p.mbps,limited?8:saver?15:150);
         return String.Format(CultureInfo.InvariantCulture,"stream {0} \"{1}\" --resolution {2} --fps {3} --bitrate {4} --display-mode fullscreen --video-codec {5} --audio-config {6} --frame-pacing --keep-awake",
             p.address,row.app,resolution,saver?Math.Min(p.fps,60):p.fps,bitrate*1000,major==5&&p.codec=="AV1"?"auto":p.codec,p.audio)+
-            Flag(p.multi,"multi-controller")+Flag(p.localAudio,"audio-on-host")+(major==5?"":Flag(p.hdr,"hdr")+Flag(p.overlay,"performance-overlay"));
+            Flag(independent??p.multi,"multi-controller")+Flag(p.localAudio,"audio-on-host")+(major==5?"":Flag(p.hdr,"hdr")+Flag(p.overlay,"performance-overlay"));
     }
     static long Link(Profile p){
         // Choose the interface that routes to this particular paired machine.
@@ -233,7 +234,7 @@ internal static partial class ClassicRemote {
                 var state=System.Windows.Forms.SystemInformation.PowerStatus;
                 bool battery=state.PowerLineStatus==System.Windows.Forms.PowerLineStatus.Offline;
                 int charge=state.BatteryLifePercent>=0&&state.BatteryLifePercent<=1?(int)Math.Round(100*state.BatteryLifePercent):-1;
-                var info=Start(app,Arguments(p,row,match.token,app.major,battery,charge,Link(p)));
+                var info=Start(app,Arguments(p,row,match.token,app.major,battery,charge,Link(p),IndependentControllers(match)));
                 StartSession(match,info);
                 return "";
             }catch{return "No se pudo iniciar Moonlight. Comprueba la vinculación y la red local.";}
@@ -256,7 +257,9 @@ internal static partial class ClassicRemote {
     static void End(Session session){
         lock(Gate){
             if(current!=session)return;
-            current=null;failed=session.game.id;reason="La ventana de Moonlight se cerró antes de iniciar la sesión.";
+            current=null;
+            failed=session.observed?"":session.game.id;
+            reason=session.observed?"":"La ventana de Moonlight se cerró antes de iniciar la sesión.";
             session.process.Dispose();
         }
     }
@@ -265,8 +268,15 @@ internal static partial class ClassicRemote {
     }
     internal static Game Active(string image,int pid,long birth){
         lock(Gate){
-            if(Matches(current,image,pid,birth)){
-                try{return current.process.HasExited?null:current.game;}catch{return null;}
+            var active=current;
+            if(Matches(active,image,pid,birth)){
+                try{
+                    // HasExited may invoke End synchronously. A reused PID must
+                    // never signal a successful handoff or clear a later failure.
+                    if(active.process.HasExited||active!=current)return null;
+                    active.observed=true;
+                    return active.game;
+                }catch{return null;}
             }
         }
         return Library.Active(image,pid,birth);

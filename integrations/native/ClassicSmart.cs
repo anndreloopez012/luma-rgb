@@ -95,7 +95,7 @@ internal sealed partial class ClassicHost {
                 gridSet=SmartCollection(grid.Scope);grid.ReplaceEntries(gridSet);
             }
             if(toolOpen&&menu=="smart")DrawSmart(focus);
-            else if(toolOpen&&menu=="smartgame"&&smartGame!=null)DrawSmartGame(smartGame,focus);
+            else if(toolOpen&&menu=="smartgame"&&smartGame!=null&&(seats175==null||!seats175.testing))DrawSmartGame(smartGame,focus);
         }catch{ /* A missing cache must not prevent browsing or personal labels. */ }
     }
     SmartMode ModeFor(Game game){

@@ -48,7 +48,7 @@ internal static partial class NativeStores160 {
                 }
             }
         };
-        return parse(1,"Game","macos,windows","",false)=="Órbita 3 · 星"&&
+        return NativeCommunity160.PlayedChecks175()&&parse(1,"Game","macos,windows","",false)=="Órbita 3 · 星"&&
             parse(2,"Game","windows","",false)==""&&parse(1,"DLC","windows","",false)==""&&
             parse(1,"Game","linux,macos","",false)==""&&parse(1,"Game","windows","400",false)==""&&
             parse(1,"Game","windows","",true)=="";
@@ -95,6 +95,9 @@ internal static partial class NativeStores160 {
                 direct.Count(x=>x.source==source),reference.Count(x=>x.source==source),
                 missing.Count(x=>x.source==source)-alias,extra.Count(x=>x.source==source)-alias);
         }
+        var unresolved=missing.Where(g=>g.source=="Steam"&&!ClassicArchive.Info(g)).Select(g=>g.token).ToArray();
+        int metadata=NativeCommunity160.WindowsMetadata175(unresolved);
+        if(metadata>=0)Console.WriteLine("Missing Steam games with public Windows metadata only: {0}/{1}. Not added.",metadata,unresolved.Length);
         Console.WriteLine("Non-store installed entries={0}, historical Steam utilities={1}",
             installed.Count(x=>!new[]{"Steam","Epic","GOG","Xbox"}.Contains(x.source)),missing.Count(ClassicArchive.Info));
         if(missing.Length!=aliases.Count||extra.Length!=aliases.Count){
@@ -107,7 +110,7 @@ internal static partial class NativeStores160 {
 
 internal static partial class NativeCommunity160 {
     // Store metadata alone includes recommendations and games from other
-    // Windows users. Only consider account-specific complete achievement data
+    // Windows users. Only consider play history or complete achievement data
     // for Steam's active account. Require a second exact ID and a Windows game
     // in the public appinfo index. This is historical activity, not a license.
     internal static NativeStores160.Title[] SteamActivity173(HashSet<string> skip,string target){
@@ -136,6 +139,13 @@ internal static partial class NativeCommunity160 {
         };
         collect(stats,prefix+"*.bin",prefix);
         collect(history,"*.json","");
+        var played=SteamPlayed175(Path.GetDirectoryName(history));
+        foreach(uint value in played){
+            string app=value.ToString(CultureInfo.InvariantCulture);
+            if(target!=null&&target!=app)continue;
+            string key=NativeStores160.KeyOf("Steam",app);
+            if(key!=""&&!skip.Contains(key)&&ids.Count<4096)ids.Add(value);
+        }
         if(ids.Count==0||ids.Count>4096)return none;
         var titles=new Dictionary<uint,string>();
         ReadSmartShards(shards,ids,titles);
@@ -143,6 +153,10 @@ internal static partial class NativeCommunity160 {
         foreach(var item in titles.OrderBy(p=>p.Key)){
             if(watch.ElapsedMilliseconds>2600)return none;
             string id=item.Key.ToString(CultureInfo.InvariantCulture);
+            if(played.Contains(item.Key)){
+                result.Add(new NativeStores160.Title("Steam",id,item.Value));
+                continue;
+            }
             try{
                 DateTime stamp;
                 var data=SummarySteam(id,SteamRead(Path.Combine(history,id+".json"),2097152,out stamp));

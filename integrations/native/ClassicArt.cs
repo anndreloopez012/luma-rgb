@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using Catalog=NativeLibrary159;
@@ -25,11 +26,11 @@ internal static class ClassicArt {
     static readonly object Gate=new object();
     static readonly Dictionary<string,LinkedListNode<Surface>> Cache=new Dictionary<string,LinkedListNode<Surface>>(StringComparer.OrdinalIgnoreCase);
     static readonly LinkedList<Surface> Order=new LinkedList<Surface>();
-    static readonly ConditionalWeakTable<ImageSource,object> Dark=new ConditionalWeakTable<ImageSource,object>();
+    static readonly ConditionalWeakTable<ImageSource,DropShadowEffect> Contrast=new ConditionalWeakTable<ImageSource,DropShadowEffect>();
     static int retained;
-    internal static bool IsDark(ImageSource image){
-        object value;
-        return image!=null&&Dark.TryGetValue(image,out value);
+    internal static DropShadowEffect LogoShadow(ImageSource image){
+        DropShadowEffect value;
+        return image!=null&&Contrast.TryGetValue(image,out value)?value:null;
     }
 
     // The classic carousel and grid use 320 px thumbnails. Keep full-size
@@ -206,7 +207,7 @@ internal static class ClassicArt {
             if(width<16||height<16||width>8192||height>8192||(long)width*height>24000000)return null;
             if(kind=="background"&&(width<640||height<240||width*10<height*13||width>height*5))return null;
             if(kind=="logo"&&width<48)return null;
-            int maxW=kind=="thumbnail"?320:kind=="cover"?480:kind=="logo"?1200:2560;
+            int maxW=kind=="thumbnail"?320:kind=="cover"?480:kind=="logo"?900:2560;
             int maxH=kind=="thumbnail"?480:kind=="cover"?720:kind=="logo"?650:1440;
             input.Position=0;
             var scaled=new BitmapImage();
@@ -235,16 +236,33 @@ internal static class ClassicArt {
         return bitmap;
     }
 
+    internal static bool ContrastCheck(){
+        Func<byte,BitmapSource> sample=level=>{
+            byte[] data=new byte[64*32*4];
+            for(int y=3;y<29;y++)for(int x=4;x<60;x++){
+                int at=(y*64+x)*4;
+                data[at]=data[at+1]=data[at+2]=level;
+                data[at+3]=255;
+            }
+            var image=BitmapSource.Create(64,32,96,96,PixelFormats.Bgra32,null,data,64*4);
+            image.Freeze();return Trim(image);
+        };
+        var dark=LogoShadow(sample(30));var light=LogoShadow(sample(238));
+        return dark!=null&&dark.IsFrozen&&dark.BlurRadius==9&&dark.Color.R==236&&dark.ShadowDepth==0&&
+            light!=null&&light.IsFrozen&&light.BlurRadius==13&&light.Color.R==0&&light.ShadowDepth==2&&LogoShadow(null)==null;
+    }
     static BitmapSource Trim(BitmapSource input){
         var pixels=new FormatConvertedBitmap(input,PixelFormats.Bgra32,null,0);
         int w=pixels.PixelWidth,h=pixels.PixelHeight;
         var data=new byte[w*h*4];pixels.CopyPixels(data,w*4,0);
-        int left=w,top=h,right=0,bottom=0,opaque=0,clear=0;long light=0;
+        int left=w,top=h,right=0,bottom=0,opaque=0,clear=0,samples=0,step=Math.Max(1,h/56);long light=0;
         for(int y=0;y<h;y++)for(int x=0;x<w;x++){
             int i=(y*w+x)*4;
             if(data[i+3]<16){clear++;continue;}
-            if(data[i+3]>=110){
-                opaque++;light+=(data[i+2]*54+data[i+1]*183+data[i]*19)>>8;
+            if(data[i+3]>=110)opaque++;
+            // Reuse the classic scan cadence and disregard translucent edges.
+            if(y%step==0&&x%3==0&&data[i+3]>=160){
+                samples++;light+=(data[i+2]*54+data[i+1]*183+data[i]*19)>>8;
             }
             if(x<left)left=x;if(y<top)top=y;
             if(x>right)right=x;if(y>bottom)bottom=y;
@@ -253,7 +271,14 @@ internal static class ClassicArt {
         if(clear<w*h/100||opaque<64||right-left<24||bottom-top<10)return null;
         // Preserve the original transparent margins used by the classic wordmark.
         var image=input;
-        if(light<113L*opaque)Dark.Add(image,new object());
+        bool dark=samples>0&&light<113L*samples;
+        var shadow=new DropShadowEffect{
+            ShadowDepth=dark?0:2,BlurRadius=dark?9:13,
+            Color=dark?Color.FromRgb(236,250,255):Color.FromRgb(0,7,18),
+            Opacity=dark?.94:.85,RenderingBias=RenderingBias.Performance
+        };
+        shadow.Freeze();
+        Contrast.Add(image,shadow);
         return image;
     }
 }
