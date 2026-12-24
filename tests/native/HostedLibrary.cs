@@ -47,7 +47,7 @@ static class HostedLibrary {
             throw new InvalidOperationException("Button unavailable");
         ((InvokePattern)target.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
     }
-    // Add inert copies of this probe through the real encrypted local index.
+    // Add the self-closing GUI fixture through the encrypted local index.
     // No games, vendor clients or user account are needed for this fixture.
     static void AddGames(string app){
         var method=System.Reflection.Assembly.LoadFrom(app).GetType("NativeLibrary159",true)
@@ -55,11 +55,40 @@ static class HostedLibrary {
         var root=Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Fixtures")).FullName;
         for(int i=1;i<=12;i++){
             var path=Path.Combine(root,"Orbit"+i.ToString("D2")+".exe");
-            File.Copy(typeof(HostedLibrary).Assembly.Location,path,false);
+            File.Copy(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"HostedGame.exe"),path,false);
             string result=(string)method.Invoke(null,new object[]{path});
             if(!String.IsNullOrEmpty(result))throw new InvalidOperationException("Local index: "+result);
         }
-        Console.WriteLine("PASS local catalogue seeded with 12 inert fixtures");
+        Console.WriteLine("PASS local catalogue seeded with 12 fixture titles");
+    }
+    [DllImport("user32")] static extern IntPtr GetForegroundWindow();
+    static void CheckReturn(Process app,AutomationElement window){
+        string folder=AppDomain.CurrentDomain.BaseDirectory;
+        string file=Path.Combine(folder,"Fixtures","Orbit01.exe");
+        var play=Button(window,AutomationElement.AutomationIdProperty,"PART_ButtonPlay");
+        if(play==null||!File.Exists(file))throw new InvalidOperationException("Missing Play button or fixture");
+        Click(play);
+        int pid=0;
+        Wait(app,"real foreground handoff to test game",()=>{
+            int current;GetWindowThreadProcessId(GetForegroundWindow(),out current);
+            if(current<=4||current==app.Id)return null;
+            try{
+                using(var candidate=Process.GetProcessById(current)){
+                    if(!String.Equals(candidate.MainModule.FileName,file,StringComparison.OrdinalIgnoreCase))return null;
+                    pid=current;return window;
+                }
+            }catch(ArgumentException){return null;}
+        });
+        using(var game=Process.GetProcessById(pid)){
+            if(!game.WaitForExit(15000)||game.ExitCode!=0)throw new Exception("Window fixture did not exit normally");
+        }
+        Wait(app,"foreground returned to library",()=>GetForegroundWindow()==new IntPtr(window.Current.NativeWindowHandle)?window:null);
+        var history=Path.Combine(folder,"Preview","player-1.json");
+        Wait(app,"play time saved on exit",()=>{
+            if(!File.Exists(history))return null;
+            return System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(history),
+                @"""played160""\s*:\s*\{\s*""local_[0-9a-f]+""\s*:\s*[1-9]")?window:null;
+        });
     }
     static int Main(string[] args){
         if(Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted"||
@@ -82,6 +111,7 @@ static class HostedLibrary {
                 Func<AutomationElement> refresh=()=>Button(root,AutomationElement.NameProperty,"Comprobar instalaciones");
                 var action=Wait(app,"open downloads",refresh);
                 int before=Int32.Parse(downloads.Current.ItemStatus.Split(':')[1].Trim());
+                if(before!=0)throw new Exception("Expected a blank machine before creating fixtures");
                 AddGames(app.MainModule.FileName);
                 Thread.Sleep(450);
                 Click(action);
@@ -98,6 +128,7 @@ static class HostedLibrary {
                 Click(heart);
                 Wait(app,"favorite switched off",()=>heart.Current.ItemStatus=="Sin marcar"?heart:null);
                 Thread.Sleep(700);
+                CheckReturn(app,root);
                 Click(Wait(app,"ten titles + all games",()=>byId("ShelfAll")));
                 var last=Wait(app,"all games, including game 12",()=>byId("GridTile11"));
                 Thread.Sleep(600);

@@ -42,6 +42,8 @@ try {
         $wpf=Join-Path (Split-Path $csc -Parent) WPF
         & $csc /nologo /target:exe /platform:x64 /out:HostedLibrary.exe "/r:$wpf\UIAutomationClient.dll" "/r:$wpf\UIAutomationTypes.dll" "/r:$wpf\WindowsBase.dll" (Join-Path $repo 'tests\native\HostedLibrary.cs')
         if($LASTEXITCODE){throw 'Failed to compile the hosted probe'}
+        & $csc /nologo /target:winexe /platform:x64 /out:HostedGame.exe (Join-Path $repo 'tests\native\HostedGame.cs')
+        if($LASTEXITCODE){throw 'Failed to compile the hosted window fixture'}
         $app=Start-Process -FilePath (Join-Path $dir 'Luma.exe') -ArgumentList '--biblioteca-luma' -WorkingDirectory $dir -WindowStyle Hidden -PassThru
         try {
             & .\HostedLibrary.exe $app.Id

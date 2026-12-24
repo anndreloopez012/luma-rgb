@@ -179,7 +179,11 @@ internal sealed partial class ClassicHost {
         click("PART_ButtonDetails");Require(details.Active,"details button");press(8192);
         click("LumaAwards");Require(details.Active&&lastAction=="awards","awards button");press(8192);
         click("LumaFriends");Require(details.Active&&lastAction=="friends","friends button");press(8192);
-        click("Downloads");Require(installs.Active,"downloads button");press(8192);
+        click("Downloads");Require(installs.Active,"downloads button");
+        press(2);step(0);
+        Input(pad.Step(0,0,0,25000,0,0,0,0,now+=80));press(4096);
+        Require(!installs.Active&&grid.Active&&grid.Scope=="Por instalar","left stick up in Downloads");
+        press(8192);Require(!grid.Active&&!anyPanel,"back from download browser");
         Notice("Biblioteca lista");Require(Equals(Part<Button>("Notifications").Tag,true),"unread indicator");
         click("Notifications");Require(toolOpen&&menu=="alerts","notifications button");
         Require(Equals(Part<Button>("Notifications").Tag,false),"clear unread indicator");press(8192);

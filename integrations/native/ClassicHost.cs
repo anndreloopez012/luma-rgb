@@ -373,6 +373,9 @@ internal sealed partial class ClassicHost:IDisposable {
     void Input(Keys key){
         if(key==Keys.None||disposed||SkipIntro())return;
         if(launch.Active){launch.Input(key);return;}
+        // The left stick opens the side menu only on the shelf. In any
+        // panel, including an installation, it must navigate upwards.
+        if(key==Keys.F2&&(anyPanel||details.Active||grid.Active))key=Keys.Up;
         if(installs.Active){installs.Input(key);return;}
         if(grid.Active&&!details.Active&&!anyPanel&&!grid.Typing){
             if(key==Keys.Home){Tools("game");return;}
@@ -380,7 +383,6 @@ internal sealed partial class ClassicHost:IDisposable {
             if(key==Keys.F9){Pick(grid.Current,"friends");return;}
             if(key==Keys.F10||key==Keys.F11){Tools(key==Keys.F10?"store":"music");return;}
         }
-        if(key==Keys.F2&&(toolOpen||details.Active||music.Active||store.Active||grid.Active))key=Keys.Up;
         if(toolOpen){ToolInput(key);return;}
         if(music.Active){music.Input(key);return;}
         if(store.Active){store.Input(key);return;}
