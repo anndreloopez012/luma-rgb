@@ -4,6 +4,23 @@ using System.Windows.Forms;
 
 partial class Luz{
     internal static void CheckExit158(Action<bool,string> check){
+        var handoff=new ExitRoute158(101);
+        check(handoff.Next(110,true,true,true,true,false,true,101)==ExitRoute158.Step.Wait,"No reanudar el juego que termina");
+        check(handoff.Next(1100,true,false,true,true,true,true,101)==ExitRoute158.Step.Wait,"Playnite aún espera OnGameStopped");
+        check(handoff.Next(1855,true,false,false,true,false,true,101)==ExitRoute158.Step.Restore,"Recuperar el lanzador tras finalizar");
+        check(handoff.Next(2040,true,false,false,true,true,true,101)==ExitRoute158.Step.Wait,"Esperar al carril");
+        check(handoff.Next(2260,true,false,false,true,true,true,101)==ExitRoute158.Step.Classic,"Abrir la biblioteca clásica sin reanudar");
+        handoff.Sent();
+        check(handoff.Next(2500,true,false,false,true,true,true,101)==ExitRoute158.Step.Wait,"No duplicar la ruta");
+        check(handoff.Next(2590,true,false,false,true,false,true,101)==ExitRoute158.Step.Restore,"Cambio tardío de ventana de la tienda");
+        check(handoff.Next(2700,true,false,false,true,false,true,203)==ExitRoute158.Step.Cancel,"Respetar el cambio de aplicación intencionado");
+        check(handoff.Next(2800,true,false,true,true,true,true,101)==ExitRoute158.Step.Cancel,"Respetar una nueva partida");
+        check(handoff.Next(2800,false,false,false,true,true,true,101)==ExitRoute158.Step.Cancel,"Cancelar cuando se abra otro menú");
+        check(handoff.Next(2800,true,false,false,true,false,false,101)==ExitRoute158.Step.Cancel,"Respetar la ventana modal");
+        check(handoff.Next(3000,true,false,false,true,true,true,101)==ExitRoute158.Step.Wait&&
+              handoff.Next(4800,true,false,false,true,true,true,101)==ExitRoute158.Step.Complete,"Retorno estable sin nuevos comandos");
+        check(new ExitRoute158(101).Next(300,true,false,false,false,false,false,101)==ExitRoute158.Step.Start,"Reabrir si el lanzador ya no existe");
+        check(new ExitRoute158(101).Next(12000,true,true,true,true,true,true,101)==ExitRoute158.Step.Cancel,"Demora de salida limitada");
         var ui=new IntPtr(20);
         var game=new IntPtr(37);
         var other=new IntPtr(88);

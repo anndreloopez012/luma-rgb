@@ -16,7 +16,7 @@ Con el juego en primer plano pulsa Casa + LB. El foco comienza en Continuar. Pul
 
 La cabecera utiliza la portada, el logotipo y el fondo asociados al juego cuando están disponibles. Al entrar en Logros se solicitan los iconos disponibles. Un logro secreto bloqueado conserva su candado. En Guías y notas pulsa A para consultar las guías de Steam en español. Pulsa Y en el listado para cambiar de idioma, A para leer y B para volver. En una guía, Y abre un QR al original. El acceso a la comunidad necesita Internet y comunica tu dirección IP y el juego o guía consultada a Steam. Las notas personales se quedan en la PC.
 
-X abre la confirmación de cierre desde la columna de partida. También puedes elegir Cerrar juego en Ajustes rápidos. Solo se puede forzar la salida de un proceso de juego verificado. Cerrar a la fuerza descarta el avance sin guardar. La selección inicial es Cancelar.
+X abre la confirmación de cierre desde la columna de partida. También puedes elegir Cerrar juego en Ajustes rápidos. Solo se puede forzar la salida de un proceso de juego verificado. Cerrar a la fuerza descarta el avance sin guardar. La selección inicial es Cancelar. Tras confirmar, Luma espera a que Playnite termine de cerrar la partida y vuelve a la fila de portadas. Si cambias de aplicación durante la espera, Luma respeta ese cambio.
 
 GESTOS DEL MÓVIL
 

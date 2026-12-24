@@ -32,6 +32,18 @@ public sealed partial class LumaCollections {
         static void Check160(bool pass,string label){if(!pass)throw new Exception("Inicio · "+label);count160++;}
         static int Mapped(string data){return Home160.Seats(Encoding.UTF8.GetBytes(data));}
         static void Unit160(){
+            var prior=Guid.NewGuid();
+            var games=new HashSet<Guid>{prior};
+            int request=17;
+            MarkSession158(games,prior,true,ref request);
+            Check160(request==17&&!SafeInGame154("Classic")&&SafeInGame154("Home"),"Classic does not resume a launched game");
+            Check160(WaitClassic158("Classic",true,false,0)&&WaitClassic158("Classic",false,true,0)&&
+                WaitClassic158("Classic",false,false,games.Count)&&!WaitClassic158("Home",true,true,1),
+                "wait independently for store, ticket and stop notification");
+            MarkSession158(games,prior,false,ref request);
+            Check160(request==17&&!WaitClassic158("Classic",false,false,games.Count),"ending the game releases the same request");
+            MarkSession158(games,Guid.NewGuid(),true,ref request);
+            Check160(request!=17,"a new launch cancels the pending return");
             string prefix=@"Local\Luma.Test."+Guid.NewGuid().ToString("N")+".";
             using(var arrived=new AutoResetEvent(false)){
                 string inbox="";
@@ -151,6 +163,13 @@ public sealed partial class LumaCollections {
                 var status=new Grid{Name="PART_ElemGameStatus"};
                 root.Children.Add(status);
                 Check160(Surface154(root,null,true)&&!Surface154(root,null,false),"explicit game status only");
+                Check160(!FocusRail158(root),"never focus through GameStatus");
+                status.Visibility=Visibility.Collapsed;
+                Check160(Surface154(root,null,false)&&FocusTarget158(list)==list,"empty library ready after status transition");
+                list.Items.Add("A");list.Items.Add("B");list.SelectedIndex=1;list.UpdateLayout();
+                Check160(FocusTarget158(list)==list.ItemContainerGenerator.ContainerFromIndex(1)&&
+                    list.SelectedIndex==1,"return targets actual selection, never first tile");
+                list.Items.Clear();status.Visibility=Visibility.Visible;
                 overlay.Visibility=Visibility.Visible;
                 Check160(!Surface154(root,null,true),"active game cannot cover modal");
                 overlay.Visibility=Visibility.Collapsed;root.Children.Remove(status);list.IsEnabled=false;

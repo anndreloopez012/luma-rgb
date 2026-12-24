@@ -107,7 +107,8 @@ partial class Luz {
                 if(origin.game==null||!origin.game.Confirm(Handle,RetainedPad158)){
                     Back155();Notify("Vuelve al juego y abre el menú de nuevo");return;
                 }
-                End(false);app.Route154("Home");return;
+                // Hand off while our sheet can still foreground the launcher.
+                app.ReturnAfterExit158(origin);End(false);return;
             }
             if(GetForegroundWindow()!=Handle)return;
             string request=page;

@@ -103,10 +103,16 @@ public sealed partial class LumaCollections {
     int serial154;
     readonly HashSet<Guid> running154=new HashSet<Guid>();
     DispatcherTimer verify154;
+    static void MarkSession158(HashSet<Guid> games,Guid id,bool active,ref int serial){
+        // A different game (or a relaunch) cancels any pending return. The
+        // second notification for the same launch must not cancel it.
+        if(!active)games.Remove(id);
+        else if(games.Add(id))Interlocked.Increment(ref serial);
+    }
     void Mark154(Guid id,bool active){
         var receiver=receiver154;
         if(receiver==null||id==Guid.Empty)return;
-        if(active)running154.Add(id);else running154.Remove(id);
+        MarkSession158(running154,id,active,ref serial154);
         receiver.Playing(running154.Count>0);
         if(verify154!=null)verify154.IsEnabled=running154.Count>0;
     }
@@ -165,6 +171,22 @@ public sealed partial class LumaCollections {
     static bool SafeInGame154(string route){
         return route=="Home"||route=="Library"||route=="Search"||route=="Friends"||route=="Store";
     }
+    static bool WaitClassic158(string route,bool game,bool ticket,int sessions){
+        return route=="Classic"&&(game||ticket||sessions!=0);
+    }
+    static UIElement FocusTarget158(System.Windows.Controls.ListBox list){
+        var tile=list.SelectedIndex<0?null:list.ItemContainerGenerator.ContainerFromIndex(list.SelectedIndex) as UIElement;
+        return tile!=null&&tile.IsVisible&&tile.IsEnabled?tile:list;
+    }
+    static bool FocusRail158(System.Windows.Controls.Grid root){
+        if(!Surface154(root,null,false))return false;
+        var window=Window.GetWindow(root);
+        var list=FindElement(root,"PART_ListGameItems") as System.Windows.Controls.ListBox;
+        if(window==null||!window.IsActive||!window.IsEnabled||list==null)return false;
+        var target=FocusTarget158(list);
+        if(!target.IsKeyboardFocusWithin&&!target.Focus())list.Focus();
+        return list.IsKeyboardFocusWithin;
+    }
     static bool Surface154(System.Windows.Controls.Grid root,FrameworkElement layer,bool playing){
         var gallery=FindElement(root,"LumaGallery131");
         if(gallery!=null&&gallery.IsVisible)return false;
@@ -182,7 +204,7 @@ public sealed partial class LumaCollections {
         try{
             // Let the panel dismiss and the owning window regain focus. A
             // newer request wins. Never steal focus or dismiss a modal.
-            for(int i=0;i<45;i++){
+            for(int i=0;i<(route=="Classic"?100:45);i++){
                 if(!running||serial!=Volatile.Read(ref serial154)||!artActive||dispatcher.HasShutdownStarted)return;
                 var root=ConsoleRoot();
                 var window=root==null?null:Window.GetWindow(root);
@@ -193,6 +215,13 @@ public sealed partial class LumaCollections {
                     var games=api.Database.Games.Where(g=>g.IsRunning||g.IsLaunching).Take(2).ToList();
                     if(games.Count>1||games.Any(g=>g.IsLaunching||g.Hidden||g.IsInstalling||g.IsUninstalling))return;
                     var game=games.SingleOrDefault();
+                    // A closed process can outpace the store, OnGameStopped
+                    // and the native status view by several seconds. Classic
+                    // only returns to a ready rail; it never resumes a game.
+                    if(WaitClassic158(route,game!=null,active145!=null,running154.Count)){
+                        await System.Threading.Tasks.Task.Delay(90);
+                        continue;
+                    }
                     if(game==null&&(active145!=null||running154.Count!=0))return;
                     if(game!=null&&(!SafeInGame154(route)||launchGame!=Guid.Empty&&launchGame!=game.Id))return;
                     if(center==null&&gallery131!=null&&FindElement(root,"LumaGallery131")!=null&&
@@ -201,7 +230,20 @@ public sealed partial class LumaCollections {
                     }
                     if(Surface154(root,center==null?null:center.Layer154,game!=null)){
                         skipHome160=true;
-                        if(center==null&&(route=="Home"||route=="Classic")){
+                        if(route=="Classic"){
+                            if(center!=null){
+                                center.SetPlaying154(Guid.Empty);
+                                if(!center.Destination154(route))return;
+                            }
+                            if(gallery131!=null)gallery131.Return155();
+                            if(FocusRail158(root)){
+                                logger.Info("Luma · Biblioteca clásica | Classic");
+                                return;
+                            }
+                            await System.Threading.Tasks.Task.Delay(90);
+                            continue;
+                        }
+                        if(center==null&&route=="Home"){
                             if(game!=null&&active145!=null&&active145.Current()!=null)active145.Focus(window);
                             else if(gallery131!=null)gallery131.Return155();
                             logger.Info("Luma · Biblioteca clásica | "+route);
@@ -260,7 +302,8 @@ public sealed partial class LumaCollections {
         internal bool Destination154(string route){
             if(!CanRoute154||!Routes154.Contains(route)||InGame154&&!SafeInGame154(route))return false;
             fallback154=-1;
-            if(route=="Classic"||classic155&&route=="Home"){
+            if(route=="Classic"){Close();return true;}
+            if(classic155&&route=="Home"){
                 if(InGame154&&ResumeGame154)ReturnGame154();else Close();
                 return true;
             }
