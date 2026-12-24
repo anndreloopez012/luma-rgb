@@ -13,7 +13,13 @@ using System.Web.Script.Serialization;
 
 internal sealed partial class HubServer : IDisposable
 {
+#if LUMA_HUB_LOOP
+    // Compiled only into the isolated HTTPS probe, never either app binary.
+    internal int Port {get;private set;}
+    internal byte[] TestPublic175(){return cert.RawData;}
+#else
     internal const int Port = 8787;
+#endif
     internal sealed class Phone
     {
         public string Id { get; set; }
@@ -77,6 +83,9 @@ internal sealed partial class HubServer : IDisposable
 
     public HubServer(IPAddress address, string directory, Func<string, string, string> command, Func<string, byte[]> resource)
     {
+#if LUMA_HUB_LOOP
+        if(!IPAddress.Loopback.Equals(address))throw new ArgumentException("Loopback only");
+#endif
         ip = address;
         subnet = ip.GetAddressBytes();
         dir = directory;
@@ -114,6 +123,13 @@ internal sealed partial class HubServer : IDisposable
         }
         listener.ExclusiveAddressUse = true;
         listener.Start(10);
+#if LUMA_HUB_LOOP
+        var endpoint=(IPEndPoint)listener.LocalEndpoint;
+        if(!endpoint.Address.Equals(IPAddress.Loopback)||endpoint.Port<=0||endpoint.Port==8787){
+            listener.Stop();throw new IOException("Unexpected test endpoint");
+        }
+        Port=endpoint.Port;
+#endif
         new Thread(Accept)
         {
             IsBackground = true,

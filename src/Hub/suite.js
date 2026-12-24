@@ -6,8 +6,13 @@ const Suite=(()=>{
   paths.push('M5 10V8a7 7 0 0 1 14 0v8a7 7 0 0 1-14 0ZM12 5v5');
   const presets={gaming:'Gaming',competitive:'Competitivo',code:'Programación',cinema:'Cine',night:'Nocturno',stream:'Streaming',console:'Consola'};
   const signals={off:'Normal',heat:'Temperatura GPU',mic:'Micrófono',download:'Descarga',battery:'Batería',events:'Eventos del juego',music:'Graves · medios · agudos'};
-  let page=Number(new URLSearchParams(location.search).get("tab")??2),access=-1,online={},tick=0,version=0,profile='',stats={},reading=false,edit=false;
-  if(!Number.isInteger(page)||page<0||page>8)page=2;
+  // A first QR pairing resets all private state. Keep only the destination
+  // requested by a valid PWA shortcut, still subject to the new permissions.
+  function destination175(){
+    const target=new URLSearchParams(location.search).get('tab');
+    return /^[0-8]$/.test(target)?Number(target):2;
+  }
+  let page=destination175(),access=-1,online={},tick=0,version=0,profile='',stats={},reading=false,edit=false;
   let paused=true,pauseId=0;
   // A handoff contains only the selected game's opaque Moonlight catalogue key.
   // Consume it before QR parsing, then wait for this origin's own session.
@@ -3404,7 +3409,7 @@ const Suite=(()=>{
     document.querySelectorAll('dialog.sheet[open]').forEach(d=>d.close());
     activeGroup115=0;hardware511.hidden=true;Pad62.reset();
     stop5();trail.length=0;flipped.clear();
-    cancel59?.();clearSamples60();layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=2;padPage=0;
+    cancel59?.();clearSamples60();layout=null;draft=null;edit=false;access=-1;profile='';override='';stats={};online={};page=destination175();padPage=0;
     closeCovers71?.();closeCovers71=null;view.replaceChildren();
   },update(s){
     // Another tab can replace the pairing cookie while this one is suspended.

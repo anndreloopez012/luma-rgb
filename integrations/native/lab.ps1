@@ -105,6 +105,7 @@ try {
     if($CleanMachine){
         Test-LumaCleanMachine
         & (Join-Path $repo 'tests\native\SaveLab.ps1')
+        & (Join-Path $repo 'tests\native\EdenPadsLab.ps1')
         foreach($test in 'tests\native\Hub175.cjs','tests\Deck58.cjs'){
             & node (Join-Path $repo $test)
             if($LASTEXITCODE){throw "Failed $test"}

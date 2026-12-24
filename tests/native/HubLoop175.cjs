@@ -1,0 +1,156 @@
+// Build integrations/native/build.ps1 -HubLoop, then run this file with Node.
+// The browser, ephemeral pairing, HTTPS server and WPF session are disposable.
+// Never print process stdout, browser errors, QR, cookies or request data.
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {spawn}=require('node:child_process'),{createInterface}=require('node:readline');
+const {chromium}=require(process.env.LUMA_TEST_PLAYWRIGHT||'playwright-core');
+const root=path.resolve(__dirname,'../../build/hub-loop');
+const target=path.join(root,'HubLoop175.exe');
+let step='fixture';
+function check(value,label){step=label;if(!value)throw new Error('failed');}
+function pass(label){console.log('PASS '+label);}
+function deadline(p,timeout=10000){
+  let timer;
+  return Promise.race([p,new Promise((_,fail)=>{timer=setTimeout(()=>fail(Error('timeout')),timeout);})]).finally(()=>clearTimeout(timer));
+}
+async function run(){
+  check(fs.existsSync(target)&&fs.realpathSync(root)===root,'dedicated fixture path');
+  const temp=fs.mkdtempSync(path.join(root,'browser-'));
+  const env={...process.env,TEMP:temp,TMP:temp,TMPDIR:temp};
+  const child=spawn(target,[],{stdio:['pipe','pipe','pipe'],windowsHide:true,cwd:root,env});
+  const replies=createInterface({input:child.stdout})[Symbol.asyncIterator]();
+  const done=new Promise(resolve=>{child.once('error',()=>resolve(2));child.once('exit',resolve);});
+  child.stderr.resume();child.stdin.on('error',()=>{});
+  const read=async command=>{
+    if(command)child.stdin.write(command+'\n');
+    const reply=await deadline(replies.next());
+    if(reply.done)throw Error('closed');
+    return reply.value;
+  };
+  const command=async key=>check(await read(key)==='ok',key);
+  let browser;
+  try{
+    step='start local HTTPS';
+    const [origin,der]=String(await read()).split(' ');
+    check(/^https:\/\/127\.0\.0\.1:\d{4,5}$/.test(origin)&&!origin.endsWith(':8787'),'loopback only');
+    const leaf=new crypto.X509Certificate(Buffer.from(der,'base64'));
+    check(leaf.checkIP('127.0.0.1')==='127.0.0.1','local certificate identity');
+    // Trust exactly the test leaf's public key inside this fresh process.
+    // No CA installation or global ignoreHTTPSErrors.
+    const pin=crypto.createHash('sha256').update(leaf.publicKey.export({type:'spki',format:'der'})).digest('base64');
+    const executablePath=process.env.LUMA_TEST_EDGE||path.join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe');
+    step='start private browser';
+    browser=await chromium.launch({headless:true,executablePath,env,args:['--no-first-run','--disable-gpu',
+      '--disable-background-networking','--disable-sync','--disable-component-update','--no-proxy-server',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--ignore-certificate-errors-spki-list='+pin]});
+    const context=await browser.newContext({viewport:{width:393,height:852},hasTouch:true,isMobile:true,
+      reducedMotion:'reduce',locale:'es-ES',serviceWorkers:'allow'});
+    let external=0,errors=0;
+    await context.route('**/*',route=>{
+      if(new URL(route.request().url()).origin===origin)return route.continue();
+      external++;return route.abort();
+    });
+    const page=await context.newPage();
+    page.on('pageerror',()=>errors++);
+    page.setDefaultTimeout(11000);
+    const post=(url,value='')=>page.evaluate(async ([url,value])=>{
+      const r=await fetch('/'+url,{method:'POST',credentials:'same-origin',redirect:'error',
+        headers:{'X-Luma':'3','X-Value':value}});
+      return {status:r.status,data:await r.json()};
+    },[url,value]);
+    step='load embedded PWA';
+    await page.goto(origin+'/?tab=3',{waitUntil:'load'});
+    step='registered PWA on the HTTPS fixture';
+    await page.waitForFunction(()=>navigator.serviceWorker?.controller!=null);
+    check((await post('library')).status===403,'anonymous catalog denied');
+    step='QR delivered to temporary window';
+    const ticket=await read('pair');
+    await page.evaluate(code=>{location.hash=code;},ticket);
+    await page.waitForFunction(()=>document.querySelector('#pin')?.textContent.length===6);
+    check((await post('library')).status===403,'pending pair denied');
+    check((await post('pair',ticket)).status===403,'one-use ticket');
+    const cookies=await context.cookies(origin);
+    check(cookies.length===1&&cookies[0].secure&&cookies[0].httpOnly&&cookies[0].sameSite==='Strict','session cookie');
+    check(!page.url().includes('#')&&!await page.evaluate(()=>document.cookie),'ticket and cookie hidden');
+    await command('approve');
+    pass('isolated HTTPS, QR, one-use cookie, waiting for authorization');
+    const card=name=>page.locator('.launch42').filter({hasText:name}).first();
+    const modal=page.locator('dialog.console100[open]');
+    const close=()=>modal.locator('button').filter({hasText:'Cerrar'}).first().click();
+    const score=(part,points)=>page.waitForFunction(([part,points])=>{
+      const box=document.querySelector(part);return box?.textContent.includes(points);
+    },[part,points]);
+    step='load real mobile cards';
+    await card('Nebulosa').waitFor();await card('Aurora').waitFor();
+    const data=(await post('library')).data;
+    check(data.apps.length===2&&!JSON.stringify(data).includes('LocalPrivate')&&data.apps.some(x=>x.favorite),'public library');
+    check(!JSON.stringify(data).includes('4000000050'),'opaque store IDs');
+    check((await post('open','missing')).status===400,'unknown item refused');
+    step='installation review';
+    await card('Aurora').click();
+    await modal.locator('.review127').click();
+    await score('dialog.console100[open]','Revisa la ficha');
+    await command('reviewed');await close();
+    pass('mobile library, uninstalled title reviewed by native WPF, no install');
+    step='play from phone';
+    await card('Nebulosa').click();
+    await score('.resume127','EN PARTIDA');
+    check((await post('open',data.apps.find(x=>x.installed).id)).status===400,'second launch refused');
+    await command('ended');
+    step='return to library';
+    await score('.resume127','CONTINUAR JUGANDO');
+    pass('opaque launch request in WPF, in-memory game session, return and recent title');
+    const trophies=page.locator('.consoleBar100 [aria-label=Logros]');
+    step='open trophy panel';await trophies.click();
+    await score('dialog.console100[open]','1 de 8');
+    await command('award');
+    step='delayed achievement while panel open';
+    await score('dialog.console100[open]','3 de 8');
+    await score('.library','3/8');
+    pass('late trophy count in open dialog and card');
+    await command('guest');
+    step='guest profile replacement';
+    await modal.waitFor({state:'detached'});
+    await page.waitForFunction(()=>document.querySelector('.library')?.innerText.includes('Nebulosa')&&
+      !document.querySelector('.library')?.innerText.includes('3/8')&&document.querySelector('.resume127')?.hidden);
+    check(!await page.locator('.library').innerText().then(s=>s.includes('★ Luma')),'guest list has no owner favorites');
+    await command('owner');step='owner profile restored';
+    await score('.library','3/8');
+    await page.setViewportSize({width:852,height:393});
+    await card('Nebulosa').waitFor();
+    check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'landscape fits');
+    pass('guest change clears notices, resume and badges, returning owner restores data');
+    await command('revoke');step='permission loss';
+    check((await post('library')).status===403&&(await post('events')).status===403,'revoked game access');
+    await page.locator('.games42').waitFor({state:'detached'});
+    check((await post('logout')).status===200&&(await post('state')).status===401,'pairing removed');
+    pass('permission withdrawal and logout');
+    step='offline PWA';
+    await context.setOffline(true);
+    const offline=await page.evaluate(async()=>{
+      const routes=['/?tab=3','/suite.js?v=1600','/wake120.js?v=1600','/app.webmanifest?v=1600'];
+      for(const path of routes){
+        const reply=await fetch(path,{cache:'no-store'});
+        if(!reply.ok)return false;
+        if(path.startsWith('/suite')&&!(await reply.text()).includes('destination175'))return false;
+      }
+      for(const path of ['/state','/library','/events','/pair','/layout']){
+        if(await caches.match(path))return false;
+        if(await fetch(path,{method:'POST'}).then(()=>true,()=>false))return false;
+      }
+      return true;
+    });
+    check(offline,'offline navigation and session boundaries');
+    check(!external&&!errors,'no external requests or script errors');
+    pass('offline route, current script and manifest without session or game cache');
+  }finally{
+    if(browser)await browser.close().catch(()=>{});
+    if(child.exitCode===null)child.stdin.end('exit\n');
+    const result=await deadline(done,8000).catch(()=>{child.kill();return 2;});
+    if(fs.readdirSync(temp).length===0)fs.rmdirSync(temp);
+    if(result!==0)throw Error('host');
+  }
+  pass('native process stopped without Playnite');
+}
+run().catch(error=>{console.error('FAIL '+step+' ('+error.name+')');process.exitCode=1;});

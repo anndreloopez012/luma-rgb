@@ -1,11 +1,15 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$LocalGames,[switch]$Validate,[switch]$Integrated,[string]$Reference)
+param([switch]$LocalGames,[switch]$Validate,[switch]$Integrated,[string]$Reference,[switch]$HubLoop)
 $ErrorActionPreference='Stop'
+if($HubLoop){
+    if($LocalGames -or $Validate -or $PSBoundParameters.ContainsKey('Reference')){throw 'Use -HubLoop without game probes, validation or a visual reference'}
+    $Integrated=$true
+}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 Push-Location -LiteralPath $repo
 try {
-    $out=Join-Path $repo 'build\classic'
+    $out=if($HubLoop){Join-Path $repo 'build\hub-loop'}else{Join-Path $repo 'build\classic'}
     if(!(Test-Path -LiteralPath $out)){[void][IO.Directory]::CreateDirectory($out)}
     if((Get-Item -LiteralPath $out).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Unexpected output path'}
     $framework=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
@@ -43,6 +47,11 @@ try {
         $desktop=Join-Path $out 'Luma.exe'
         & $csc /nologo /target:winexe /platform:x64 /optimize+ /define:LUMA_PARITY /main:Luz /win32manifest:src\Desktop\Luma.manifest /win32icon:src\Desktop\Luma.ico "/out:$desktop" @web @refs @assets @files
         if($LASTEXITCODE){throw 'Integrated desktop compilation'}
+        if($HubLoop){
+            $loop=Join-Path $out 'HubLoop175.exe'
+            & $csc /nologo /target:exe /platform:x64 /optimize+ /define:LUMA_PARITY /define:LUMA_HUB_LOOP /main:HubLoop175 /win32manifest:src\Desktop\Luma.manifest "/out:$loop" @web @refs @assets @files tests\native\HubLoop175.cs
+            if($LASTEXITCODE){throw 'Loopback host compilation'}
+        }
         $bridge=Join-Path $out 'ManbaConsola.exe'
         & $csc /nologo /platform:x64 /target:winexe /codepage:65001 /optimize+ /define:LUMA_PARITY /r:System.Web.Extensions.dll "/r:$framework\WPF\WindowsBase.dll" "/r:$framework\WPF\UIAutomationClient.dll" "/r:$framework\WPF\UIAutomationTypes.dll" "/out:$bridge" 'src\Controller\*.cs'
         if($LASTEXITCODE){throw 'Controller bridge compilation'}

@@ -62,15 +62,19 @@ partial class Luz {
 #if LUMA_PARITY
         // An acquisition can still be building the new player's shelf. Never
         // send another player's favorites, history or active game in that gap.
-        var source=nativeShelf160;
+        return LibraryPayload175(batch,nativeShelf160,nativeGame159,Windows4(""));
+    }
+    static string LibraryPayload175(Shelf102 batch,ConsoleLibrary80.Catalog source,string playing,string windows){
         if(!Coherent175(batch,source))return null;
+#else
+        string windows=Windows4("");
 #endif
         var latest=batch.items.Where(x=>x.game!=null&&x.installed&&!x.downloading&&!String.IsNullOrEmpty(x.last)&&x.source!="Moonlight")
             .OrderByDescending(x=>x.last,StringComparer.Ordinal).FirstOrDefault();
-        return "{\"apps\":"+batch.json+",\"aliases152\":"+Json4(batch.Aliases152())+",\"windows\":"+Windows4("")+
+        return "{\"apps\":"+batch.json+",\"aliases152\":"+Json4(batch.Aliases152())+",\"windows\":"+windows+
 #if LUMA_PARITY
             ",\"profile175\":"+Json4(source.profile175)+",\"revision175\":"+Json4(source.stamp)+
-            ",\"playing127\":"+Json4(SharedPlaying173(batch,nativeGame159))+
+            ",\"playing127\":"+Json4(SharedPlaying173(batch,playing))+
 #else
             ",\"playing127\":"+Json4(nativeGame159!=""?nativeGame159:Smart115.ConsoleGames(stream115).FirstOrDefault()??"")+
 #endif
