@@ -29,6 +29,7 @@ static class Checks
         Luz.CheckHome153(Check);
         Luz.CheckPanels154(Check);
         Luz.CheckExit158(Check);
+        RadiosChecks159.Run(Check);
         Luz.CheckFeed156(Check);
         Luz.CheckData156(Check);
         Luz.CheckMetrics155(Check);
