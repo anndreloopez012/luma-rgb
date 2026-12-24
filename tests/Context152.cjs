@@ -58,7 +58,7 @@ async function test(browser,width,height){
     assert.equal(await page.locator('.library55 .primary:visible').count(),0);
     assert.equal(await page.locator('.library [aria-pressed=true][aria-label="Favorito · El faro del Norte"]').count()>0,true);
     await page.locator('.launch42[data-game="missing"]').click();
-    await see('dialog.console100:has-text("requiere Playnite")');
+    await see('dialog.console100:has-text("requiere confirmación")');
     assert.equal(await page.locator('dialog .review127:visible').count(),0);
     await page.locator('dialog.console100 .dialog55 button').click();
     assert.equal(writes,0);
@@ -81,7 +81,7 @@ async function test(browser,width,height){
     await page.locator('.chooseDeck100').click();
     await page.locator('.autoPanel152').click();
     await see('.link152 .primary');
-    await page.locator('.link152 [aria-label="Juego de Playnite"]').selectOption(id,{force:true});
+    await page.locator('.link152 [aria-label="Juego de Luma"]').selectOption(id,{force:true});
     await page.locator('.link152 [aria-label="Panel al jugar"]').selectOption('Partida',{force:true});
     await shot('binding');
     await page.locator('.link152 .primary').click();

@@ -58,8 +58,7 @@ partial class Luz {
         }
     }
 
-    // Playnite owns game discovery and history. This panel is for hardware,
-    // shortcuts and getting back to Playnite, even on a fresh installation.
+    // The native launcher is always available, including a clean installation.
     sealed class StartPage129:Form{
         readonly Luz app;
         readonly StudioButton117 console,edit;
@@ -69,7 +68,7 @@ partial class Luz {
         readonly bool preview;
         readonly Bitmap landscape;
         int count;
-        bool editing,playnite;
+        bool editing;
         public Action go;
         public StartPage129(Luz host,bool mock=false){
             preview=mock;app=host;
@@ -77,7 +76,7 @@ partial class Luz {
             AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;KeyPreview=true;
             console=new StudioButton117(this,"Biblioteca",5,4,579,146,()=>{
                 if(preview)return;
-                if(File.Exists(PlaynitePath))app.Route154("Home");else GoTo129(app.Modules123);
+                app.OpenNative159();
             });
             landscape=HomeLandscape153(console.ClientSize,app.autoTone129?C(app.normal):Studio117.Violet);
             console.RenderContent=PaintConsole;
@@ -146,8 +145,7 @@ partial class Luz {
             go=action;Close();
         }
         void ConsoleStatus(){
-            playnite=preview?app.edition110.Has("playnite"):File.Exists(PlaynitePath);
-            console.AccessibleName=playnite?"Abrir biblioteca en Playnite a pantalla completa":"Añadir Playnite en el centro de módulos";
+            console.AccessibleName="Abrir la biblioteca de Luma a pantalla completa";
             console.Invalidate();
         }
         void BuildCards(){
@@ -266,11 +264,9 @@ partial class Luz {
             using(var pen=new Pen(hot?A(135,accent):A(58,accent)))g.DrawPath(pen,frame);
             using(var disc=new SolidBrush(hot?Studio117.Tint(accent,Color.White,22):accent))
                 g.FillEllipse(disc,27,42,62,62);
-            if(playnite){
-                using(var ink=new SolidBrush(C(0x0c1422)))g.FillPolygon(ink,new[]{new Point(52,60),new Point(72,73),new Point(52,86)});
-            }else Studio117.Glyph(g,0xe710,new Rectangle(27,42,62,62),25,C(0x0c1422));
-            Studio117.Text(g,playnite?"Biblioteca":"Añadir Playnite",new Rectangle(112,26,338,52),36,Color.White,true);
-            Studio117.Text(g,playnite?"Volver a mis juegos":"Prepara la biblioteca a pantalla completa",new Rectangle(114,78,346,34),17,Studio117.Paper);
+            using(var ink=new SolidBrush(C(0x0c1422)))g.FillPolygon(ink,new[]{new Point(52,60),new Point(72,73),new Point(52,86)});
+            Studio117.Text(g,"Biblioteca",new Rectangle(112,26,338,52),36,Color.White,true);
+            Studio117.Text(g,"Mis juegos en Luma",new Rectangle(114,78,346,34),17,Studio117.Paper);
         }
     }
 

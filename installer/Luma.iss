@@ -75,11 +75,12 @@ Name: "mando\vigembus"; Description: "Descargar ViGEmBus 1.22 para mandos virtua
 Name: "mando\nintendo"; Description: "Switch 2 Pro virtual   ·   VIIPER y USBip (experimental, reinicia puertos USB)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "mando\hidhide"; Description: "Evitar entradas duplicadas con HidHide (instalar el controlador si falta, requiere administrador)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "startup"; Description: "Iniciar Luma en la bandeja al entrar en Windows"
+Name: "nativeconsole"; Description: "Abrir la biblioteca de Luma en pantalla completa al iniciar sesión"; Flags: unchecked
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 #ifdef PlaynitePath
 Name: "playnite"; GroupDescription: "Modo consola opcional"; Description: "Añadir Luma Deck a Playnite 10.67 en pantalla completa"; Flags: unchecked checkablealone
 Name: "playnite\download"; GroupDescription: "Modo consola opcional"; Description: "Descargar Playnite 10.67 de GitHub y abrir su instalador oficial (159 MB)"; Check: PlayniteMissing; Flags: unchecked
-Name: "playnite\frontend"; GroupDescription: "Modo consola opcional"; Description: "Usar Playnite al pulsar Consola en Luma Hub si está instalado"; Flags: unchecked
+Name: "playnite\frontend"; GroupDescription: "Modo consola opcional"; Description: "Preparar el acceso al lanzador clásico de Playnite"; Flags: unchecked
 Name: "playnite\startup"; GroupDescription: "Modo consola opcional"; Description: "Iniciar Luma Deck con Windows · Modo Xbox si está disponible o pantalla completa"; Check: not WizardSilent; Flags: unchecked checkedonce
 Name: "playnite\legendary"; GroupDescription: "Modo consola opcional"; Description: "Descargar Legendary para instalar juegos de Epic (18 MB)"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
 Name: "playnite\extras"; GroupDescription: "Modo consola opcional"; Description: "Steam, Epic, GOG, Xbox, IGDB, metadatos y Controller Manager"; Check: not WizardSilent; Flags: unchecked dontinheritcheck checkedonce
@@ -211,6 +212,7 @@ Name: "{userprograms}\Luma · Modo seguro"; Filename: "{app}\Luma.exe"; Paramete
 Name: "{userprograms}\Luma · Biblioteca nativa"; Filename: "{app}\Luma.exe"; Parameters: "--biblioteca-luma"; WorkingDir: "{app}"; IconFilename: "{app}\Luma-120.ico"
 Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Luma-120.ico"
 Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Tasks: desktopicon
+Name: "{userstartup}\Luma Consola"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Parameters: "--biblioteca-luma"; WorkingDir: "{app}"; Tasks: nativeconsole
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
 [UninstallRun]
 #ifdef PlaynitePath
@@ -573,9 +575,11 @@ begin
   if (not WizardSilent) and WizardIsTaskSelected('mando\hidhide') then
     Result := Result + NewLine + NewLine + 'Se instalará HidHide 1.5.230 si hace falta. Su instalador solicitará permisos de administrador. Si debes reiniciar, elige tú cuándo hacerlo.';
 #ifdef PlaynitePath
+  if WizardIsTaskSelected('nativeconsole') then
+    Result := Result + NewLine + 'Se abrirá la biblioteca nativa de Luma al iniciar sesión. Esta opción tiene prioridad sobre el inicio clásico.';
   if WizardIsTaskSelected('playnite\extras') then
     Result := Result + NewLine + 'Se descargarán los importadores de Steam, Epic, GOG y Xbox, IGDB, Universal Steam Metadata y Controller Manager. Vincula cada cuenta en Playnite.';
-  if (not WizardSilent) and WizardIsTaskSelected('playnite\startup') then
+  if (not WizardSilent) and WizardIsTaskSelected('playnite\startup') and (not WizardIsTaskSelected('nativeconsole')) then
     Result := Result + NewLine + 'Al iniciar sesión, Luma Deck usará el modo Xbox en equipos compatibles o se abrirá en pantalla completa. Se conservarán los accesos de otros programas.';
   if WizardIsTaskSelected('playnite') then
     Result := Result + NewLine + NewLine + 'Cierra Playnite para aplicar el tema y el complemento. Si está abierto, usa Configurar Luma Deck desde Inicio cuando termines. Conservamos las cuentas y la biblioteca.';

@@ -54,7 +54,7 @@ begin
   Lines := 'complete=' + WizardSelectedTasks(False) + #13#10;
   Lines := Lines + 'silent=' + DeckOptions122('') + #13#10;
   Lines := Lines + 'completeoptions=' + InteractiveOptions122('') + #13#10;
-  WizardSelectTasks('!stream,!playnite\addons,!playnite\startup');
+  WizardSelectTasks('!stream,playnite,playnite\extras,playnite\startup,!playnite\addons');
   ApplyPreset122();
   Lines := Lines+'back='+WizardSelectedTasks(False)+#13#10;
   Lines := Lines+'backoptions='+InteractiveOptions122('')+#13#10;
@@ -83,14 +83,14 @@ end;
         $states[$name]=@($tasks.Split(','))
         Write-Output "$name = $tasks"
     }
-    foreach($n in 'mobile','startup','stream','rgb','mando','saves','saves\local','emulators','playnite','playnite\startup','playnite\download','playnite\frontend','playnite\extras','playnite\addons','playnite\legendary'){
+    foreach($n in 'mobile','startup','stream','rgb','mando','saves','saves\local','emulators','nativeconsole'){
         if($n -notin $states.complete){throw "Missing $n in complete mode"}
     }
-    foreach($n in 'widgets','mando\nintendo','mando\vigembus','mando\hidhide'){
+    foreach($n in 'widgets','mando\nintendo','mando\vigembus','mando\hidhide','playnite','playnite\startup','playnite\download','playnite\addons'){
         if($n -in $states.complete){throw "Unexpected opt-in $n"}
     }
     if('stream' -in $states.back -or 'playnite\addons' -in $states.back -or 'playnite\extras' -notin $states.back){throw 'Changes lost after Back'}
-    if($states.silent[0] -ne '' -or $states.completeoptions[0] -ne ' -Social -ConsoleExtras -ConsoleStartup' -or $states.backoptions[0] -ne ' -ConsoleExtras'){throw 'Unexpected startup or add-on selection'}
+    if($states.silent[0] -ne '' -or $states.completeoptions[0] -ne '' -or $states.backoptions[0] -ne ' -ConsoleExtras'){throw 'Unexpected startup or add-on selection'}
     if('playnite\startup' -notin $states.console){throw 'Console mode must select startup'}
     if(($states.custom|Sort-Object) -join ',' -ne 'mobile,startup'){throw 'Unexpected defaults'}
     foreach($n in 'widgets','mando\nintendo','mando\hidhide'){if($n -notin $states.optin){throw "Opt-in missing $n"}}

@@ -42,14 +42,13 @@ partial class Luz {
         }
         void MenuEntries(){
             if(page=="more"){
-                Link("Console",0xe7fc,"Mi consola","Emuladores, streaming y actividad");
+                Link("Console",0xe7fc,"Mi consola","Biblioteca, tiendas y jugadores");
                 Link("Profile",0xe77b,"Mi perfil","Jugador y preferencias");
-                Link("Music",0xe8d6,"Música");
-                Link("Orbit",0xe790,"Fondos y ambiente");
+                Link("Orbit",0xe714,"Tráilers y ambiente");
                 Add("moments",0xeb9f,"Momentos","Capturas y grabaciones",()=>Wide(()=>app.OpenCentro145(true)));
-                Link("Native",0xe713,"Ajustes de Playnite");
+                if(File.Exists(PlaynitePath))Link("Classic",0xe713,"Playnite","Abrir la experiencia clásica");
             }else if(page=="system"){
-                if(!inGame)Add("desktop",0xe7f4,"Ir al escritorio","Minimizar Playnite",Desktop);
+                if(!inGame)Add("desktop",0xe7f4,"Ir al escritorio","Minimizar la biblioteca",Desktop);
                 Add("sleep",0xe708,"Suspender","",()=>Sub("sleep"));
                 Add("restart",0xe777,"Reiniciar","",()=>Sub("restart"));
                 Add("shutdown",0xe7e8,"Apagar equipo","",()=>Sub("shutdown"));
@@ -77,7 +76,7 @@ partial class Luz {
         }
         void Desktop(){
             if(preview||inGame)return;
-            var w=LauncherWindow154();
+            var w=app.HasNative159?app.native159.Handle:LauncherWindow154();
             End(false);
             if(w!=IntPtr.Zero)ShowWindowAsync(w,6);
             if(app.Visible)app.Hide();

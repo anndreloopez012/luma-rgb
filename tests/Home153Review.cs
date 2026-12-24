@@ -45,7 +45,7 @@ partial class Luz {
                         check(buttons.Length==13&&buttons.Select(b=>b.AccessibleName).Distinct().Count()==13,"Un lanzador, seis controles y cuatro accesos editables únicos");
                         check(buttons.Any(b=>b.Text=="Teclado y mouse")&&buttons.Any(b=>b.Text=="Mando")==pads,"Controles según módulos");
                         check(buttons.Any(b=>b.Text=="Iluminación")==modules.Contains("lighting")&&buttons.Any(b=>b.Text=="Conectar móvil")==modules.Contains("mobile"),"Sin accesos a componentes ausentes");
-                        check(page.ActiveControl!=null&&page.ActiveControl.AccessibleName.StartsWith(installed?"Abrir biblioteca":"Añadir Playnite"),"Acción principal según disponibilidad de Playnite");
+                        check(page.ActiveControl!=null&&page.ActiveControl.AccessibleName.StartsWith("Abrir la biblioteca de Luma"),"Biblioteca nativa con o sin Playnite");
                         snap(pads?"inicio153":modules=="playnite"?"panel154-personalizado":installed?"inicio153-movil":"inicio153-vacio");
                         app.DispatchPad153(page,Keys.Down);
                         check(page.ActiveControl.Top==201,"Bajar a los controles del equipo");

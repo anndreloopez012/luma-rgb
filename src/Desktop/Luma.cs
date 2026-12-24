@@ -1983,7 +1983,11 @@ partial class Luz : Form
         bool first;
         show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\LumaPC.Open", out first);
         var dock154=PanelArg154(args);
-        if(!first&&args.Contains("--biblioteca-luma")){Signal154("Library159");return;}
+        if(!first&&args.Contains("--biblioteca-luma")){
+            // A tray shortcut may still be creating the first instance's event.
+            for(int n=0;n<80&&!Signal154("Library159");n++)System.Threading.Thread.Sleep(100);
+            return;
+        }
         if(!first&&dock154!=null){Signal154(dock154);return;}
         Route116(args);
         if (!first)

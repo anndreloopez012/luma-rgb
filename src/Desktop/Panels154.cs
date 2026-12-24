@@ -164,11 +164,12 @@ partial class Luz {
         }
         return result;
     }
+    static string LibraryRoute160(string route){return route=="Native"?"Console":route=="Music"?"Orbit":route;}
     async void Route154(string route){
         if(!routes154.Contains(route))return;
-        if(HasNative159&&(route=="Home"||route=="Library"||route=="Classic"||route=="Search")){
-            Focus154(native159.Handle);
-            if(route=="Search")native159.Find();
+        if(route!="Classic"){
+            OpenNative159();
+            if(HasNative159)native159.Go160(LibraryRoute160(route));
             return;
         }
         if(wide154!=null){LeaveWide156(false);if(wide154!=null)return;}

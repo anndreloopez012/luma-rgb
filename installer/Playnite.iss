@@ -87,7 +87,7 @@ begin
   if WizardSilent then Exit;
   if WizardIsTaskSelected('playnite\addons') then Result := Result + ' -Social';
   if WizardIsTaskSelected('playnite\extras') then Result := Result + ' -ConsoleExtras';
-  if WizardIsTaskSelected('playnite\startup') then Result := Result + ' -ConsoleStartup';
+  if WizardIsTaskSelected('playnite\startup') and (not WizardIsTaskSelected('nativeconsole')) then Result := Result + ' -ConsoleStartup';
 end;
 
 function ConfigureDeck(): String;
@@ -115,7 +115,7 @@ begin
     if Pending then Code := Code-20;
     case Code of
       0: begin
-        if (not WizardSilent) and WizardIsTaskSelected('playnite\startup') then
+        if (not WizardSilent) and WizardIsTaskSelected('playnite\startup') and (not WizardIsTaskSelected('nativeconsole')) then
           Details := 'Luma Deck listo para el modo Xbox al iniciar sesión.'
         else Details := 'Luma Deck listo. Abre Jugar con Luma Deck desde Inicio.';
       end;

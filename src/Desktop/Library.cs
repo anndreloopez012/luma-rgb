@@ -228,15 +228,6 @@ partial class Luz
         if(app.id=="console"){BeginInvoke((Action)OpenNative159);return true;}
         if(app.game!=null&&app.game.native160!=null)return ViaNative160(app.game.native160,false);
         if(app.game!=null&&(app.target==null||ConsoleName=="Playnite"&&app.game.installed&&File.Exists(PlaynitePath)))return Play80(app);
-        if(app.id=="console"&&app.target==PlaynitePath){
-            if(!File.Exists(PlaynitePath))return false;
-            var launcher=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"Integraciones\Playnite\LumaInicio.exe");
-            bool guarded=File.Exists(launcher)&&!DeckRunning140();
-            Process.Start(new ProcessStartInfo(guarded?launcher:PlaynitePath,guarded?"--biblioteca":"--startfullscreen --hidesplashscreen"){
-                WorkingDirectory=Path.GetDirectoryName(guarded?launcher:PlaynitePath),UseShellExecute=false
-            });
-            return true;
-        }
         if (app.target.StartsWith("shell:"))
             Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), app.target);
         else

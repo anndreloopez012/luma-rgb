@@ -49,7 +49,9 @@ partial class Luz {
         var watch=Stopwatch.StartNew();
         var state=new ExitRoute158(InputTime158());
         try{
-            if(HasNative159){
+            if(HasNative159||!Playing158()){
+                if(!HasNative159)OpenNative159();
+                if(!HasNative159)return;
                 var library=native159;
                 Focus154(library.Handle);
                 while(source.Alive&&watch.ElapsedMilliseconds<10000&&ticket==routeTicket154)await Task.Delay(100);

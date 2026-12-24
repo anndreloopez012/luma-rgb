@@ -16,7 +16,7 @@ begin
     'Elige una opción. Podrás revisar los módulos antes de instalar.',
     'La opción completa prepara el acceso móvil, la iluminación, los mandos, las partidas y la transmisión. Elige después tus consolas. Los servicios externos se descargan con Internet.',True,False);
 #ifdef PlaynitePath
-  Preset122.Add('Completa   ·   Playnite, tiendas y arranque de Luma Deck en modo consola');
+  Preset122.Add('Completa   ·   Biblioteca nativa, mandos e inicio en pantalla completa');
 #else
   Preset122.Add('Completa   ·   Todos los módulos de esta edición sin Playnite');
 #endif
@@ -39,16 +39,15 @@ begin
   Selected := Preset122.SelectedValueIndex;
   if Selected=Applied122 then Exit;
   if Selected=0 then begin
-    WizardSelectTasks('mobile,stream,saves,saves\local,emulators,rgb,mando,startup');
+    WizardSelectTasks('mobile,stream,saves,saves\local,emulators,rgb,mando,startup,nativeconsole');
 #ifdef PlaynitePath
-    WizardSelectTasks('playnite,playnite\frontend,playnite\startup,playnite\legendary,playnite\addons,playnite\extras');
-    if PlayniteMissing() then WizardSelectTasks('playnite\download');
+    WizardSelectTasks('!playnite\extras,!playnite\addons,!playnite\legendary,!playnite\startup,!playnite\frontend,!playnite\download,!playnite');
 #endif
   end else if Applied122=0 then begin
 #ifdef PlaynitePath
     WizardSelectTasks('!playnite\extras,!playnite\addons,!playnite\legendary,!playnite\startup,!playnite\frontend,!playnite\download,!playnite');
 #endif
-    WizardSelectTasks('!mando\nintendo,!mando\hidhide,!mando\vigembus,!mando,!rgb,!emulators,!saves\local,!saves,!stream,!mobile,!startup,!desktopicon');
+    WizardSelectTasks('!mando\nintendo,!mando\hidhide,!mando\vigembus,!mando,!rgb,!emulators,!saves\local,!saves,!stream,!mobile,!nativeconsole,!startup,!desktopicon');
     if Initial122<>'' then WizardSelectTasks(Initial122);
   end;
   Applied122 := Selected;
