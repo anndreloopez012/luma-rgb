@@ -143,7 +143,7 @@ function Confirm-CleanRejections100 {
 }
 function Confirm-CleanInstall100 {
     $entry=Get-ItemProperty -LiteralPath $appsKey
-    Assert-Clean100 ($entry.DisplayVersion -eq '15.6' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 15.6'
+    Assert-Clean100 ($entry.DisplayVersion -eq '16.0' -and $entry.InstallLocation.TrimEnd('\') -eq $app) 'Per-user registry entry 16.0'
     Assert-Clean100 (Test-Path -LiteralPath $programLink -PathType Leaf) 'Start menu shortcut'
     $recovery=(New-Object -ComObject WScript.Shell).CreateShortcut($safeLink)
     Assert-Clean100 ($recovery.TargetPath -eq "$app\Luma.exe" -and $recovery.Arguments -eq '--seguro') 'Local recovery entry point'
@@ -154,7 +154,7 @@ function Confirm-CleanInstall100 {
         Assert-Clean100 ((Get-FileHash -LiteralPath "$app\$file").Hash -ceq (Get-FileHash -LiteralPath $source).Hash) "Installed $file matches build"
     }
     foreach($file in 'Luma.exe','LumaUpdate.exe'){
-        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '15.6.0.0') "$file version 15.6.0.0"
+        Assert-Clean100 ((Get-Item -LiteralPath "$app\$file").VersionInfo.FileVersion -eq '16.0.0.0') "$file version 16.0.0.0"
     }
     foreach($file in "$app\Licencias\Luma-MIT.txt","$app\Licencias\TERCEROS.md","$app\Guia-Luma.txt","$app\unins000.exe"){
         if(!(Test-Path -LiteralPath $file -PathType Leaf)){throw "Missing payload $file"}
@@ -199,8 +199,8 @@ Assert-Clean100 (!(Test-Path -LiteralPath "$repo\build\Widget")) 'No development
 Push-Location $repo
 try{ & "$repo\scripts\widget.ps1" }finally{ Pop-Location }
 if($LASTEXITCODE){throw 'Widget fixture failed.'}
-$setup=Join-Path $repo 'build\Luma-Setup-156.exe'
-Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-156.exe")) 'Base installer without Playnite'
+$setup=Join-Path $repo 'build\Luma-Setup-160.exe'
+Assert-Clean100 ((Test-Path -LiteralPath $setup -PathType Leaf) -and !(Test-Path -LiteralPath "$repo\build\Luma-Bundle-160.exe")) 'Base installer without Playnite'
 Assert-Clean100 (!(Test-Path -LiteralPath "$app\Luma.exe") -and !(Test-Path -LiteralPath $appsKey)) 'No prior installation after compilation'
 $tasks='/TASKS=!mobile,!stream,!saves,!emulators,!rgb,!mando,!mando\vigembus,!mando\hidhide,!startup,!desktopicon'
 $uninstaller=Join-Path $app 'unins000.exe'
@@ -241,7 +241,7 @@ try{
     }
 }
 Confirm-CleanRemoval100
-Write-Host 'PASS Luma 15.6 clean installation, Game Bar rejection and silent uninstall'
+Write-Host 'PASS Luma 16.0 clean installation, Game Bar rejection and silent uninstall'
 
 # Run the bytes delivered to testers, independently of the base build above.
 # Fetch only from a pinned revision. Never run on a mismatch or follow a moving channel.

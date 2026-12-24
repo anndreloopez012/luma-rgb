@@ -118,7 +118,7 @@ async function run(browser){
   assert.equal(await page.evaluate(()=>document.getAnimations().some(a=>a.playState==='running'&&a.effect.target.id==='suite')),false);
   assert.deepEqual(commands.filter(s=>!['brightness','mouse'].includes(s)),[]);
   await ctx.close();
-  console.log('PASS gestures 15.6 · swipes, cancellation, vertical rail, sheet dismissal, reduced motion, remote pad, Deck and draft protection');
+  console.log('PASS gestures 16.0 · swipes, cancellation, vertical rail, sheet dismissal, reduced motion, remote pad, Deck and draft protection');
 }
 (async()=>{
   const executablePath=process.env.LUMA_TEST_EDGE||path.join(process.env['ProgramFiles(x86)'],'Microsoft/Edge/Application/msedge.exe');

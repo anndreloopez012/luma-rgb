@@ -71,7 +71,7 @@ partial class Luz {
                         "Alt+Tab libera el mando y cierra el menú o el panel ampliado");
                     app.Home57();
                 }
-                Console.WriteLine("PASS Overlay 15.6 · retained foreground, two sides, D-pad, wide panel, B and Alt+Tab");
+                Console.WriteLine("PASS Overlay 16.0 · retained foreground, two sides, D-pad, wide panel, B and Alt+Tab");
             }finally{app.StopPanels154();}
         }
     }
