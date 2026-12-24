@@ -97,7 +97,7 @@ public partial class Pad {
         if(activeHome150!=this)return false;
         long elapsed=now-homeStart150;
         if(homeTarget150==null){
-            // Retain the regular short tap over the shell or Game Bar.
+            // Retain the regular short tap over a Luma panel or the shell.
             if(elapsed>HomeLimit150)FinishHome150("protected");
             return false;
         }
@@ -122,27 +122,7 @@ public partial class Pad {
         return false;
     }
 
-    // Never close a shell host, a shared system process, Luma itself or a
-    // store on behalf of a game. Installed emulators are ordinary user apps.
-    static bool HomeApp150(string image){
-        if(String.IsNullOrWhiteSpace(image)||!Path.IsPathRooted(image)||
-           !image.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))return false;
-        string windows=Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        if(windows==""||image.StartsWith(windows+@"\",StringComparison.OrdinalIgnoreCase))return false;
-        string name=Path.GetFileNameWithoutExtension(image).ToLowerInvariant();
-        if(name==""||name.StartsWith("luma")||name.StartsWith("playnite")||name.StartsWith("gamebar")||
-           name.StartsWith("xbox")||name.StartsWith("manbaconsola")||name.StartsWith("shellexperiencehost")||
-           name.StartsWith("startmenuexperiencehost"))return false;
-        switch(name){
-            case "explorer":case "applicationframehost":case "searchhost":case "searchapp":
-            case "dwm":case "winlogon":case "logonui":case "systemsettings":case "taskmgr":
-            case "credentialuibroker":case "textinputhost":case "conhost":case "runtimebroker":
-            case "msedgewebview2":case "openrgb":case "sunshine":case "winpollo":
-            case "steam":case "steamwebhelper":case "epicgameslauncher":case "epicwebhelper":
-            case "galaxyclient":case "galaxyclient helper":case "gamingservices":return false;
-        }
-        return true;
-    }
+    static bool HomeApp150(string image){return GameExit155.AllowedApp(image);}
 
     sealed class HomeTarget150 : IHomeTarget150 {
         [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr process,uint ms);

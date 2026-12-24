@@ -27,7 +27,7 @@ try{
         Copy-Item -LiteralPath "build\$dll.dll" -Destination $sandbox125
         $refs+="/r:$sandbox125\$dll.dll"
     }
-    & "$net\csc.exe" /nologo /codepage:65001 /target:exe /main:StorageTest125 "/out:$sandbox125\StorageTest125.exe" @refs src\Desktop\*.cs tests\Storage125.cs
+    & "$net\csc.exe" /nologo /codepage:65001 /target:exe /main:StorageTest125 "/out:$sandbox125\StorageTest125.exe" @refs src\Desktop\*.cs src\Controller\GameExit155.cs tests\Storage125.cs
     if($LASTEXITCODE){throw 'Storage fixture did not compile'}
     $env:LUMA_SAMPLE125=$sample
     $env:LUMA_REVIEW125=$Screens

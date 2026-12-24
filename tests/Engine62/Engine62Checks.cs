@@ -167,8 +167,48 @@ public partial class Pad
         }
     }
 
+    // Pure process identities. Never attempt to open or terminate a real process.
+    static void CheckExit155(){
+        string folder=@"D:\SteamLibrary\steamapps\common\NARUTO X BORUTO\bin\";
+        string image=folder+"NSUNSC.exe";
+        var saved=new GameExit155.Stamp{window=new IntPtr(65),thread=140,pid=222,born=123456789,image=image};
+        var live=saved;
+        int ended=0;
+        Action<bool,bool> confirm=(trusted,focus)=>{
+            if(GameExit155.Authorize(saved,live,trusted,focus))ended++;
+        };
+        confirm(false,true);confirm(true,false);
+        Assert(ended==0,"a stale title, untrusted handle or inactive Luma panel never closes anything");
+        live.window=new IntPtr(86);confirm(true,true);
+        live=saved;live.pid++;confirm(true,true);
+        live=saved;live.born++;confirm(true,true);
+        live=saved;live.thread++;confirm(true,true);
+        live=saved;live.image=folder+"Other.exe";confirm(true,true);
+        Assert(ended==0,"match original HWND, thread, PID, start time and executable together");
+        live=saved;confirm(true,true);
+        Assert(ended==1,"a confirmed game can close after all checks");
+        foreach(string name in new[]{"steam","Playnite.FullscreenApp","GameBarFTServer","Luma","LumaPanel","XboxPcApp",
+            "explorer","EpicGamesLauncher","SteamService","BotHelper","EAapp","upc","Battle.net","GalaxyClient","discord",
+            "cmd","setup","crashsender","EasyAntiCheat","HubOverlay","Chrome","OpenRGB","PowerShell","RTSS","ManbaConsola"}){
+            live.image=folder+name+".exe";saved=live;
+            confirm(true,true);
+            Assert(ended==1,"menu refuses "+name+" even with a matching PID and name");
+        }
+        string manifest="\"AppState\"\n{\n\t\"appid\"\t\"1020790\"\n\t\"installdir\"\t\"Naruto X Boruto\"\n}\n";
+        Assert(GameExit155.MatchSteam(image,"1020790",manifest)&&
+            !GameExit155.MatchSteam(image,"5",manifest)&&
+            !GameExit155.MatchSteam(image.Replace("BORUTO","other"),"1020790",manifest)&&
+            !GameExit155.MatchSteam(@"D:\Download\NARUTO X BORUTO\bin\NSUNSC.exe","1020790",manifest),
+            "Steam fallback requires the matching live app id and the correct library folder");
+        Assert(GameExit155.Emulator(Path.Combine(enginesRoot133,@"eden\eden.exe"))&&
+            !GameExit155.Emulator(@"D:\Downloads\eden.exe"),"emulator shortcut tied to the installed engine");
+        Assert(!GameExit155.Eligible(@"D:\SteamLibrary\steamapps\common\wallpaper_engine\wallpaper64.exe")&&
+            !GameExit155.Eligible(@"D:\Games\..\Other\app.exe")&&!GameExit155.Eligible(@"\\host\share\app.exe"),
+            "do not trust ambiguous paths or background tools");
+    }
     // Use private event names only. No fixture may signal the desktop bridge.
     static void CheckPanels154(){
+        CheckExit155();
         string channel=@"Local\Luma.EngineFixture."+Guid.NewGuid().ToString("N");
         Assert(!SignalPanel154(channel)&&!ReadPanel154(channel),"a missing tray event is not created");
         using(var ev=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,channel)){
@@ -197,16 +237,30 @@ public partial class Pad
         q.HomePanel154(0,false,false,false);
         Assert(p.HomePanel154(40,true,false,false)==PanelAction154.None&&
                q.HomePanel154(60,false,true,false)==PanelAction154.None&&
-               p.HomePanel154(90,false,false,false)==PanelAction154.Menu,
-               "short Home opens Luma unaffected by another player's RB");
+               p.HomePanel154(90,false,false,false)==PanelAction154.Quick,
+               "short Home opens quick unaffected by another player's RB");
         p.HomePanel154(140,true,false,false);
         Assert(p.HomePanel154(160,true,true,false)==PanelAction154.Quick&&
                p.HomePanel154(200,true,true,false)==PanelAction154.None&&
                p.HomePanel154(250,false,true,false)==PanelAction154.None&&activeHome150==null,
                "Home then RB opens quick once without long-press or tap");
         p.HomePanel154(290,true,true,false);
-        Assert(p.HomePanel154(320,false,false,false)==PanelAction154.Menu,
-               "gameplay RB held before Home does not force quick");
+        Assert(p.HomePanel154(320,false,false,false)==PanelAction154.Quick,
+               "gameplay RB held before Home retains normal short press");
+        p.HomePanel154(321,true,false,false);
+        p.menu152=256;
+        Assert(p.HomePanel154(325,true,false,false)==PanelAction154.Menu&&
+            p.HomePanel154(329,false,false,false)==PanelAction154.None&&activeHome150==null,
+            "Home followed by LB opens left once");
+        p.HomePanel154(333,true,false,false);
+        p.menu152=0;
+        Assert(p.HomePanel154(334,false,false,false)==PanelAction154.Quick,
+            "LB already held before Home does not trigger a false chord");
+        p.menu152=256;
+        Assert(p.HomePanel154(335,true,false,false)==PanelAction154.Menu&&
+            p.HomePanel154(336,false,false,false)==PanelAction154.None&&activeHome150==null,
+            "simultaneous Home and LB does not emit a second event on release");
+        p.menu152=0;p.HomePanel154(340,false,false,false);
         panels154.Update(350,true,true);
         try{
             p.HomePanel154(355,true,false,false);

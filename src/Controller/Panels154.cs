@@ -108,8 +108,8 @@ public partial class Pad {
         bool leftPress=left&&!priorLeft154;
         priorLeft154=left;
         bool muted=panels154.Muted(now);
-        // Home first, then a fresh RB on the SAME controller. An RB held by
-        // gameplay does not change Home. Resolve this *before* the long-press
+        // Home plus a fresh shoulder on the SAME controller. A shoulder held
+        // in gameplay does not change Home. Resolve this before the long-press
         // timer, so even a slow chord cancels the close preview safely.
         bool fresh=homeLast150>=0&&now>=homeLast150&&now-homeLast150<=HomeGap150;
         bool owns=activeHome150==this;
@@ -118,13 +118,16 @@ public partial class Pad {
         // not send Quick or a trailing Menu that would close the new side.
         // Include the release frame in case the two edges were sampled together.
         bool switchSide=panels154.visible&&(press||leftPress);
-        if(!legacy&&fresh&&(owns||start)&&(switchSide||held&&press&&!muted)){
+        if(!legacy&&fresh&&(owns||start)&&(switchSide||held&&(press||leftPress)&&!muted)){
             CancelHome150();
             homeLatch150=held;
             homeLast150=now;
-            return switchSide?PanelAction154.None:PanelAction154.Quick;
+            if(switchSide)return PanelAction154.None;
+            return leftPress&&!press?PanelAction154.Menu:PanelAction154.Quick;
         }
         bool tap=StepHome150(now,held,legacy||muted);
-        return tap&&!legacy?PanelAction154.Menu:PanelAction154.None;
+        // Menu is also Luma's close command when either side is visible.
+        if(!tap||legacy)return PanelAction154.None;
+        return panels154.visible?PanelAction154.Menu:PanelAction154.Quick;
     }
 }

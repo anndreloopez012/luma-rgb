@@ -12,7 +12,7 @@ foreach($lib in 'SharpDX','SharpDX.DXGI','SharpDX.Direct3D11','NAudio','QRCoder'
 [void](New-Item -ItemType Directory -Path $folder)
 $binary=Join-Path $folder 'InventoryCheck66.exe'
 try {
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:exe /main:InventoryCheck66 "/out:$binary" @refs "$base\src\Desktop\*.cs" "$base\tests\Inventory66Tests.cs"
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:exe /main:InventoryCheck66 "/out:$binary" @refs "$base\src\Desktop\*.cs" "$base\src\Controller\GameExit155.cs" "$base\tests\Inventory66Tests.cs"
     if($LASTEXITCODE){throw 'Inventory tests could not compile'}
     & $binary
     if($LASTEXITCODE){throw 'Inventory tests failed'}
