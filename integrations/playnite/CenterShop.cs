@@ -69,7 +69,7 @@ public sealed partial class LumaCollections {
                 if(!priced&&data.Checked==""&&data.Key!=""&&data.Store!="Epic")
                     Item("\uE72C","Volver a consultar","Actualizar la información de esta edición.","Reintentar",delegate{refreshPrice=true;Load(2);},Gold);
             }
-            Item("\uE72B","Volver a Playnite","Cerrar el centro del juego.","B",Close,Soft);
+            ReturnStore156();
             Hint62=sale?"Oferta en hora local. Confirma el precio en la tienda.":
                 "Los precios pueden variar según la cuenta y la región.";
         }
@@ -100,8 +100,13 @@ public sealed partial class LumaCollections {
                     },Mint);
                 }
             }
-            Item("\uE72B","Volver a Playnite","Cerrar el centro del juego.","B",Close,Soft);
+            ReturnStore156();
             Hint62="Vista sin sesión. Los canjes se completan en Epic.";
+        }
+        void ReturnStore156(){
+            bool playing=InGame154&&ResumeGame154;
+            Item("\uE72B",playing?"Volver al juego":"Volver a Playnite",
+                playing?"Seguir con la partida en curso.":"Cerrar el centro del juego.","B",ExitStore156,Soft);
         }
     }
 }

@@ -119,7 +119,7 @@ public sealed partial class LumaCollections {
         string InstallClient {get{return InstallPointer.Client(game.PluginId);}}
         bool BackFromInstall(){return InstallClient=="Epic"&&BackFromLegendary();}
         bool CurrentInstall(){
-            if(closed||owner.api==null||!owner.running||tab!=6||game==null)return false;
+            if(closed||InGame154||owner.api==null||!owner.running||tab!=6||game==null)return false;
             var current=owner.api.Database.Games.Get(game.Id);
             return CanOfferInstall(current)&&current.PluginId==game.PluginId&&current.GameId==game.GameId;
         }

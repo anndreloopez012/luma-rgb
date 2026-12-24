@@ -89,7 +89,7 @@ public sealed partial class LumaCollections {
         void OpenLink161(int at){
             if(inGuest160||closed||salon160==null||scene160!=SalonPage160.Browse)return;
             nav161=-1;
-            if(InGame154&&at!=0&&at!=1&&at!=3){
+            if(InGame154&&at!=0&&at!=1&&at!=3&&at!=4){
                 message160="Termina la partida para cambiar los ajustes del jugador.";Draw160(false);return;
             }
             switch(at){

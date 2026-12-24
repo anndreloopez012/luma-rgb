@@ -13,7 +13,7 @@ using Playnite.SDK.Models;
 public sealed partial class LumaCollections {
     // A return ticket only lives while Playnite reports this game as running.
     // The ticket cannot start a process, unpause a game or load a save.
-    internal sealed class Return145:IDisposable {
+    internal sealed partial class Return145:IDisposable {
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out int pid);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
         [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr window);
@@ -86,6 +86,7 @@ public sealed partial class LumaCollections {
                 scan.Stop();
                 if(Current()!=null)try{verified=Presence155(pid,process.PinnedTicks155(pid));}
                 catch(Exception ex){if(owner.logger!=null)owner.logger.Warn("Luma · identidad de la partida "+ex.GetType().Name);}
+                Update156(true);
                 SystemEvents.PowerModeChanged+=PowerChanged;listening=true;
                 owner.Queue70();
             }catch(Exception ex){
@@ -140,6 +141,7 @@ public sealed partial class LumaCollections {
             if(disposed)return;
             disposed=true;sleep.Suspend(false);
             if(verified!=null){using(verified)verified.Reset();verified=null;}
+            if(page156!=null){try{page156.Dispose();}catch{}page156=null;}
             scan.Stop();scan.Tick-=Sample;
             try{if(listening)SystemEvents.PowerModeChanged-=PowerChanged;}
             finally{process.Dispose();}

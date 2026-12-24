@@ -230,10 +230,15 @@ public sealed partial class LumaCollections {
             pad(acceptKey);Check160(salon160==null&&tab==14&&actions.Count==1,"details without installation or launch");
             pad(cancelKey);pad(cancelKey);Check160(scene160==SalonPage160.Browse,"back from in-game library");
             Shot160(dir,"partida");
-            foreach(var name in new[]{"Profile","Console","Native","Classic","Store","Music"})
+            foreach(var name in new[]{"Profile","Console","Native","Classic","Music"})
                 Check160(!Destination154(name),"locked in game "+name);
             pad("Y");Check160(scene160==SalonPage160.Browse,"no guest during game");
             Check160(SafeInGame154("Friends")&&SafeInGame154("Search"),"live social and search");
+            Check160(SafeInGame154("Store")&&Destination154("Store")&&tab==2&&actions.Count==4,"browse the store while playing");
+            Change(-1);Check160(tab==9&&actions.Count>0,"LB to game sites while playing");
+            Load(6);Check160(tab==9&&!CurrentInstall(),"cannot start an installation from the store");
+            Change(1);Check160(tab==2,"RB restores the store");
+            pad(cancelKey);Check160(scene160==SalonPage160.Browse&&!closed,"return after browsing while playing");
             SetPlaying154(Guid.Empty);
             owner.shelf70=null;RefreshSalon160();
             pad("DPadUp");pad(acceptKey);
@@ -373,6 +378,11 @@ public sealed partial class LumaCollections {
             Check160(bridge.Destination154("Orbit")&&bridge.orbitPage120&&bridge.directOrbit155&&bridge.actions.Count==18,"direct scenery selector and 10 original scenes");
             bridge.Select(4);Check160(bridge.cursor==4&&bridge.orbitPage120,"D-pad selection previews without saving");
             bridge.GoBack();Check160(bridge.closed&&root.Children.Count==0,"direct scene selector back to rail");
+            bridge=new GameCenter(plugin,null);bridge.Show(root,17);bridge.SetPlaying154(Guid.NewGuid());
+            Check160(bridge.Destination154("Store")&&bridge.tab==2&&bridge.actions.Count==4,"classic in-game shop");
+            Check160(SectionTabs(2,true).All(SafeSection156)&&!SafeSection156(6)&&!SafeSection156(11),"in-game shop has no installation sections");
+            bridge.Change(-1);Check160(bridge.tab==9,"game sites in classic");
+            bridge.GoBack();Check160(bridge.closed&&root.Children.Count==0,"leave the shop if the game has stopped");
             bridge=new GameCenter(plugin,null);bridge.Show(root,17);
             Check160(bridge.Destination154("Native")&&bridge.closed&&root.Children.Count==0,"missing native menu leaves rail available");
             Console.WriteLine("PASS Inicio Luma · "+count160+" checks, 14 renders. Startup, "+(Environment.GetEnvironmentVariable("LUMA_NATIVE_GALLERY")=="1"?

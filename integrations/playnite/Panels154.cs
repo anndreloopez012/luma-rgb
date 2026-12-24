@@ -120,6 +120,7 @@ public sealed partial class LumaCollections {
                 var value=api.Database.Games.Get(id);
                 if(value==null||!value.IsRunning&&!value.IsLaunching)Mark154(id,false);
             }
+            if(active145!=null&&running154.Count!=0)active145.Update156();
         }catch{}
     }
     bool Paused154{get{return receiver154!=null&&IsSet154(Panels154+"Visible");}}
@@ -162,7 +163,7 @@ public sealed partial class LumaCollections {
         else if(!dispatcher.HasShutdownStarted)dispatcher.BeginInvoke(detach);
     }
     static bool SafeInGame154(string route){
-        return route=="Home"||route=="Library"||route=="Search"||route=="Friends";
+        return route=="Home"||route=="Library"||route=="Search"||route=="Friends"||route=="Store";
     }
     static bool Surface154(System.Windows.Controls.Grid root,FrameworkElement layer,bool playing){
         var gallery=FindElement(root,"LumaGallery131");
@@ -206,9 +207,10 @@ public sealed partial class LumaCollections {
                             logger.Info("Luma · Biblioteca clásica | "+route);
                             return;
                         }
-                        if(center==null)ShowCenter(null,17);
+                        if(center==null)ShowCenter(game,17);
                         if(center!=null){
                             center.SetPlaying154(game==null?Guid.Empty:game.Id);
+                            if(game!=null&&route=="Store")center.StoreContext156(game);
                             if(center.Destination154(route))logger.Info("Luma · navegación lateral "+route);
                         }
                         return;
@@ -223,6 +225,17 @@ public sealed partial class LumaCollections {
         bool classic155,directOrbit155;
         bool InGame154{get{return playing154!=Guid.Empty;}}
         internal void SetPlaying154(Guid id){playing154=id;}
+        internal void StoreContext156(Playnite.SDK.Models.Game active){
+            if(active!=null&&active.Id==playing154){game=active;store=StoreFor(active,region);}
+        }
+        static bool SafeSection156(int next){
+            // Catalog, community and the four public store tabs. Installation
+            // and launch actions remain unavailable for the entire session.
+            return next==14||next==1||next==7||next==8||next==2||next==3||next==4||next==9;
+        }
+        void ExitStore156(){
+            if(InGame154&&ResumeGame154)ReturnGame154();else Close();
+        }
         bool UpdatePlaying154(){
             if(!InGame154||owner.api==null||!owner.api.Database.IsOpen)return false;
             var current=owner.api.Database.Games.Get(playing154);

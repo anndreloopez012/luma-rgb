@@ -399,7 +399,9 @@ public sealed partial class LumaCollections {
             if(tab==4&&BackFromOffer())return;
             if(tab==5&&BackFromMusic())return;
             if(tab==0&&LeaveAwardDetail())return;
-            if(!BackLibrary90()&&!Resume161())Close();
+            if(!BackLibrary90()&&!Resume161()){
+                if(InGame154&&((tab>=2&&tab<=4)||tab==9))ExitStore156();else Close();
+            }
         }
         void ExtraAction(){
             if(salon160!=null){SalonInput160("Y");return;}
@@ -630,7 +632,7 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
-            if(InGame154&&next!=14&&next!=1&&next!=7&&next!=8)return;
+            if(InGame154&&!SafeSection156(next))return;
             EndSalon160();
             if(next!=14&&!fromLibrary90)returnRow160=-1;
             ApplyCanvas160();
@@ -642,7 +644,7 @@ public sealed partial class LumaCollections {
             if(next==6&&!CanOfferInstall(game))next=0;
             if(tab!=next){ResetSocial120();playingOnly=false;activeDeal=null;emulatorFilter70=storeFilter70=null;}
             directOrbit155=directOrbit155&&next==7;
-            pageTitle.Text=directOrbit155?"Fondos y ambiente":next>=10?new[]{"Tu actividad","Instalaciones","Tus consolas","Juego a distancia","Colección"}[next-10]:next==9?"Descubre dónde jugar":next==8?"Discord":next==1||next==7?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
+            pageTitle.Text=directOrbit155?"Fondos y ambiente":next>=10?new[]{"Tu actividad","Instalaciones","Tus consolas","Juego a distancia","Colección"}[next-10]:next==9?"Descubre dónde jugar":next==8?"Discord":next==1||next==7?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?(next==2?"Tienda":"Tu comunidad"):game.Name;
             tab=next; int request=++version; timer.Stop();
             if(pending!=null){pending.Cancel();pending.Dispose();}
             pending=new CancellationTokenSource();var ct=pending.Token;

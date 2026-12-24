@@ -88,6 +88,7 @@ public sealed partial class LumaCollections {
             }),DispatcherPriority.ContextIdle);
         }
         void OpenContext90(Game70 row,int page){
+            if(InGame154&&!SafeSection156(page))return;
             var target=Find90(row);
             if(target==null)return;
             if(page==6&&!CanOfferInstall(target)){Hint62="Consulta el estado en Instalaciones.";return;}

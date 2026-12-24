@@ -16,6 +16,12 @@ Al abrir Playnite a pantalla completa, el carril clásico ya está listo para el
 
 Los atajos de Home requieren el puente de mandos de Luma. Con ratón, usa los dos accesos de la cabecera.
 
+### Consultar la partida
+
+En un juego abierto desde Playnite, pulsa **Home + LB** para acceder al menú de juego. Cuando Luma identifica la ventana, puede mostrar el título, la carátula local, el tiempo jugado, las notas y el progreso de los logros disponibles. Si la tienda aún no ha informado de tu progreso, Luma lo deja pendiente. Para juegos de Steam con identificador válido, el enlace de guías corresponde a ese título en Steam Community.
+
+Si eliges **Tienda** durante una partida, usa **LB / RB** para cambiar entre el precio, los regalos, las ofertas y las páginas. Puedes consultar los catálogos sin iniciar otra partida o instalar un segundo juego. Pulsa **B** para retroceder. Al salir de la tienda, Luma vuelve a tu juego si la ventana sigue disponible.
+
 ### Buscar sin cambiar de colección
 
 Abre **Menú → Biblioteca** para explorar el catálogo general. Pulsa **Y** para escribir, **X** para borrar y **Y** para volver a los resultados. Con **LB / RB** avanzas por páginas. Usa **X** sobre un resultado para consultar su ficha. Pulsa **B** para regresar al carril. Para localizar otro título directamente, elige **Menú → Buscar**.
