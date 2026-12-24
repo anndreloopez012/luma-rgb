@@ -22,6 +22,8 @@ En un juego abierto desde Playnite, pulsa **Home + LB** para acceder al menú de
 
 Si eliges **Tienda** durante una partida, usa **LB / RB** para cambiar entre el precio, los regalos, las ofertas y las páginas. Puedes consultar los catálogos sin iniciar otra partida o instalar un segundo juego. Pulsa **B** para retroceder. Al salir de la tienda, Luma vuelve a tu juego si la ventana sigue disponible.
 
+Los fondos y logotipos salen de las imágenes que ya tienes en el equipo. Al consultar los logros, las insignias disponibles pueden tardar unos segundos en aparecer. Luma consulta los servidores de imágenes de la tienda solo cuando abres esa sección y conserva en secreto los logros ocultos. Si Playnite tiene un enlace válido al manual oficial de Steam para ese juego, también estará disponible en la ficha.
+
 ### Buscar sin cambiar de colección
 
 Abre **Menú → Biblioteca** para explorar el catálogo general. Pulsa **Y** para escribir, **X** para borrar y **Y** para volver a los resultados. Con **LB / RB** avanzas por páginas. Usa **X** sobre un resultado para consultar su ficha. Pulsa **B** para regresar al carril. Para localizar otro título directamente, elige **Menú → Buscar**.

@@ -3,6 +3,11 @@ using System.Runtime.Serialization;
 using System.Windows;
 using System.Windows.Threading;
 using System.IO.MemoryMappedFiles;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Text;
 using Newtonsoft.Json.Linq;
 using Playnite.SDK.Models;
@@ -31,6 +36,14 @@ public sealed partial class LumaCollections {
         var view=ActiveGame156.Data(summary,444,ticks,ticks+44,"<p>Luna &amp; Sol</p><script>bad()</script>Viaje","Uno<br>Dos");
         Check(view.description=="Luna & Sol\nViaje"&&view.notes=="Uno\nDos"&&view.cover==""&&view.started==ticks+44,"inert local text, no UNC cover");
         Check(view.guide=="https://steamcommunity.com/app/1234/guides/","verified guide link");
+        const string official="https://store.steampowered.com/manual/1234/";
+        const string manual="https://cdn.akamai.steamstatic.com/steam/apps/1234/manuals/Manual.EN.pdf";
+        Check(ActiveGame156.Manual(summary,official)==official&&ActiveGame156.Manual(summary,official.TrimEnd('/'))==official&&
+            ActiveGame156.Manual(summary,manual)==manual,"official manual for this game");
+        foreach(string bad in new[]{manual+"?q",manual.Replace("1234","987"),manual.Replace("EN","../x"),
+            official+"attack",official.Replace("https:","http:"),@"C:\Personal\Private.pdf",null})
+            Check(ActiveGame156.Manual(summary,bad)=="","no other manual links or files");
+        VerifyIcons156(summary,view,ticks);
         summary.storeId="1234/../../";
         Check(ActiveGame156.Data(summary,444,ticks,ticks,null,new string('x',6100)).guide==""&&ActiveGame156.Plain(new string('x',6100),6000).Length==6000,
             "untrusted links and bounded notes");
@@ -88,5 +101,34 @@ public sealed partial class LumaCollections {
         game.Hidden=true;plugin.Track145(game,true);Check(plugin.active145==null,"hidden skipped");
         using(var target=new MenuTarget118(game,0))Check(!target.Pinned145(1)&&!target.Pinned145(0),"unverified pid");
         Console.WriteLine("PASS Resume145 · "+n+" isolated identity, lifecycle, sleep and focus checks");
+    }
+    static void VerifyIcons156(Game70 game,ActiveGame156.Card card,long ticks){
+        const string source="https://shared.steamstatic.com/community_assets/images/apps/1234/award.jpg";
+        var eligible=new SteamProgress{Total=17,Unlocked=1};
+        eligible.Rows.Add(new AchievementRow{Name="Avance",Unlocked=true,Icon=source});
+        for(int i=1;i<16;i++)eligible.Rows.Add(new AchievementRow{Name="Secreto",Hidden=true,Icon=source});
+        eligible.Rows.Add(new AchievementRow{Name="Meta",Icon=source.Replace("award.jpg","meta.png")});
+        var mark=BitmapSource.Create(24,24,96,96,PixelFormats.Pbgra32,null,new byte[24*24*4],96);
+        mark.Freeze();
+        int calls=0;
+        string root=AppDomain.CurrentDomain.BaseDirectory;
+        string dir=Path.Combine(root,"456."+ticks),prefix=@"Local\Luma.Playnite156.Awards.456."+ticks;
+        using(var updated=new AutoResetEvent(false))
+        using(var art=new Artwork156(456,ticks,()=>updated.Set(),()=>true,delegate(string url,CancellationToken token){
+            Interlocked.Increment(ref calls);
+            return Task.FromResult(mark);
+        },root)){
+            byte[] bytes=ActiveGame156.Encode(card,eligible,art);
+            art.Publish(card);
+            Check(calls==0&&!Encoding.UTF8.GetString(bytes).Contains("steamstatic")&&card.awards[1].source=="",
+                "no automatic fetch, hidden badge address, or public icon URLs");
+            Check(Signal154(prefix)&&updated.WaitOne(3500),"load visible badges on demand");
+            Check(calls==1&&File.Exists(art.Lookup(source))&&Path.GetDirectoryName(art.Lookup(source))==dir,"one local PNG in the correct session");
+            Check(Signal154(prefix+".1")&&updated.WaitOne(3500)&&calls==2,"second page requested independently");
+            art.Publish(card);
+            Check(card.awards[0].icon!=""&&card.awards[1].icon==""&&card.awards[16].icon!="","only public cached thumbnails");
+            Check(!Signal154(prefix+".2"),"no events beyond the list");
+        }
+        Check(!Directory.Exists(dir)&&!Signal154(prefix),"session artwork and signals removed on close");
     }
 }

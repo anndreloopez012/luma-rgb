@@ -29,6 +29,10 @@ Tras comprobar el evento de proceso, el panel puede consultar `Local\Luma.Playni
 
 La opción **Tienda** es de consulta durante la partida. Permite recorrer las ofertas, los regalos y las páginas desde el mando. Los cuatro apartados permanecen separados del instalador y de las acciones de lanzamiento. La salida de la tienda puede volver a la ventana de la partida si Playnite sigue verificando su identidad.
 
+La ficha usa la imagen de la biblioteca y puede complementar el fondo y el logotipo con las imágenes locales de Steam o ExtraMetadata. El manual solo se ofrece cuando Playnite contiene un enlace reconocido de Steam para el mismo identificador. Los archivos locales de manual y las direcciones de sitios ajenos quedan fuera de la ficha.
+
+Al consultar los logros, el panel emite la señal `Local\Luma.Playnite156.Awards.<PID>.<ticks>`. El sufijo opcional `.<página>` elige un bloque de 16 imágenes desde la página cero. El complemento reutiliza la caché de Playnite y consulta a los proveedores de imágenes de la plataforma solo si faltan miniaturas visibles. El panel admite dos peticiones de imágenes simultáneas. El proveedor recibe la dirección IP y el recurso público solicitado. Se omiten los logros secretos y las direcciones de imágenes quedan dentro del complemento. Las copias PNG que produce la sesión se retiran de `%LOCALAPPDATA%\LumaPC\Art156\<PID>.<ticks>` al terminar la partida.
+
 **Validación.** `test.ps1` recorre la migración e idempotencia de los filtros, rutas de los paneles, restauración del foco, búsqueda, perfiles y protección de partidas. La prueba de carril usa 299 juegos simulados y cubre los pasos de la posición 9 a la 11 y el regreso desde la cuadrícula. Con `$env:LUMA_NATIVE_GALLERY='1'` se cargan las clases de control y eventos de Playnite en el proceso de prueba. La biblioteca personal se mantiene al margen.
 
 ### Fondos y ambiente

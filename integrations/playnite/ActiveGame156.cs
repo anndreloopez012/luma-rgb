@@ -19,6 +19,8 @@ public sealed partial class LumaCollections {
     internal sealed class ActiveGame156:IDisposable {
         internal const int Limit=262144;
         readonly MemoryMappedFile page;
+        internal readonly Artwork156 art;
+        Card published;
         int revision;
         readonly object sync=new object();
         bool closed;
@@ -33,6 +35,22 @@ public sealed partial class LumaCollections {
                 security.AddAccessRule(new AccessRule<MemoryMappedFileRights>(user.User,MemoryMappedFileRights.FullControl,AccessControlType.Allow));
             page=MemoryMappedFile.CreateNew(PageName(pid,born),Limit,MemoryMappedFileAccess.ReadWrite,
                 MemoryMappedFileOptions.None,security,HandleInheritability.None);
+            art=new Artwork156(pid,born,PublishIcons,()=>IsSet154(Panels154+"Visible"));
+        }
+        internal void Publish(Card data){
+            lock(sync){
+                if(closed)return;
+                published=data;
+                art.Publish(data);
+                PublishIcons();
+            }
+        }
+        void PublishIcons(){
+            lock(sync){
+                if(closed||published==null)return;
+                foreach(var item in published.awards)item.icon=art.Lookup(item.source);
+                Update(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(published)));
+            }
         }
         internal void Update(byte[] bytes){
             if(bytes==null||bytes.Length<2||bytes.Length>Limit-8)throw new InvalidDataException();
@@ -57,18 +75,21 @@ public sealed partial class LumaCollections {
                         // Revoke the content even if the reader still holds a handle.
                         view.WriteArray(4,new byte[Limit-4],0,Limit-4);
                     }
-                }finally{page.Dispose();}
+                }finally{published=null;page.Dispose();art.Dispose();}
             }
         }
         internal sealed class Card {
             public int pid;
             public long born,started,seconds;
             public string id,title,platform,store,description,notes,cover,guide;
+            public string background="",logo="",manual="";
             public int total=-1,unlocked=-1;
             public readonly List<Row> awards=new List<Row>();
         }
         internal sealed class Row {
             public string name,description,date;
+            public string icon="";
+            [JsonIgnore] public string source="";
             public bool hidden,unlocked;
         }
         internal static string Plain(string input,int limit){
@@ -93,7 +114,15 @@ public sealed partial class LumaCollections {
                 guide=IsSteamApp(row.provider,row.storeId)?"https://steamcommunity.com/app/"+row.storeId+"/guides/":""
             };
         }
-        internal static byte[] Encode(Card data,SteamProgress progress){
+        internal static string Manual(Game70 game,string value){
+            if(!IsSteamApp(game.provider,game.storeId)||String.IsNullOrEmpty(value)||value.Length>300||value.Contains(".."))return "";
+            string store="https://store.steampowered.com/manual/"+game.storeId;
+            if(value==store||value==store+"/")return store+"/";
+            string prefix="https://cdn.akamai.steamstatic.com/steam/apps/"+game.storeId+"/manuals/";
+            if(!value.StartsWith(prefix,StringComparison.Ordinal))return "";
+            return Regex.IsMatch(value.Substring(prefix.Length),@"\A[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,148}\.pdf\z")?value:"";
+        }
+        internal static byte[] Encode(Card data,SteamProgress progress,Artwork156 art=null){
             data.total=data.unlocked=-1;data.awards.Clear();
             if(progress!=null&&progress.Total>0){
                 data.total=progress.Total;
@@ -106,6 +135,10 @@ public sealed partial class LumaCollections {
                         var row=new Row{name=item.Hidden?"Logro secreto":Text70(item.Name,180),
                             description=item.Hidden?"":Text70(item.Description,480),date=item.Hidden?"":Text70(item.UnlockDate,50),
                             hidden=item.Hidden,unlocked=item.Unlocked};
+                        if(art!=null&&!row.hidden&&data.awards.Count<512){
+                            row.source=AwardArt.Canonical(item.Icon);
+                            if(row.source!="")used+=art.Reserve;
+                        }
                         used+=1+Encoding.UTF8.GetByteCount(JsonConvert.SerializeObject(row));
                         if(used>Limit-8||data.awards.Count>=data.total)break;
                         data.awards.Add(row);
@@ -142,16 +175,20 @@ public sealed partial class LumaCollections {
                 var metadata=Summary70(game,platforms,new Dictionary<Guid,string>());
                 if(metadata==null)return;
                 var key=new AchievementSelection(game);
-                string description=game.Description,notes=game.Notes;
-                byte[] bytes=await Task.Run(delegate{
+                string description=game.Description,notes=game.Notes,manual=game.Manual,background=game.BackgroundImage;
+                if(page156==null)page156=new ActiveGame156(pid,born);
+                var target=page156;
+                var snapshot=await Task.Run(delegate{
                     var card=ActiveGame156.Data(metadata,pid,born,started156,description,notes);
+                    card.manual=ActiveGame156.Manual(metadata,manual);
+                    target.art.MainImages(card,metadata,background);
                     SteamProgress progress=null;
                     try{progress=AwardSnapshot(key);}catch{ /* Metadata still works without local achievements. */ }
-                    return ActiveGame156.Encode(card,progress);
+                    ActiveGame156.Encode(card,progress,target.art);
+                    return card;
                 });
-                if(disposed||verified==null||Current()==null||born!=process.PinnedTicks155(pid))return;
-                if(page156==null)page156=new ActiveGame156(pid,born);
-                page156.Update(bytes);
+                if(disposed||verified==null||target!=page156||Current()==null||born!=process.PinnedTicks155(pid))return;
+                target.Publish(snapshot);
             }catch(Exception ex){
                 if(owner.logger!=null)owner.logger.Warn("Luma · ficha de partida "+ex.GetType().Name);
             }finally{reading156=false;}
