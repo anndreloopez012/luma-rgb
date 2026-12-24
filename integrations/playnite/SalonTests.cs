@@ -168,8 +168,7 @@ public sealed partial class LumaCollections {
                 bool activeBefore=surface.IsActive;
                 background.Show(root,15);
                 surface.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(delegate{}));
-                Check160(background.InHome160&&surface.IsActive==activeBefore&&
-                    (activeBefore||!background.layer.IsKeyboardFocusWithin),"deferred home respects window focus");
+                Check160(background.closed&&surface.IsActive==activeBefore&&HomeSurface160(root),"retired home route leaves classic library visible");
                 background.Close();
                 Check160(surface.IsActive==activeBefore&&HomeSurface160(root),"background close leaves library and focus alone");
                 surface.Content=host;
@@ -301,7 +300,7 @@ public sealed partial class LumaCollections {
             plugin.failed160=false;plugin.catalogAt160=DateTime.UtcNow;Check160(plugin.SyncText160().Contains("consultado"),"sync date");
             plugin.catalogAt160=DateTime.MinValue;
             string dir=args.Length>0?args[0]:null;
-            var root=new Grid();ui.pads160=4;ui.Show(root,15);
+            var root=new Grid();ui.pads160=4;ui.Show(root,17);ui.classic155=false;ui.StartSalon160(true,false);
             ui.Shot160(dir,"inicio");
             Check160(ui.rows160.Count==8&&ui.Active160.name=="Horizonte orbital","default rows");
             ui.Navigation161(dir);
@@ -348,12 +347,34 @@ public sealed partial class LumaCollections {
             plugin.result160=new Result160{id=Guid.Parse(plugin.shelf70.games[0].id),seconds=4801,player=0,initial=2};
             ui.StartSalon160(true,true);ui.Shot160(dir,"resumen");
             Check160(ui.scene160==SalonPage160.Report,"recap");ui.Navigate("Enter",true);
-            Check160(ui.scene160==SalonPage160.Browse,"return");
+            Check160(ui.closed&&root.Children.Count==0,"recap returns to the classic rail");
+            ui=new GameCenter(plugin,null);ui.Show(root,17);ui.classic155=false;ui.StartSalon160(true,false);
             plugin.shelf70=new Shelf70();ui.RefreshSalon160();ui.Shot160(dir,"vacio");
             Check160(ui.Active160==null,"empty library");
             ui.GoBack();Check160(!ui.closed&&ui.fallback154==0,"B never drops to the native rail");
             ui.Navigate("Back",true);Check160(!ui.closed&&ui.fallback154<0,"dismiss fallback");
             Check160(ui.Destination154("Classic")&&ui.closed&&root.Children.Count==0,"explicit classic without overlay leak");
+            plugin.shelf70=Demo160();
+            var bridge=new GameCenter(plugin,null);bridge.Show(root,17);
+            Check160(bridge.salon160==null&&bridge.classic155,"no replacement start page");
+            Check160(bridge.Destination154("Search")&&bridge.scene160==SalonPage160.Search&&bridge.rows160.Count==0,"search without duplicate home");
+            bridge.GoBack();
+            Check160(bridge.scene160==SalonPage160.Catalog&&bridge.catalog161.Count==21,"back to results");
+            bridge.Shot160(dir,"catalogo-clasico");bridge.GoBack();
+            Check160(bridge.closed&&root.Children.Count==0,"catalog back to rail");
+            bridge=new GameCenter(plugin,null);bridge.Show(root,17);
+            Check160(bridge.Destination154("Library")&&bridge.scene160==SalonPage160.Catalog,"all games from left menu");
+            Check160(bridge.Destination154("Home")&&bridge.closed&&root.Children.Count==0,"home returns directly to rail");
+            bridge=new GameCenter(plugin,null);bridge.Show(root,17);
+            Check160(bridge.Destination154("Profile")&&bridge.tab==10&&bridge.panel120==Panel120.Profiles,"profile routes without duplicate home");
+            bridge.GoBack();bridge.GoBack();
+            Check160(bridge.closed&&root.Children.Count==0,"profile back to rail");
+            bridge=new GameCenter(plugin,null);bridge.Show(root,17);
+            Check160(bridge.Destination154("Orbit")&&bridge.orbitPage120&&bridge.directOrbit155&&bridge.actions.Count==18,"direct scenery selector and 10 original scenes");
+            bridge.Select(4);Check160(bridge.cursor==4&&bridge.orbitPage120,"D-pad selection previews without saving");
+            bridge.GoBack();Check160(bridge.closed&&root.Children.Count==0,"direct scene selector back to rail");
+            bridge=new GameCenter(plugin,null);bridge.Show(root,17);
+            Check160(bridge.Destination154("Native")&&bridge.closed&&root.Children.Count==0,"missing native menu leaves rail available");
             Console.WriteLine("PASS Inicio Luma · "+count160+" checks, 14 renders. Startup, "+(Environment.GetEnvironmentVariable("LUMA_NATIVE_GALLERY")=="1"?
                 "Playnite":"synthetic")+" controller events, search, sections, guests and recovery.");
         }

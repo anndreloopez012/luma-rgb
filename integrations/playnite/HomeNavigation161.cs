@@ -47,7 +47,8 @@ public sealed partial class LumaCollections {
             returnRow160=same?savedRow161:-1;returnGame160=same?savedGame161:null;
             selected90=null;fromLibrary90=false;initialGame90=null;fromSmart145=false;
             if(!same)query161="";
-            StartSalon160(direct160,false);
+            if(classic155&&(!same||savedResult161==null)){Close();return true;}
+            StartSalon160(direct160,false,classic155);
             if(same&&savedResult161!=null)Catalog161(false,savedResult161);
             return true;
         }
@@ -71,6 +72,7 @@ public sealed partial class LumaCollections {
             // including settings, power and exit. No global keystrokes.
             var button=FindElement(host,"PART_ButtonMainMenu") as ButtonBase;
             if(button==null||!button.IsEnabled||button.Command!=null&&!button.Command.CanExecute(button.CommandParameter)){
+                if(salon160==null){Close();return;}
                 message160="El menú de Playnite no está disponible todavía.";Draw160(false);return;
             }
             Close();
@@ -107,6 +109,7 @@ public sealed partial class LumaCollections {
                 Draw160(false);return;
             }
             // Standalone Playnite installations keep essential paths locally.
+            if(classic155){message160="Abre Luma en la bandeja para usar sus paneles.";Draw160(false);return;}
             if(InGame154){
                 if(quick){message160="Abre Luma para ver los ajustes rápidos.";Draw160(false);}
                 else Destination154("Friends");
@@ -199,6 +202,7 @@ public sealed partial class LumaCollections {
         }
         void CatalogInput161(string key){
             if(key=="Back"){
+                if(classic155&&scene160==SalonPage160.Catalog){Close();return;}
                 if(scene160==SalonPage160.Search)scene160=SalonPage160.Catalog;
                 else{
                     scene160=SalonPage160.Browse;
@@ -294,7 +298,7 @@ public sealed partial class LumaCollections {
                 Place160(root,box,x154[i],34,widths161[i],68);
                 System.Windows.Automation.AutomationProperties.SetName(box,profile?"Perfiles · "+PlayerName120:title);
                 box.ToolTip=profile?PlayerName120:i==0?"Menú de Luma · Back":i==3?"Buscar en todos tus juegos · LS":
-                    i==5?"Ajustes rápidos · Home + RB":title;
+                    i==5?"Ajustes rápidos · Home":title;
                 if(!focus){
                     box.MouseEnter+=delegate{box.Background=B("#D02A4861");};
                     box.MouseLeave+=delegate{box.Background=baseFill;};
@@ -376,7 +380,7 @@ public sealed partial class LumaCollections {
                 Caption160(root,position,26,Mint,1500,1000,344,54).TextAlignment=TextAlignment.Right;
             }
             string hint=typing?acceptKey+"    Escribir       X    Borrar       Y    Ver resultados       "+cancelKey+"    Cerrar teclado":
-                "LB / RB    Página       X    Ficha       Y    Buscar       "+cancelKey+"    Inicio";
+                "LB / RB    Página       X    Ficha       Y    Buscar       "+cancelKey+"    Volver";
             Caption160(root,message160!=""?message160:hint,26,message160!=""?Gold:Soft,77,1000,1400,54);
         }
         static void Fallback161(Grid parent,string title){

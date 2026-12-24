@@ -22,6 +22,13 @@ public sealed partial class LumaCollections {
         game.Hidden=true;Check(!accepts(),"hidden");game.Hidden=false;
         game.IsRunning=false;Check(!accepts(),"exited");game.IsRunning=true;
         game.IsUninstalling=true;Check(!accepts(),"removing");game.IsUninstalling=false;
+        long ticks=DateTime.UtcNow.Ticks;
+        using(var marker=Return145.Presence155(444,ticks)){
+            var name=@"Local\Luma.Playnite155.Game.444."+ticks;
+            Check(marker!=null&&marker.WaitOne(0)&&IsSet154(name),"session-local marker for exact process lifetime");
+            Check(!IsSet154(name+"0")&&Return145.Presence155(0,ticks)==null&&Return145.Presence155(444,ticks)==null,"no duplicate or reused PID");
+            marker.Reset();Check(!IsSet154(name),"session revoke");
+        }
         var state=new Return145.SleepCycle();
         Check(state.Resume()==0&&!state.Current(0),"wake without a game");
         state.Suspend(false);Check(state.Resume()==0,"unrelated foreground");

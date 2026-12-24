@@ -17,7 +17,7 @@ using Playnite.SDK;
 public sealed partial class LumaCollections {
     const string Panels154=@"Local\Luma.Panels154.";
     const string Playnite154=@"Local\Luma.Playnite154.";
-    static readonly string[] Routes154={"Home","Library","Search","Friends","Store","Music","Profile","Native","Classic","Console"};
+    static readonly string[] Routes154={"Home","Library","Search","Friends","Store","Music","Profile","Native","Classic","Console","Orbit"};
     [DllImport("user32.dll",EntryPoint="AllowSetForegroundWindow")]
     static extern bool Foreground154(int pid);
     [DllImport("kernel32.dll",EntryPoint="OpenProcess")]
@@ -194,10 +194,19 @@ public sealed partial class LumaCollections {
                     var game=games.SingleOrDefault();
                     if(game==null&&(active145!=null||running154.Count!=0))return;
                     if(game!=null&&(!SafeInGame154(route)||launchGame!=Guid.Empty&&launchGame!=game.Id))return;
+                    if(center==null&&gallery131!=null&&FindElement(root,"LumaGallery131")!=null&&
+                       FindElement(root,"LumaGallery131").IsVisible&&HomeSurface160(root)){
+                        gallery131.Return155();
+                    }
                     if(Surface154(root,center==null?null:center.Layer154,game!=null)){
                         skipHome160=true;
-                        if(center==null&&route=="Classic")return;
-                        if(center==null)ShowCenter(null,15);
+                        if(center==null&&(route=="Home"||route=="Classic")){
+                            if(game!=null&&active145!=null&&active145.Current()!=null)active145.Focus(window);
+                            else if(gallery131!=null)gallery131.Return155();
+                            logger.Info("Luma · Biblioteca clásica | "+route);
+                            return;
+                        }
+                        if(center==null)ShowCenter(null,17);
                         if(center!=null){
                             center.SetPlaying154(game==null?Guid.Empty:game.Id);
                             if(center.Destination154(route))logger.Info("Luma · navegación lateral "+route);
@@ -211,6 +220,7 @@ public sealed partial class LumaCollections {
     }
     internal sealed partial class GameCenter {
         Guid playing154;
+        bool classic155,directOrbit155;
         bool InGame154{get{return playing154!=Guid.Empty;}}
         internal void SetPlaying154(Guid id){playing154=id;}
         bool UpdatePlaying154(){
@@ -237,7 +247,31 @@ public sealed partial class LumaCollections {
         internal bool Destination154(string route){
             if(!CanRoute154||!Routes154.Contains(route)||InGame154&&!SafeInGame154(route))return false;
             fallback154=-1;
-            if(route=="Classic"){Close();return true;}
+            if(route=="Classic"||classic155&&route=="Home"){
+                if(InGame154&&ResumeGame154)ReturnGame154();else Close();
+                return true;
+            }
+            if(classic155){
+                resume161=false;returnRow160=-1;returnGame160=null;
+                selected90=null;fromLibrary90=false;initialGame90=null;fromSmart145=false;
+                EndSalon160();query161="";
+                directOrbit155=route=="Orbit";
+                switch(route){
+                    case "Orbit":Load(7);break;
+                    case "Library":case "Search":StartSalon160(true,false,true,route=="Search");break;
+                    case "Console":Load(10);break;
+                    case "Friends":Load(1);break;
+                    case "Store":Load(2);break;
+                    case "Music":Load(5);break;
+                    case "Native":Menu161();break;
+                    case "Profile":
+                        Load(10);
+                        if(displayed70!=null)Profiles120(Team120.active);
+                        break;
+                    default:return false;
+                }
+                return true;
+            }
             if(salon160==null){
                 resume161=false;selected90=null;fromLibrary90=false;initialGame90=null;fromSmart145=false;
                 StartSalon160(true,false);

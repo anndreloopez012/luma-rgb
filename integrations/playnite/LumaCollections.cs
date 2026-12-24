@@ -99,10 +99,16 @@ public sealed partial class LumaCollections : GenericPlugin
             }
             result.Add(f);
         };
-        // Playnite's Recently Played already shows installed games by last
-        // activity. Only supply a replacement when the native preset is absent.
+        // A clean install and a migration must result in one local A–Z preset.
+        // Recent activity is independent of availability: never-played games
+        // cannot displace a recent game just because they were installed.
+        if(!existing.Any(IsReady155)){
+            var ready=Preset("ready","Instalados",new FilterPresetSettings{IsInstalled=true});
+            if(names.Contains(ready.Name))ready.Name="Instalados · Luma";
+            add(ready);
+        }
         if(!existing.Any(IsRecent))
-           add(Preset("recent","Recientes",new FilterPresetSettings{IsInstalled=true},true));
+            add(Preset("recent","Recientes",RecentSettings155(),true));
         var libs=new HashSet<Guid>();
         var used=new HashSet<Guid>();
         foreach(var g in games){
@@ -139,8 +145,22 @@ public sealed partial class LumaCollections : GenericPlugin
     private static bool IsRecent(FilterPreset item) {
         return Named(item,"Recently Played","Recientes","Jugados recientemente")||item.Id==Key("recent");
     }
-    private static bool CatalogOnly(FilterPreset item) {
+    static FilterPresetSettings RecentSettings155(){
+        return new FilterPresetSettings{LastActivity=new EnumFilterItemProperties(new List<int>{
+            (int)PastTimeSegment.Today,(int)PastTimeSegment.Yesterday,(int)PastTimeSegment.PastWeek,(int)PastTimeSegment.PastMonth
+        })};
+    }
+    static bool IsReady155(FilterPreset item){
         if(item.Id==Key("ready"))return true;
+        if(!Named(item,"Installed","Instalados")||item.Settings==null||item.GroupingOrder!=null&&item.GroupingOrder!=GroupableField.None||
+            item.SortingOrder!=SortOrder.Name||item.SortingOrderDirection!=SortOrderDirection.Ascending)return false;
+        return SamePreset155(item.Settings,new FilterPresetSettings{IsInstalled=true});
+    }
+    static bool SamePreset155(FilterPresetSettings settings,FilterPresetSettings sample){
+        return settings!=null&&typeof(FilterPresetSettings).GetProperties().All(p=>
+            Object.Equals(p.GetValue(settings,null),p.GetValue(sample,null)));
+    }
+    private static bool CatalogOnly(FilterPreset item) {
         // The two stock Playnite presets have per-library IDs. Do not hide a
         // custom filter just because its user chose the same display name.
         bool all=Named(item,"All","Todos")&&item.SortingOrder==SortOrder.Name&&
@@ -154,7 +174,7 @@ public sealed partial class LumaCollections : GenericPlugin
     }
     private static int Bucket(FilterPreset item) {
         if(IsRecent(item))return 1;
-        if(item.Id==Key("ready")||Named(item,"Installed","Instalados"))return 0;
+        if(IsReady155(item))return 0;
         if(Named(item,"Favorites","Favourites","Favoritos"))return 2;
         for(var i=0;i<StoreKeys.Length;i++)if(item.Id==Key("lib."+StoreKeys[i]))return 3+i;
         if(item.Settings!=null&&item.Settings.Library!=null&&item.Settings.Library.Ids!=null&&
@@ -170,7 +190,28 @@ public sealed partial class LumaCollections : GenericPlugin
     public static List<Guid> Arrange(List<FilterPreset> previous,IEnumerable<Platform> platforms,List<FilterPreset> changed) {
         var xbox=new HashSet<Guid>(platforms.Where(IsXbox).Select(p=>Key("sys."+p.Id)));
         var store=Key("lib."+XboxPlugin);
+        var local=previous.FirstOrDefault(x=>x.Id==Key("ready"))??previous.FirstOrDefault(IsReady155);
         foreach(var item in previous) {
+            if(item==local){
+                bool owned=item.Id==Key("ready");
+                bool repair=owned&&(!SamePreset155(item.Settings,new FilterPresetSettings{IsInstalled=true})||
+                    item.SortingOrder!=SortOrder.Name||item.SortingOrderDirection!=SortOrderDirection.Ascending);
+                if(repair){
+                    item.Settings=new FilterPresetSettings{IsInstalled=true};
+                    item.SortingOrder=SortOrder.Name;item.SortingOrderDirection=SortOrderDirection.Ascending;
+                }
+                if(repair||!item.ShowInFullscreeQuickSelection){
+                    item.ShowInFullscreeQuickSelection=true;
+                    changed.Add(item);
+                }
+            }else if(IsReady155(item)&&item.ShowInFullscreeQuickSelection){
+                item.ShowInFullscreeQuickSelection=false;changed.Add(item);
+            }
+            if(IsRecent(item)&&item.SortingOrder==SortOrder.LastActivity&&
+                item.SortingOrderDirection==SortOrderDirection.Descending&&
+                SamePreset155(item.Settings,new FilterPresetSettings{IsInstalled=true})){
+                item.Settings=RecentSettings155();changed.Add(item);
+            }
             if(item.Id==store&&Named(item,"Xbox","Xbox · Tienda")&&!previous.Any(p=>p.Id!=store&&Named(p,"Xbox Game Pass"))){
                 item.Name="Xbox Game Pass";
                 changed.Add(item);
@@ -246,13 +287,13 @@ public sealed partial class LumaCollections : GenericPlugin
             var marker=Path.Combine(GetPluginUserDataPath(),"started");
             if(api.ApplicationInfo.Mode==ApplicationMode.Fullscreen&&!File.Exists(marker)){
                 if(api.MainView.GetActiveFilterPreset()==Guid.Empty&&db.Games.Any(g=>g.IsInstalled&&!g.Hidden)) {
-                    var recent=db.FilterPresets.FirstOrDefault(x=>IsRecent(x)&&x.ShowInFullscreeQuickSelection);
-                    if(recent!=null)api.MainView.ApplyFilterPreset(recent.Id);
+                    var installed=db.FilterPresets.FirstOrDefault(x=>IsReady155(x)&&x.ShowInFullscreeQuickSelection);
+                    if(installed!=null)api.MainView.ApplyFilterPreset(installed.Id);
                 }
                 File.WriteAllText(marker,"1");
             }
             var ours=db.FilterPresets.Where(x=>x.ShowInFullscreeQuickSelection).Select(x=>x.Name).ToList();
-            logger.Info("Luma Deck 1.24.0 | added="+changes.Count+" | tabs="+ours.Count+" | stores="+String.Join(",",stores.Values.Where(k=>ours.Contains(k)))+" | installed="+ours.Contains("Instalados"));
+            logger.Info("Luma Deck 1.25.0 | added="+changes.Count+" | tabs="+ours.Count+" | stores="+String.Join(",",stores.Values.Where(k=>ours.Contains(k)))+" | installed="+db.FilterPresets.Any(p=>p.ShowInFullscreeQuickSelection&&IsReady155(p)));
         }catch(Exception ex){logger.Error(ex,"Luma Deck collection sync failed");}
     }
 }

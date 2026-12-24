@@ -199,9 +199,13 @@ public sealed partial class LumaCollections {
         host.Show();Flush131();
         Game soundtrack=null;bool overlay=false;int requests=0;
         var modifiers=ModifierKeys.None;
+        int opened155=0;
         var gallery=new Gallery131(list,g,delegate{},Console.WriteLine,delegate{return "Nintendo Switch";},
             delegate(Game game,bool preview){soundtrack=game;overlay=preview;requests++;},
-            game=>game.Favorite=!game.Favorite,null,()=>modifiers);
+            game=>game.Favorite=!game.Favorite,null,()=>modifiers,quick=>{if(!quick)opened155++;return true;});
+        Flush131();
+        if(nativePad!=null){list.Focus();Flush131();}
+        Check131(Pad131(list,"B")&&Key131(list,System.Windows.Input.Key.Escape)&&opened155==1,"classic root B opens left panel once");
         Flush131();
         var row=(StackPanel)((Viewbox)((Grid)g.FindName("LumaShelf131")).Children[0]).Child;
         Check131(row.Children.Count==11&&list.Items.Count==67&&((ListBoxItem)row.Children[9]).Content==games[9],"10 + Ver todos");

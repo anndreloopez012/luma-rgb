@@ -1,3 +1,4 @@
+param([switch]$ReuseAudio)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $pn="$env:LOCALAPPDATA\Playnite"
@@ -10,11 +11,15 @@ Build-LumaModule -Output "$plug\LumaCollections.dll"
 Id: LumaCollections_cdb8dca7-f890-4950-bcaf-89f29bf52d39
 Name: Luma Deck - Colecciones
 Author: Luma
-Version: 1.24.0
+Version: 1.25.0
 Module: LumaCollections.dll
 Type: GenericPlugin
 "@|Set-Content "$plug\extension.yaml" -Encoding ascii
-node generate.cjs
+# A theme-only update must not replace the user's existing audio assets.
+$audio=Join-Path $PSScriptRoot 'bundle\LumaDeck_6f62a7ff-f19a-4cb7-89ab-fdd880056721\Audio'
+if($ReuseAudio -or (Test-Path -LiteralPath $audio)){
+    node generate.cjs --reuse-audio
+}else{node generate.cjs}
 if($LASTEXITCODE){throw 'Theme'}
 
 $base=(Resolve-Path -LiteralPath bundle).ProviderPath

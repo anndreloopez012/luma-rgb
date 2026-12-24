@@ -2,57 +2,33 @@
 
 ## Inicio Luma
 
-Con Luma Deck 1.24.0, al abrir Playnite a pantalla completa llegas a **Inicio Luma**. La pantalla se prepara durante la presentación. Puedes saltarla con el mando. Si los juegos se están sincronizando, las portadas irán apareciendo en esa misma pantalla.
+Al abrir Playnite a pantalla completa, el carril clásico ya está listo para elegir un juego. Si vienes de Luma 15.4 se conservan tus perfiles. La antigua opción de abrir las filas al inicio queda retirada.
 
-Elige un juego con la cruceta. Pulsa **A** para jugar o la palanca derecha para ver su ficha. Pulsa **↑** en la primera fila para llegar a **Biblioteca**, que incluye todos los títulos visibles, incluso los que aún no instalaste. **← →** recorre la cabecera y **↓** regresa a tus portadas.
-
-- A la izquierda, **Menú** reúne los destinos del lanzador. Para entrar en Mi consola, Mi perfil, Música, Vista clásica o Ajustes de Playnite, elige **Más en Playnite**.
-- A la derecha, **Ajustes rápidos** abre el panel de Luma. También puedes abrirlo con **Home + RB** si usas el puente de mando de Luma.
-- Si Luma está cerrada, **Menú** ofrece los accesos locales del lanzador y **Ajustes rápidos** permite personalizar Inicio.
-
-| En Inicio | Con mando |
+| Desde el carril | Resultado |
 | --- | --- |
-| Cambiar de fila o subir a la barra de accesos | Arriba o abajo |
-| Cambiar de juego | Izquierda o derecha |
-| Avanzar una página | LB o RB |
-| Jugar, transmitir o revisar la ficha | A |
-| Ver la ficha, los logros y las opciones del juego | Pulsar la palanca derecha o Start |
-| Buscar en la biblioteca completa | Pulsar la palanca izquierda |
-| Abrir el menú de Luma | Back o B desde las filas de Inicio |
-| Personalizar | X |
-| Activar o salir de Invitados | Y y confirmar |
-| Volver a la vista anterior dentro de una sección | B |
+| **LB / RB** | Cambiar de categoría. Instalados, Recientes y Favoritos aparecen antes de las tiendas y las consolas. |
+| **← / →** | Recorrer portadas. Cuando hay más de diez títulos, la tarjeta once abre **Ver todos** dentro de la categoría. |
+| **A / X** | Consultar la ficha o jugar. Sigue los indicadores si invertiste estos botones en Playnite. |
+| **↑ en la cruceta** | Añadir o quitar de Favoritos. |
+| **B** sobre una portada | Abrir el menú de juego de Luma. Dentro de una pantalla, vuelve primero un nivel. |
+| **Home** | Abrir los ajustes rápidos de Luma a la derecha. |
+| **Home + LB** | Abrir el menú de juego a la izquierda. |
 
-En **Buscar**, elige letras con la cruceta y confirma cada una con **A**. **X** borra, **Y** muestra los resultados y **B** cierra el teclado. Puedes escribir sin tildes. En los resultados, **X** abre la ficha y **B** regresa a Inicio. Al volver de la ficha se conserva la búsqueda.
+Los atajos de Home requieren el puente de mandos de Luma. Con ratón, usa los dos accesos de la cabecera.
 
-Entra en **Menú → Más en Playnite → Vista clásica** para usar el carril de Playnite. Desde el carril, inclina la **palanca izquierda hacia arriba**, pulsa **F2** o haz clic en **Inicio** junto al logotipo. También puedes volver por **Mi consola → Actividad → Inicio Luma** o **Extensiones → Inicio Luma**.
+### Buscar sin cambiar de colección
 
-Con una partida en marcha, usa el menú para consultar **Inicio**, **Biblioteca**, **Buscar** o **Amigos**. Las fichas de esa vista sirven para consultar tus juegos. Para lanzar otro título o cambiar de perfil, termina primero la partida. Desde Inicio, **X** devuelve el foco al juego si Luma confirmó su ventana. En caso contrario vuelve a la vista de Playnite.
+Abre **Menú → Biblioteca** para explorar el catálogo general. Pulsa **Y** para escribir, **X** para borrar y **Y** para volver a los resultados. Con **LB / RB** avanzas por páginas. Usa **X** sobre un resultado para consultar su ficha. Pulsa **B** para regresar al carril. Para localizar otro título directamente, elige **Menú → Buscar**.
 
-Los símbolos respetan el mando y el botón de confirmación configurado. Con teclado usa las flechas, Re Pág, Av Pág, Entrar, Esc, X e Y. **Tab** selecciona la barra, **F3** abre la búsqueda y **F4** la ficha. Con el ratón, haz clic en una portada para seleccionarla y otra vez para ejecutar la acción indicada en la cabecera.
+### Personalizar la experiencia
 
-### Elige qué mostrar
+En **Menú → Más** puedes abrir **Mi perfil**, **Mi consola**, **Música** y **Fondos y ambiente**. Los ajustes nativos de Playnite siguen disponibles en ese mismo menú. La animación de la biblioteca respeta las preferencias de movimiento del sistema.
 
-Pulsa **X**. Usa arriba y abajo para elegir una fila, izquierda y derecha para moverla y **A** para ocultarla o recuperarla. Mantén al menos una fila visible. Si queda vacía, vuelve con **X** y activa otra. Con **RB** saltas a las preferencias del jugador y con **LB** regresas al orden. El cambio se guarda al elegirlo.
-
-- **Abrir al iniciar Playnite** viene activado para perfiles nuevos o sin preferencia guardada. Si el perfil ya indica «No», pulsa **X → RB → A** en Inicio para cambiarlo. El ajuste se aplica en el siguiente arranque a pantalla completa. El escritorio, el modo seguro y los accesos directos a juegos conservan su comportamiento. Si ya estás navegando o hay otro diálogo en primer plano, Luma espera o deja el control a Playnite.
-- **Resumen al terminar** muestra el tiempo informado por Playnite y los cambios en los logros de la cuenta que se pudieron comprobar. Solo aparece al volver pronto a la biblioteca con el mismo perfil. Algunas tiendas tardan en actualizar los datos.
-- **Modo sofá** amplía los textos principales y pasa de ocho a seis portadas por fila.
-- **Negro OLED** usa negro puro en los fondos de Inicio y de los paneles de Luma.
-- **Bajo consumo** detiene los tráilers y la animación del paisaje, reduce las transiciones y pausa la intro y la iluminación orbital. Al desactivarlo se recuperan las preferencias anteriores.
-- **Sonidos de navegación** añade tonos suaves en los menús de Luma. **Silenciar la intro** permite a un jugador omitir el sonido de arranque. Ambos respetan el silencio de Playnite.
-
-### Jugar juntos
-
-Luma cuenta los puestos detectados por el puente de mandos, incluso cuando el mando virtual está temporalmente en pausa en el lanzador. La fila muestra juegos locales instalados para dos o más jugadores. Si detecta más mandos, omite los títulos cuyo límite conocido es inferior. Primero aparecen los de capacidad conocida y después los que solo indican que admiten juego local. La compatibilidad real depende del juego.
-
-Para completar información que falte, añade en Playnite una etiqueta como **4 jugadores locales**. Si solo sabes que admite juego compartido, usa **Cooperativo local**. Una etiqueta de multijugador en línea por sí sola no añade el título a esta fila.
-
-**Invitados** simplifica Inicio con juegos instalados en esta PC y oculta los datos del jugador y los avisos de amigos de Luma en esa vista. Es temporal y cualquiera puede salir. Las cuentas, las partidas y el historial se siguen usando. Al salir de un juego, Luma intenta volver a Invitados si Playnite recupera la biblioteca enseguida. Los menús externos y las demás aplicaciones conservan sus propios avisos.
+En **Fondos y ambiente**, prueba las escenas con **↑ / ↓**. **A** guarda la opción marcada. Puedes fijar una de las diez nuevas escenas o uno de los tres paisajes clásicos. **Rotación automática** cambia de escenario cada 35 segundos mientras recorres la biblioteca. Elige **Fondo de la biblioteca → Siempre** para mantener el paisaje incluso si el juego tiene una ilustración propia.
 
 ### Antes y después de la partida
 
-Al lanzar desde Inicio o Colección se vuelve a consultar la identidad del juego en Playnite, su instalación, operaciones en curso, módulos necesarios y copias portátiles activas. Si una copia sigue en curso, deja conectada la unidad. La detección del emulador por sí sola no garantiza que los archivos o el firmware estén disponibles.
+Al lanzar desde la Biblioteca de Luma o Colección se vuelve a consultar la identidad del juego en Playnite, su instalación, operaciones en curso, módulos necesarios y copias portátiles activas. Si una copia sigue en curso, deja conectada la unidad. La detección del emulador por sí sola no garantiza que los archivos o el firmware estén disponibles.
 
 En una portátil, **Mi consola → Transmitir** permite consultar el catálogo de Moonlight y reintentar la sincronización. Ante un error de consulta se conserva la colección anterior. La hora de la última consulta corresponde a esta sesión. El juego y las partidas continúan en el escritorio anfitrión.
 
@@ -90,7 +66,7 @@ El paisaje se incluye en el complemento. Funciona sin internet, sin vídeo ni re
 
 ## Ver todos
 
-**Recientes** abre la barra rápida, seguida de **Favoritos**, tiendas y plataformas. Con una portada seleccionada pulsa **↑ en la cruceta** para añadirla o quitarla de Favoritos. En la cuadrícula usa **X** con el teclado de búsqueda cerrado. También puedes pulsar **F8** o hacer clic en el corazón. Si quitas el último favorito, el aviso aparece debajo de las categorías y puedes cambiar de colección con **LB / RB**.
+**Instalados** abre la barra rápida con los títulos visibles marcados como instalados en Playnite. Le siguen **Recientes**, **Favoritos**, tiendas y plataformas. Con una portada seleccionada pulsa **↑ en la cruceta** para añadirla o quitarla de Favoritos. En la cuadrícula usa **X** con el teclado de búsqueda cerrado. También puedes pulsar **F8** o hacer clic en el corazón. Si quitas el último favorito, el aviso aparece debajo de las categorías y puedes cambiar de colección con **LB / RB**.
 
 En una colección de más de diez juegos verás diez portadas y una tarjeta **Ver todos**. Entra con el botón de confirmar del mando o haz clic en la tarjeta. También puedes hacer clic en **Biblioteca** para abrir la cuadrícula de cualquier colección, incluso si solo tiene un juego.
 
@@ -106,7 +82,7 @@ La cuadrícula sigue el filtro y el orden de Playnite. Para recorrer la bibliote
 
 ## Mi consola
 
-Desde la barra superior de Inicio, abre **Mi consola**. También puedes entrar desde **Amigos → Configuración → Mi consola** y desde el final de la lista de logros. Cambia de sección con **LB / RB**, recorre la lista con la cruceta y pulsa el botón que indique la barra inferior para elegir o volver. **Y** vuelve a consultar el estado.
+Abre **Menú → Más → Mi consola**. También puedes entrar desde **Amigos → Configuración → Mi consola** y desde el final de la lista de logros. Cambia de sección con **LB / RB**, recorre la lista con la cruceta y pulsa el botón que indique la barra inferior para elegir o volver. **Y** vuelve a consultar el estado.
 
 | Sección | Para qué sirve |
 | --- | --- |
@@ -158,7 +134,7 @@ La biblioteca de pantalla completa reúne juegos de PC y consolas emuladas en la
 
 | Control en el carril de Playnite | Acción |
 | --- | --- |
-| Inclinar la palanca izquierda hacia arriba | Volver a Inicio Luma |
+| Inclinar la palanca izquierda hacia arriba | Abrir el menú de Luma |
 | L1 / R1, también marcados LB / RB | Cambiar de colección |
 | Pulsar la palanca izquierda | Elegir una colección por su nombre |
 | Inclinar la palanca derecha hacia arriba | Logros de la portada seleccionada |
@@ -342,7 +318,7 @@ La opción de presencia de Playnite envía el nombre del juego en ejecución a D
 
 ## Tiendas y plataformas
 
-- Pulsa **L3** para consultar todos los filtros, incluidos **Instalados**, **Todos** y **Más jugados**. Se conservan fuera del recorrido rápido. La biblioteca recuerda tu última colección visible.
+- Pulsa **L3** para consultar todos los filtros, incluidos **Todos** y **Más jugados**. Estos dos se conservan fuera del recorrido rápido. La biblioteca recuerda tu última colección visible.
 - **Epic**, **GOG**, **Steam** y **Xbox Game Pass** agrupan los juegos por su integración de biblioteca. Xbox Game Pass incluye también tus compras de Xbox. Las pestañas Xbox One y Xbox Series específicas de Luma se ocultan del carril, pero siguen en el catálogo de la palanca izquierda. Para ver, por ejemplo, solo los juegos instalados de Steam, entra en Steam, pulsa la palanca derecha y marca Instalados.
 - **PC** y las consolas agrupan por plataforma. En el modo escritorio, agrega un emulador compatible y los juegos que tengas derecho a utilizar. Comprueba que cada ficha tiene asignada su plataforma y que el juego no está oculto. Al importar un juego, el complemento crea una colección para su plataforma si todavía no existe. Si cambias manualmente la plataforma de una ficha ya importada, actualiza la biblioteca o vuelve a abrir Playnite para añadir la colección.
 - No se crean pestañas de consolas vacías por anticipado. Si quitas todos los juegos de una plataforma, la colección previamente creada se conserva. Puedes ocultarla en la configuración de filtros de Playnite.

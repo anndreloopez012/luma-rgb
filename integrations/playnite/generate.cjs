@@ -41,7 +41,7 @@ config=config.replace('>300</sys:Double>', '>320</sys:Double>')
   .replace('x:Key="FontSize">22','x:Key="FontSize">24');
 config=config.replace('</ResourceDictionary>', '<sys:String x:Key="LumaCategoryMode">Nombres</sys:String><Color x:Key="LumaGlow62">#60E6BA</Color><Color x:Key="LumaShine62">#B7A9FF</Color><SolidColorBrush x:Key="LumaAccent62" Color="#B7A9FF"/><SolidColorBrush x:Key="LumaSecondary62" Color="#60E6BA"/><SolidColorBrush x:Key="LumaGround62" Color="#101117"/></ResourceDictionary>');
 write('Constants',config);
-fs.writeFileSync(path.join(dst,'theme.yaml'), 'Id: '+theme+'\nName: Luma Deck\nAuthor: Luma\nVersion: 1.24.0\nMode: Fullscreen\nThemeApiVersion: 2.0.0\n');
+fs.writeFileSync(path.join(dst,'theme.yaml'), 'Id: '+theme+'\nName: Luma Deck\nAuthor: Luma\nVersion: 1.25.0\nMode: Fullscreen\nThemeApiVersion: 2.0.0\n');
 const orig=read('Views/Main');
 const status=extract(orig,/<ContentControl x:Name="PART_ElemBatteryStatus"[\s\S]+?<\/ButtonEx>\s*<\/Grid>/).replace(/<Image RenderOptions.BitmapScalingMode="Fant" Margin="2"[\s\S]+?\/>/,'<TextBlock FontSize="28" Foreground="#F3F8FF" FontFamily="Segoe MDL2 Assets" Text="&#xE700;" VerticalAlignment="Center" HorizontalAlignment="Center"/>')
 .replace('x:Name="PART_TextClock"','x:Name="PART_TextClock" FontSize="26" FontWeight="SemiBold"')
@@ -77,5 +77,16 @@ write(bottom,read(bottom).replace('Margin="20,0,20,0"','Margin="16,0,16,0"').rep
 
 const scroll='DefaultControls/ScrollViewer';
 write(scroll,read(scroll).replace('Orientation="Horizontal"\n                                Grid.Row="1"', 'Orientation="Horizontal" Margin="86,0" Opacity="0.29"\n                                Grid.Row="1"').replace('<Setter Property="LayoutTransform" TargetName="PART_Track">', '<Setter Property="Width" Value="13" TargetName="PART_Track"/><Setter Property="LayoutTransform" TargetName="PART_Track">'));
-require('./sound.cjs')(path.join(dst,'Audio'));
+if(process.argv.includes('--reuse-audio')){
+  const original={
+    activation:'7FF6749AB21E5DF9E939CC718AEEED0BDC5C2BA06AAFC14A1D7850899F8F6C01',
+    background:'AAE1A387CD2095685FDAF482B54CAF5D48C02BAF0F0A195156792CACB9B284AB',
+    navigation:'6DC46999AEAD6CEA3720B1067443715B2FE8023BA59C0FEA402269E22897BAD7'
+  };
+  for(const [name,pin] of Object.entries(original)){
+    const bytes=fs.readFileSync(path.join(dst,'Audio',name+'.wav'));
+    if(require('node:crypto').createHash('sha256').update(bytes).digest('hex').toUpperCase()!==pin)
+      throw Error('La pista local no coincide con el paquete original: '+name);
+  }
+}else require('./sound.cjs')(path.join(dst,'Audio'));
 require('./menus.cjs')(read,write);

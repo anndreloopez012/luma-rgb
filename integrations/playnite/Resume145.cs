@@ -1,6 +1,9 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using System.Threading;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -20,6 +23,20 @@ public sealed partial class LumaCollections {
         readonly int player;
         readonly Guid id,provider;
         readonly string storeId;
+        // Evidence tied to the exact window seen in the foreground. This
+        // read-only presence marker is not a remote control or a kill command.
+        EventWaitHandle verified;
+        internal static EventWaitHandle Presence155(int pid,long start){
+            if(pid<=0||start<=0)return null;
+            string name=@"Local\Luma.Playnite155.Game."+pid+"."+start;
+            var security=new EventWaitHandleSecurity();
+            using(var identity=WindowsIdentity.GetCurrent())
+                security.AddAccessRule(new EventWaitHandleAccessRule(identity.User,EventWaitHandleRights.FullControl,AccessControlType.Allow));
+            bool owns;
+            var marker=new EventWaitHandle(false,EventResetMode.ManualReset,name,out owns,security);
+            if(!owns){marker.Dispose();return null;}
+            marker.Set();return marker;
+        }
         IntPtr window;
         int pid,attempts;
         bool listening,disposed;
@@ -67,6 +84,8 @@ public sealed partial class LumaCollections {
                 pid=foreground;window=candidate;
                 if(!LiveWindow()){window=IntPtr.Zero;return;}
                 scan.Stop();
+                if(Current()!=null)try{verified=Presence155(pid,process.PinnedTicks155(pid));}
+                catch(Exception ex){if(owner.logger!=null)owner.logger.Warn("Luma · identidad de la partida "+ex.GetType().Name);}
                 SystemEvents.PowerModeChanged+=PowerChanged;listening=true;
                 owner.Queue70();
             }catch(Exception ex){
@@ -120,6 +139,7 @@ public sealed partial class LumaCollections {
         public void Dispose(){
             if(disposed)return;
             disposed=true;sleep.Suspend(false);
+            if(verified!=null){using(verified)verified.Reset();verified=null;}
             scan.Stop();scan.Tick-=Sample;
             try{if(listening)SystemEvents.PowerModeChanged-=PowerChanged;}
             finally{process.Dispose();}

@@ -105,7 +105,7 @@ public sealed partial class LumaCollections {
             item.BorderBrush=B(active?Mint:"#514D7689");item.BorderThickness=new Thickness(1.5);
             Place160(parent,item,x,y,w,h);Click(item,action);
         }
-        void StartSalon160(bool direct,bool report){
+        void StartSalon160(bool direct,bool report,bool grid=false,bool search=false){
             if(salon160!=null||closed)return;
             // Invalidate pending work owned by a nested store, friends or music page.
             ++version;
@@ -114,7 +114,8 @@ public sealed partial class LumaCollections {
             recap160=report?owner.result160:null;
             inGuest160=recap160!=null&&recap160.guest;
             if(inGuest160&&owner.api!=null)owner.HideBanner();
-            scene160=report&&!inGuest160&&recap160!=null?SalonPage160.Report:SalonPage160.Browse;
+            scene160=grid?(search?SalonPage160.Search:SalonPage160.Catalog):report&&!inGuest160&&recap160!=null?SalonPage160.Report:SalonPage160.Browse;
+            if(grid)letter161=10;
             row160=index160=edit160=0;message160="";
             nav161=fallback154=-1;
             if(returnRow160<0){positions160=new int[8];returnCursor160=cursor;}
@@ -157,7 +158,7 @@ public sealed partial class LumaCollections {
             int key=Active160==null?-1:rows160[row160].key;
             displayed70=owner.shelf70;
             var all=displayed70==null?new List<Game70>():owner.Rows120(displayed70.games);
-            rows160=Home160.Groups(all,Profile160,pads160,inGuest160,Client110);
+            rows160=classic155?new List<Home160>():Home160.Groups(all,Profile160,pads160,inGuest160,Client110);
             if(InCatalog161)Filter161(all,Selected161==null?null:Selected161.id);
             row160=index160=0;
             if(rows160.Count==0)return;
@@ -205,8 +206,7 @@ public sealed partial class LumaCollections {
                 return;
             }
             if(scene160==SalonPage160.Report){
-                if(key=="Back"){Close();return;}
-                if(key=="Enter"){scene160=SalonPage160.Browse;Rebuild160();Draw160(true);}
+                if(key=="Back"||key=="Enter"){Close();return;}
                 return;
             }
             if(scene160==SalonPage160.Layout){Edit160(key);return;}
@@ -550,9 +550,9 @@ public sealed partial class LumaCollections {
                 text.TextWrapping=TextWrapping.Wrap;text.LineHeight=47;
                 Place160(root,text,78,494,1102,234);
             }
-            Button160(root,acceptKey+(recap?"    Ir al inicio":leaving?"    Volver a mi perfil":"    Activar invitados"),
+            Button160(root,acceptKey+(recap?"    Volver a jugar":leaving?"    Volver a mi perfil":"    Activar invitados"),
                 ()=>SalonInput160("Enter"),77,783,371,76,true);
-            Button160(root,cancelKey+(recap?"    Biblioteca":"    Cancelar"),()=>SalonInput160("Back"),468,783,283,76);
+            Button160(root,cancelKey+(recap?"    Cerrar":"    Cancelar"),()=>SalonInput160("Back"),468,783,283,76);
         }
     }
 }

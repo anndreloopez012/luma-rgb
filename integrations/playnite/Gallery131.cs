@@ -27,7 +27,7 @@ public sealed partial class LumaCollections {
                 var presetId=api.MainView.GetActiveFilterPreset();
                 var preset=api.MainView.GetSortedFilterFullscreenPresets().FirstOrDefault(p=>p.Id==presetId);
                 return preset==null?"":preset.Name;
-            },SetGalleryMusic,ToggleFavorite118,PersonalHeart120);
+            },SetGalleryMusic,ToggleFavorite118,PersonalHeart120,null,ClassicPanel155);
         }catch(Exception ex){logger.Warn("Luma · galería "+ex.GetType().Name);}
     }
     void ToggleFavorite118(Game selection){
@@ -118,7 +118,9 @@ public sealed partial class LumaCollections {
             return part;
         }
         readonly Func<ModifierKeys> readModifiers;
-        internal Gallery131(ListBox list,Grid root,Action refresh,Action<string> diagnostic,Func<string> activeCategory,Action<Game,bool> soundtrack,Action<Game> favorite,Func<Game,bool?> personalHeart=null,Func<ModifierKeys> modifiers=null){
+        readonly Func<bool,bool> panel155;
+        internal Gallery131(ListBox list,Grid root,Action refresh,Action<string> diagnostic,Func<string> activeCategory,Action<Game,bool> soundtrack,Action<Game> favorite,Func<Game,bool?> personalHeart=null,Func<ModifierKeys> modifiers=null,Func<bool,bool> panels=null){
+            panel155=panels;
             readModifiers=modifiers??(()=>Keyboard.Modifiers);
             personalHeart120=personalHeart;
             Library=list;badges=refresh;log=diagnostic;music=soundtrack;
@@ -295,6 +297,7 @@ public sealed partial class LumaCollections {
                     more.Width=234;more.Height=317;
                     strip.Children.Add(more);
                     shelf.Children.Add(new Viewbox{Child=strip,Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly});
+                    if(!active&&!insideDetail)Reveal(shelf,0,13,210);
                 }
                 shelfLine.Height=new GridLength(280);
                 shelf.Visibility=Visibility.Visible;
@@ -465,6 +468,18 @@ public sealed partial class LumaCollections {
         static bool Owns(FrameworkElement target,DependencyObject source){
             return source==target||source is Visual&&target.IsAncestorOf(source);
         }
+        internal void Return155(){
+            if(detached||insideDetail||!Library.IsVisible||!Library.IsEnabled)return;
+            if(active)Close();
+            if(atEnd){Hero(false);PaintRow();}
+            RestoreFocus();
+        }
+        bool RootBack155(bool raw,bool repeat){
+            if(atEnd||insideDetail||panel155==null||!Library.IsEnabled)return false;
+            // The raw cancel button and its virtual Escape are a single press.
+            // Reuse Exit so Back from the gallery never leaks to the menu.
+            return repeat||!pair.Accept("Exit",raw,Environment.TickCount)||panel155(false);
+        }
         void RailKey(object s,KeyEventArgs e){
             if(e.Handled||active||detached||!Library.IsVisible||
                 readModifiers()!=ModifierKeys.None)return;
@@ -472,6 +487,7 @@ public sealed partial class LumaCollections {
             if(!Owns(Library,source)&&!Owns(more,source))return;
             // Both the stick and D-pad generate a virtual Up arrow. Only the
             // raw D-pad gesture toggles a favorite, never that duplicate key.
+            if((e.Key==Keys.Escape||e.Key==Keys.Back)&&RootBack155(false,e.IsRepeat)){e.Handled=true;return;}
             if(e.Key==Keys.Up){e.Handled=true;return;}
             if(e.Key==Keys.F8){e.Handled=true;if(!e.IsRepeat)FavoriteCurrent();return;}
             if(row.Count!=Limit)return;
@@ -491,6 +507,7 @@ public sealed partial class LumaCollections {
             if(e.Handled||active||detached||!Library.IsVisible||
                 readModifiers()!=ModifierKeys.None)return;
             string pad=Pad(e);
+            if(pad==cancel&&RootBack155(true,e.IsRepeat)){e.Handled=true;return;}
             if(pad=="DPadUp"){
                 e.Handled=true;
                 if(!favoriteHeld){favoriteHeld=true;FavoriteCurrent();}

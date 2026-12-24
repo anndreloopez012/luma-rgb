@@ -103,7 +103,9 @@ public sealed partial class LumaCollections {
                 Load(14);return true;
             }
             if(tab!=14||selected90==null)return false;
-            if(returnRow160>=0){selected90=null;if(!Resume161())StartSalon160(direct160,false);return true;}
+            if(returnRow160>=0){selected90=null;if(!Resume161()){
+                if(classic155)Close();else StartSalon160(direct160,false);
+            }return true;}
             var returnId=selected90;selected90=null;LibraryPage90(returnId,libraryIndex90);
             return true;
         }
@@ -206,7 +208,7 @@ public sealed partial class LumaCollections {
             Item("\uE720","Discord","Ajusta la salida o copia el enlace del juego.","Abrir panel",()=>OpenContext90(row,8),"#B5B8FF");
             Item("\uEC15","Juego a distancia","Comprueba el servidor y el acceso de Moonlight.","Transmitir",()=>OpenContext90(row,13),Gold);
             Item("\uE8D6","Música","Personaliza la banda sonora de la portada.","Audio",()=>OpenContext90(row,5),"#F7AADB");
-            string back=returnRow160>=0?"Inicio Luma":"Colección";
+            string back=returnRow160>=0?"Biblioteca":"Colección";
             Item("\uE72B",back,"Vuelve a la misma posición de la lista.",cancelKey,()=>BackLibrary90(),Soft);
             Hint62=cancelKey+"    "+back+"     ·     Y    Actualizar estado";
             Select(0);

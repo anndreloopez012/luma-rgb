@@ -37,7 +37,7 @@ public sealed partial class LumaCollections {
         BindDetails();
         if(!skipHome160&&HomeRoute160(api.ApplicationInfo.Mode,Environment.GetCommandLineArgs().Skip(1))){
             StartBootScene();
-            HomeOnStart160();
+            logger.Info("Luma · Biblioteca clásica | carril nativo");
         }else if(logger!=null)logger.Info("Luma · Inicio omitido por solicitud directa");
         StartManba();
     }
@@ -59,7 +59,9 @@ public sealed partial class LumaCollections {
         int section;
         switch(button.Name.Replace("LumaRail","Luma")){
             case "LumaCenter":case "LumaAwards":section=0;break;
-            case "LumaHome":section=15;break;
+            case "LumaHome":case "LumaQuick":
+                e.Handled=true;ClassicPanel155(button.Name=="LumaRailQuick");
+                return;
             case "LumaDiscord":section=8;break;
             case "LumaFriends":section=1;break;
             case "LumaStore":section=2;break;
@@ -149,7 +151,24 @@ public sealed partial class LumaCollections {
             stickReturning=false;
             waitingForStick=true;
         }
+        if(page==15){ClassicPanel155(false);return;}
         OpenCenter(null,page);
+    }
+    bool ClassicPanel155(bool quick){
+        if(!running||!artActive||center!=null||dispatcher.HasShutdownStarted)return false;
+        if(Signal154(Panels154+(quick?"Quick":"Menu"),true))return true;
+        // A standalone copy of the theme may run without the Luma desktop.
+        // Offer Playnite's own menu, never a second launcher.
+        if(quick)OpenCenter(null,10);
+        else {
+            var button=FindElement(ConsoleRoot(),"PART_ButtonMainMenu") as ButtonBase;
+            if(button==null||!button.IsVisible||!button.IsEnabled)return false;
+            var cmd=button.Command;
+            if(cmd==null)button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            else if(cmd.CanExecute(button.CommandParameter))cmd.Execute(button.CommandParameter);
+            else return false;
+        }
+        return true;
     }
     private void OpenCenter(Game target,int tab){
         if(!running||!artActive||center!=null||dispatcher.HasShutdownStarted)return;
@@ -290,7 +309,10 @@ public sealed partial class LumaCollections {
             if(window!=null)window.Activated+=FocusLayer;
             timer.Interval=TimeSpan.FromSeconds(2);
             timer.Tick+=Tick;
-            if(initial==15||initial==16)StartSalon160(true,initial==16);
+            classic155=true;
+            if(initial==15||initial==16&&(owner.result160==null||owner.result160.guest)){Close();return;}
+            if(initial==17)return; // The route will draw its own destination synchronously.
+            if(initial==16)StartSalon160(true,true);
             else Load(initial);
             if(owner.logger!=null)owner.logger.Info("Luma · centro abierto");
         }
@@ -362,6 +384,7 @@ public sealed partial class LumaCollections {
             return install?new[]{0,5,6}:new[]{0,5};
         }
         void Change(int by){
+            if(directOrbit155)return;
             if(salon160!=null){SalonInput160(by<0?"PageUp":"PageDown");return;}
             var pages=InGame154&&tab==14?new[]{14}:SectionTabs(tab,CanOfferInstall(game));
             if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
@@ -497,6 +520,7 @@ public sealed partial class LumaCollections {
         void Select(int index){
             if(actions.Count==0)return;
             cursor=Math.Max(0,Math.Min(index,actions.Count-1));
+            if(orbitPage120)PreviewOrbit155(cursor);
             for(int i=0;i<actions.Count;i++){
                 var b=actions[i].Item1;
                 b.BorderBrush=B(i==cursor?accent:"#28476681");
@@ -617,13 +641,14 @@ public sealed partial class LumaCollections {
             SavePointer();
             if(next==6&&!CanOfferInstall(game))next=0;
             if(tab!=next){ResetSocial120();playingOnly=false;activeDeal=null;emulatorFilter70=storeFilter70=null;}
-            pageTitle.Text=next>=10?new[]{"Tu actividad","Instalaciones","Tus consolas","Juego a distancia","Colección"}[next-10]:next==9?"Descubre dónde jugar":next==8?"Discord":next==1||next==7?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
+            directOrbit155=directOrbit155&&next==7;
+            pageTitle.Text=directOrbit155?"Fondos y ambiente":next>=10?new[]{"Tu actividad","Instalaciones","Tus consolas","Juego a distancia","Colección"}[next-10]:next==9?"Descubre dónde jugar":next==8?"Discord":next==1||next==7?"Amigos":next==4?"Ofertas para PC":next==3?"Regalos de Epic":game==null?"Tu comunidad":game.Name;
             tab=next; int request=++version; timer.Stop();
             if(pending!=null){pending.Cancel();pending.Dispose();}
             pending=new CancellationTokenSource();var ct=pending.Token;
             stage.Children.Clear();tabs.Children.Clear();actions.Clear();
-            var pages=InGame154&&tab==14?new[]{14}:SectionTabs(tab,CanOfferInstall(game));
-            section.Text=tab>=10?"  /    Mi consola":tab==1||tab==7||tab==8?"  /    Comunidad":(tab>=2&&tab<=4)||tab==9?"  /    Tienda":"  /    Centro del juego";
+            var pages=directOrbit155?new int[0]:InGame154&&tab==14?new[]{14}:SectionTabs(tab,CanOfferInstall(game));
+            section.Text=directOrbit155?"  /    Personalización":tab>=10?"  /    Mi consola":tab==1||tab==7||tab==8?"  /    Comunidad":(tab>=2&&tab<=4)||tab==9?"  /    Tienda":"  /    Centro del juego";
             prev.Visibility=nextButton.Visibility=pages.Length>1?Visibility.Visible:Visibility.Hidden;
             SetControls62("↑ ↓    Recorrer      "+(pages.Length>1?"LB / RB    Sección      ":"")+acceptKey+"    Elegir      "+cancelKey+"    Volver");
             foreach(int i in pages){
@@ -644,6 +669,7 @@ public sealed partial class LumaCollections {
             try {
                 if(tab>=10)ConsolePage70();
                 else if(tab==0)await AchievementsPage(request);
+                else if(directOrbit155)OrbitPage120(0);
                 else if(tab==1||tab==7)FriendsPage();
                 else if(tab==8)DiscordPage();
                 else if(tab==9)SourcesPage();

@@ -160,7 +160,6 @@ public sealed partial class LumaCollections {
     }
     int delivery160;
     volatile bool skipHome160;
-    bool requestedHome160;
     internal static bool HomeRoute160(ApplicationMode mode,IEnumerable<string> args){
         if(mode!=ApplicationMode.Fullscreen)return false;
         // Both LumaInicio entry points use --startfullscreen --hidesplashscreen.
@@ -215,70 +214,8 @@ public sealed partial class LumaCollections {
     internal static bool CanCancelHome163(bool active,bool ready,bool intro,long elapsed){
         return active&&ready&&!intro&&elapsed>=650;
     }
-    async void HomeOnStart160(){
-        if(logger!=null)logger.Info("Luma · Inicio comprobando | perfil="+(roster120!=null)+
-            " | automático="+(roster120!=null&&roster120.Current.start160)+" | omitido="+skipHome160);
-        if(requestedHome160||skipHome160||roster120==null||!roster120.Current.start160||!artActive)return;
-        requestedHome160=true;
-        int player=roster120.active;
-        Window observed=null;
-        bool entered=false,opened=false;
-        var age=System.Diagnostics.Stopwatch.StartNew();
-        Func<bool> navigating=()=>CanCancelHome163(observed!=null&&observed.IsActive&&observed.IsEnabled,
-            HomeSurface160(rootGrid),intro160!=null||SkippingIntro163,age.ElapsedMilliseconds);
-        KeyEventHandler key=(s,e)=>{if(NavigationKey163(e.Key,Pad(e))&&navigating())entered=true;};
-        MouseButtonEventHandler click=(s,e)=>{if(navigating())entered=true;};
-        MouseWheelEventHandler wheel=(s,e)=>{if(e.Delta!=0&&navigating())entered=true;};
-        Action detach=delegate{
-            if(observed==null)return;
-            observed.RemoveHandler(Keyboard.KeyDownEvent,key);
-            observed.RemoveHandler(Mouse.MouseDownEvent,click);
-            observed.RemoveHandler(Mouse.MouseWheelEvent,wheel);
-        };
-        long nextLog=2500;
-        try{
-            // The splash can be MainWindow, and an empty library has no focused
-            // tile. Build home beneath the intro as soon as the surface exists.
-            while(running&&artActive&&!entered&&!skipHome160&&age.ElapsedMilliseconds<20000){
-                if(center!=null||launchGame!=Guid.Empty||active145!=null||roster120==null||
-                    roster120.active!=player||!roster120.Current.start160||dispatcher.HasShutdownStarted)return;
-                var root=ConsoleRoot();
-                var current=root==null?null:Window.GetWindow(root);
-                if(current!=observed){
-                    detach();observed=current;
-                    if(observed!=null){
-                        observed.AddHandler(Keyboard.KeyDownEvent,key,true);
-                        observed.AddHandler(Mouse.MouseDownEvent,click,true);
-                        observed.AddHandler(Mouse.MouseWheelEvent,wheel,true);
-                    }
-                }
-                bool background=observed!=null&&!observed.IsActive&&BackgroundHome162(
-                    observed.IsEnabled,Application.Current.Windows.OfType<Window>().Any(w=>w!=observed&&w.IsActive));
-                if(observed!=null&&(observed.IsActive||background)&&IsHome160(background,true)&&!skipHome160&&!entered){
-                    // Check and show in the same dispatcher turn. A late import
-                    // updates the open shelf without launching a second one.
-                    skipHome160=true;
-                    ShowCenter(null,15);
-                    opened=center!=null;
-                    if(opened&&logger!=null)logger.Info("Luma · Inicio automático | fondo="+background);
-                    return;
-                }
-                if(age.ElapsedMilliseconds>=nextLog&&logger!=null){
-                    nextLog+=7500;
-                    logger.Info("Luma · Inicio esperando | ventana="+(observed!=null)+" | activa="+(observed!=null&&observed.IsActive)+
-                        " | habilitada="+(observed!=null&&observed.IsEnabled)+" | intro="+(intro160!=null)+" | vista="+HomeSurface160(root,intro160==null?null:intro160.layer)+
-                        " | paneles="+(root==null?"":String.Join(",",root.Children.OfType<FrameworkElement>().Where(c=>c.IsVisible).Select(c=>c.Name)))+
-                        " | aviso="+(banner!=null)+" | base="+api.Database.IsOpen);
-                }
-                await Task.Delay(125);
-            }
-        }catch(Exception ex){if(logger!=null)logger.Warn("Luma · inicio "+ex.GetType().Name);}
-        finally{
-            detach();
-            if(!opened&&logger!=null)logger.Info("Luma · Inicio omitido | interacción="+entered+" | otra solicitud="+skipHome160+
-                " | juego="+(launchGame!=Guid.Empty||active145!=null)+" | ms="+age.ElapsedMilliseconds);
-        }
-    }
+    // The native Playnite library is the only start surface. The former
+    // per-profile request is retained in storage but no longer opens a layer.
     void SessionStart160(Game g){
         if(!running||!artActive||g==null||g.Hidden||roster120==null||g.Id==Guid.Empty)return;
         lock(sessions160){

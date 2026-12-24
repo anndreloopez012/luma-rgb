@@ -151,6 +151,13 @@ public sealed partial class LumaCollections {
                 }catch{return 0;}
             }
         }
+        internal long PinnedTicks155(int pid){
+            lock(gate){
+                long born,exit,k,u;
+                if(!Pinned145(pid)||!GetProcessTimes(target,out born,out exit,out k,out u)||born<=0)return 0;
+                return DateTime.FromFileTimeUtc(born).Ticks;
+            }
+        }
         internal bool Pinned145(int pid){
             lock(gate)return !disposed&&pinned==pid&&pid>0&&Live(target);
         }
