@@ -13,14 +13,16 @@ internal static class Smart115 {
     internal sealed class Rule {
         public string key="",title="",audio="",face="",light="";
         public bool enabled=true;
-        public int ac=-1,dc=-1;
+        public int ac=-1,dc=-1,acWatts=-1,dcWatts=-1;
+        internal bool HasPower159{get{return ac>=0||dc>=0||acWatts>=0||dcWatts>=0;}}
         internal Rule Copy(){return (Rule)MemberwiseClone();}
         internal bool Device {get{return key!=null&&key.StartsWith("out-");}}
         internal bool Valid(){
             return ValidKey(key)&&!String.IsNullOrWhiteSpace(title)&&title.Length<=200&&!title.Any(Char.IsControl)&&
                 (audio==""||ValidAudio(audio))&&new[]{"","switch","ps","xbox"}.Contains(face)&&
                 light!=null&&light.Length<=650&&ac>=-1&&ac<=2&&dc>=-1&&dc<=2&&
-                (!Device||audio!=""&&face==""&&light==""&&ac==-1&&dc==-1);
+                (acWatts==-1||acWatts>=5&&acWatts<=30)&&(dcWatts==-1||dcWatts>=5&&dcWatts<=25)&&
+                (!Device||audio!=""&&face==""&&light==""&&!HasPower159);
         }
     }
     internal sealed class Book {

@@ -40,6 +40,7 @@ partial class Luz {
         }catch{book115=new Smart115.Book{enabled=false};loadError115="No se pudo leer la biblioteca de perfiles. Revisa su copia local.";}
         ac115=new Smart115.Lease(Path.Combine(SmartFolder115,"ac115.dat"),()=>Power110.Read(false),(a,b)=>Power110.Select(false,a,b));
         dc115=new Smart115.Lease(Path.Combine(SmartFolder115,"dc115.dat"),()=>Power110.Read(true),(a,b)=>Power110.Select(true,a,b));
+        if(Handheld159.IsHandheld())wattLease159=new WattLease159(SmartFolder115,Handheld159.Read,Handheld159.TrySet,Handheld159.TryRestore);
         started115=true;
         RulesTick115();
     }
@@ -105,7 +106,8 @@ partial class Luz {
                 lastLight115=encoded;wake.Set();
             }
             int ac=game==null?-1:game.ac,dc=game==null?-1:game.dc;
-            bool battery=(ac!=-1||dc!=-1)&&PowerBattery115();
+            bool battery=PowerBattery115();
+            if(wattLease159!=null)wattLease159.Schedule(currentRule115,game==null?-1:battery?game.dcWatts:game.acWatts,battery);
             ac115.Step(currentRule115,battery?-1:ac);
             dc115.Step(currentRule115,battery?dc:-1);
             powerHint115=ac115.status!=""?ac115.status:dc115.status;
@@ -134,6 +136,7 @@ partial class Luz {
         temporary128.Clear();
         if(!started115)return;
         started115=false;
+        if(wattLease159!=null)wattLease159.Stop();
         ac115.Step("",-1);dc115.Step("",-1);
         if(audioHub113!=null){
             var timer=Stopwatch.StartNew();
@@ -153,6 +156,7 @@ partial class Luz {
         if(loadError115!="")return loadError115;
         if(book115==null||!book115.enabled)return "En pausa · Se conservan tus perfiles.";
         if(powerHint115!="")return powerHint115;
+        if(wattLease159!=null&&wattLease159.status!="")return wattLease159.status;
         if(issue115!="")return issue115;
         if(temporary128.rule!=null)return "Solo esta partida · "+temporary128.label+(deviceRule115==""?"":" · Audio por dispositivo");
         var game=book115.rules.FirstOrDefault(r=>r.key==currentRule115);

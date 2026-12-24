@@ -100,7 +100,7 @@ partial class Luz {
             var spots=new[]{new Point(486,25),new Point(486,73),new Point(608,25),new Point(608,73)};
             var colors=new[]{Pink,Mint,C(0xffbf87),C(0x86bdff)};
             var glyphs=new[]{0xe793,0xe767,0xe7fc,0xe945};
-            var enabled=new[]{draft.light!="",draft.audio!="",draft.face!="",draft.ac>=0||draft.dc>=0};
+            var enabled=new[]{draft.light!="",draft.audio!="",draft.face!="",draft.HasPower159};
             using(var f=new Font("Segoe MDL2 Assets",16,GraphicsUnit.Pixel))
             using(var centered=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){
                 for(int i=0;i<4;i++){
@@ -367,7 +367,7 @@ partial class Luz {
             Cover115();
             bool paused=!app.book115.enabled,has=draft.key!=""&&app.book115.rules.Any(r=>r.key==draft.key);
             headline.Text=draft.key==""?(device?"Conecta y escucha":"Cada juego, a tu manera"):draft.title;
-            int n=(draft.light!=""?1:0)+(draft.audio!=""?1:0)+(draft.face!=""?1:0)+(draft.ac>=0||draft.dc>=0?1:0);
+            int n=(draft.light!=""?1:0)+(draft.audio!=""?1:0)+(draft.face!=""?1:0)+(draft.HasPower159?1:0);
             sub.Text=draft.key==""?"Elige qué debe cambiar. Luma recupera tus ajustes al salir.":
                 (draft.Device?"Dispositivo":draft.key=="all-games"?"Perfil general":draft.key.StartsWith("pn")?"Playnite":"Aplicación de Windows")+"    /    "+(n==1?"1 cambio":n+" cambios")+(has&&!dirty?"    /    Guardado":"");
             byGame.BackColor=device?Card:Violet;byPlug.BackColor=device?Violet:Card;

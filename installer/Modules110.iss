@@ -44,19 +44,89 @@ begin
     if Systems110.Values[I] then AddToken110(Result,Platforms110[I]);
 end;
 
+{ Same DMI hints as Handheld159.Model. Only preselect the role. The user's
+  selection is independent of hardware access and of the optional modules. }
+function Dmi159(Field: String): String;
+var Raw, Ch: String; I: Integer;
+begin
+  Result := '';
+  if not RegQueryStringValue(HKLM, 'HARDWARE\DESCRIPTION\System\BIOS', Field, Raw) then Exit;
+  Raw := UpperCase(Copy(Raw, 1, 256));
+  for I := 1 to Length(Raw) do begin
+    Ch := Copy(Raw, I, 1);
+    if Pos(Ch, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') > 0 then Result := Result + Ch
+    else if (Result <> '') and (Copy(Result, Length(Result), 1) <> ' ') then Result := Result + ' ';
+  end;
+  Result := Trim(Result);
+end;
+
+function Named159(Names, Token: String): Boolean;
+begin
+  Result := Pos(' ' + Token + ' ', Names) > 0;
+end;
+
+function Portable159(): Boolean;
+var Make, Product, Names, Prefix: String;
+begin
+  Result := False;
+  Make := Dmi159('SystemManufacturer');
+  if Make = '' then Exit;
+  Product := Dmi159('SystemProductName');
+  Names := ' ' + Product + '  ' + Dmi159('SystemVersion') + '  ' +
+    Dmi159('SystemFamily') + '  ' + Dmi159('BaseBoardProduct') + ' ';
+  if Make = 'LENOVO' then begin
+    Prefix := Copy(Product, 1, 4);
+    Result := Named159(Names, 'LEGION GO') or
+      ((Length(Prefix) = 4) and (Pos(' ', Product) = 0) and
+       Named159(' 83E1 83N0 83N1 83L3 83Q2 83Q3 83N6 ', Prefix));
+  end else if (Make = 'ASUS') or (Make = 'ASUSTEK') or (Pos('ASUSTEK ', Make) = 1) then
+    Result := Named159(Names, 'ROG ALLY') or Named159(Names, 'ROG XBOX ALLY') or
+      Named159(Names, 'RC71L') or Named159(Names, 'RC72LA') or
+      Named159(Names, 'RC73YA') or Named159(Names, 'RC73XA')
+  else if (Make = 'VALVE') or (Make = 'VALVE CORPORATION') then
+    Result := Named159(Names, 'STEAM DECK') or Named159(Names, 'JUPITER') or Named159(Names, 'GALILEO')
+  else if (Make = 'MSI') or (Pos('MICRO STAR INTERNATIONAL', Make) = 1) then
+    Result := Named159(Names, 'CLAW')
+  else if Make = 'GPD' then
+    Result := Named159(Names, 'WIN MINI') or Named159(Names, 'WIN MAX') or
+      Named159(Names, 'WIN 2') or Named159(Names, 'WIN 3') or Named159(Names, 'WIN 4') or Named159(Names, 'WIN 5') or
+      ((Length(Product) = 8) and Named159(' G1617 G1618 G1619 ', Copy(Product, 1, 5)) and
+       (Copy(Product, 6, 1) = ' ') and (Pos(Copy(Product, 7, 1), '0123456789') > 0) and
+       (Pos(Copy(Product, 8, 1), '0123456789') > 0))
+  else if (Pos('AYANEO', Make) > 0) or (Make = 'AYA NEO') then
+    Result := Named159(Names, 'AIR') or Named159(Names, 'KUN') or Named159(Names, 'NEXT') or
+      Named159(Names, 'SLIDE') or Named159(Names, 'FLIP') or Named159(Names, 'AYANEO 2') or
+      Named159(Names, 'AYANEO 2S') or Named159(Names, 'AYANEO 3') or Named159(Names, 'AYANEO 2021')
+  else if (Pos('ONEXPLAYER', Make) > 0) or (Pos('ONE NETBOOK', Make) > 0) or (Pos('ONENETBOOK', Make) > 0) then
+    Result := Named159(Names, 'ONEXPLAYER') or Named159(Names, 'ONE XPLAYER') or Named159(Names, 'ONEXFLY')
+  else if Pos('ZOTAC', Make) > 0 then Result := Named159(Names, 'ZONE');
+end;
+
+function InitialRole159(): Integer;
+var Choice: String;
+begin
+  Choice := LowerCase(Trim(ExpandConstant('{param:EDITION|}')));
+  if (Choice <> 'desktop') and (Choice <> 'handheld') then begin
+    if RegQueryStringValue(HKCU, 'Software\LumaPC', 'Edition', Choice) then Choice := LowerCase(Trim(Choice))
+    else Choice := '';
+  end;
+  Result := 0;
+  if Choice = 'handheld' then Result := 1
+  else if Choice <> 'desktop' then begin
+    if Portable159() then Result := 1;
+  end;
+end;
+
 procedure InitModules110();
 var
-  Previous, List: String;
+  List: String;
   I: Integer;
 begin
   Role110 := CreateInputOptionPage(wpLicense,'¿Dónde vas a jugar?', 'Elige el tipo de equipo. Después podrás activar cada módulo por separado.',
     'Usa el mismo instalador en ambos equipos. La transmisión siempre se configura por separado.', True, False);
   Role110.Add('PC de escritorio   ·   Biblioteca local, iluminación y servidor para Moonlight');
   Role110.Add('PC de mano   ·   Controles integrados, energía, iluminación y cliente Moonlight');
-  Previous := 'desktop';
-  RegQueryStringValue(HKCU, 'Software\LumaPC', 'Edition', Previous);
-  Previous := ExpandConstant('{param:EDITION|' + Previous + '}');
-  if Previous='handheld' then Role110.SelectedValueIndex := 1 else Role110.SelectedValueIndex := 0;
+  Role110.SelectedValueIndex := InitialRole159();
   Systems110 := CreateInputOptionPage(wpSelectTasks,'Tus consolas','Selecciona solo los emuladores que quieras descargar.',
     'Idioma inicial en español. Configura idioma y rutas al terminar o en Luma → Emuladores. Aporta tus juegos, firmware y claves.', False, False);
   Platforms110[0]:='n64'; Systems110.Add('Nintendo 64');
