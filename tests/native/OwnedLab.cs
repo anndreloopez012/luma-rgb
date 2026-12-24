@@ -79,6 +79,14 @@ sealed class PrivateGameBox:IDisposable{
         }
         verified=true;Console.WriteLine("PASS AppContainer token, zero capabilities, protected canary denied, read-only game, window created");
     }
+    public int AvailableChannels(){
+        if(!verified)throw new InvalidOperationException();
+        using(var check=Launch("Guard.exe"," --channels")){
+            if(!check.WaitForExit(5000)){check.Kill();throw new TimeoutException("Channel probe");}
+            if(check.ExitCode<40||check.ExitCode>44)throw new Exception("Invalid XInput report "+check.ExitCode);
+            return check.ExitCode-40;
+        }
+    }
     public Process Game(string exe){
         if(!verified||(exe!="Overcooked.exe"&&exe!="Overcooked2.exe"))throw new InvalidOperationException();
         return Launch(exe," -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -silent-crashes -nolog");
@@ -135,6 +143,7 @@ internal sealed partial class ClassicHost {
     [DllImport("user32.dll")]static extern bool GetClientRect(IntPtr h,out OwnedRect bounds);
     [DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,uint msg,IntPtr w,IntPtr l);
     struct OwnedRect{public int x,y,width,height;}
+    [DllImport("user32",SetLastError=true)]static extern IntPtr SendMessageTimeout(IntPtr h,uint message,IntPtr w,IntPtr l,uint flags,uint timeout,out IntPtr result);
     static IntPtr OwnedWindow(Process game){
         if(game==null||game.HasExited)return IntPtr.Zero;
         IntPtr found=IntPtr.Zero;
@@ -195,7 +204,11 @@ internal sealed partial class ClassicHost {
                 }
             }
             Console.WriteLine("During game, simultaneous bridge sessions={0}, virtual routes={1}, XInput channels={2}. In-game player join not tested.",peak,peakRoutes,peakX);
+            int inside=await Task.Run(()=>box.AvailableChannels());
             var h=OwnedWindow(p);int owner;
+            IntPtr ignoredReply;
+            Require(h!=IntPtr.Zero&&SendMessageTimeout(h,0,IntPtr.Zero,IntPtr.Zero,0x22,3000,out ignoredReply)!=IntPtr.Zero,"responsive Unity window");
+            Console.WriteLine("PASS game window responds; XInput channels visible to peer with same AppContainer SID: "+inside);
             Require(h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out owner)>0&&owner==p.Id&&!p.HasExited&&
                 PostMessage(h,0x0010,IntPtr.Zero,IntPtr.Zero),"close only test copy");
             Require(await Task.WhenAny(launched,Task.Delay(12000))==launched,"game close");

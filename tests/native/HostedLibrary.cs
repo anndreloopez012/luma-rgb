@@ -195,11 +195,21 @@ static class HostedLibrary {
                 Click(Wait(app,"ten titles + all games",()=>byId("ShelfAll")));
                 var last=Wait(app,"all games, including game 12",()=>byId("GridTile11"));
                 Thread.Sleep(600);
+                string finalTitle=last.Current.Name;
+                if(String.IsNullOrWhiteSpace(finalTitle))throw new InvalidDataException("Empty grid tile");
                 Click(last);
                 var back=Wait(app,"details from last tile",()=>byId("DetailsBack"));
                 Thread.Sleep(600);
                 Click(back);
                 Wait(app,"back to same grid",()=>byId("DetailsBack")==null?byId("GridTile11"):null);
+                Func<string,AutomationElement> selected=status=>{
+                    var button=byId("GridFavorite");
+                    return button!=null&&button.Current.IsEnabled&&button.Current.ItemStatus==status&&
+                        button.Current.Name.EndsWith(" · "+finalTitle,StringComparison.Ordinal)?button:null;
+                };
+                Click(Wait(app,"grid kept focus on game 12",()=>selected("Sin marcar")));
+                Click(Wait(app,"favorite from grid for game 12",()=>selected("Favorito")));
+                Wait(app,"unfavorite without leaving grid",()=>selected("Sin marcar"));
                 Click(byId("LumaExit131Action"));
                 Wait(app,"return to the shelf",()=>byId("GridTile11")==null?byId("ShelfAll"):null);
                 Click(byId("Filters"));

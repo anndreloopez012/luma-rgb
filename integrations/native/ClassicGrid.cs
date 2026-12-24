@@ -67,6 +67,7 @@ internal sealed class ClassicGrid {
         title=Part<TextBlock>("LumaTitle131");empty=Part<TextBlock>("LumaEmpty131");
         position=Part<TextBlock>("LumaPosition131");page=Part<TextBlock>("LumaPage131");
         details=Part<StackPanel>("NativeDetails");favorite=Part<Button>("LumaGridFavorite118");
+        AutomationProperties.SetAutomationId(favorite,"GridFavorite");
         Scope="Colección actual";
         Part<ContentControl>("LumaBack131").SetResourceReference(ContentControl.ContentTemplateProperty,"ButtonPromptB");
         Part<ContentControl>("LumaAccept131").SetResourceReference(ContentControl.ContentTemplateProperty,"ButtonPromptA");
@@ -255,6 +256,7 @@ internal sealed class ClassicGrid {
         }
         for(int i=0;i<tiles.Children.Count;i++)((ListBoxItem)tiles.Children[i]).IsSelected=first+i==cursor;
         favorite.DataContext=count==0?null:visible[cursor-first];
+        FavoriteStatus();
         favorite.Visibility=details.Visibility=count==0?Visibility.Collapsed:Visibility.Visible;
         title.Text=count==0?"":games[Index].name;
         position.Text=count==0?"SIN RESULTADOS":(cursor+1)+"  /  "+count;
@@ -269,6 +271,15 @@ internal sealed class ClassicGrid {
     internal void Refresh(){
         if(!Active)return;
         foreach(var card in visible)card.Refresh(cover,awards);
+        FavoriteStatus();
+    }
+    void FavoriteStatus(){
+        var selected=favorite.DataContext as ClassicRail.Card;
+        favorite.IsEnabled=selected!=null&&!Typing;
+        bool marked=selected!=null&&selected.Favorite;
+        AutomationProperties.SetName(favorite,selected==null?"Favorito":
+            (marked?"Quitar de favoritos · ":"Añadir a favoritos · ")+selected.DisplayName);
+        AutomationProperties.SetItemStatus(favorite,selected==null?"":marked?"Favorito":"Sin marcar");
     }
 
     void UpdateHints(){
@@ -277,6 +288,7 @@ internal sealed class ClassicGrid {
     }
     void ToggleKeys(){
         keyboard.Visibility=Typing?Visibility.Collapsed:Visibility.Visible;
+        FavoriteStatus();
         if(Typing){UpdateHints();keyIndex=10;PaintKeys();Reveal(keys,0,10,150);}
         pointer=Mouse.GetPosition(Window.GetWindow(host));
     }
