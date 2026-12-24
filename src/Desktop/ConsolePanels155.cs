@@ -48,7 +48,7 @@ partial class Luz {
                 Add("moments",0xeb9f,"Momentos","Capturas y grabaciones",()=>Wide(()=>app.OpenCentro145(true)));
                 Link("Native",0xe713,"Ajustes de Playnite");
             }else if(page=="system"){
-                Add("desktop",0xe7f4,"Ir al escritorio","Minimizar Playnite",Desktop);
+                if(!inGame)Add("desktop",0xe7f4,"Ir al escritorio","Minimizar Playnite",Desktop);
                 Add("sleep",0xe708,"Suspender","",()=>Sub("sleep"));
                 Add("restart",0xe777,"Reiniciar","",()=>Sub("restart"));
                 Add("shutdown",0xe7e8,"Apagar equipo","",()=>Sub("shutdown"));
@@ -56,10 +56,8 @@ partial class Luz {
                 Add("cancel",0xe72b,"Cancelar","",Back155);
                 Add("confirm",page=="quit"?0xe711:0xe7e8,page=="quit"?"Finalizar ahora":Title,"",Confirm155);
             }else{
-                if(inGame){
-                    Add("resume",0xe768,"Volver al juego","",()=>End(true));
-                    if(CanExit)Add("quit",0xe711,"Finalizar juego",origin.game.Name,()=>Sub("quit"));
-                }else Link("Home",0xe80f,"Inicio");
+                if(inGame){GameActions156();return;}
+                Link("Home",0xe80f,"Inicio");
                 Link("Library",0xe8f1,"Biblioteca");
                 Link("Search",0xe721,"Buscar");
                 if(!inGame)Link("Store",0xe7bf,"Tienda");
@@ -90,7 +88,7 @@ partial class Luz {
                 }
                 End(false);app.Route154("Home");return;
             }
-            if(inGame||GetForegroundWindow()!=Handle)return;
+            if(GetForegroundWindow()!=Handle)return;
             string request=page;
             if(request!="sleep"&&request!="restart"&&request!="shutdown")return;
             End(false);

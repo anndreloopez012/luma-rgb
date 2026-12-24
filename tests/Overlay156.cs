@@ -37,7 +37,10 @@ partial class Luz {
                         Require156(shown.WaitOne(0)&&app.ProfileWindow154(app.Handle)==target.Handle,"misma sesión y perfil");
                         Require156(app.Current57==129&&app.Bounds==Center155(target.Bounds,app.Height),"panel de control centrado");
                         beat.WaitOne(0);
-                        for(int i=0;i<38;i++){Thread.Sleep(10);Application.DoEvents();}
+                        for(int i=0;i<38;i++){
+                            Thread.Sleep(10);Application.DoEvents();
+
+                        }
                         Require156(beat.WaitOne(0)&&shown.WaitOne(0),"pulso del mando en vista amplia");
                         app.DispatchPad153(app.Front57.View,Keys.Escape);
                         for(int i=0;i<32;i++){Thread.Sleep(10);Application.DoEvents();}

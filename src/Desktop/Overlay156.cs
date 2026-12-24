@@ -160,7 +160,7 @@ partial class Luz {
         }
         internal void Resume156(){
             feeds.Clear();ignoreUntil=clock.ElapsedMilliseconds+170;
-            Read();Populate(origin.key);Animate();Entrance155();
+            Read();Place();Populate(origin.key);Animate();Entrance155();
             tick.Interval=16;app.Pulse154();Show();Activate();Focus154(Handle);
         }
         void WideStep156(long now){

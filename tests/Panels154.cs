@@ -66,6 +66,8 @@ partial class Luz {
                 check(!routes154.Where(x=>x!="Classic").Except(deep.Concat(m.entries.Select(x=>x.id))).Any(),"Todas las rutas de Playnite tienen acceso");
                 m.inGame=true;m.Populate("");
                 check(m.entries.Count==6&&m.entries[0].id=="resume"&&!m.entries.Any(x=>x.id=="Store"),"Durante una partida ocultar rutas no disponibles");
+                m.CheckMatch156(check);
+                m.inGame=false;m.Switch(false);m.Populate("");
                 m.Navigate(Keys.PageDown);m.Inspect(check,"quick");
                 check(m.RightSide&&m.entries[0].id=="level","RB lleva al volumen");
                 m.Navigate(Keys.Up);m.Navigate(Keys.Right);check(m.appFocus&&m.appSlot==1,"Fila de aplicaciones con el mando");

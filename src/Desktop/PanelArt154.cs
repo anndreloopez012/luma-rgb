@@ -155,7 +155,7 @@ partial class Luz {
             bool sub=item.sub!=""&&(!RightSide||page!="");
             if(!current&&index>0&&index!=selected+1)
                 using(var line=new Pen(Ink(0x213043)))g.DrawLine(line,X+14,y-4,W-X-14,y-4);
-            bool warn=item.id=="quit"||item.id=="confirm";
+            bool warn=item.id=="quit"||item.id=="confirm"||item.id=="matchexit";
             Symbol(g,item.icon,54,mid,page=="hud"?19:22,warn?0xffab99:current?Aqua:0xafc7e2);
             if(page=="hud"){HudCell(g,item,mid,fg);return;}
             if(warn)fg=0xffc0b0;
@@ -190,6 +190,7 @@ partial class Luz {
             }
         }
         void DrawPanel(Graphics g,int width,int height,bool final){
+            if(Match156){DrawMatch156(g,width,height,final);return;}
             var saved=g.Save();g.Clear(BackColor);
             g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
             float scale=Math.Min(width/W,height/H);
@@ -249,6 +250,7 @@ partial class Luz {
             base.OnMouseMove(e);
             if(Cursor.Position==prior)return;
             prior=Cursor.Position;
+            if(Match156){PointMatch156(e.Location,false);return;}
             var p=HitPoint(e.Location);int at=RowAt(p);
             int tile=AppHit(p);
             if(tile>=0&&(!appFocus||appSlot!=tile))PickApp(tile);
@@ -259,6 +261,7 @@ partial class Luz {
         protected override void OnMouseDown(MouseEventArgs e){
             if(e.Button==MouseButtons.Right){Navigate(Keys.Escape);return;}
             if(e.Button!=MouseButtons.Left)return;
+            if(Match156){PointMatch156(e.Location,true);return;}
             var p=HitPoint(e.Location);int at=RowAt(p);
             int tile=AppHit(p);
             if(tile>=0){PickApp(tile);StartTile();return;}

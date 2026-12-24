@@ -40,7 +40,7 @@ partial class Luz {
             AutoScaleMode=AutoScaleMode.None;MaximizeBox=MinimizeBox=ShowInTaskbar=false;
             BackColor=Color.FromArgb(10,17,29);TopMost=!test;
             screen=test?new Rectangle(0,0,1920,1080):Screen.FromHandle(at.Alive?at.previous:parent.Handle).Bounds;
-            RightSide=at.right;page=at.page;Place();Read();
+            RightSide=at.right;page=at.page;Read();Place();
             if(!test){
                 app.WatchArt102(this,()=>Invalidate());
                 app.QuickChanged155+=Invalidate;
@@ -53,7 +53,7 @@ partial class Luz {
         }
         void Place(){
             Text=RightSide?"Luma · Ajustes rápidos":"Luma · Menú de juego";
-            int width=Math.Min(screen.Width,(int)(screen.Height*.507));
+            int width=Math.Min(screen.Width,(int)(screen.Height*(Match156?MatchWidth/H:.507)));
             MinimumSize=MaximumSize=new Size(width,screen.Height);
             Bounds=new Rectangle(RightSide?screen.Right-width:screen.Left,screen.Top,width,screen.Height);
         }
@@ -69,7 +69,7 @@ partial class Luz {
             base.OnFormClosed(e);
         }
         protected override void Dispose(bool disposing){
-            if(disposing){tick.Dispose();if(!preview)app.Release154(this);}
+            if(disposing){Forget156();tick.Dispose();if(!preview)app.Release154(this);}
             base.Dispose(disposing);
         }
         internal void End(bool back){
@@ -141,24 +141,26 @@ partial class Luz {
             }catch{feeds.Clear();}
             if(ending)return;
             if(now>lastRead+950){
-                lastRead=now;Read();Populate(entries[selected].id);
+                lastRead=now;bool priorPane=Match156;Read();if(priorPane!=Match156)Place();Populate(entries[selected].id);
             }
             if(now>expires&&note!=""){note="";Invalidate();}
             if(now>=redraw||Animating){redraw=now+950;Invalidate();}
         }
         void Read(){
             if(preview){level=46;micKnown=true;return;}
-            if(!RightSide){
+            {
                 try{
                     System.Threading.EventWaitHandle flag;
                     if(System.Threading.EventWaitHandle.TryOpenExisting(@"Local\Luma.Playnite154.Playing",System.Security.AccessControl.EventWaitHandleRights.Synchronize,out flag)){
                         using(flag)inGame=flag.WaitOne(0);
                     }else inGame=false;
                 }catch{inGame=false;}
-                bool gameVerified=CanExit;
-                inGame|=gameVerified;
-                if(inGame&&page!="quit"||page=="quit"&&!gameVerified)page="";
-                return;
+                verified156=CanExit;
+                inGame|=verified156;
+                if(!RightSide){
+                    if((page=="quit"&&!verified156)||(inGame&&page=="more"))page="";
+                    UpdateMatch156();return;
+                }
             }
             Volume(false,-1);
             try{micMuted=Mic(false);micKnown=true;}catch{micKnown=false;}
@@ -270,6 +272,7 @@ partial class Luz {
                 }
                 if(controls)Add("pad",0xe7fc,"Mandos",pads.pads.Length==0?"Sin conectar":pads.pads.Length+" en línea",()=>Sub("pad"));
                 Add("hud",0xe9d9,"FPS y métricas",app.fps151.on?"Visible":"Oculto",()=>Sub("hud"));
+                if(inGame)Add("matchexit",0xe711,"Cerrar juego","",()=>{Switch(false);Ask156();});
                 Add("keys",0xe765,"Teclado y mouse","",()=>Wide(app.Teclado154));
                 Add("options",0xe713,"Todos los ajustes","",()=>Wide(app.HomeScreen129));
             }
@@ -285,7 +288,8 @@ partial class Luz {
         }
         internal void Switch(bool right){
             if(RightSide==right){if(page!="")Sub("");return;}
-            appFocus=false;RightSide=right;page="";note="";Place();Read();Populate("");Animate();Entrance155();
+            if(CommunityOpen156)CancelGuide156();DropReader156();
+            appFocus=false;rail156=false;article156="";RightSide=right;page="";note="";Read();Place();Populate("");Animate();Entrance155();
         }
         void Run(Action act){
             if(act==null||ending)return;
@@ -295,7 +299,7 @@ partial class Luz {
         }
         void Navigate(Keys key){
             if(ending)return;
-            if(TileKeys(key))return;
+            if(MatchKeys156(key)||TileKeys(key))return;
             var entry=entries[selected];
             if(key==Keys.PageUp)Switch(false);
             else if(key==Keys.PageDown)Switch(true);
