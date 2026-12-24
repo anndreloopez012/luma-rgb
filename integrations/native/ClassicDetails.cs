@@ -419,11 +419,15 @@ internal sealed partial class ClassicDetails {
         var hero=new Grid{Height=440,ClipToBounds=true};
         body.Children.Add(hero);
         HeroImage(hero,wall);
-        var top=At(hero,new ContentControl{ContentTemplate=(DataTemplate)Shapes()["Head"],Focusable=false,
+        var top=At(hero,new Button{ContentTemplate=(DataTemplate)Shapes()["Head"],Focusable=false,
+            Template=new ControlTemplate(typeof(Button)){VisualTree=new FrameworkElementFactory(typeof(ContentPresenter))},
+            Cursor=Cursors.Hand,
             HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,
             Content=new {Store=game.source,Status=ClassicArchive.Info(game)?"Herramienta":Installed?"Instalado":"Sin instalar",
                 Tint=Installed?Mint:Ice}},0,0,1920,106);
-        Tap(top,"Volver a Biblioteca",Back);
+        System.Windows.Automation.AutomationProperties.SetName(top,"Volver a Biblioteca");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(top,"DetailsBack");
+        top.Click+=delegate{Back();};
         var facts=new[]{meta==null?"":meta.genre,meta==null?"":meta.year}.Where(s=>s!="").ToArray();
         var headline=new StackPanel{HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Bottom,
             Margin=new Thickness(88,110,112,39)};

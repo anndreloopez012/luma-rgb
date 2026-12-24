@@ -58,6 +58,9 @@ function build() {
     process.chdir(original);
   }
   const cover = templates[tile]
+    // The cover and the paper already have their own bounds. Clipping the
+    // ribbon again attenuates its one-pixel divider when the shelf scales.
+    .replace(/(<Grid x:Name="origin"[^>]*?) ClipToBounds="True"/, '$1')
     .replace('<MultiDataTrigger><!--native--></MultiDataTrigger>', '<DataTrigger Binding="{Binding IsInstalled}" Value="False"><Setter Property="Visibility" Value="Visible" TargetName="BorderDarken"/></DataTrigger>')
     .replace('Visibility="{Settings Fullscreen.ShowGameTitles}"', 'Visibility="Collapsed"')
     .replace('Text="—" Tag="{Binding Game,NotifyOnTargetUpdated=True,Mode=OneWay}"', 'Text="{Binding Awards}"')

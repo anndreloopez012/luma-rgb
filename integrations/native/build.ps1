@@ -11,7 +11,7 @@ try {
     $framework=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
     $csc=Join-Path $framework 'csc.exe'
     $refs=@('/r:System.Xaml.dll','/r:System.Management.dll','/r:System.ServiceProcess.dll','/r:System.Security.dll','/r:System.Web.Extensions.dll',"/r:$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL\System.Management.Automation\v4.0_3.0.0.0__31bf3856ad364e35\System.Management.Automation.dll")
-    foreach($n in 'PresentationCore','PresentationFramework','WindowsBase','WindowsFormsIntegration'){$refs+="/r:$framework\WPF\$n.dll"}
+    foreach($n in 'PresentationCore','PresentationFramework','WindowsBase','WindowsFormsIntegration','UIAutomationProvider','UIAutomationTypes'){$refs+="/r:$framework\WPF\$n.dll"}
     foreach($n in 'SharpDX','SharpDX.DXGI','SharpDX.Direct3D11','NAudio','QRCoder'){
         $lib=Get-Item -LiteralPath "build\$n.dll" -ErrorAction SilentlyContinue
         if(!$lib){throw "Missing $n. Prepare the desktop build dependencies with scripts\build.ps1 first."}

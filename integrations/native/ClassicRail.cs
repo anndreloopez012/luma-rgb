@@ -186,7 +186,7 @@ internal static class ClassicRail {
             tiles=new ListBoxItem[cards.Length+(more?1:0)];
             for(int i=0;i<tiles.Length;i++){
                 int n=i;
-                var item=new ListBoxItem{Width=234,Height=317,Template=Template("Frame"),IsTabStop=false,
+                var item=new ClassicTile{Width=234,Height=317,Template=Template("Frame"),IsTabStop=false,
                     Focusable=false,SnapsToDevicePixels=true,VerticalAlignment=VerticalAlignment.Center,
                     HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,
                     Cursor=Cursors.Hand,Background=Brushes.Transparent};
@@ -198,6 +198,11 @@ internal static class ClassicRail {
                     item.Content=MoreContent();
                     AutomationProperties.SetName(item,"Ver todos");
                 }
+                AutomationProperties.SetAutomationId(item,i<cards.Length?"ShelfTile"+i:"ShelfAll");
+                item.Open=delegate{
+                    if(n!=active)PointAt(n);
+                    if(n==active)PointAt(n);
+                };
                 item.PreviewMouseLeftButtonDown+=delegate(object sender,MouseButtonEventArgs e){
                     e.Handled=true;if(e.ClickCount==1)PointAt(n);
                 };

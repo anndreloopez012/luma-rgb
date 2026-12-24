@@ -71,10 +71,10 @@ internal sealed class ClassicGrid {
         Part<ContentControl>("LumaBack131").SetResourceReference(ContentControl.ContentTemplateProperty,"ButtonPromptB");
         Part<ContentControl>("LumaAccept131").SetResourceReference(ContentControl.ContentTemplateProperty,"ButtonPromptA");
         Part<TextBlock>("LumaTypingHint131").Text="A   Escribir     X   Borrar     Y   Ver resultados     B   Volver";
-        Click(Part<Border>("LumaSearch131"),ToggleKeys);
-        Click(Part<Border>("LumaExit131"),Back);
-        Click(Part<Border>("LumaPrevious131"),()=>MovePage(-1));
-        Click(Part<Border>("LumaNext131"),()=>MovePage(1));
+        Navigation("LumaSearch131","Buscar",ToggleKeys);
+        Navigation("LumaExit131","Volver",Back);
+        Navigation("LumaPrevious131","Página anterior",()=>MovePage(-1));
+        Navigation("LumaNext131","Página siguiente",()=>MovePage(1));
         Click(play,()=>Choose("play"));Click(details,()=>Choose("details"));
         favorite.Click+=delegate{Choose("favorite");};
         host.PreviewMouseWheel+=delegate(object sender,MouseWheelEventArgs e){
@@ -84,6 +84,17 @@ internal sealed class ClassicGrid {
         BuildKeyboard();
     }
 
+    void Navigation(string part,string name,Action action){
+        var frame=Part<Border>(part);
+        var content=frame.Child;frame.Child=null;
+        var button=new Button{Content=content,Focusable=false,Cursor=Cursors.Hand,
+            Template=new ControlTemplate(typeof(Button)){VisualTree=new FrameworkElementFactory(typeof(ContentPresenter))}};
+        AutomationProperties.SetName(button,name);
+        AutomationProperties.SetAutomationId(button,part+"Action");
+        button.Click+=delegate{if(button.IsVisible&&Active)action();};
+        frame.Child=button;
+        Click(frame,action);
+    }
     T Part<T>(string name) where T:FrameworkElement {
         var item=scene.Template.FindName(name,scene) as T;
         if(item==null)throw new InvalidOperationException("ClassicRail.xaml: "+name);
@@ -202,7 +213,7 @@ internal sealed class ClassicGrid {
     void AddTile(int n){
         var card=new ClassicRail.Card(games[matches[n]]);
         var paper=new ContentControl{DataContext=card,Focusable=false,Template=ClassicRail.Template("Paper")};
-        var tile=new ListBoxItem{Content=paper,MaxWidth=210,Template=ClassicRail.Template("Frame"),
+        var tile=new ClassicTile{Content=paper,MaxWidth=210,Template=ClassicRail.Template("Frame"),
             IsTabStop=false,Focusable=false,SnapsToDevicePixels=true,Cursor=Cursors.Hand,
             HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};
         AutomationProperties.SetName(tile,card.DisplayName);
@@ -214,7 +225,9 @@ internal sealed class ClassicGrid {
             if((pointer-e.GetPosition(window)).LengthSquared<(recent?32*32:16))return;
             cursor=n;Render();
         };
-        Click(tile,()=>{if(Active&&!Typing){cursor=n;Render();Choose("details");}});
+        AutomationProperties.SetAutomationId(tile,"GridTile"+n);
+        tile.Open=()=>{if(Active&&!Typing){cursor=n;Render();Choose("details");}};
+        Click(tile,tile.Open);
         tiles.Children.Add(tile);visible.Add(card);
         paper.ApplyTemplate();
         var image=paper.Template.FindName("PART_ImageCover",paper) as Image;

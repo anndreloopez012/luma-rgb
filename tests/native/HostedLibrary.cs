@@ -97,6 +97,17 @@ static class HostedLibrary {
                 Wait(app,"favorite switched on",()=>heart.Current.ItemStatus=="Favorito"?heart:null);
                 Click(heart);
                 Wait(app,"favorite switched off",()=>heart.Current.ItemStatus=="Sin marcar"?heart:null);
+                Thread.Sleep(700);
+                Click(Wait(app,"ten titles + all games",()=>byId("ShelfAll")));
+                var last=Wait(app,"all games, including game 12",()=>byId("GridTile11"));
+                Thread.Sleep(600);
+                Click(last);
+                var back=Wait(app,"details from last tile",()=>byId("DetailsBack"));
+                Thread.Sleep(600);
+                Click(back);
+                Wait(app,"back to same grid",()=>byId("DetailsBack")==null?byId("GridTile11"):null);
+                Click(byId("LumaExit131Action"));
+                Wait(app,"return to the shelf",()=>byId("GridTile11")==null?byId("ShelfAll"):null);
                 Click(byId("Filters"));
                 Wait(app,"collection selector",()=>Button(root,AutomationElement.NameProperty,"Instalados   ·   "+(before+12)));
                 foreach(ProcessModule module in app.Modules){
