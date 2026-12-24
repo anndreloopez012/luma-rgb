@@ -116,13 +116,13 @@ const Relay121=(()=>{
   // No cookies, QR, pairing responses or secret path segments enter Cache Storage.
   async function policy(endpoint){
     try{
-      const name='luma-shell-1550',prefix=endpoint.slice(0,endpoint.lastIndexOf('/')+1);
+      const name='luma-shell-1560',prefix=endpoint.slice(0,endpoint.lastIndexOf('/')+1);
       if(!await caches.has(name))return;
       const cache=await caches.open(name);
       const trusted=r=>r?.ok&&r.headers.get('Content-Security-Policy')?.includes(' '+prefix);
       if(trusted(await cache.match('/')))return;
       const reply=await fetch('/',{credentials:'omit',redirect:'error',cache:'no-store'});
-      if(trusted(reply)&&(await reply.clone().text()).includes('/wake120.js?v=1550'))await cache.put('/',reply);
+      if(trusted(reply)&&(await reply.clone().text()).includes('/wake120.js?v=1560'))await cache.put('/',reply);
     }catch{/* Offline policy is also installed with each new shell. */}
   }
   function sync(g){

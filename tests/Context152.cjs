@@ -106,7 +106,7 @@ async function test(browser,width,height){
     state.access=1;await advance();await page.locator('.chooseDeck100').click();
     assert.equal(await page.locator('.autoPanel152').count(),0);
     assert.deepEqual(errors,[]);
-    console.log('PASS Hub 15.5',width,height,'alias, favoritos, permisos, plantillas, vínculo por juego, vibración y reconexión');
+    console.log('PASS Hub 15.6',width,height,'alias, favoritos, permisos, plantillas, vínculo por juego, vibración y reconexión');
   }finally{await ctx.close();}
 }
 (async()=>{

@@ -2,7 +2,11 @@
 
 En **Luma → Mando**, elige Xbox, PlayStation o Nintendo. La distribución y la regla de salida elegidas se aplican al conjunto de mandos conectados. El dispositivo seleccionado en **Ajustes** es el que vas a calibrar. Sus zonas muertas, sensibilidad, gatillos, movimiento y vibración son independientes. Los perfiles de la versión anterior se siguen leyendo.
 
-## Paneles con el mando en Luma 15.5
+## Paneles con el mando en Luma 15.6
+
+Al abrir **Panel de control** o **Todos los ajustes** desde un lateral, Luma conserva el juego de origen. El puente mantiene en pausa la salida virtual mientras el panel recibe las pulsaciones de cada mando físico. Si el juego usa pantalla completa exclusiva y se minimiza, prueba ventana sin bordes.
+
+En el panel ampliado, **B** retrocede una página o vuelve al lateral. **Casa** cierra el menú. Si cambias a otra aplicación con Alt + Tab, Luma deja libre el foco.
 
 | Gesto | Acción |
 | --- | --- |

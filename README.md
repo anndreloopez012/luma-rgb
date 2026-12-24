@@ -28,7 +28,11 @@
 
 **Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [30 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
 
-## En desarrollo · Luma 15.5 y Luma Deck 1.25.0
+## En desarrollo · Luma 15.6 y Luma Deck 1.25.0
+
+**Del juego al panel y de vuelta.** Abre los ajustes rápidos con Casa, o el menú izquierdo con Casa + LB. Elige **Todos los ajustes** o **Panel de control** para ampliar el menú sobre la misma ventana. B vuelve al lateral de origen y Casa cierra el panel. Luma mantiene la lectura del mando mientras pausa su salida virtual. En pantalla completa exclusiva, el juego puede impedir la superposición. Si ocurre, usa ventana sin bordes.
+
+**En el móvil**, la barra inferior se mueve al borde derecho al girar a horizontal. Arrastra el dedo por la barra para elegir una sección al soltarlo. En zonas libres puedes deslizar a los lados. Consulta **Más → Gestos de navegación** para ver qué zonas se reservan al ratón, las teclas y la edición del Deck.
 
 **Una biblioteca clásica y dos menús laterales.** Playnite arranca en el carril de portadas. Instalados reúne los juegos locales de las tiendas y los emuladores según el estado guardado en Playnite. Cuando haya más de diez títulos, Ver todos abre la cuadrícula de la categoría.
 
