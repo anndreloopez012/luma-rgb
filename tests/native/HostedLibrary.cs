@@ -62,25 +62,55 @@ static class HostedLibrary {
         Console.WriteLine("PASS local catalogue seeded with 12 fixture titles");
     }
     [DllImport("user32")] static extern IntPtr GetForegroundWindow();
+    // Exercise the same input ABI as the controller bridge in this fresh
+    // hosted VM. CreateNew must fail if a real bridge owns the channel.
+    static void Frame(System.IO.MemoryMappedFiles.MemoryMappedViewAccessor bus,int button){
+        byte[] data=Encoding.UTF8.GetBytes(@"{""pads"":[{""id"":""00112233445566778899aabb"",""name"":""Lab"",""player132"":1,""session81"":81,""mask161"":0,""menu152"":"+button+"}]}");
+        bus.Write(0,0L);bus.Write(8,data.Length);bus.WriteArray(12,data,0,data.Length);
+        bus.Write(0,DateTime.UtcNow.Ticks);
+    }
+    static bool Above(Process app,Process game,string label){
+        bool found=false;
+        // The controller can navigate a passive panel while the game
+        // retains foreground. Require the named sheet above the actual game.
+        EnumWindows(delegate(IntPtr h,IntPtr unused){
+            if(!IsWindowVisible(h))return true;
+            int pid;GetWindowThreadProcessId(h,out pid);
+            if(pid==game.Id&&h==game.MainWindowHandle)return false;
+            if(pid!=app.Id)return true;
+            var text=new StringBuilder(120);GetWindowText(h,text,text.Capacity);
+            found=text.ToString()==label;
+            return !found;
+        },IntPtr.Zero);
+        return found;
+    }
     static void Panel(Process app,Process game,string channel,string label){
+        using(var map=System.IO.MemoryMappedFiles.MemoryMappedFile.CreateNew(@"Local\Luma.Pads62",32768))
+        using(var bus=map.CreateViewAccessor()){
+            Frame(bus,0);Thread.Sleep(140);
+            CheckSheet(app,game,channel,label,bus);
+        }
+    }
+    static void CheckSheet(Process app,Process game,string channel,string label,System.IO.MemoryMappedFiles.MemoryMappedViewAccessor bus){
         using(var signal=EventWaitHandle.OpenExisting(@"Local\Luma.Panels154."+channel))
         using(var visible=EventWaitHandle.OpenExisting(@"Local\Luma.Panels154.Visible")){
             if(visible.WaitOne(0)||!signal.Set()||!visible.WaitOne(3200))throw new Exception("Panel did not open: "+channel);
             var watch=Stopwatch.StartNew();
             bool seen=false;
             while(!seen&&watch.ElapsedMilliseconds<2500){
-                var top=GetForegroundWindow();int pid;GetWindowThreadProcessId(top,out pid);
-                var title=new StringBuilder(100);GetWindowText(top,title,title.Capacity);
-                seen=pid==app.Id&&IsWindowVisible(top)&&title.ToString()==label;
+                Frame(bus,0);
+                seen=Above(app,game,label);
                 Thread.Sleep(80);
             }
-            if(!seen)throw new Exception("Panel focus: "+channel);
-            Thread.Sleep(500);
-            signal.Set();
+            if(!seen)throw new Exception("Panel Z-order: "+channel+", visible="+visible.WaitOne(0));
+            for(int i=0;i<10;i++){Frame(bus,0);Thread.Sleep(90);}
+            Frame(bus,32);Thread.Sleep(180);Frame(bus,0);Thread.Sleep(300);
+            if(!visible.WaitOne(0)||!Above(app,game,label))throw new Exception("Down dismissed "+channel);
+            Frame(bus,2);Thread.Sleep(160);Frame(bus,0);
             while(watch.ElapsedMilliseconds<4500){
                 int pid;GetWindowThreadProcessId(GetForegroundWindow(),out pid);
                 if(!visible.WaitOne(0)&&!game.HasExited&&pid==game.Id){
-                    Console.WriteLine("PASS "+channel+" on top and focus back to the same process");
+                    Console.WriteLine("PASS "+channel+" above fixture, synthetic Down + B, returned to same process");
                     return;
                 }
                 Thread.Sleep(80);
