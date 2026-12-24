@@ -64,6 +64,27 @@ internal static class NativeLibraryChecks159 {
             check(Catalog159.EpicGame(item)==null,"No interpretar argumentos de metadatos Epic");
             File.WriteAllText(item,json.Replace("Orbit.exe","../Orbit.exe"));
             check(Catalog159.EpicGame(item)==null,"Rechazar destinos Epic externos a la instalación");
+            // Current launcher indexes v2 records. The old backup may include old installs.
+            var index=Path.Combine(root,"installations.jsonl");
+            var imported=Directory.CreateDirectory(Path.Combine(root,@"import-scan\v1-items")).FullName;
+            File.WriteAllText(Path.Combine(imported,"old.item"),json.Replace("Orbit.exe","Other.exe"));
+            var row=writer.Serialize(new{complete=true,platform="Windows",@namespace="games",itemId="catalog",
+                artifactId="product",dir=dir,launchExecutable="Orbit.exe",launchCommand="never",sidecar="ignored"});
+            Action<string[]> writeEpic=rows=>File.WriteAllLines(index,new[]{writer.Serialize(new{version=1,entries=rows.Length})}.Concat(rows));
+            writeEpic(new[]{row,row,row.Replace("true","false")});
+            var v2=Catalog159.EpicV2159(root);
+            check(v2.Length==1&&v2[0].name=="Órbita"&&v2[0].file==exe&&v2[0].guid==epic.guid&&v2[0].cover==epic.cover,
+                "Epic v2 conserva la identidad, toma el nombre heredado y omite duplicados");
+            writeEpic(new[]{row.Replace("true","false"),row.Replace("true","1"),row.Replace("Windows","Mac"),row.Replace("Orbit.exe","../Orbit.exe"),
+                row.Replace("product","bad?args"),row.Replace("Orbit.exe","Orbit.exe x"),"null","{}"});
+            check(Catalog159.EpicV2159(root).Length==0,"Los respaldos antiguos de Epic no habilitan instalaciones incompletas o ajenas");
+            writeEpic(new[]{"partial",row.Replace("catalog","other")});
+            var single=Catalog159.EpicV2159(root).Single();
+            check(single.name=="Orbit"&&single.file==exe,"Un título de otro producto no se reutiliza. Una fila ilegible se aísla");
+            File.WriteAllText(index,"{\"version\":1,\"entries\":2}\n"+row);
+            check(Catalog159.EpicV2159(root).Length==0,"No aceptar un índice de Epic truncado");
+            File.WriteAllText(index,"{\"version\":2,\"entries\":1}\n"+row);
+            check(Catalog159.EpicV2159(root).Length==0,"Ignorar una versión desconocida del índice");
             string info=Path.Combine(dir,"goggame-123.info");
             File.WriteAllText(info,writer.Serialize(new{gameId="123",rootGameId="123",playTasks=new[]{new{path="ignored.exe"}}}));
             var gog=Catalog159.GogGame("123","Órbita",dir,exe,new string[0]);
@@ -77,7 +98,7 @@ internal static class NativeLibraryChecks159 {
             check(Catalog159.GogGame("123","Órbita",dir,exe,new string[0])==null,"No confundir un DLC con un juego");
             var customer=new Card159("local_x","Órbita","Local","","",()=>""){file=exe};
             var items=Catalog159.Merge(new[]{gog,steam,steam,customer});
-            check(items.Length==2&&items.Any(row=>row==gog)&&items.Any(row=>row==steam),"Unificar duplicados verificables sin perder ediciones distintas");
+            check(items.Length==2&&items.Any(x=>x==gog)&&items.Any(x=>x==steam),"Unificar duplicados verificables sin perder ediciones distintas");
             var spoof=new Card159(steam.id,"Alterado","Steam","","",()=>"never");
             check(Catalog159.Resolve(items,spoof)==steam,"El botón solicita el destino del índice y nunca ejecuta datos de una tarjeta");
             spoof.guid=gog.guid;

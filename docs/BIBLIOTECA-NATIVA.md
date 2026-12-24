@@ -7,7 +7,7 @@ La experiencia clásica continúa como inicio predeterminado. Abrir o cerrar la 
 | Origen | Detección y apertura | Límites |
 | --- | --- | --- |
 | Steam | Bibliotecas de discos locales, manifiestos de juegos instalados y cliente de Valve | Requiere el cliente y los permisos de la cuenta |
-| Epic | Manifiesto local completo y cliente de Epic | Sin importación de títulos que solo están en la cuenta |
+| Epic | Instalaciones completas del índice local v2 o manifiestos clásicos y cliente de Epic | Sin importación de títulos que solo están en la cuenta |
 | GOG | Instalación registrada, archivo de identidad del juego y ejecutable local | Algunos títulos necesitan componentes adicionales |
 | Xbox | Paquetes locales de PC con manifiestos compatibles y activación de Windows | No incluye juegos en la nube ni todos los paquetes UWP |
 | Emuladores | Índice local del módulo Emuladores de Luma y motor instalado | El usuario aporta el contenido autorizado. Una sesión de emulación a la vez |
@@ -43,5 +43,6 @@ No se necesita un controlador de terceros para las funciones de este panel. Los 
 ## Referencias técnicas y créditos
 
 - Microsoft mantiene las API de [radios](https://learn.microsoft.com/en-us/uwp/api/windows.devices.radios.radio.setstateasync), [privacidad de Wi-Fi](https://learn.microsoft.com/en-us/windows/win32/nativewifi/wi-fi-access-location-changes), [proyección](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setdisplayconfig) y [energía](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powergetuserconfiguredacpowermode).
+- Epic documenta la [activación por protocolo del cliente](https://dev.epicgames.com/docs/epic-games-store/protocol-activation). Luma construye la solicitud con los identificadores verificados de la instalación local. El formato de los archivos de caché puede cambiar con futuras actualizaciones.
 - Lenovo documenta los modos térmicos en la [guía de Legion Go](https://download.lenovo.com/pccbbs/pubs/legion_go_8apu1/user_guide/es/index.html). Referencias técnicas de identificación de interfaces WMI en [Handheld Daemon](https://github.com/hhd-dev/hwinfo/blob/master/devices/legion_go/readme.md) y [documentación del kernel](https://docs.kernel.org/wmi/devices/lenovo-wmi-gamezone.html).
 - Las marcas, juegos e imágenes de las bibliotecas locales pertenecen a sus titulares. Las referencias de interoperabilidad no implican afiliación ni certificación de fabricantes o tiendas.

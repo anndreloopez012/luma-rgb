@@ -92,7 +92,9 @@ internal static partial class NativeLibrary159 {
             using(var stream=File.OpenRead(path)){
                 byte[] header=new byte[12];
                 if(stream.Read(header,0,12)!=12)return "";
-                if(convert){
+                // Epic v2 also caches AVIF images with a .jpg extension.
+                if(Encoding.ASCII.GetString(header,4,8)=="ftypavif")convert=true;
+                else if(convert){
                     if(Encoding.ASCII.GetString(header,0,4)!="RIFF"||Encoding.ASCII.GetString(header,8,4)!="WEBP")return "";
                 }else if(path.EndsWith(".png",insensitive)){
                     if(BitConverter.ToUInt64(header,0)!=0x0a1a0a0d474e5089UL)return "";
@@ -105,7 +107,7 @@ internal static partial class NativeLibrary159 {
                 if(frame.PixelWidth<=0||frame.PixelHeight<=0||frame.PixelWidth>8192||frame.PixelHeight>8192||
                     (long)frame.PixelWidth*frame.PixelHeight>24000000)return "";
                 if(!convert)return path;
-                // WinForms does not decode WebP. Convert only known local artwork
+                // WinForms does not decode WebP or AVIF. Convert only known local artwork
                 // through Windows' image codecs, never fetch external assets.
                 if(!PrepareData())return "";
                 string folder=Path.Combine(data,"art");
@@ -311,13 +313,26 @@ internal static partial class NativeLibrary159 {
         if(!SafeProduct(ns)||!SafeProduct(catalogId)||!SafeProduct(product)||main!=""&&main!=product||
             doc.TryGetValue("bIsIncompleteInstall",out incomplete)&&!false.Equals(incomplete)||
             !LocalFolder(root)||root.Length<=3||String.IsNullOrEmpty(exe)||Path.IsPathRooted(exe))return null;
+        return EpicInstall159(ns,catalogId,product,root,exe,title,"","");
+    }
+    static Entry EpicInstall159(string ns,string catalogId,string product,string root,string exe,string title,string cover,string wall){
+        if(!SafeProduct(ns)||!SafeProduct(catalogId)||!SafeProduct(product)||!LocalFolder(root)||root.Length<=3||
+            String.IsNullOrEmpty(exe)||Path.IsPathRooted(exe))return null;
         string file=Path.Combine(root,exe);
         if(!Within(file,root)||!Pe(file))return null;
         string url="com.epicgames.launcher://apps/"+ns+"%3A"+catalogId+"%3A"+product+"?action=launch&silent=true";
-        return new Entry("epic_"+NativeHash(product),title,"Epic",SideArt(root,false),SideArt(root,true),
+        return new Entry("epic_"+NativeHash(product),title,"Epic",cover==""?SideArt(root,false):cover,wall==""?SideArt(root,true):wall,
             ()=>Store("com.epicgames.launcher","EpicGamesLauncher.exe",url)){file=file,root=root,token=product};
     }
     static void Epic(List<Entry> items){
+        var egl=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"com.epicgames.eglv2");
+        try{
+            var configured=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Epic Games\EpicGamesLauncher","AppDataPath","") as string;
+            if(LocalFolder(configured)&&LocalFile(Path.Combine(configured,"installations.jsonl"),16<<20))egl=configured;
+        }catch{}
+        if(LocalFile(Path.Combine(egl,"installations.jsonl"),16<<20)){
+            items.AddRange(EpicV2159(egl));return;
+        }
         var folder=Path.Combine(commonData,@"Epic\EpicGamesLauncher\Data\Manifests");
         foreach(string file in Files(folder,"*.item",8192))
             try{var item=EpicGame(file);if(item!=null)items.Add(item);}catch{}
