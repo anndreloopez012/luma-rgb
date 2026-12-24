@@ -60,12 +60,13 @@ partial class Luz {
         protected override void OnShown(EventArgs e){base.OnShown(e);if(!preview&&!ending)tick.Start();}
         protected override void OnDeactivate(EventArgs e){
             base.OnDeactivate(e);
-            if(!preview&&!ending&&Visible)End(false);
+            if(!preview&&!ending&&Visible&&!app.changing156&&app.wide154==null)End(false);
         }
         protected override void OnFormClosed(FormClosedEventArgs e){
-            tick.Stop();app.Release154(this);
-            base.OnFormClosed(e);
+            tick.Stop();
             if(restore)origin.Focus();
+            app.Release154(this);
+            base.OnFormClosed(e);
         }
         protected override void Dispose(bool disposing){
             if(disposing){tick.Dispose();if(!preview)app.Release154(this);}
@@ -117,6 +118,7 @@ partial class Luz {
         void Step(){
             if(ending)return;
             long now=clock.ElapsedMilliseconds;
+            if(app.wide154!=null||app.changing156){WideStep156(now);return;}
             if(now>=heartbeat){app.Pulse154();heartbeat=now+250;}
             if(entering155)RevealEdge155();
             tick.Interval=Animating?16:28;
@@ -189,7 +191,7 @@ partial class Luz {
         void Wide(Action command){
             if(!appFocus)origin.app155=-1;
             origin.key=entries[selected].id;origin.page=page;origin.right=RightSide;
-            End(false);if(!preview)app.Wide154(origin,command);
+            if(!preview)app.Wide154(origin,command);
         }
         void Route(string route){End(false);if(!preview)app.Route154(route);}
         void Add(string id,int icon,string title,string sub,Action run,Action<int> adjust=null,bool active=false){

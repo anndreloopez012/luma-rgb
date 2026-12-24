@@ -38,7 +38,7 @@ partial class Luz {
         }
         hotLeft154=RegisterHotKey(Handle,leftHot154,0x4003,0x4c);
         hotRight154=RegisterHotKey(Handle,rightHot154,0x4003,0x52);
-        VisibleChanged+=delegate{if(!Visible)wide154=null;};
+        VisibleChanged+=delegate{WideClosed156();};
         if(start!=null)BeginInvoke((Action)delegate{Panel154(start=="Quick");});
     }
     bool HotPanel154(int id){
@@ -48,7 +48,9 @@ partial class Luz {
     }
     void StopPanels154(){
         stopSheet154=true;routeTicket154++;
+        if(wide154!=null)RestoreHost156();
         if(sheet154!=null)sheet154.End(false);
+        DropCurtain156();
         if(hotLeft154)UnregisterHotKey(Handle,leftHot154);
         if(hotRight154)UnregisterHotKey(Handle,rightHot154);
         foreach(var w in panelWaits154)if(w!=null)w.Unregister(null);
@@ -75,7 +77,7 @@ partial class Luz {
     Destination154 wide154;
     IntPtr ProfileWindow154(IntPtr h){
         var target=active154;
-        return target!=null&&h==target.sheet&&target.Alive?target.previous:h;
+        return target!=null&&(h==target.sheet||wide154!=null&&SameApp156(h,target.sheet))&&target.Alive?target.previous:h;
     }
     static void Focus154(IntPtr window){
         if(window==IntPtr.Zero||!Valid154(window))return;
@@ -85,6 +87,8 @@ partial class Luz {
     void Panel154(bool quick){
         if(stopSheet154||IsDisposed||Disposing)return;
         ++routeTicket154;
+        if(changing156)return;
+        if(wide154!=null){LeaveWide156(true);return;}
         if(sheet154!=null){
             if(quick&&!sheet154.RightSide)sheet154.Switch(true);
             else sheet154.End(true);
@@ -100,6 +104,8 @@ partial class Luz {
             origin.sheet=overlay.Handle;active154=origin;
             Pulse154();
             if(panelEvents154[2]!=null)panelEvents154[2].Set();
+            BeginCurtain156(origin);
+            if(curtain156!=null)overlay.Owner=curtain156;
             overlay.Show();
             if(!overlay.IsDisposed){overlay.Activate();Focus154(origin.sheet);}
         }catch{
@@ -109,22 +115,41 @@ partial class Luz {
     void Release154(Sheet154 sender){
         if(sender!=sheet154)return;
         sheet154=null;active154=null;
+        if(wide154!=null)RestoreHost156();
+        if(sender.Owner==curtain156)sender.Owner=null;
+        DropCurtain156();
         if(panelEvents154[2]!=null)panelEvents154[2].Reset();
     }
     void Wide154(Destination154 origin,Action command){
-        bool wasHidden=!Visible;
-        if(wasHidden){
-            wide154=origin;
-            stageArea155=(origin.Alive?Screen.FromHandle(origin.previous):Screen.FromPoint(Cursor.Position)).WorkingArea;
+        if(sheet154==null||changing156||stopSheet154||wide154!=null)return;
+        if(origin.previous==Handle){
+            sheet154.End(false);Reveal();if(Home57())command();return;
         }
-        Reveal();
-        if(!Home57())return;
-        command();Focus154(Handle);
+        changing156=true;
+        try{
+            priorTop156=TopMost;priorOwner156=Owner;
+            wide154=origin;
+            stageArea155=(origin.Alive?Screen.FromHandle(origin.previous):Screen.FromPoint(Cursor.Position)).Bounds;
+            if(curtain156!=null){Owner=curtain156;curtain156.Dim156(true);}
+            TopMost=true;
+            Pulse154();
+            Reveal();Align155(true);
+            sheet154.Expand156();
+            if(Home57())command();
+            if(Visible&&Enabled&&sheet154!=null){Focus154(Handle);Pulse154();}
+        }catch{
+            changing156=false;LeaveWide156(true);
+            Hint154("No se pudo abrir esta sección del panel.");
+        }finally{changing156=false;WideClosed156();}
     }
     bool ReturnWide154(){
-        if(wide154==null||Front57!=null||stopSheet154||sheet154!=null)return false;
-        var origin=wide154;wide154=null;
-        Hide();ShowSheet154(origin);return true;
+        if(wide154==null||Front57!=null||stopSheet154||sheet154==null||changing156)return false;
+        changing156=true;
+        try{
+            if(curtain156!=null)curtain156.Dim156(false);
+            Hide();RestoreHost156();
+            sheet154.Resume156();return true;
+        }finally{changing156=false;}
     }
     void Hint154(string note){
         try{tray.ShowBalloonTip(3300,"Luma",note,ToolTipIcon.Info);}catch{}
@@ -141,6 +166,7 @@ partial class Luz {
     }
     async void Route154(string route){
         if(!routes154.Contains(route))return;
+        if(wide154!=null){LeaveWide156(false);if(wide154!=null)return;}
         int token=++routeTicket154;
         try{
             if(!File.Exists(PlaynitePath)){Hint154("Activa Playnite en los módulos de Luma.");return;}

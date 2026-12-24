@@ -69,7 +69,7 @@ partial class Luz {
             }
             if(view!=last){last=view;pad.Reset();}
             int state;
-            try{state=PadInput60(true);}
+            try{state=PadInput60(true,this);}
             catch(DllNotFoundException){tick.Stop();return;}
             catch(EntryPointNotFoundException){tick.Stop();return;}
             tick.Interval=state<0?600:38;
@@ -87,9 +87,9 @@ partial class Luz {
             }
             finally{dispatching=parent;}
         };
-        Deactivate+=delegate{pad.Reset();};
+        Deactivate+=delegate{pad.Reset();feed156.Reset();};
         VisibleChanged+=delegate{
-            pad.Reset();last=null;
+            pad.Reset();feed156.Reset();last=null;
             if(Visible){tick.Interval=38;tick.Start();}else tick.Stop();
         };
         Disposed+=delegate{tick.Dispose();};

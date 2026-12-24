@@ -67,7 +67,12 @@ partial class Luz {
     }
     [DllImport("winmm.dll")]static extern int joyGetPosEx(uint id,[In,Out]uint[] state);
     [DllImport("xinput1_4.dll")]static extern int XInputGetState(uint id,[Out]byte[] data);
-    static int PadInput60(bool navigation=false){
+    static int PadInput60(bool navigation=false,Luz host=null){
+        // The side panel and its full-width pages share the same input lease.
+        // Virtual controllers are deliberately neutral for the game underneath.
+        var shell=host??(Form.ActiveForm as Luz);
+        int live;
+        if(shell!=null&&shell.WideInput156(navigation,out live))return live;
         var b=new byte[16];
         for(uint i=0;i<4;i++)if(XInputGetState(i,b)==0){
             int buttons=BitConverter.ToUInt16(b,4),x=BitConverter.ToInt16(b,8),y=BitConverter.ToInt16(b,10);
@@ -245,7 +250,7 @@ partial class Luz {
                 if(now>=refresh){refresh=now+1000;Update42();f.Invalidate();}
                 if(now>=probe){probe=now+6000;status=await Task.Run((Func<string>)Winpollo60);return;}
                 if(GetForegroundWindow()!=Handle||Front57==null||Front57.View!=f){last=-1;return;}
-                int btn=PadInput60();
+                int btn=PadInput60(false,this);
                 if(last<0||btn==0){last=btn;return;}
                 if((btn&0xf000)!=0&&(last&btn&0xf000)!=0){last=btn;return;}
                 if(btn==last&&(btn>15||now<repeat))return;

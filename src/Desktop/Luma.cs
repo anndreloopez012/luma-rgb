@@ -1708,7 +1708,13 @@ partial class Luz : Form
         using(var edge56=new LinearGradientBrush(new Point(22,55),new Point(900,55),A(160,C(normal)),A(64,mint)))
             g.FillRectangle(edge56,25,58,868,1);
         Line(817, 20, 817, 42, stroke);
-        for (int i = 0; i < 2; i++)
+        if(wide154!=null){
+            bool close=Hit(821,10,90,42,()=>LeaveWide156(true));
+            if(close)Box(822,11,88,40,10,card);
+            Ico(0xe8bb,839,31,13,close?mint:white);
+            Studio117.Text(g,"Cerrar",new Rectangle(848,11,61,40),14,close?white:Studio117.Dim,true,true);
+        }
+        else for (int i = 0; i < 2; i++)
         {
             int x = 847 + 40 * i;
             if (Hit(x - 18, 12, 36, 36, () => Hide()))

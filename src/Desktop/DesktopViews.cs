@@ -191,12 +191,12 @@ partial class Luz
     }
     void Header42()
     {
-        HeaderItem154(129,105,0xe700,"Menú",()=>Panel154(false),false,true);
+        HeaderItem154(129,105,0xe700,"Menú",()=>Side156(false),false,true);
         HeaderItem154(251,103,0xe80f,"Panel",()=>{if(!ReturnPanel154())HomeScreen129();},Current57==129,false);
         HeaderItem154(363,124,0xe721,"Explorar",()=>{
             if(Current57==MenuTab115)Back57();else Explore115();
         },Current57==MenuTab115,false);
-        HeaderItem154(537,177,0xe9e9,"Ajustes rápidos",()=>Panel154(true),false,true);
+        HeaderItem154(537,177,0xe9e9,"Ajustes rápidos",()=>Side156(true),false,true);
         if(Front57!=null){
             bool hot=Hit(722,11,86,40,()=>Back57());
             Ico(0xe72b,738,31,15,hot?PanelAccent154:PanelDim154);

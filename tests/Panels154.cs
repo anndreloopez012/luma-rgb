@@ -10,6 +10,9 @@ partial class Luz {
             PanelArg154(new[]{"--bandeja"})==null,"Aperturas del lateral sin ventana duplicada");
         check(Center155(new Rectangle(0,0,1920,1080),625)==new Rectangle(500,227,920,625),"Contenido centrado a 1080p");
         check(Center155(new Rectangle(-1280,0,1280,720),900)==new Rectangle(-1100,4,920,712),"Segundo monitor más pequeño");
+        check(Curtain156.Fit156(new Rectangle(-1920,0,1920,1080),new Rectangle(-1920,0,0,1080))==new Rectangle(0,0,1920,1080),"Capa sobre el monitor original");
+        check(Curtain156.Fit156(new Rectangle(0,0,1280,720),new Rectangle(10,20,810,620))==new Rectangle(10,20,800,600),"Ventana conserva escala, proporción y posición");
+        check(Curtain156.Fit156(new Rectangle(0,0,1280,720),new Rectangle(-860,25,-50,650)).IsEmpty,"No proyectar una ventana de otra pantalla");
         var ids=Assign155(InitialApps155(),0,"xbox");
         check(ids[0]=="xbox"&&ids[3]=="discord"&&ids.Distinct().Count()==4,"Intercambiar sin duplicar");
         check(Assign155(ids,1,"cmd /c")==null&&ReadApps155("a,a,b,c").SequenceEqual(InitialApps155()),"Rechazar órdenes y repetidos");

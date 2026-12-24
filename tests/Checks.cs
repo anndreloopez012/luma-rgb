@@ -16,6 +16,7 @@ static class Checks
     public static void Main(string[] args)
     {
         if(args.Length==1&&args[0]=="--review-assignments"){Luz.ReviewStudio132();return;}
+        if(args.Length==1&&args[0]=="--review-overlay"){Luz.OverlayCheck156();return;}
         if(args.Length==1&&args[0]=="--review-workspace"){Luz.WorkspaceCheck116();return;}
         if(args.Length==1&&args[0]=="--review-shell"){
             string output=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"review55");
@@ -26,6 +27,7 @@ static class Checks
         }
         Luz.CheckHome153(Check);
         Luz.CheckPanels154(Check);
+        Luz.CheckFeed156(Check);
         Luz.CheckMetrics155(Check);
         Luz.CheckPadNavigation153(Check);
         Luz.CheckGallery152(Check,null);
