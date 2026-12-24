@@ -62,6 +62,32 @@ static class HostedLibrary {
         Console.WriteLine("PASS local catalogue seeded with 12 fixture titles");
     }
     [DllImport("user32")] static extern IntPtr GetForegroundWindow();
+    static void Panel(Process app,Process game,string channel,string label){
+        using(var signal=EventWaitHandle.OpenExisting(@"Local\Luma.Panels154."+channel))
+        using(var visible=EventWaitHandle.OpenExisting(@"Local\Luma.Panels154.Visible")){
+            if(visible.WaitOne(0)||!signal.Set()||!visible.WaitOne(3200))throw new Exception("Panel did not open: "+channel);
+            var watch=Stopwatch.StartNew();
+            bool seen=false;
+            while(!seen&&watch.ElapsedMilliseconds<2500){
+                var top=GetForegroundWindow();int pid;GetWindowThreadProcessId(top,out pid);
+                var title=new StringBuilder(100);GetWindowText(top,title,title.Capacity);
+                seen=pid==app.Id&&IsWindowVisible(top)&&title.ToString()==label;
+                Thread.Sleep(80);
+            }
+            if(!seen)throw new Exception("Panel focus: "+channel);
+            Thread.Sleep(500);
+            signal.Set();
+            while(watch.ElapsedMilliseconds<4500){
+                int pid;GetWindowThreadProcessId(GetForegroundWindow(),out pid);
+                if(!visible.WaitOne(0)&&!game.HasExited&&pid==game.Id){
+                    Console.WriteLine("PASS "+channel+" on top and focus back to the same process");
+                    return;
+                }
+                Thread.Sleep(80);
+            }
+            throw new Exception("Panel return: "+channel);
+        }
+    }
     static void CheckReturn(Process app,AutomationElement window){
         string folder=AppDomain.CurrentDomain.BaseDirectory;
         string file=Path.Combine(folder,"Fixtures","Orbit01.exe");
@@ -80,7 +106,14 @@ static class HostedLibrary {
             }catch(ArgumentException){return null;}
         });
         using(var game=Process.GetProcessById(pid)){
-            if(!game.WaitForExit(15000)||game.ExitCode!=0)throw new Exception("Window fixture did not exit normally");
+            // Keep an open process handle while the child is alive. A lookup
+            // by PID after exit does not expose an exit code on .NET Framework.
+            if(game.Handle==IntPtr.Zero)throw new InvalidOperationException("No child handle");
+            Thread.Sleep(1800);
+            Panel(app,game,"Quick","Luma · Ajustes rápidos");
+            Thread.Sleep(550);
+            Panel(app,game,"Menu","Luma · Menú de juego");
+            if(!game.WaitForExit(20000)||game.ExitCode!=0)throw new Exception("Window fixture did not exit normally");
         }
         Wait(app,"foreground returned to library",()=>GetForegroundWindow()==new IntPtr(window.Current.NativeWindowHandle)?window:null);
         var history=Path.Combine(folder,"Preview","player-1.json");

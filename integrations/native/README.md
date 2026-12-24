@@ -51,6 +51,22 @@ La opción `-Integrated` genera los binarios de escritorio y mandos en `build/cl
 
 El ejecutable para las pruebas es `build/classic/Luma.Native.exe`. Ejecutarlo sin argumentos imprime la ayuda. La prueba sintetiza entradas, dibuja en memoria y escribe las evidencias en la carpeta de compilación. No necesita cuentas ni clientes abiertos. Los generadores leen los [recursos de Luma Deck](../playnite/) versionados y los integran en el binario. El programa comprueba que no referencia ni carga ensamblados de Playnite durante las pruebas.
 
+### Laboratorio separado
+
+La [prueba de Windows limpio](../../.github/workflows/native-lab.yml) usa una máquina desechable de GitHub para esta rama. Exige un sistema invitado sin lanzadores activos, perfiles de Luma ni instalación conocida de Playnite. Compila el código del repositorio y copia únicamente los ejecutables nativos y sus dependencias a un directorio nuevo. El laboratorio comprueba que la biblioteca no cargue módulos de Playnite. Los recursos que comparte con el tema clásico se incorporan en la compilación.
+
+El [recorrido del ejecutable integrado](../../tests/native/HostedLibrary.cs) abre `Luma.exe --biblioteca-luma` solo en esa máquina. Windows ejecuta las acciones mediante la interfaz de accesibilidad del proceso bajo prueba. Se comprueban el inventario inicial vacío, Descargas, la incorporación de doce títulos de ensayo al índice local cifrado, los favoritos y el trayecto del carril a la última ficha y de vuelta. La [ventana de ensayo](../../tests/native/HostedGame.cs) es una aplicación de escritorio que se cierra sola. El trabajo también exige que el foco regrese y que el perfil registre tiempo positivo. Estos programas de prueba quedan fuera del paquete de distribución.
+
+Para reproducir las pruebas de proceso y perfiles en un equipo de desarrollo, después de compilar ejecuta lo siguiente.
+
+```powershell
+pwsh -NoProfile -File .\integrations\native\lab.ps1 -PrivateDesktop
+```
+
+El [arnés](../../tests/native/DesktopLab.cs) crea un escritorio privado de Windows sin cambiar el escritorio visible. Verifica su nombre antes de ejecutar las pruebas y separa la salida en `build/laboratorio/luma-test-*/report.log`. Comparte el sistema operativo y la identidad de Windows con el equipo de desarrollo. La ejecución del escritorio completo y la prueba del foco visible se reservan para la máquina desechable.
+
+Agrega `-PublicServices` para consultar por HTTPS siete casos con identificadores públicos de prueba. Esta opción contacta con Steam, Xbox, GOG y Epic. Comprueba fichas, correspondencia de productos y paquetes, ofertas, promociones y guías. Los proveedores reciben las solicitudes desde la dirección IP del equipo. Los resultados varían según disponibilidad y mercado. No necesita credenciales ni instala juegos.
+
 ### Modos opcionales
 
 | Argumento | Efecto |
@@ -70,26 +86,26 @@ Para una migración voluntaria con datos locales, usa primero `--import-library`
 
 ## Validación
 
-En el equipo de desarrollo se completaron 341 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 15 de los binarios integrados y 199 del recorrido de catálogo. La batería de escritorio habitual completó 3.259 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. La carga visual de las 24 carátulas se comprobó en la primera página de la colección de referencia.
+En el equipo de desarrollo se completaron 389 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 15 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 20 comprobaciones de sesión y 38 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. La carga visual de las 24 carátulas se comprobó en la primera página de la colección de referencia.
 
 Para repetir la comparación en el equipo con la referencia local, usa `build.ps1 -Validate -Reference <archivo.png>`. La comparación guarda una copia privada de la referencia y genera `build/classic/revisar.html` con un deslizador y una galería local. El comparador fija la hora y la escena para reducir variaciones. Dibuja los elementos desde el catálogo y los recursos de la aplicación. La imagen suministrada solo interviene al medir el resultado. Se compara el rectángulo común, sin escalar ni enmascarar. El informe indica el error absoluto medio por canal RGB, de 0 a 255, y cuántos píxeles coinciden en los tres canales. La ejecución satisfactoria del comparador no certifica igualdad visual.
 
 | Zona | Error medio en la captura de referencia |
 | --- | ---: |
-| Cabecera | 0,875 |
+| Cabecera | 0,765 |
 | Identidad | 0,966 |
 | Fondo | 0,277 |
-| Acciones | 1,476 |
+| Acciones | 0,944 |
 | Categorías | 0,111 |
-| Carril | 1,358 |
-| Pie | 2,426 |
-| **Conjunto** | **0,800** |
+| Carril | 0,637 |
+| Pie | 2,033 |
+| **Conjunto** | **0,581** |
 
-El 71,08 % de los píxeles coincidió exactamente en los tres canales en el área comparada. La lectura incluye el contador de FPS de la captura del usuario. La métrica solo cubre el fotograma de referencia de la biblioteca.
+El 72,73 % de los píxeles coincidió exactamente en los tres canales en el área comparada. La lectura incluye el contador de FPS de la captura del usuario. La métrica solo cubre el fotograma de referencia de la biblioteca.
 
 ### Pendiente antes de sustituir la clásica
 
 1. Igualar las diferencias restantes y contrastar las pantallas secundarias, animación, accesibilidad, escalado y extremos de resolución con la versión vigente.
 2. Verificar con mandos reales el cambio de foco, entradas simultáneas, superposiciones, cierre y retorno en juegos, emuladores y streaming. Probar las rutas móviles y periféricos con un Hub de ensayo.
 3. Verificar la sincronización de cuentas y logros, invitaciones, presencia, páginas públicas, descargas y reproducción multimedia con los proveedores. Probar servicios en vivo y casos sin conexión.
-4. Verificar en un sistema limpio sin Playnite la detección inicial, la actualización del catálogo y la recuperación ante errores. Solo después estudiar su integración en el instalador y el arranque.
+4. Ampliar la prueba en Windows limpio a licencias reales y a la recuperación tras una interrupción de los clientes. El origen de las compras nuevas sin instalar de Steam y Xbox sigue limitado al catálogo disponible o a una importación. Steam y GOG conservan la confirmación de destino en sus clientes. Mantener el instalador y el arranque fuera de la transición hasta completar estos recorridos.

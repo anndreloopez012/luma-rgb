@@ -10,12 +10,12 @@ Las fuentes de comparación son la [guía de controles](../playnite/Guia-Playnit
 
 | Recorrido | Evidencia en esta rama | Por verificar |
 | --- | --- | --- |
-| 01–05 · Biblioteca | XAML común, comprobación de botones y foco, cuadrícula, lectura, presentación en seis tamaños, [comparador](review.html) | Igualdad de píxeles y demás pantallas con capturas equivalentes y distintos DPI |
-| 06 · Partida | [Proceso y retorno](ClassicSession.cs), [paneles](ClassicDesktop.cs) y [ventana sin foco](ClassicWindowChecks.cs) | Lanzadores intermedios, cierre desde el mando, suspensión y reanudación reales |
-| 07–09 · Tiendas y familia | [Índice separado](ClassicOwnership.cs), [instalador](ClassicInstall.cs), [Continuar jugando](ClassicContinue.cs) y [colecciones](ClassicSmart.cs) | Sincronización sin exportación, compras no instaladas y cuentas reales |
+| 01–05 · Biblioteca | XAML común, comprobación de botones y foco, cuadrícula, lectura, presentación en siete tamaños, [comparador](review.html) | Igualdad de píxeles y demás pantallas con capturas equivalentes y distintos DPI |
+| 06 · Partida | [Proceso y retorno](ClassicSession.cs), [paneles](ClassicDesktop.cs) y [ventana sin foco](ClassicWindowChecks.cs), [sesión privada](ClassicGameLab.cs) y [ejecutable en máquina limpia](../../tests/native/HostedLibrary.cs) | Lanzadores intermedios, cierre desde el mando, suspensión y reanudación reales |
+| 07–09 · Tiendas y familia | [Índice separado](ClassicOwnership.cs), [instalador](ClassicInstall.cs), [Continuar jugando](ClassicContinue.cs) y [colecciones](ClassicSmart.cs), [persistencia entre procesos](ClassicPersistenceLab.cs) y [catálogos públicos](ClassicServiceLab.cs) | Sincronización sin exportación, compras no instaladas y cuentas reales |
 | 10–12 · Consolas | [Moonlight](ClassicRemote.cs), [propuesta de servidor](ClassicRemoteHost.cs), [partidas](ClassicSaves.cs) y [ocho sesiones de entrada](ClassicPadFeed.cs) | Red local, emparejamiento, mandos físicos, USB y sincronización real |
 | 13–14 · Hub | Filtros del catálogo, devolución de solicitudes, identidad de proceso, portadas e insignias | Móvil enlazado, juego en ejecución y perfiles reales |
-| 15–17 · Comunidad | Importación opcional de logros, filtros de amigos, lector de tienda y guía visual con WebView2 sin conexión | Sesiones, actividad de amigos, progreso e invitaciones reales por proveedor |
+| 15–17 · Comunidad | Importación opcional de logros, filtros de amigos, lector de tienda y guía visual con WebView2 sin conexión, consulta pública de guías de Steam en español | Sesiones, actividad de amigos, progreso e invitaciones reales por proveedor |
 | 18 · Ambiente | Introducción, diez escenas y tres paisajes anteriores, preferencias y señal de luz temporal | Medir transiciones, RGB físico, sonido y recuperación al cambiar el foco |
 
 Las pruebas sintéticas se repiten con los [comandos de compilación y validación](README.md#compilar-sin-instalar). Un registro positivo de esas pruebas nunca habilita la actualización de la instalación en uso.
