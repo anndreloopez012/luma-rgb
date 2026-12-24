@@ -1,0 +1,27 @@
+name: Luma native lab
+on:
+  push:
+    branches: [experiment/paridad-clasica-160]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clean:
+    name: Windows limpio sin Playnite
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Comprobar el sistema invitado
+        shell: pwsh
+        run: ./integrations/native/lab.ps1 -CheckMachine
+      - name: Compilar desde el código versionado
+        shell: pwsh
+        run: |
+          ./scripts/build.ps1
+          ./integrations/native/build.ps1 -Integrated
+      - name: Probar el paquete en una carpeta vacía
+        shell: pwsh
+        run: ./integrations/native/lab.ps1 -CleanMachine
