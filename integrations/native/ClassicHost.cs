@@ -151,9 +151,12 @@ internal sealed partial class ClassicHost:IDisposable {
             Smart115.Atomic(PlayerFile,json);Publish();return true;
         }catch{Announce("No se pudo guardar el perfil.");return false;}
     }
+    void CatalogStatus(string status){
+        System.Windows.Automation.AutomationProperties.SetItemStatus(Part<Button>("Downloads"),status);
+    }
     async void Refresh(){
         if(test||loading)return;
-        loading=true;Announce("Actualizando la biblioteca…");
+        loading=true;CatalogStatus("Actualizando");Announce("Actualizando la biblioteca…");
         try{
             var games=await Task.Run(()=>Read());
             if(disposed)return;
@@ -167,8 +170,9 @@ internal sealed partial class ClassicHost:IDisposable {
                 gridSet=Collection(grid.Scope);
                 grid.ReplaceEntries(gridSet,gridId);
             }
+            CatalogStatus("Juegos disponibles: "+games.Length);
             Announce(games.Length+" juegos en la biblioteca");
-        }catch{Announce("No se pudo completar la lectura de las tiendas.");}
+        }catch{if(!disposed)CatalogStatus("Error al leer el catálogo");Announce("No se pudo completar la lectura de las tiendas.");}
         finally{loading=false;}
     }
     void Bind(Game[] games,string tab){
@@ -337,7 +341,10 @@ internal sealed partial class ClassicHost:IDisposable {
         if(action=="install-options"){installs.Open(game);Motion();return;}
         if(action=="play"&&game.start==null)action="install";
         if(action=="play"||action=="install-confirmed"||action=="xbox-confirmed"){
-            if(!test)Dispatch(game,action);else Return();return;
+            if(!test)Dispatch(game,action);
+            else if(labPlay!=null&&action=="play")labPlay(game);
+            else Return();
+            return;
         }
         if(action=="energy"||action=="music"||action=="store"){Tools(action);return;}
         target=game;details.Open(game,action=="details"?"game":action,order);Motion();
@@ -441,6 +448,9 @@ internal sealed partial class ClassicHost:IDisposable {
             if(args.Length==1&&args[0]=="--import-awards")return ClassicCommunity.Import();
             if(args.Length==1&&args[0]=="--import-art")return ClassicArchive.Import();
             if(args.Length>0&&(args[0]=="--preview"||args[0]=="--compare"))ClassicArchive.Load();
+            if(args.Length==1&&args[0]=="--lab-session")return GameLab();
+            if(args.Length==1&&args[0]=="--lab-game")return GameLabChild();
+            if(args.Length==1&&args[0]=="--lab-public")return ServiceLab();
             if(args.Length==1&&args[0]=="--check-window")return CheckWindow();
             if(args.Length==1&&args[0]=="--check-integrated")return IntegratedCheck();
             if(args.Length==1&&args[0]=="--check-reader")return ClassicReader.Smoke();

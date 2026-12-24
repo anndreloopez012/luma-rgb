@@ -25,11 +25,18 @@ function build(){
     .replace('cb91dfc9-b977-43bf-8e70-55f46e410fab','Steam')
     .replace('aebe8b7c-6dc3-4a66-af31-e7375c6b5e9e','GOG')
     .replace('00000002-dbd1-46c6-b5d0-b1ba559d10e4','Epic')
-    .replace('7e4fbb5e-2ae3-48d4-8ba0-6b30e7a4e287','Xbox');
+    .replace('7e4fbb5e-2ae3-48d4-8ba0-6b30e7a4e287','Xbox')
+    // Native installed records carry an AUMID for activation. Only the
+    // validated package family is meaningful to Microsoft's lookup endpoint.
+    .replace('r.Store="Xbox";','r.Store="Xbox";\n            if(game.start!=null&&ShopPattern(id,XboxPfn+@"![A-Za-z0-9.]{1,64}"))id=id.Substring(0,id.IndexOf(\'!\'));');
   const wire=section(shop,'    static class StoreWire','    static JObject ShopJson')+
     section(shop,'    static async Task<JObject> ShopGet','    static JToken ShopToken')
       .replace(/    \/\/ Playnite 10\.67[\s\S]*?    internal static async Task<byte\[\]>/,'    internal static async Task<byte[]>')
-      .replace(/        var protocols=ServicePointManager[\s\S]*?        var req=/,'        var req=')
+      // The standalone .NET Framework host can start with only SSL3/TLS 1.0.
+      // Keep OS defaults and modern choices, upgrade a legacy-only list before
+      // the first store call. Opening a guide first must never be necessary.
+      .replace('ServicePointManager.SecurityProtocol=protocols|SecurityProtocolType.Tls12;',
+               'ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;')
       .replace('LumaDeck/1.14','LumaNative/16.0');
   const validate=section(shop,'    static decimal ShopNum')+section(deals,'    static class DealsCache');
   const parse=validate
@@ -68,7 +75,8 @@ function build(){
     '        return ShopToken(obj,path) as object[]??new object[0];',
     '    }',parse,sites,allow,'}'
   ].join('\n');
-  if(/Newtonsoft|JToken|JArray|Playnite\.SDK|ServicePointManager|game\.(?:GameId|PluginId|Name|Links)/.test(result) ||
+  if(/Newtonsoft|JToken|JArray|Playnite\.SDK|ServerCertificateValidationCallback|game\.(?:GameId|PluginId|Name|Links)/.test(result) ||
+      !result.includes('ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;') ||
       !['FetchDealsAsync','FetchStoreAsync','FetchEpicPromosAsync','Source[] Sites','Humble Bundle',
         'case "GOG"','case "Xbox"','case "Steam"','case "Epic"'].every(s=>result.includes(s)))
     throw Error('Update the native adapter for the current store model');

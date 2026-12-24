@@ -34,6 +34,7 @@ internal sealed partial class ClassicHost {
         var btn=new Button{Content=new TextBlock{Text=title,TextWrapping=TextWrapping.Wrap,FontSize=26,FontWeight=FontWeights.SemiBold},
             HorizontalContentAlignment=HorizontalAlignment.Left,Padding=new Thickness(24,13,22,13),MinHeight=62,BorderThickness=new Thickness(0),
             Margin=new Thickness(0,2,0,2),Cursor=System.Windows.Input.Cursors.Hand,Focusable=false};
+        System.Windows.Automation.AutomationProperties.SetName(btn,title);
         var border=new FrameworkElementFactory(typeof(Border));
         border.SetValue(Border.CornerRadiusProperty,new CornerRadius(13));
         border.SetValue(Border.BackgroundProperty,new TemplateBindingExtension(Button.BackgroundProperty));
@@ -122,6 +123,7 @@ internal sealed partial class ClassicHost {
             Row("Música",()=>Tools("music"));Row("Tienda",()=>Tools("store"));
             if(game.start!=null)Row("Energía por juego",()=>Tools("energy"));
         }else if(page=="alerts"){
+            Part<System.Windows.Controls.Button>("Notifications").Tag=false;
             foreach(var s in log.AsEnumerable().Reverse().Take(12))Row(s,ClosePanel);
             if(log.Count==0)Row("No hay avisos pendientes",ClosePanel);
         }else if(page=="downloads"){

@@ -18,9 +18,13 @@ internal static partial class NativeStores160 {
         internal string id,family;
     }
     static Object160 Get(string url){
+        // Cold .NET Framework launches may still default to SSL3 / TLS 1.0.
+        var protocols=ServicePointManager.SecurityProtocol;
+        if((int)protocols!=0&&(protocols&SecurityProtocolType.Tls12)==0&&((int)protocols&0x3000)==0)
+            ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var req=(HttpWebRequest)WebRequest.Create(url);
         req.Timeout=10000;req.ReadWriteTimeout=10000;
-        req.UserAgent="Luma/16.0";req.AllowAutoRedirect=false;req.UseDefaultCredentials=false;
+        req.UserAgent="Luma/16.0";req.AllowAutoRedirect=false;req.UseDefaultCredentials=false;req.CookieContainer=null;
         using(var response=(HttpWebResponse)req.GetResponse()){
             if(response.StatusCode!=HttpStatusCode.OK||response.ContentLength>(4<<20))return null;
             using(var input=response.GetResponseStream())
@@ -36,13 +40,34 @@ internal static partial class NativeStores160 {
     }
     internal static Product Identify(Object160 response,string id,string market){
         if(KeyOf("Xbox",id)==""||!Match(market,"[A-Z]{2}"))return null;
-        var found=Rows(response,"Products").Where(r=>Value(r,"ProductKind")=="Game"&&
-            Rows(r,"MarketProperties").Any(m=>Contains(m,"Markets",market))&&
-            Ignore.Equals(id,WindowsId(id)?Value(Field(r,"Properties") as Object160,"PackageFamilyName"):Value(r,"ProductId"))).Take(2).ToArray();
-        if(found.Length!=1)return null;
-        string code=Value(found[0],"ProductId"),family=Value(Field(found[0],"Properties")as Object160,"PackageFamilyName");
-        if(!WindowsId(family)||!Match(code,"[A-Z0-9]{12}")||!Contains(response,"BigIds",code))return null;
+        var products=Field(response,"Products") as System.Collections.IList;
+        if(products==null||products.Count!=1||Object.Equals(Field(response,"HasMorePages"),true))return null;
+        var game=products[0] as Object160;
+        if(Value(game,"ProductKind")!="Game"||!Rows(game,"MarketProperties").Any(m=>Contains(m,"Markets",market)))return null;
+        string code=Value(game,"ProductId"),family=Value(Field(game,"Properties")as Object160,"PackageFamilyName");
+        bool byFamily=WindowsId(id);
+        if(!WindowsId(family)||!Match(code,"[A-Z0-9]{12}")||!Ignore.Equals(id,byFamily?family:code))return null;
+        // /lookup resolves a package through BigIds. /products?bigIds=... can
+        // legitimately return just Products. Never accept an inconsistent list.
+        if(byFamily||response.ContainsKey("BigIds")){
+            var ids=Field(response,"BigIds") as System.Collections.IList;
+            if(ids==null||ids.Count!=1||(ids[0] as string)!=code)return null;
+        }
         return new Product{id=code,family=family};
+    }
+    internal static string WindowsMarket(){
+        try{
+            string market=RegionInfo.CurrentRegion.TwoLetterISORegionName.ToUpperInvariant();
+            if(market!="IV"&&Match(market,"[A-Z]{2}"))return market;
+        }catch(ArgumentException){}
+        return "";
+    }
+    // Metadata only. Client execution and license checks remain in DownloadXbox.
+    internal static Product XboxProduct(string token,string market){
+        if(KeyOf("Xbox",token)==""||!Match(market,"[A-Z]{2}"))return null;
+        string q=WindowsId(token)?"/lookup?alternateId=PackageFamilyName&value="+token+"&fieldsTemplate=Details":
+            "?bigIds="+token.ToUpperInvariant();
+        return Identify(Get("https://displaycatalog.mp.microsoft.com/v7.0/products"+q+"&market="+market+"&languages=es-MX,en-US"),token,market);
     }
     internal static bool AllowedManifest(Product item,Object160 response){
         var doc=Field(response,"Data")as Object160;
@@ -98,11 +123,9 @@ internal static partial class NativeStores160 {
         try{
             var item=Validate(card);
             if(item==null||item.source!="Xbox")return "Comprueba que el juego esté disponible.";
-            string market=RegionInfo.CurrentRegion.TwoLetterISORegionName.ToUpperInvariant();
-            if(!Match(market,"[A-Z]{2}"))return "Comprueba tu región de Microsoft Store.";
-            string q=WindowsId(item.token)?"/lookup?alternateId=PackageFamilyName&value="+item.token+"&fieldsTemplate=Details":
-                "?bigIds="+item.token.ToUpperInvariant();
-            var product=Identify(Get("https://displaycatalog.mp.microsoft.com/v7.0/products"+q+"&market="+market+"&languages=es-MX,en-US"),item.token,market);
+            string market=WindowsMarket();
+            if(market=="")return "Comprueba tu región de Microsoft Store.";
+            var product=XboxProduct(item.token,market);
             if(product==null||!AllowedManifest(product,Get("https://storeedgefd.dsx.mp.microsoft.com/v9.0/packageManifests/"+product.id+"?Market="+market)))
                 return "Sin oferta verificada para esta región. Abre Microsoft Store.";
             if(Package(product.family)!="")return "El paquete ya está instalado. Actualiza la biblioteca.";

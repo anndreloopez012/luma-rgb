@@ -304,6 +304,11 @@ internal sealed partial class ClassicStore {
             else{offers=null;ShowOffers(0);}
         }
     }
+    void XboxMarketNote(){
+        string market=NativeStores160.WindowsMarket();
+        if(market!=Market)Note(market==""?"Comprueba la región de Windows antes de instalar.":
+            "Precios de "+Market+" · Instalación según Windows ("+market+").",Gold);
+    }
     void Price(Offer data,Offer extra){
         var price=data.Price==""?data.Store:data.Price;
         Info(data.Store.ToUpperInvariant()+"   /   "+Market,price,data.Price==""?data.Status:data.Title);
@@ -316,6 +321,7 @@ internal sealed partial class ClassicStore {
             if(extra.Release!="")Note("Lanzamiento   "+extra.Release);
         }
         if(data.Checked!="")Note("Consulta   "+data.Checked);
+        if(data.Store=="Xbox")XboxMarketNote();
     }
     void OverviewInfo(){
         if(current!=null)Price(current,current);
@@ -411,6 +417,7 @@ internal sealed partial class ClassicStore {
             Add(Symbols[4],entry.name,entry.source,"Revisar",()=>Send(pendingGame,"install"),()=>{
                 Info(pendingGame.source.ToUpperInvariant()+"   /   PC",pendingGame.name,
                     pendingGame.source=="Xbox"?"Windows administra la ubicación de las aplicaciones.":"El cliente de "+pendingGame.source+" confirma la ubicación y la licencia.");
+                if(pendingGame.source=="Xbox")XboxMarketNote();
                 Note("Revisa la solicitud en Luma antes de comenzar la descarga.");
             });
         }

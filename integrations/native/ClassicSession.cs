@@ -54,8 +54,8 @@ internal sealed partial class ClassicHost {
             if(String.IsNullOrEmpty(error))Refresh();else Announce(error);
         }catch{Announce("No se pudo añadir el juego.");}
     }
-    static Process Match(Game g){
-        int pid;var w=GetForegroundWindow();
+    static Process Match(Game g,IntPtr w){
+        int pid;
         if(w==IntPtr.Zero||GetWindowThreadProcessId(w,out pid)==0||pid<=4)return null;
         Process p=null;
         try{
@@ -66,6 +66,7 @@ internal sealed partial class ClassicHost {
         if(p!=null)p.Dispose();return null;
     }
     void Notice(string text){
+        Part<System.Windows.Controls.Button>("Notifications").Tag=true;
         log.Add(text);if(log.Count>40)log.RemoveAt(0);
         Announce(text);
     }
@@ -79,16 +80,19 @@ internal sealed partial class ClassicHost {
         if(absent<0||absent>3900)return false;
         return desktop||new[]{"steam","steamwebhelper","galaxyclient","epicgameslauncher","gamingapp"}.Contains(name);
     }
+    static bool ShouldRestore(long absent,IntPtr foreground){
+        if(foreground==IntPtr.Zero)return ReturnAllowed(absent,"",true);
+        int pid;
+        if(GetWindowThreadProcessId(foreground,out pid)==0||pid<=0)return false;
+        using(var owner=Process.GetProcessById(pid)){
+            string name=owner.ProcessName.ToLowerInvariant();
+            return ReturnAllowed(absent,name,name=="explorer"&&IsDesktop(foreground));
+        }
+    }
     void RestoreAfterGame(long absent){
         try{
             var foreground=GetForegroundWindow();
-            int pid;GetWindowThreadProcessId(foreground,out pid);
-            string name="";bool desktop=foreground==IntPtr.Zero;
-            if(pid>0)using(var owner=Process.GetProcessById(pid)){
-                name=owner.ProcessName.ToLowerInvariant();
-                if(name=="explorer")desktop=IsDesktop(foreground);
-            }
-            if(!ReturnAllowed(absent,name,desktop))return;
+            if(!ShouldRestore(absent,foreground))return;
             var window=W.Window.GetWindow(surface);
             if(window==null||foreground!=GetForegroundWindow())return;
             if(window.WindowState==W.WindowState.Minimized)window.WindowState=W.WindowState.Maximized;
@@ -101,22 +105,25 @@ internal sealed partial class ClassicHost {
             installs.Confirmed(g,action=="xbox-confirmed");Motion();return;
         }
         if(action!="play"||g.start==null||pending){Return();return;}
+        await RunSession(g,()=>ClassicRemote.Launch(g),GetForegroundWindow,RestoreAfterGame);
+    }
+    async Task RunSession(Game g,Func<string> start,Func<IntPtr> foreground,Action<long> restore){
         pending=true;music.SetActive(false);sky.SetActive(false);
         int ticket=launch.Show(g,Cover(g));
-        LoadSplash(g,ticket);
+        if(!test)LoadSplash(g,ticket);
         try{
             Notice("Abriendo "+g.name);
             ClassicSaves.Session saves=null;
-            string protection=await Task.Run(()=>ClassicSaves.Prepare(g,out saves));
+            string protection=test?"":await Task.Run(()=>ClassicSaves.Prepare(g,out saves));
             if(disposed)return;
             if(!String.IsNullOrEmpty(protection)){Notice(protection);launch.Fail(ticket,protection);return;}
-            string reason=await Task.Run(()=>ClassicRemote.Launch(g));
+            string reason=await Task.Run(start);
             if(disposed)return;
             if(!String.IsNullOrEmpty(reason)){Notice(reason);launch.Fail(ticket,reason);return;}
             var wait=Stopwatch.StartNew();long lastGameFocus=0;
-            while(!disposed&&wait.Elapsed.TotalMinutes<3){
+            while(!disposed&&wait.Elapsed.TotalSeconds<(test?12:180)){
                 await Task.Delay(430);if(disposed)return;
-                using(var p=await Task.Run(()=>Match(g))){
+                using(var p=await Task.Run(()=>Match(g,foreground()))){
                     if(disposed)return;
                     if(p==null){
                         string failed=ClassicRemote.Failure(g);
@@ -126,19 +133,20 @@ internal sealed partial class ClassicHost {
                     lastGameFocus=wait.ElapsedMilliseconds;
                     launch.Success(ticket);Observed(g.id);
                     if(onRunning!=null)onRunning(g,p.Id,p.StartTime.ToUniversalTime().Ticks);
-                    PrepareGame(g,p.Id,p.StartTime.ToUniversalTime().Ticks);ClassicCommunity.Session(g.name);
+                    PrepareGame(g,p.Id,p.StartTime.ToUniversalTime().Ticks);
+                    if(!test)ClassicCommunity.Session(g.name);
                     if(onRunning==null)lease=new GamePower(PowerMode(g));
                     try{
                         while(!disposed&&!p.HasExited){
                             await Task.Delay(580);
                             UpdateElapsed(false);
                             int front;
-                            if(GetWindowThreadProcessId(GetForegroundWindow(),out front)!=0&&front==p.Id)lastGameFocus=wait.ElapsedMilliseconds;
+                            if(GetWindowThreadProcessId(foreground(),out front)!=0&&front==p.Id)lastGameFocus=wait.ElapsedMilliseconds;
                         }
                     }finally{if(lease!=null)lease.Dispose();lease=null;EndContext();}
                     if(disposed)return;
                     if(groups[group]=="Recientes")Category(group);
-                    RestoreAfterGame(wait.ElapsedMilliseconds-lastGameFocus);
+                    restore(wait.ElapsedMilliseconds-lastGameFocus);
                     if(saves!=null&&p.HasExited){
                         var result=await Task.Run(()=>saves.Finish());
                         if(!disposed&&!String.IsNullOrEmpty(result))Notice(result);

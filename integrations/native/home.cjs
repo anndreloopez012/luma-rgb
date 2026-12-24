@@ -30,23 +30,30 @@ function one(from,to){
 function hint(name,h=31){
  return '<ContentControl Focusable="False" VerticalAlignment="Center" Height="'+h+'" Margin="0,4" ContentTemplate="{DynamicResource ButtonPrompt'+name+'}"/>';
 }
-function icon(id,label,code,w){
- const glyph=id==='Downloads'?'<Path Width="27" Height="25" Stretch="Fill" Fill="#F2F9FF" Data="M12,0 H16 V12 L21,7 L24,10 L14,20 L4,10 L7,7 L12,12 Z M0,15 H4 V21 H24 V15 H28 V24 Q28,26 26,26 H2 Q0,26 0,24 Z"/>':
- id==='Notifications'?'<Grid Width="28" Height="28"><Path Fill="#F5F9FE" Data="M12,3 A2,2 0 1 1 16,3 Q23,6 23,14 L26,21 Q26,23 24,23 H4 Q2,23 2,21 L5,14 Q5,6 12,3 M10,24 H18 A4,4 0 0 1 10,24"/><Ellipse x:Name="Unread" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="10" Height="10" Fill="{DynamicResource LumaAccent62}" Stroke="#06121E" StrokeThickness="1"/></Grid>':
- '<TextBlock FontFamily="Segoe MDL2 Assets" FontSize="28" Text="&#x'+code+';" Foreground="#F4F9FF" VerticalAlignment="Center" HorizontalAlignment="Center"/>';
- return '<Button x:Name="'+id+'" Width="'+w+'" Height="60" Focusable="False" Cursor="Hand" ToolTip="'+label+'" AutomationProperties.Name="'+label+'"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="shape" CornerRadius="21" Background="Transparent">'+glyph+'</Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="shape" Property="Background" Value="#45355A76"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>';
+function icon(id,label){
+ const glyph={
+  Downloads:'<Path Width="27" Height="25" Margin="0,-.5,0,.5" Stretch="Fill" Fill="#D4F5FF" Data="M11.75,0 H16.25 V12 L21.5,6.75 L24.5,10 L14,20.5 L3.5,10 L6.5,6.75 L11.75,12 Z M0,15.5 H4.25 V21.75 H23.75 V15.5 H28 V24 Q28,26 26,26 H2 Q0,26 0,24 Z"/>',
+  Notifications:'<Grid Width="28" Height="28"><Path Fill="White" Data="M11.5,2.5 A2.5,2.5 0 1 1 16.5,2.5 C26,6 19,15 26,21 Q27,23.25 24,23.25 H4 Q1,23.25 2,21 C9,15 2,6 11.5,2.5 M10,24.25 H18 Q18,27 14,27 Q10,27 10,24.25"/><Ellipse x:Name="Unread" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,.5,1" Width="10" Height="10" Fill="#4ACAFF"/></Grid>',
+  Menu:'<TextBlock FontFamily="Segoe MDL2 Assets" FontSize="28" Text="&#xE700;" Foreground="#F3F8FF" VerticalAlignment="Center" HorizontalAlignment="Center"/>'
+ };
+ // ClassicSession updates the button's Tag when activity changes.
+ const unread=id==='Notifications'?'<DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource Self}}" Value="True"><Setter TargetName="Unread" Property="Visibility" Value="Visible"/></DataTrigger>':'';
+ return '<Button x:Name="'+id+'" Width="68" Height="60" Focusable="False" Cursor="Hand" ToolTip="'+label+'" AutomationProperties.Name="'+label+'"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="shape" CornerRadius="21" Background="Transparent">'+glyph[id]+'</Border><ControlTemplate.Triggers>'+unread+'<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="shape" Property="Background" Value="#45355A76"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>';
 }
 function command(id,name,lead){
- // Preserve the measured spacing of the two original input presenters.
- lead='<Border Margin="'+(id==='Filters'?'2,0,-2,0':'3,0,-3,0')+'">'+lead+'</Border>';
- return '<Button x:Name="'+id+'" Cursor="Hand" Focusable="False" Margin="16,0"><Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal">'+lead+'<TextBlock Foreground="#EAF2FA" FontSize="23" Text="'+name+'" VerticalAlignment="Center" Margin="'+(id==='Filters'?'11,0,0,0':'13,0,-2,0')+'"/></StackPanel></Button>';
+ const filter=id==='Filters';
+ return '<Button x:Name="'+id+'" Cursor="Hand" Focusable="False" Margin="16,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="plate" Background="Transparent" CornerRadius="9"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="plate" Property="Background" Value="#45355A76"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal">'+lead+'<TextBlock Foreground="#F2F8FC" FontSize="23" Text="'+name+'" VerticalAlignment="Center" Margin="'+(filter?'11,0,0,0':'10,0,-1,0')+'"/></StackPanel></Button>';
 }
 one(/@sky[\s\S]*?<\/Grid>\s*<\/Grid>\s*<Border Grid.RowSpan="3" IsHitTestVisible="False">/,'<Grid x:Name="NativeSky" Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True"/>\n<Border Grid.RowSpan="3" IsHitTestVisible="False">');
-one('@status','<StackPanel Grid.Column="2" Grid.ColumnSpan="6" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0"><TextBlock x:Name="Clock" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="26" Foreground="White" Margin="4,0,20,0"/>'+icon("Downloads","Descargas","E896",68)+icon("Notifications","Notificaciones","EA8F",68)+icon("Menu","Menú","E700",68)+'</StackPanel></Grid>');
+one('@status','<StackPanel Grid.Column="2" Grid.ColumnSpan="6" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0"><TextBlock x:Name="Clock" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="26" Foreground="White" Margin="4,0,20,0"/>'+icon("Downloads","Descargas")+icon("Notifications","Notificaciones")+icon("Menu","Menú")+'</StackPanel></Grid>');
 one('@progress','<TextBlock x:Name="PART_ElemProgressIndicator" FontSize="21" Foreground="#85FFE3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Visibility="Collapsed"/>');
 one('@filter','<Grid x:Name="Filter" Visibility="Collapsed"/>');
 one('@activity','');
-one('@actions',command('GameOptions','Opciones del juego','<Grid Width="29" Height="29"><Ellipse Width="26" Height="26" Stroke="#F4F9FF" StrokeThickness="1.5"/><Path Stroke="#F4F9FF" StrokeThickness="1.8" Data="M7,10 H22 M7,14 H22 M7,18 H22"/></Grid>')+command('Filters','Filtro',hint('RS')));
+one('@actions',command('GameOptions','Opciones del juego','<Grid Width="29" Height="29" Margin="-.5,0,.5,0"><Ellipse Width="27" Height="26.5" Stroke="#F2F8FC" StrokeThickness="1.4"/><Path Stroke="#F2F8FC" StrokeThickness="2.1" Data="M6.5,10 H22.5 M6.5,14.5 H22.5 M6.5,19 H22.5"/></Grid>')+command('Filters','Filtro','<Border Margin="1,0,-1,0">'+hint('RS',30)+'</Border>'));
+// In the 1920 × 1080 viewport this outline sits on a half-pixel. Round
+// its position without shifting the label or progress indicator inside it.
+one('x:Name="trophyTile" Background="#CE101D2E" BorderThickness="1.5" BorderBrush="#77FFE5AA" CornerRadius="16" Padding="20,9"',
+    'x:Name="trophyTile" Background="#CE101D2E" BorderThickness="1.5" BorderBrush="#77FFE5AA" CornerRadius="16" Margin="0,.5,0,-.5" Padding="20,8.5,20,9.5"');
 one(/<Grid Grid.Row="1" Margin="72,0,72,0">[\s\S]*?<Grid x:Name="LumaShelf131"[^>]*\/>/,'<Grid x:Name="NativeCategories" Grid.Row="1"/><Grid x:Name="LumaShelf131" Grid.Row="2"/>');
 one('@gallery','');
 
@@ -64,6 +71,23 @@ main=main.replace(/@hint([A-Za-z]+)/g,(_,name)=>hint(name))
  .replace('SelectedGame.Game.Platforms[0].Name, FallbackValue=PC, TargetNullValue=PC','SelectedGame.Platform')
  .replace('SelectedGame.Playtime,Converter={StaticResource PlayTimeToStringConverter}','SelectedGame.Duration')
  .replace('SelectedGame.LastActivity, Converter={StaticResource DateTimeToLastPlayedConverter}','SelectedGame.LastActivity')
- .replaceAll('#69FFDB','#5AF2ED').replaceAll('#57F4DD','#5AF2ED').replaceAll('#7AE7FF','#72BFFF');
+ // Retain the original skin bindings so palette changes apply immediately
+ // to the hero controls, wordmark, collection state and keyboard hints.
+ .replace(/(<GradientStop [^>]*?Color=")#(57F4DD|7AE7FF|69FFDB|ACFFF5|65FFE0|5BFFE2|66FEDD|8EEAFF|78E4FF)"/gi,
+   (_,head,rgb)=>head+'{DynamicResource Luma'+(/^(7AE7FF|8EEAFF)$/i.test(rgb)?'Shine':'Glow')+'62}"')
+ .replace(/\b(Fill|Stroke|Background|Foreground|BorderBrush)="#(83D1FF|86E5FF|4ACAFF|9BD2FF|65FFE0|59F8DC|63F8D9|90F5FA|65FDEB|06101B|0B1523)"/gi,
+   (_,attr,value)=>{
+     const name=/^(06101B|0B1523)$/i.test(value)?'Ground':/^(83D1FF|86E5FF|4ACAFF|9BD2FF)$/i.test(value)?'Accent':'Secondary';
+     return attr+'="{DynamicResource Luma'+name+'62}"';
+   });
+const wordmark=main.match(/<Image [^>]*?Source="\{DynamicResource LumaLogo\}"[^>]*?\/>/);
+if(!wordmark)throw Error('Missing wordmark');
+one(wordmark[0],wordmark[0].slice(0,-2)+'>'+
+ '<Image.Style><Style TargetType="Image"><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>'+
+ '<Condition Binding="{Binding Source,RelativeSource={RelativeSource Self}}" Value="{x:Null}"/>'+
+ '<Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True"/>'+
+ '</MultiDataTrigger.Conditions><MultiDataTrigger.ExitActions><BeginStoryboard><Storyboard FillBehavior="Stop">'+
+ '<DoubleAnimation Storyboard.TargetProperty="Opacity" From=".25" To="1" Duration="0:0:0.24" DecelerationRatio=".85"/>'+
+ '</Storyboard></BeginStoryboard></MultiDataTrigger.ExitActions></MultiDataTrigger></Style.Triggers></Style></Image.Style></Image>');
 if(/@\w|ButtonEx|Playnite\.|StaticResource PlayTime/.test(main))throw Error('Unresolved markers or host references');
 write('ClassicHome.xaml','<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TextElement.FontFamily="Segoe UI" TextElement.FontSize="24" Background="#060B12" ClipToBounds="True"><Grid x:Name="Surface">'+main+'<Grid x:Name="Collection" Visibility="Collapsed"/><Grid x:Name="Details" Visibility="Collapsed"/><Grid x:Name="Store" Visibility="Collapsed"/><Grid x:Name="Music" Visibility="Collapsed"/><Grid x:Name="Tools" Visibility="Collapsed"/></Grid>');

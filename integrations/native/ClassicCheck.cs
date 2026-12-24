@@ -74,6 +74,7 @@ internal sealed partial class ClassicHost {
         Cards();
         ShowIdentity(item,ClassicArt.Get(item,"logo"),null,ClassicMetadata.Header(item));
         Part<TextBlock>("Clock").Text="12:14";
+        Part<Button>("Notifications").Tag=true; // Unread notice in the supplied reference.
         Compare(Capture(view,"reference"),file);
         var ticket=launch.Show(item,Cover(item),ClassicArt.Get(item,"logo"),null);
         Capture(view,"launch");
@@ -179,7 +180,9 @@ internal sealed partial class ClassicHost {
         click("LumaAwards");Require(details.Active&&lastAction=="awards","awards button");press(8192);
         click("LumaFriends");Require(details.Active&&lastAction=="friends","friends button");press(8192);
         click("Downloads");Require(installs.Active,"downloads button");press(8192);
-        click("Notifications");Require(toolOpen&&menu=="alerts","notifications button");press(8192);
+        Notice("Biblioteca lista");Require(Equals(Part<Button>("Notifications").Tag,true),"unread indicator");
+        click("Notifications");Require(toolOpen&&menu=="alerts","notifications button");
+        Require(Equals(Part<Button>("Notifications").Tag,false),"clear unread indicator");press(8192);
         click("PART_ButtonSearch");Require(grid.Typing,"search button");press(8192);press(8192);
         click("Filters");Require(toolOpen&&menu=="filter","filter button");press(8192);
         var remote=new Game("steam_87","Orbita externa","Steam","","",null){token="87"};
