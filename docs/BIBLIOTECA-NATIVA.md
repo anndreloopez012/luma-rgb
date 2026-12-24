@@ -15,12 +15,20 @@ La experiencia clásica continúa como inicio predeterminado. Abrir o cerrar la 
 
 **Recientes** requiere una sesión que Luma haya podido identificar. La vista usa imágenes locales y muestra el título si no hay carátula. Conserva las tiendas originales para la autenticación, las licencias y las actualizaciones. La selección de juegos y las rutas del usuario no se incluyen en Git ni en el instalador.
 
+## Traer tu historial
+
+Si Luma encuentra un catálogo clásico local, muestra **Importar** junto a Buscar. Desde la fila pulsa **↑**, **←** y **A**. Comprueba los totales y pulsa **A** para confirmar o **B** para salir sin guardar. El botón desaparece tras una copia correcta.
+
+- La copia añade favoritos y hasta 256 recientes sin borrar los que ya tienes. Conserva una instantánea de horas y contadores de logros. La ficha identifica estas cifras con **Al importar**. La vista previa todavía no actualiza estos contadores en vivo.
+- Solo se admiten coincidencias únicas por tienda e identificador o por consola e identificador de Luma. Un nombre parecido no basta. Se omiten títulos sin instalar, rutas, argumentos, credenciales, datos de cuenta y partidas.
+- El historial vive en el perfil local de Luma. Abrir la biblioteca o usar los datos importados no requiere ejecutar Playnite.
+
 ## Comparar antes de migrar
 
 - Prueba el mismo juego con cada lanzador y verifica inicio, mandos, partida guardada, cierre y regreso. Para conservar los datos de la partida, sal siempre desde el juego cuando sea posible.
 - Comprueba la biblioteca con varias unidades y con una memoria desconectada. Al volver a conectarla usa **Actualizar**. Luma vuelve a comprobar la instalación al iniciar un título.
 - El catálogo local y su navegación son propios. Mantén la experiencia clásica para las compras sin instalar, los logros completos, amigos, tiendas y contenidos enriquecidos. La vista previa no replica todos los complementos ni importa por defecto sus favoritos, horas o configuraciones. Los identificadores de los títulos de emulación provienen del mismo índice de Luma.
-- Antes de sustituir el inicio clásico quedan pendientes la migración optativa de datos, las integraciones de cuenta, la comprobación con instalaciones reales de cada tienda y una prueba de arranque, cierre y reanudación en un equipo limpio sin Playnite.
+- Antes de sustituir el inicio clásico quedan pendientes la migración de perfiles y preferencias por jugador, las integraciones de cuenta, la comprobación con instalaciones reales de cada tienda y una prueba de arranque, cierre y reanudación en un equipo limpio sin Playnite.
 
 ## Ajustes rápidos
 

@@ -14,6 +14,8 @@ partial class Luz {
     internal static string NativePrefs159{get{return Path.Combine(DataDir,"biblioteca-local159.json");}}
     internal sealed class NativeOrder159 {
         public List<string> favorites=new List<string>(),recent=new List<string>();
+        public bool migrated;
+        public Dictionary<string,History159> history=new Dictionary<string,History159>();
         internal void Push(string id){
             recent.Remove(id);recent.Insert(0,id);if(recent.Count>256)recent.RemoveRange(256,recent.Count-256);
         }
@@ -33,6 +35,7 @@ partial class Luz {
             if(new FileInfo(path).Length>1048576)throw new InvalidDataException();
             var data=new JavaScriptSerializer().Deserialize<NativeOrder159>(File.ReadAllText(path));
             if(data==null||data.favorites==null||data.recent==null||data.recent.Count>256||
+                data.history==null||data.history.Count>20000||data.history.Any(p=>p.Value==null||p.Key.Length>144)||
                 data.favorites.Concat(data.recent).Any(x=>String.IsNullOrEmpty(x)||x.Length>144))throw new InvalidDataException();
             return data;
         }
@@ -116,6 +119,7 @@ partial class Luz {
                 if(IsDisposed)return;
                 SetItems(items);
                 app.nativeList159=items;
+                offerImport159=!invalidPrefs&&!order.migrated&&items.Length>0&&File.Exists(ConsoleLibrary80.FileName);
             }catch{if(!IsDisposed)Say("No se pudo actualizar la biblioteca.");}
             finally{if(!IsDisposed){busy=false;Invalidate();}}
         }
@@ -197,6 +201,7 @@ partial class Luz {
             Invalidate();
         }
         void TopAction159(int index){
+            if(index==6){ReadImport159();return;}
             if(index==0)Find();else if(index==1)FullGrid();
             else if(index==2)Scan();else if(index==3)AddLocal();
             else if(index==4&&!preview)app.Panel154(true);
@@ -205,6 +210,10 @@ partial class Luz {
         internal void Input(Keys k){
             if(ending159||IsDisposed)return;
             bool ok=k==Keys.Enter||k==Keys.Space;
+            if(migration159!=null){
+                if(ok||k==Keys.Escape||k==Keys.Back)EndImport159(ok);
+                return;
+            }
             if(keyboard){
                 if(k==Keys.Escape){keyboard=false;Invalidate();return;}
                 if(k==Keys.Y){NewSearch();return;}
@@ -230,7 +239,10 @@ partial class Luz {
             if(hoverTop>=0){
                 if(ok)TopAction159(hoverTop);
                 else if(k==Keys.Down)hoverTop=-1;
-                else if(k==Keys.Left||k==Keys.Right)hoverTop=(hoverTop+6+(k==Keys.Left?-1:1))%6;
+                else if(k==Keys.Left||k==Keys.Right){
+                    int count=offerImport159?7:6;
+                    hoverTop=(hoverTop+count+(k==Keys.Left?-1:1))%count;
+                }
                 Invalidate();return;
             }
             if(detail){
@@ -254,11 +266,13 @@ partial class Luz {
         }
         bool ending159;
         protected override bool ProcessCmdKey(ref Message msg,Keys key){
+            if(migration159!=null){Input(key);return true;}
             if(keyboard&&(key>=Keys.A&&key<=Keys.Z||key>=Keys.D0&&key<=Keys.D9||key==Keys.Space)){
                 if(typed.Length<32)typed+=(char)(int)key;
                 Invalidate();return true;
             }
             if(keyboard&&key==Keys.Enter){NewSearch();return true;}
+            if(busy&&key!=Keys.Escape)return true;
             if(key==Keys.F5){Scan();return true;}
             if(key==Keys.Tab){FullGrid();return true;}
             if(key==Keys.Escape||key==Keys.Back||key==Keys.Enter||key==Keys.Space||

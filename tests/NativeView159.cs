@@ -145,6 +145,33 @@ partial class Luz {
             var previous=groups[group];
             SetItems(source.Where(item=>item.source!=previous).ToArray());
             check(group==0&&!groups.Contains(previous)&&Selected!=null,"Si desaparece la tienda elegida, volver a Instalados");
+            SetItems(source);Tab(0);
+            source[0].token="1111";source[1].token="two";source[2].token="three";
+            var classic=new[]{
+                new ConsoleLibrary80.Entry{source="Steam",storeId="1111",installed=true,favorite=true,seconds=7201,last="2020-09-08T12:00:00.0000000Z",unlocked=12,total=37},
+                new ConsoleLibrary80.Entry{source="Epic",storeId="two",installed=true,last="2021-08-09T11:00:00.0000000Z"},
+                new ConsoleLibrary80.Entry{source="GOG",storeId="three",installed=false,favorite=true},
+                new ConsoleLibrary80.Entry{source="Epic",storeId="1111",installed=true,favorite=true},
+                new ConsoleLibrary80.Entry{source=source[4].source,id=source[4].guid,installed=true,favorite=true}
+            };
+            var plan=Import159.From(source,classic);
+            check(plan.recent.SequenceEqual(new[]{source[1].id,source[0].id}),"Fechas UTC y orden de última partida");
+            check(plan.stars.Count==2&&plan.stars.Contains(source[0].id)&&plan.stars.Contains(source[4].id),"Coincidencia exacta por tienda o consola");
+            check(plan.stats.Count==1&&plan.stats[source[0].id].Caption().Contains("12 / 37"),"Las estadísticas se etiquetan como históricas");
+            check(!Import159.From(source,new[]{classic[0],classic[0]}).Any,"No resolver coincidencias ambiguas del origen");
+            check(!Import159.From(new[]{source[0],source[0]},new[]{classic[0]}).Any,"No resolver coincidencias ambiguas del destino");
+            order=new NativeOrder159();order.Star(source[4].id);order.Push(source[2].id);
+            offerImport159=true;press(up);press(left);
+            check(hoverTop==6,"Importar está a la izquierda de Buscar con la cruceta");
+            migration159=plan;
+            InspectLibrary159(check,"copia-historial");
+            press(x);press(rb);press(b);
+            check(!order.migrated&&order.favorites.Count==1&&migration159==null&&group==0,"B cancela la copia sin editar ni cambiar de colección");
+            migration159=plan;press(a);
+            check(order.migrated&&!offerImport159&&order.recent[0]==source[2].id&&order.favorites.Count==2&&order.history.Count==1,"A incorpora una única copia sin reemplazar la selección personal");
+            var saved=new System.Web.Script.Serialization.JavaScriptSerializer();
+            var round=saved.Deserialize<NativeOrder159>(saved.Serialize(order));
+            check(round.migrated&&round.history[source[0].id].seconds==7201,"Historial legible tras el reinicio sin catálogo externo");
             check(!Visible&&!frame.Enabled&&launches==0,"Prueba completa sin mostrar ventanas ni ejecutar títulos");
         }
     }

@@ -162,6 +162,14 @@ partial class Luz {
             TextAt(g,"/   Biblioteca",252,24,220,46,24,0xd3e2f4);
             var icons=new[]{0xe721,grid?0xe8fd:0xe80a,0xe72c,0xe710,0xe713,0xe711};
             var labels=new[]{"Buscar","Vista","Actualizar","Añadir","Ajustes","Salir"};
+            if(offerImport159){
+                var box=new Rectangle(507,23,157,50);
+                bool active=hoverTop==6;
+                Box(g,box,active?mint:0x123b44,246,active?mint:0x347074,24);
+                Graphic(g,0xe896,new Rectangle(517,23,39,50),active?night:mint,19);
+                TextAt(g,"Importar",558,22,103,50,19,active?night:mint,true);
+                hits[box]=ReadImport159;
+            }
             int x0=674;
             for(int n=0;n<6;n++){
                 int local=n,w=new[]{129,112,158,128,135,102}[n];
@@ -208,6 +216,9 @@ partial class Luz {
             string info=More?"Explora el catálogo completo en cuadrícula.":item==null?
                 (group==2?"Marca un juego con X para encontrarlo aquí.":group==1?"Aquí verás los juegos que abras desde Luma.":"Añade un ejecutable o actualiza la biblioteca."):
                 (star?"Favorito    /    ":"")+(order.recent.Contains(item.id)?"Jugado recientemente":"Disponible en este equipo");
+            History159 past;
+            if(!More&&item!=null&&order.history.TryGetValue(item.id,out past))
+                info=(star?"Favorito    /    ":"")+"Al importar    ·    "+past.Caption();
             TextAt(g,info,61,345+shift,820,38,23,soft);
             var play=new Rectangle(61,412,225,64);Box(g,play,mint,255,0,18);
             Graphic(g,0xe768,new Rectangle(77,412,52,64),night,23);
@@ -317,6 +328,7 @@ partial class Luz {
                 "A   "+(More?"Ver todos":Selected==null?(group==0&&term==""?"Añadir":"Instalados"):"Jugar")+"       X   Favorito       Y   Buscar       RT   "+(grid?"Fila":"Cuadrícula")+"       "+(grid?"": "↓   Opciones       ")+"B   "+(grid?"Volver":"Salir");
             TextAt(g,controls,47,831,1466,56,22,alert==""?paper:mint,true);
             if(keyboard)Keyboard(g);
+            if(migration159!=null)ImportBox159(g);
             g.Restore(state);
         }
         protected override void OnPaint(PaintEventArgs e){DrawLibrary159(e.Graphics,ClientSize.Width,ClientSize.Height,false);}
@@ -330,7 +342,7 @@ partial class Luz {
             if(action!=null)action();
         }
         protected override void OnMouseWheel(MouseEventArgs e){
-            if(!busy&&!keyboard)PointAt(at+(e.Delta<0?1:-1)*(grid?cols:1));
+            if(!busy&&!keyboard&&migration159==null)PointAt(at+(e.Delta<0?1:-1)*(grid?cols:1));
         }
     }
 }

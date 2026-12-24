@@ -10,6 +10,8 @@ BIBLIOTECA NATIVA  ·  VISTA PREVIA
 
 Abre Jugar → Luma nativa o el acceso Luma · Biblioteca nativa del menú Inicio. La biblioteca de juegos instalados funciona sin Playnite. LB y RB cambian de categoría. A abre, X guarda en Favoritos y Y busca. RT cambia entre fila y cuadrícula. En la fila pulsa ↓ y elige Energía para configurar ese juego concreto. Para añadir un ejecutable local usa Añadir y el selector de archivos. El servicio o la cuenta de cada tienda puede ser necesario. Los perfiles del lanzador clásico y sus funciones sociales siguen disponibles en Playnite.
 
+Cuando haya una biblioteca clásica en esta PC, pulsa ↑ y luego ← desde la fila de juegos para ir a Importar. A muestra los recuentos. Pulsa A para copiar una vez los favoritos, los recientes y las estadísticas que coincidan. B cancela. Los contadores se muestran como historial y conservas la lista original.
+
 CONEXIONES Y ENERGÍA
 
 Casa abre el lateral derecho. Sube desde Volumen y elige Wi-Fi, Bluetooth, Proyectar o Energía. También puedes abrir estas páginas desde Mi PC. Windows gestiona las contraseñas y los emparejamientos. Antes de apagar Bluetooth, comprueba que puedes seguir usando otro control. Proyectar ofrece los modos que admite el equipo. Si no confirmas en 15 segundos, Luma intenta restaurar la pantalla anterior.
