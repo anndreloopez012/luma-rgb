@@ -162,6 +162,19 @@ const Suite=(()=>{
     const search=node(field,'input');search.type='search';search.placeholder='Buscar un ajuste';
     search.setAttribute('aria-label',search.placeholder);search.autocomplete='off';search.spellcheck=false;
     const shortcuts=Pad62.shortcuts(intro,go,can,mixer);
+    const gestures=node(intro,'details','','tips156');
+    const guide=node(gestures,'summary','Gestos de navegación');
+    navigationIcon115(guide,'M9 13V5a2 2 0 0 1 4 0v6m0-3h2a1 1 0 0 1 1 1v2m0-2h2a1 1 0 0 1 1 1v2m0-1q3 0 2 5l-2 5h-9l-6-7q-1-4 3-2l2 2M2 6h4M4 4 2 6l2 2');
+    for(const [label,hint] of [
+      ['Cambiar de sección','Desliza por los iconos y suelta en el que quieras abrir.'],
+      ['Avanzar y volver','Desliza a los lados por un espacio libre. En Deck y Control usa la barra para no activar botones.'],
+      ['Cerrar un panel','En los paneles de consulta y las listas, desliza el título hacia abajo.'],
+      ['Volver arriba','Toca el icono de la sección que ya tienes abierta.']
+    ]){
+      const line=node(gestures,'p');
+      node(line,'strong',label);
+      node(line,'span',hint);
+    }
     const area=node(hub,'div','','library115');
     const filters=node(area,'div','','filters115');
     filters.setAttribute('role','group');filters.setAttribute('aria-label','Grupo de ajustes');
@@ -236,6 +249,7 @@ const Suite=(()=>{
         if(!b.hidden)n++;
       }
       for(const list of [quick,shortcuts])list.hidden=[...list.children].every(b=>b.hidden);
+      gestures.hidden=!!q.length;
       filters.hidden=!!q.length||controls.size===1;
       count.hidden=!q.length||n===0;empty.hidden=n>0;
       count.textContent=n===1?'1 coincidencia':n+' coincidencias';
@@ -254,7 +268,12 @@ const Suite=(()=>{
     filter();
   }
   for(const id of order115){
-    const b=button(nav,pages[id],()=>go(id));b.dataset.page=id;
+    const b=button(nav,pages[id],()=>{
+      // Reselecting a tab must not discard edits, reset the keyboard or send a second request.
+      if(id!==page)return go(id);
+      window.scrollTo({top:0,behavior:document.documentElement.classList.contains('still129')?'auto':'smooth'});
+    });b.dataset.page=id;
+    b.setAttribute('aria-label',pages[id]);
     navigationIcon115(b,paths[id]);
   }
   const metrics={fps:['FPS',''],low:['1 % low',' FPS'],cpu:['CPU',' %'],gpu:['GPU',' %'],cpuTemp:['CPU',' °C'],gpuTemp:['GPU',' °C'],ram:['RAM',' GB'],vram:['VRAM',' GB'],watts:['Potencia GPU',' W'],cpuPower:['Potencia CPU',' W'],fan:['Ventilador GPU',' %'],rpm:['Ventilador',' RPM'],pump:['Bomba',' RPM'],ping:['Red del juego',' ms'],rtt:['Móvil ↔ PC',' ms'],down:['Bajada',' Mbps'],up:['Subida',' Mbps'],download:['Descarga',' %']};
@@ -2783,6 +2802,7 @@ const Suite=(()=>{
     async function reload(){
       const reading=++reading127;
       const data=await api('library');if(!card.isConnected||!can(2)||reading!==reading127)return;
+      if(!Array.isArray(data?.apps)||!Array.isArray(data?.windows))throw Error('La biblioteca no está disponible. Pulsa Actualizar para reintentar.');
       catalogue152(data);fav=layout.favorites.slice();launcher.hidden=!available('console');
       apps=data.apps;filter.replaceChildren();sorting=false;
       from127=data.from127;to127=/^pn[0-9a-f]{32}$/.test(data.to127)?data.to127:'';

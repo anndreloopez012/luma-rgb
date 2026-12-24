@@ -1316,3 +1316,244 @@ progress.meter127::-webkit-progress-value{background:linear-gradient(90deg,var(-
   .sheet .template152,.sheet.choosePanel100>button.autoPanel152{gap:9px;padding:10px}
   .sheet :is(.template152,.linked152) .miniature60{width:48px;height:45px}
 }
+
+/* A single dock for every paired route. Portrait keeps the bottom row within
+   thumb reach. Landscape reserves the exact rail width, including the notch.
+   Rotation never rebuilds the page, keyboard or an unsaved Deck. */
+body[data-page]:has(#controls:not([hidden])){
+  --gutter156:clamp(9px,1.4vw,18px);
+  --edgeL156:max(var(--gutter156),env(safe-area-inset-left));
+  --edgeR156:max(var(--gutter156),env(safe-area-inset-right));
+  --edgeB156:max(8px,env(safe-area-inset-bottom));
+  --edgeT156:max(8px,env(safe-area-inset-top));
+  --rail156:clamp(67px,8.25vw,86px);
+  --limit156:1150px;
+  & header:before{
+    background:radial-gradient(ellipse closest-side at 25% 36%,color-mix(in srgb,var(--mist56) 12%,transparent),transparent);
+    inset:-26px -6px -38px
+  }
+  & header h1{white-space:nowrap}
+  & main #nav{
+    gap:3px;padding:5px;border-radius:22px;isolation:isolate;z-index:10;
+    box-shadow:inset 0 1px #ffffff0a,0 4px 22px #03061854;
+    background:linear-gradient(150deg,color-mix(in srgb,var(--a62) 8%,var(--panel62)),color-mix(in srgb,var(--base62) 85%,var(--panel62)));
+    border:1px solid color-mix(in srgb,var(--a62) 24%,#252a40)
+  }
+  & main #nav button{
+    color:#bec6df;line-height:1.2;flex:1 1 0;min-width:0;min-height:0;
+    flex-direction:column;gap:4px;font-weight:550;letter-spacing:-.15px;
+    font-size:clamp(10.5px,2.9vw,12px);padding:3px 0;border-radius:16px
+  }
+  & main #nav svg{width:21px;height:21px;stroke-width:1.75;flex:none}
+  & main #nav button:is([aria-current=page],.child115){
+    color:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a62) 34%,transparent);
+    background:linear-gradient(150deg,color-mix(in srgb,var(--a62) 32%,var(--panel62)),color-mix(in srgb,var(--a62) 12%,var(--panel62)))
+  }
+  & main #nav button:is([aria-current=page],.child115):after{
+    content:"";position:absolute;bottom:1px;height:2px;left:33%;right:33%;border-radius:4px;
+    background:var(--pop62);box-shadow:0 0 9px color-mix(in srgb,var(--pop62) 55%,transparent)
+  }
+  & main #nav button.aim156{
+    background:color-mix(in srgb,var(--pop62) 18%,transparent);
+    box-shadow:inset 0 0 0 1px var(--pop62);color:var(--ink)
+  }
+  & main #nav button:focus-visible{outline-offset:0}
+  & main #nav.scrub156{touch-action:pinch-zoom;user-select:none;-webkit-user-select:none}
+  & #suite #deckBody .chooseDeck100 span{line-height:1.25}
+}
+dialog:is(.feed71,.inventory511,.console100,.health71,.metric71,.mixer100)>.dialog55,
+dialog.pickDialog52>.row:first-child{touch-action:pan-x pinch-zoom;user-select:none;-webkit-user-select:none}
+#suite .equipment115 .tips156{margin:9px 0 0;line-height:1.45}
+#suite .equipment115 .tips156 summary{
+  display:flex;align-items:center;gap:8px;min-height:42px;list-style:none;cursor:pointer;
+  font-size:13px;color:var(--light);font-weight:600;padding:3px 4px
+}
+#suite .equipment115 .tips156 summary::-webkit-details-marker{display:none}
+#suite .equipment115 .tips156 svg{width:19px;height:19px;stroke-width:1.6}
+#suite .equipment115 .tips156 summary:after{
+  content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 5px 0 auto
+}
+#suite .equipment115 .tips156[open] summary:after{transform:rotate(225deg);margin-top:3px}
+#suite .equipment115 .tips156 p{font-size:13px;color:var(--muted115);padding-left:12px;border-left:2px solid var(--edge62);margin-left:12px}
+#suite .equipment115 .tips156 strong{color:var(--ink);display:block}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.still129) #nav button{transition:color .16s,transform .16s,box-shadow .16s}
+  html:not(.still129) #nav button[aria-current=page] svg{animation:select156 .28s cubic-bezier(.2,.7,.3,1)}
+  @keyframes select156{0%{transform:scale(.84)}55%{transform:scale(1.09)}100%{transform:none}}
+}
+@media(orientation:portrait){
+  body[data-page]:has(#controls:not([hidden])){
+    & main #nav{height:66px}
+    & main{padding-inline:var(--edgeL156) var(--edgeR156)}
+    &:not([data-page="2"],[data-page="5"]) main{
+      padding-bottom:calc(85px + var(--edgeB156))
+    }
+    &:not([data-page="2"],[data-page="5"]) main #nav{
+      position:fixed;inset:auto var(--edgeR156) var(--edgeB156) var(--edgeL156);max-width:954px;margin-inline:auto
+    }
+    & #message{bottom:calc(70px + var(--edgeB156));width:min(94%,440px)}
+  }
+}
+@media(orientation:landscape) and (min-width:480px){
+  body[data-page]:has(#controls:not([hidden])){
+    & main{
+      max-width:var(--limit156);width:100%;padding-inline:var(--edgeL156) calc(var(--edgeR156) + var(--rail156) + var(--gutter156));
+      padding-block:var(--edgeT156) var(--edgeB156)
+    }
+    & main #nav{
+      position:fixed;inset:var(--edgeT156) max(var(--edgeR156),calc((100% - var(--limit156)) / 2 + var(--edgeR156))) var(--edgeB156) auto;
+      display:flex;flex-direction:column;width:var(--rail156);padding:4px;margin-block:auto;
+      max-height:510px;height:calc(100% - var(--edgeT156) - var(--edgeB156))
+    }
+    & main #nav button{font-size:clamp(11px,1.36vw,13px);padding:0 2px}
+    & main #nav button:is([aria-current=page],.child115):after{
+      inset:29% 1px 29% auto;width:3px;height:auto
+    }
+    & main #nav svg{height:clamp(18px,4.9dvh,25px);width:clamp(18px,4.9dvh,25px)}
+    & main #controls{min-width:0;margin-block:0}
+    & main #suite{min-width:0}
+    & header{margin:0 0 12px}
+    & #message{bottom:var(--edgeB156);width:min(55%,440px)}
+    & .eventPopup71{max-width:min(58vw,420px)}
+    & #suite .equipment115{margin-top:0;gap:14px}
+    & #suite .equipment115 .group42 details.tool{scroll-margin-top:var(--edgeT156);scroll-margin-bottom:16px}
+    & #suite .equipment115 .more42{top:var(--edgeT156)}
+  }
+  #suite .equipment115 .head115{gap:8px}
+  #suite .equipment115 .head115 h2{font-size:21px}
+  #suite .equipment115 .jumps62 button{min-height:111px}
+  #suite .equipment115 .jumps62 button>svg{width:67px;height:50px}
+  #suite .equipment115 .filters115 button{padding-inline:5px}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-height:540px){
+  body[data-page]:has(#controls:not([hidden])){
+    & header{margin-bottom:8px;padding:0}
+    & header h1{font-size:19px}
+    & header button:is(.device511,.toggle62){min-height:38px;padding-inline:9px}
+    & header .logo{width:24px;height:24px}
+    & header .logo:before{width:15px;height:15px}
+    & main #nav{padding:4px;gap:2px;border-radius:19px}
+    & main #nav button{gap:3px;border-radius:14px}
+    & .equipment115 .jumps62{margin-top:9px;gap:7px}
+    & .equipment115 .jumps62 button{min-height:92px;padding:9px}
+    & .equipment115 .jumps62 button>svg{height:38px;width:50px}
+    & .equipment115 .jumps62 strong{font-size:14px}
+    & .equipment115 .jumps62 small{font-size:11px}
+    & .equipment115 .group42 details.tool summary{min-height:60px;padding-block:6px}
+    & .equipment115 .group42 h4{margin:10px 4px 7px}
+    & .equipment115 .tips156{margin-top:3px}
+    & .equipment115 .filters115 button{min-height:38px}
+    & .equipment115 .tips156 summary{min-height:38px}
+  }
+  #suite #deckBody .stage60 .deckGrid{gap:6px}
+  #suite #deckBody .stage60 .deckGrid .padKey{border-radius:13px}
+  #suite .remote51 .switch51 button{min-height:38px}
+  #suite .remote51 .surface51 .target51{display:none}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-width:680px){
+  body[data-page]:has(#controls:not([hidden])) header .prism56{display:none}
+  body[data-page]:has(#controls:not([hidden])) header #status.online{position:static;font-size:0;flex:none;width:10px;height:10px;overflow:hidden;background:var(--pop62);padding:0}
+}
+@media(orientation:landscape) and (max-height:290px){
+  body[data-page]:has(#controls:not([hidden])) main #nav button{font-size:0;gap:0}
+  body[data-page]:has(#controls:not([hidden])) main #nav svg{width:17px;height:17px}
+}
+@media(orientation:landscape) and (min-width:480px) and (min-height:600px){
+  body[data-page]:has(#controls:not([hidden])) main{padding-block:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-bottom))}
+}
+
+/* The library prioritizes search, the current game and the first playable
+   results on small screens. The totals remain accessible below the list. */
+#suite .games42{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);align-items:center}
+#suite .games42>*{min-width:0}
+#suite .games42 .filters42{margin-top:8px;gap:5px;padding:0 0 1px}
+#suite .games42 .filters42 button{padding:6px 13px}
+#suite .games42 .filters42 button[aria-pressed=true]{background:var(--light);color:#121725}
+#suite .games42 .library .row{margin:12px 2px 9px}
+#suite .games42 .libStats71{padding-block:11px}
+#suite .keys62{grid-template-rows:repeat(3,15px)}
+@media(max-width:739px),(max-height:625px){
+  #suite .games42 .libStats71{order:1}
+  #suite .consoleBar100 button{border-radius:15px;padding-block:8px}
+  #suite .consoleBar100 .mark55{width:31px;height:31px}
+  #suite .consoleBar100 strong{font-size:14px}
+  #suite .consoleBar100 small{font-size:11px}
+}
+@media(min-width:612px){
+  #suite .games42:has(.platform100:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(191px,35%);column-gap:8px}
+  #suite .games42 .platform100{margin:0}
+  #suite .games42 .platform100 .pick52{min-height:47px}
+  #suite .games42 :is(.filters42,.libStats71,.library){grid-column:1/-1}
+  #suite .games42 .library .keys:not(.sortFav){grid-template-columns:repeat(auto-fit,minmax(min(242px,100%),1fr))}
+}
+@media(orientation:landscape) and (min-width:480px){
+  #suite .padArt62{top:var(--edgeT156)}
+  #suite .remote51{width:min(100%,910px)}
+  #suite .equipment115 .more42:has(.tips156[open]){position:static}
+  #suite .consoleBar100 button{padding:8px;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:start;gap:2px 7px}
+  #suite .consoleBar100 .mark55{grid-row:1/3}
+  #suite .games42 .library .pair[data-brand] .launch42{gap:9px;padding:8px}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-height:625px){
+  body[data-page="3"] #suite,body[data-page="1"] #suite{gap:9px}
+  #suite .consoleBar100{gap:6px}
+  #suite .consoleBar100 button{padding:5px 7px}
+  #suite .library55 h2,#suite .monitorHeading71 .heading42{font-size:22px}
+  #suite .library55 .mark55{width:32px;height:32px}
+  #suite .games42 .filters42 button{font-size:12px;padding-inline:11px;min-height:40px}
+  #suite .games42 .library .pair[data-brand] .launch42 .case120{width:66px;height:99px;--band:16px}
+  #suite .games42 .library .pair[data-brand] .ribbon120.long120{font-size:8px}
+  #suite #gameInfo{padding:12px}
+  #suite #gameInfo .mark55{display:none}
+  #suite #gameInfo .row>div{padding:0}
+  #suite #gameInfo .big{font-size:18px}
+  #suite #loadChart{padding:12px}
+  #suite #loadChart svg{height:68px}
+  #suite .sections42 button{min-height:38px}
+  #suite #liveTiles .meter{padding:10px 12px;min-height:70px}
+}
+@media(orientation:landscape) and (min-width:740px){
+  body[data-page="3"] #suite:has(.consoleBar100:not(:empty)){
+    grid-template-columns:minmax(0,35fr) minmax(0,65fr);align-items:center
+  }
+  body[data-page="3"] #suite .library55:has(~.consoleBar100:not(:empty)){grid-column:1;grid-row:1;gap:6px}
+  body[data-page="3"] #suite .library55 .primary{padding-inline:8px}
+  body[data-page="3"] #suite .consoleBar100:not(:empty){grid-column:2;grid-row:1}
+  body[data-page="3"] #suite #windowSwitch,body[data-page="3"] #suite #windowSwitch+.card{align-self:stretch}
+  body[data-page="1"] #suite:has(#loadChart:not([hidden])) #gameInfo,
+  body[data-page="1"] #suite #loadChart{grid-column:span 1;align-self:stretch}
+}
+@media(orientation:landscape) and (min-width:740px) and (max-width:910px){
+  #suite .consoleBar100 button{padding:7px;gap:3px 5px}
+  #suite .consoleBar100 .mark55{width:28px;height:28px}
+  #suite .consoleBar100 strong{font-size:13px}
+  #suite .consoleBar100 small{font-size:11px}
+  body[data-page="3"] #suite .library55 .mark55{display:none}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-width:611px){
+  #suite .games42 .platform100{margin:6px 0 0}
+  #suite .consoleBar100 strong{font-size:13px}
+  #suite .consoleBar100 .mark55{width:26px;height:26px}
+  #suite .games42 .filters42{margin-top:6px}
+}
+
+/* A short tile can use its width for the symbol. Leave the four resize
+   handles clear and keep labels centred when there is no icon. */
+@container (min-width:113px) and (max-height:64px){
+  #suite #deckBody .stage60 .deckGrid:not(.design52) .padKey:not([data-metric])>svg:not(.trend57){
+    display:block;position:absolute;left:6%;top:50%;transform:translateY(-50%);
+    width:min(17cqw,60cqh);height:min(17cqw,60cqh)
+  }
+  #suite #deckBody .stage60 .deckGrid:not(.design52) .padKey:not([data-metric])>svg+span{
+    margin-left:21%;max-width:74%;font-size:clamp(11px,min(10cqw,36cqh),14px)
+  }
+}
+@container (min-width:155px) and (min-height:65px) and (max-height:106px){
+  #suite #deckBody .stage60 .deckGrid .padKey>span{font-size:clamp(12px,19cqh,15px)}
+  #suite #deckBody .stage60 .deckGrid .padKey[data-metric]>.value57{font-size:clamp(15px,min(calc(130cqw / var(--chars102,5)),30cqh),26px)}
+}
+@media(orientation:landscape) and (min-width:520px) and (max-height:256px){
+  body[data-page]:has(#controls:not([hidden])) main #nav{gap:1px;padding:2px;border-radius:12px}
+  body[data-page]:has(#controls:not([hidden])) main #nav button{border-radius:9px}
+  body[data-page]:has(#controls:not([hidden])) main #nav svg{height:min(17px,10dvh)}
+}
