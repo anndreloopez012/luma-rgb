@@ -61,7 +61,7 @@ partial class Luz {
         if(!NamedApp152(command))return command;
         var snapshot=sharedShelf152;
         if(snapshot!=null)return snapshot.byId.ContainsKey(command)?command:fallback;
-        if(command=="console")return command;
+        if(command=="console")return File.Exists(PlaynitePath)?command:fallback;
         if(command=="xbox")return XboxAvailable152()?command:fallback;
         if(command=="steam")return SteamAvailable152()?command:fallback;
         return command=="discord"&&(ProtocolAvailable152("discord")||File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Discord\Update.exe")))?command:fallback;

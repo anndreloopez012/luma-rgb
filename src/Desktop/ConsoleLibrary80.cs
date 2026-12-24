@@ -12,7 +12,6 @@ internal static class ConsoleLibrary80 {
     #pragma warning disable 0649 // Filled by JavaScriptSerializer from the Playnite snapshot.
     public sealed class Entry {
         public string id,name,source,platform,last,storeId,cover;
-        internal NativeLibrary159.Entry native160;
         public bool installed,favorite,downloading;
         public long seconds,size;
         public string drive;
@@ -97,18 +96,11 @@ internal static class ConsoleLibrary80 {
     static readonly object artGate=new object();
     static readonly Dictionary<string,byte[]> art=new Dictionary<string,byte[]>();
     internal static byte[] Cover(Entry e){
-        if(e==null)return null;
-        string file=e.cover;
-        if(e.native160==null){
-            if(!Allowed(file,Covers))return null;
-        }else{
-            file=NativeStores160.ResolveImage(e.native160.cover);
-            if(!NativeLibrary159.LocalFile(file,24<<20))return null;
-        }
+        if(e==null||!Allowed(e.cover,Covers))return null;
         lock(artGate)try{
-            string key=e.id+"|"+file+"|"+File.GetLastWriteTimeUtc(file).Ticks;byte[] data;
+            string key=e.id+"|"+e.cover+"|"+File.GetLastWriteTimeUtc(e.cover).Ticks;byte[] data;
             if(art.TryGetValue(key,out data))return data;
-            using(var input=File.OpenRead(file))
+            using(var input=File.OpenRead(e.cover))
             using(var image=Image.FromStream(input,false,false)){
                 if(image.Width<=0||image.Height<=0||(long)image.Width*image.Height>18000000)return null;
                 double scale=Math.Min(216d/image.Width,320d/image.Height);
@@ -129,10 +121,7 @@ partial class Luz {
     long imported80;
     volatile Dictionary<string,ConsoleLibrary80.Entry> covers80=new Dictionary<string,ConsoleLibrary80.Entry>();
     static Shelf102 Import80(List<Shortcut> library){
-        var source=nativeShelf160;
-        if(source==null)return MergeCatalog152(library,new ConsoleLibrary80.Catalog());
-        library.RemoveAll(x=>x.source=="Steam"&&!x.downloading||x.source=="Epic");
-        return MergeCatalog152(library,source);
+        return MergeCatalog152(library,ConsoleLibrary80.Read());
     }
     static Shelf102 MergeCatalog152(List<Shortcut> library,ConsoleLibrary80.Catalog cat){
         var existing=library.GroupBy(a=>a.id).ToDictionary(g=>g.Key,g=>g.First());
@@ -152,7 +141,7 @@ partial class Luz {
             }
             app.game=e;app.favorite=e.favorite;app.platform=e.platform;app.seconds=e.seconds;app.plays=e.plays;app.last=e.last;
             app.unlocked=e.unlocked;app.total=e.total;app.downloading|=e.downloading;
-            app.cover=!String.IsNullOrEmpty(e.cover)&&(e.native160!=null||new[]{".jpg",".jpeg",".png"}.Any(x=>e.cover.EndsWith(x,StringComparison.OrdinalIgnoreCase)));
+            app.cover=!String.IsNullOrEmpty(e.cover)&&new[]{".jpg",".jpeg",".png"}.Any(x=>e.cover.EndsWith(x,StringComparison.OrdinalIgnoreCase));
             if(app.cover)pictures[app.id]=e;
         }
         return new Shelf102(library,pictures,cat.stamp,cat.invalid);

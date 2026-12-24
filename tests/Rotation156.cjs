@@ -70,6 +70,6 @@ const replies={state,layout,events:{events:[]},wake:{ready:false},stats:{sampleU
     await rotate(390,844);await rotate(844,390);await nav(5);
     assert.equal(await page.locator('.compose51 textarea').inputValue(),'Borrador');
     assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-    console.log('PASS Luma 16.0 · rail, dock, safe insets, rotation, Deck editing, unsent text');
+    console.log('PASS Luma 15.6 · rail, dock, safe insets, rotation, Deck editing, unsent text');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

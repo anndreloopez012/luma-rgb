@@ -60,10 +60,10 @@ partial class Luz {
                 m.Navigate(Keys.Enter);m.Inspect(check,"system");m.Navigate(Keys.Down);m.Navigate(Keys.Enter);
                 check(m.page=="sleep"&&m.entries[m.selected].id=="cancel","Confirmación segura");m.Inspect(check,"sleep");
                 m.Navigate(Keys.Escape);m.Navigate(Keys.Escape);m.Navigate(Keys.Up);m.Navigate(Keys.Up);m.Navigate(Keys.Enter);m.Inspect(check,"more");
-                check(m.page=="more","Abre Más en la biblioteca");
+                check(m.page=="more","Abre Más en Playnite");
                 var deep=m.entries.Select(x=>x.id).ToArray();
                 m.Navigate(Keys.Escape);check(m.page==""&&m.entries[m.selected].id=="more","Recuperar el foco en Más");
-                check(!routes154.Select(LibraryRoute160).Where(x=>x!="Classic").Except(deep.Concat(m.entries.Select(x=>x.id))).Any(),"Todas las rutas del lanzador tienen acceso");
+                check(!routes154.Where(x=>x!="Classic").Except(deep.Concat(m.entries.Select(x=>x.id))).Any(),"Todas las rutas de Playnite tienen acceso");
                 m.inGame=true;m.Populate("");
                 check(m.entries.Count==6&&m.entries[0].id=="resume"&&!m.entries.Any(x=>x.id=="Store"),"Durante una partida ocultar rutas no disponibles");
                 m.CheckMatch156(check);

@@ -8,7 +8,7 @@ async function run(browser,width,height){
   const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,serviceWorkers:'block',reducedMotion:'reduce'});
   try{
     const page=await ctx.newPage(),errors=[],calls=[];
-    const state={access:255,inventory66:1,lighting66:1,deckScope:'fixture_user_a',on:true,rgb:true,media:true,color:0x228855,brightness:65,leds:14,mode:2,game:false,revision:1,backend:'Prueba',consoleName:'Luma'};
+    const state={access:255,inventory66:1,lighting66:1,deckScope:'fixture_user_a',on:true,rgb:true,media:true,color:0x228855,brightness:65,leds:14,mode:2,game:false,revision:1,backend:'Prueba',consoleName:'Playnite'};
     const zone={id:0,category:0,name:'GPU de prueba',level:70,color:-1,regional:0,off:false,grouped:false};
     const pad={provider:'vigem',mode:'switch',connected:true,family:'switch',profiles:[],device:'Mando de prueba'};
     let layout={revision:1,favorites:[],panels:[{name:'home',rows:2,cols:2,keys:[
@@ -79,7 +79,7 @@ async function run(browser,width,height){
     await press('Guardar');await see('.editDeck');
     assert.equal(layout.panels[0].cols,3);
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),draft),null);
-    await press('Juegos');await see('.launch42');await press('Luma');
+    await press('Juegos');await see('.launch42');await press('Playnite');
     assert.equal(count('open','console'),1);
     await press('Favorito · Juego de prueba');
     await see('.library [aria-pressed=true]');assert.deepEqual(layout.favorites,['fixture']);
@@ -163,7 +163,7 @@ async function run(browser,width,height){
     });
     assert.deepEqual(qr,[true,false,false,false]);
     assert.deepEqual(errors,[]);
-    console.log('PASS',width+'x'+height,'sesión, permisos, Deck, favoritos, Luma, audio, RGB, teclado, Mando y QR');
+    console.log('PASS',width+'x'+height,'sesión, permisos, Deck, favoritos, Playnite, audio, RGB, teclado, Mando y QR');
   }finally{await ctx.close();}
 }
 (async()=>{

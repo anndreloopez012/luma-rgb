@@ -74,7 +74,7 @@ partial class Luz {
                 "app/"+app+"/guides/?browsefilter=toprated&l=spanish"+(spanish?"&requiredtags%5B%5D=Spanish":"");
             if((int)ServicePointManager.SecurityProtocol!=0&&(ServicePointManager.SecurityProtocol&SecurityProtocolType.Tls12)==0)ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             var r=(HttpWebRequest)WebRequest.Create("https://steamcommunity.com/"+path);
-            r.AllowAutoRedirect=false;r.Timeout=r.ReadWriteTimeout=8500;r.UserAgent="Luma/16.0";
+            r.AllowAutoRedirect=false;r.Timeout=r.ReadWriteTimeout=8500;r.UserAgent="Luma/15.6";
             r.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
             using(token.Register(r.Abort))
             using(var response=(HttpWebResponse)r.GetResponse()){

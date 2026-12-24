@@ -22,7 +22,7 @@ function extras(kind,name,labels){return {id:kind,kind,name,manual:false,labels,
 const lights={parts:[],normal:0x55ffaa,extras:[extras(5,'Teclado RGB','Q W E R T Y U I O P A S D F G H J K L'.split(' ')),extras(6,'Mouse RGB',['Logo']),extras(12,'Auriculares',['A'])]};
 const files=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 for(const m of files.matchAll(/(?:href|src)="(.*?\?v=\d+)"/g)){
-  assert.ok(m[1].endsWith('?v=1600'));
+  assert.ok(m[1].endsWith('?v=1560'));
   assert.ok(fs.existsSync(path.join(dir,m[1].split('?')[0])));
 }
 async function run(browser,width,height,access=255){

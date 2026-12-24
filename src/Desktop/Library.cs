@@ -95,7 +95,7 @@ partial class Luz
         public bool icon102 {get{return target!=null&&(source=="Aplicaciones"||source=="Mis accesos");}}
         public bool web102 {get{return id=="spotify"&&target=="https://open.spotify.com/";}}
         public string session127 {get{return game==null?"":ConsoleLibrary80.Key(game.id);}}
-        public bool review127 {get{return game!=null&&(!installed||downloading)&&(game.native160!=null||ConsoleName=="Playnite");}}
+        public bool review127 {get{return game!=null&&(!installed||downloading)&&ConsoleName=="Playnite";}}
         internal int steam127=-1;
         public int percent127 {get{
             int n=steam127>=0?steam127:game==null?-1:game.percent127??-1;
@@ -132,13 +132,13 @@ partial class Luz
     internal static string ConsoleNameFor(string selected,bool installed){
         return installed?"Playnite":"Biblioteca";
     }
-    internal static string ConsoleName{get{return "Luma";}}
+    internal static string ConsoleName{get{return ConsoleNameFor(null,File.Exists(PlaynitePath));}}
 
     static Shelf102 Collect102()
     {
         var library=new List<Shortcut>();
         if(XboxAvailable152())AddTo102(library, "Xbox", "Aplicaciones", @"shell:AppsFolder\Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App", "xbox");
-        AddTo102(library,"Luma","Aplicaciones",System.Windows.Forms.Application.ExecutablePath,"console");
+        if(File.Exists(PlaynitePath))AddTo102(library,"Playnite","Aplicaciones",PlaynitePath,"console");
         if(SteamAvailable152())AddTo102(library, "Steam", "Aplicaciones", "steam://open/games", "steam");
         using (var spotify = Registry.ClassesRoot.OpenSubKey("spotify"))
             AddTo102(library, "Spotify", "Aplicaciones", spotify == null ? "https://open.spotify.com/" : "spotify:", "spotify");
@@ -216,7 +216,7 @@ partial class Luz
     {
         if(String.IsNullOrEmpty(id))return false;
         var shelf=currentShelf102;
-        if(shelf==null||shelf.stamp!=ShelfStamp160||DateTime.UtcNow-shelf.created>TimeSpan.FromSeconds(12))shelf=Acquire102(true);
+        if(shelf==null||shelf.stamp!=ConsoleLibrary80.Read().stamp||DateTime.UtcNow-shelf.created>TimeSpan.FromSeconds(12))shelf=Acquire102(true);
         Shortcut app;
         if(shelf==null||!shelf.byId.TryGetValue(id,out app))return false;
         if(app==null||!app.installed||app.downloading)return false;
@@ -225,9 +225,16 @@ partial class Luz
             try{if(!SteamReady102(app.manifest102,File.ReadAllText(app.manifest102),VdfId102(app.target),out busy)||busy)return false;}
             catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}
         }
-        if(app.id=="console"){BeginInvoke((Action)OpenNative159);return true;}
-        if(app.game!=null&&app.game.native160!=null)return ViaNative160(app.game.native160,false);
         if(app.game!=null&&(app.target==null||ConsoleName=="Playnite"&&app.game.installed&&File.Exists(PlaynitePath)))return Play80(app);
+        if(app.id=="console"&&app.target==PlaynitePath){
+            if(!File.Exists(PlaynitePath))return false;
+            var launcher=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"Integraciones\Playnite\LumaInicio.exe");
+            bool guarded=File.Exists(launcher)&&!DeckRunning140();
+            Process.Start(new ProcessStartInfo(guarded?launcher:PlaynitePath,guarded?"--biblioteca":"--startfullscreen --hidesplashscreen"){
+                WorkingDirectory=Path.GetDirectoryName(guarded?launcher:PlaynitePath),UseShellExecute=false
+            });
+            return true;
+        }
         if (app.target.StartsWith("shell:"))
             Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), app.target);
         else
@@ -252,8 +259,7 @@ partial class Luz
 
     // The paired device passes an opaque catalog key, never a URI, destination
     // or command. Playnite rechecks visibility/state and still needs local consent.
-    bool Review127(Shortcut item){
-        if(item!=null&&item.review127&&item.game.native160!=null)return ViaNative160(item.game.native160,true);
+    static bool Review127(Shortcut item){
         if(item==null||!item.review127||!File.Exists(PlaynitePath)||Smart115.ConsoleGames(stream115).Length!=0)return false;
         ConsoleLibrary80.Entry game;
         if(!ConsoleLibrary80.Read().items.TryGetValue(item.session127,out game)||game.id!=item.game.id)return false;

@@ -12,7 +12,8 @@ partial class Luz {
         if(DateTime.UtcNow<nextLibrary80)return;
         nextLibrary80=DateTime.UtcNow.AddSeconds(5);
         try{
-            long stamp=ShelfStamp160;
+            var f=new FileInfo(ConsoleLibrary80.FileName);
+            long stamp=f.Exists?f.LastWriteTimeUtc.Ticks:0;
             if(stamp==imported80)return;
             LoadLibrary(); Render();
         }catch(IOException){}catch(UnauthorizedAccessException){}
@@ -109,7 +110,7 @@ partial class Luz {
         if(fav)Ico(0xe735,x+255,y+18,14,C(0xffcb77));
         Title54(g,app.source,new Rectangle(x+66,y+6,170,20),12,ink,true);
         Title54(g,app.name,new Rectangle(x+66,y+24,180,32),16,white,true);
-        string detail=app.downloading?"En descarga":!app.installed?"Ver en Luma":app.seconds>0?
+        string detail=app.downloading?"En descarga":!app.installed?"Ver en Playnite":app.seconds>0?
             (app.seconds<3600?Math.Max(1,app.seconds/60)+" min":(app.seconds/3600d).ToString("0.#")+" h"):
             app.source=="Aplicaciones"?"Abrir":"Listo para jugar";
         if(app.total>0&&app.installed)detail+="   ·   "+app.unlocked+"/"+app.total+" logros";

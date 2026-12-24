@@ -28,8 +28,8 @@ partial class Luz {
             all.Add(new Link115{group=g,glyph=i,name=title,detail=copy,words=terms,open=go});
         bool rgb=edition110.Has("lighting"),mobile=edition110.Has("mobile"),pad=edition110.Has("controllers");
         bool console=System.IO.File.Exists(PlaynitePath);
-        add(0,0xe7fc,"Biblioteca","Jugar a pantalla completa en Luma","consola jugar amigos logros tienda sofa salón nativa",OpenNative159);
-        if(console)add(5,0xe8f1,"Playnite","Abrir el lanzador clásico","alternativa compatibilidad clásico",()=>Route154("Classic"));
+        add(0,0xe7fc,"Biblioteca",console?"Abrir Playnite a pantalla completa":"Añadir Playnite a esta PC","consola jugar amigos logros tienda sofa salón",()=>{if(console)Route154("Home");else Modules123();});
+        add(0,0xe8f1,"Luma nativa","Biblioteca local en vista previa","lanzador juegos nativos sin playnite consola",OpenNative159);
         add(3,0xe8f1,"Mis juegos","Buscar en la biblioteca y favoritos","steam epic gog xbox recientes instalados juegos playnite",()=>Navigate57(3));
         add(0,0xe73e,"Preparar partida","Revisar mandos, sonido y conexión","chequeo jugadores amigos local streaming prueba antes",Prepare152);
         add(0,0xe839,"Streaming",edition110.handheld?"Recibir juegos del escritorio":"Compartir juegos con Moonlight","transmision sunshine winpollo",()=>RunModule110("Stream110"));

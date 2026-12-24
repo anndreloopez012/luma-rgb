@@ -21,10 +21,8 @@ partial class Luz {
         GameExit155.NativeSession159=(image,pid,born)=>pid==nativePid159&&born==nativeBirth159&&
             NativeLibrary159.Active(image,pid,born)!=null;
         if(start)BeginInvoke(new Action(OpenNative159));
-        else BeginInvoke(new Action(LoadShelf160));
     }
     void EndLibrary159(){
-        if(currentTitle160!="")Presence160("");
         GameExit155.NativeSession159=null;
         if(libraryWait159!=null)libraryWait159.Unregister(null);
         if(librarySignal159!=null)librarySignal159.Dispose();
@@ -34,7 +32,7 @@ partial class Luz {
         return new ConsoleLibrary80.Entry{id=x.guid,name=x.name,source=x.source,platform=x.source,installed=true};
     }
     ConsoleLibrary80.Entry[] PowerSources159(){
-        if(HasNative159||nativeList159.Length>0)return nativeList159.Select(AsLocal159).ToArray();
+        if(HasNative159)return nativeList159.Select(AsLocal159).ToArray();
         return ConsoleLibrary80.Read().items.Values.Where(x=>x.installed&&!x.downloading).ToArray();
     }
     long nativeBirth159;
@@ -46,9 +44,9 @@ partial class Luz {
     string[] RunningNative159(){
         if(nativePid159>0){
             try{using(var proc=Process.GetProcessById(nativePid159))
-                if(proc.StartTime.ToUniversalTime().Ticks==nativeBirth159&&!proc.HasExited){ObserveSession160();return new[]{nativeGame159};}
+                if(proc.StartTime.ToUniversalTime().Ticks==nativeBirth159&&!proc.HasExited)return new[]{nativeGame159};
             }catch{}
-            nativePid159=0;nativeGame159="";NativeStopped160();
+            nativePid159=0;nativeGame159="";
         }
         if(nativeList159.Length==0||nativeRequest159==""||DateTime.UtcNow>nativeDeadline159)return new string[0];
         var h=ProfileWindow154(GetForegroundWindow());
@@ -60,7 +58,7 @@ partial class Luz {
                 if(game!=null&&game.id==entry.guid&&game.pid==pid){
                     nativePid159=pid;nativeBirth159=game.born;nativeGame159=ConsoleLibrary80.Key(game.id);
                     nativeRequest159="";
-                    NativeStarted160(entry);
+                    if(HasNative159)native159.Played159(entry.id);
                     return new[]{nativeGame159};
                 }
             }

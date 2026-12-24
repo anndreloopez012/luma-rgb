@@ -1,4 +1,4 @@
-# Privacidad de Luma Hub 16.0
+# Privacidad de Luma Hub 15.2 RC
 
 **Actividad local.** El Centro de juegos consulta los manifiestos y el catálogo disponibles para mostrar títulos, tamaños y tareas. Momentos lee capturas, vídeos y miniaturas en las carpetas compatibles. No activa la grabación ni envía archivos al repositorio. Un visor externo puede tener su propia política.
 
@@ -8,39 +8,9 @@
 
 **Continuar jugando.** Las direcciones y etiquetas de las PC agregadas se guardan en el navegador. Al solicitar un cambio de equipo, la referencia del juego se transmite en el fragmento del enlace a la otra interfaz de Luma. Cada equipo solicita su propio vínculo. Las alertas de descargas requieren permiso del navegador y el panel activo. El widget de rendimiento recibe únicamente valores numéricos mientras solicita lecturas.
 
-**Versión de prueba para Windows.** Este aviso describe los flujos revisados en esta versión y las opciones que tienes para controlarlos. La distribución gratuita internacional está en revisión. Quedan decisiones pendientes al final del documento.
+**Versión candidata de prueba para Windows, 13 de diciembre de 2026.** Este aviso describe los flujos revisados en esta versión y las opciones que tienes para controlarlos. La distribución gratuita internacional está en revisión. Quedan decisiones pendientes al final del documento.
 
 **Mantenedor del proyecto** · [anndreloopez012 en GitHub](https://github.com/anndreloopez012). Luma es un proyecto independiente. Puedes utilizar el panel de escritorio sin crear una cuenta de Luma. Las cuentas de juego y los servicios que decidas vincular tienen sus propios responsables y condiciones.
-
-## Biblioteca nativa en Luma 16.0
-
-La [biblioteca de Luma](BIBLIOTECA-NATIVA.md) es el lanzador predeterminado. Playnite y sus complementos son opcionales. Los apartados que describen su catálogo, su actividad social o sus extensiones solo se aplican si usas esas funciones o conservas datos de una instalación anterior.
-
-**Al abrir la biblioteca**, Luma consulta en esta PC los manifiestos de Steam y Epic, los registros y datos de Galaxy, los paquetes de Windows y los índices de emulación compatibles. Puede mostrar títulos de otra sesión que todavía estén en caché. Los cuatro jugadores locales comparten la cuenta de Windows, las tiendas y sus licencias. Sus favoritos, recientes y tiempos se guardan por separado, pero otra persona con acceso a la misma sesión puede cambiar de jugador y consultarlos.
-
-**Al importar**, Luma lee el catálogo clásico local para comparar títulos. Solo tras la confirmación guarda las coincidencias de historial y el catálogo independiente de juegos pendientes. El índice de tiendas conserva títulos e identificadores. Omite credenciales y órdenes de ejecución. Las carátulas y los datos de jugador pueden revelar qué juegos utilizas incluso después de desinstalar Playnite.
-
-| Acción | Datos y destinatario | Cómo controlarlo |
-| --- | --- | --- |
-| Instalar un juego | El cliente de la tienda recibe el identificador del juego. **Instalar mediante Windows** consulta a Microsoft con la referencia del producto o paquete, la región de Windows y la IP de la conexión. WinGet utiliza la tienda de Microsoft. | Revisa y confirma en la PC. Las licencias y la cuenta se gestionan con el proveedor. |
-| Consultar logros o guías | Luma lee el progreso disponible de Steam y Galaxy en el equipo. Al cargar insignias que faltan, los servidores de Steam o GOG pueden recibir la IP y la referencia de la imagen. Las guías se consultan en Steam Community con el identificador del juego o de la guía y el idioma. | Estas consultas corresponden a las vistas de logros y guías. Las imágenes de insignias pueden quedar en caché. |
-| Abrir Amigos y Discord | Luma lee el identificador de la cuenta activa, contactos y avatares disponibles de Steam en esta PC. **Consultar estados públicos** envía el identificador de tu perfil a Steam Community. El cliente de Steam recibe el identificador del destinatario cuando abres un chat. | La consulta de actividad pública es manual. Sus resultados se reutilizan en memoria durante un máximo de dos minutos. Confirma cada invitación en el cliente. |
-| Mostrar el juego en Discord | Si autorizas la presencia, Luma comunica el título al cliente local de Discord. Puede ser visible para otras personas según los ajustes de Discord. | En **Amigos y Discord** elige **Dejar de mostrar mi juego**. Revisa también la actividad que comparte el propio cliente. |
-| Ver tráilers | El modo inicial usa únicamente los MP4 locales elegidos. Con **Local y vídeo de Steam**, tras unos dos segundos sobre una portada sin vídeo local, Steam y sus servidores de contenido pueden recibir la IP, el país y el identificador del juego. El vídeo de red puede utilizar un archivo temporal de Windows. | **Tráilers y ambiente** permite elegir **Solo vídeos locales** o **Tráilers apagados**. **Olvidar vídeo** retira la asociación sin borrar el original. |
-| Usar Juegos desde el móvil | Un dispositivo vinculado con permiso para juegos puede consultar el catálogo, las portadas disponibles, los favoritos y la actividad del jugador activo. Se excluyen los accesos añadidos como ejecutable local. | Revoca el permiso o el vínculo desde la PC. Una petición de instalación del móvil se revisa en la PC. |
-
-### Archivos de la biblioteca
-
-Estas rutas son relativas a `%LOCALAPPDATA%\LumaPC`. Cierra Luma antes de retirar datos y conserva una copia si quieres recuperar los perfiles.
-
-| Archivos | Contenido |
-| --- | --- |
-| `biblioteca-local159.json`, `jugador-2-160.json` a `jugador-4-160.json` y `jugador-activo160.txt` | Preferencias y actividad por jugador, datos históricos importados y selección de perfil. |
-| `Native159\local.dat` y `Native159\Stores\library.dat` | Accesos a ejecutables y catálogo importado de tiendas, protegidos por Windows para el usuario actual. |
-| `Native159\art`, `Native159\Stores\art` y `Native159\Community\Awards` | Imágenes locales de biblioteca e insignias, separadas de los índices protegidos. |
-| `Native159\Community\presence.txt` y `trailers160` | Preferencia de presencia, modo de vídeo y referencias a los MP4 elegidos. Windows protege las rutas de los vídeos para el usuario actual. |
-
-Retirar el catálogo importado no elimina el catálogo clásico de origen, los datos de los clientes ni las partidas. Las cachés pueden volver a generarse al usar el servicio correspondiente.
 
 ## Qué cambia cuando utilizas cada función
 
@@ -51,7 +21,7 @@ Retirar el catálogo importado no elimina el catálogo clásico de origen, los d
 | Equipo, mandos y perfiles | Para identificar dispositivos y aplicar reglas se leen datos del hardware, aplicaciones o juegos activos, rutas, salidas de sonido y ajustes de perfiles. El monitor puede mostrar actividad, métricas y sesiones. | PC del usuario. Los permisos del Hub pueden permitir consultar datos y controlar funciones desde un teléfono autorizado. |
 | Widget de Game Bar | El widget de desarrollo queda fuera del instalador público. Si ya lo tienes, intercambia órdenes y estados con Luma en el equipo. Los componentes de Microsoft pueden recopilar información de uso y enviarla a Microsoft según sus condiciones. | Consulta los [avisos del widget](TERCEROS.md#widget-y-bibliotecas-de-microsoft), la declaración de privacidad de Microsoft y las opciones de Windows. |
 | Iluminación y audio | Los efectos de pantalla analizan la imagen en memoria. El efecto musical analiza la salida de sonido. Los perfiles de audio pueden reproducir una copia de la mezcla en otros dispositivos. | En la PC. Cualquier persona junto a una salida que actives podría oír una llamada o un aviso. El envío manual de una captura al teléfono y el streaming son funciones distintas. |
-| Biblioteca y tiendas | Para mostrar juegos, ofertas y logros se usan datos de la biblioteca, imágenes, identificadores de juegos y región de la tienda. Los enlaces de búsqueda pueden incluir el título. | El complemento opcional de Playnite mantiene su propia copia local del catálogo. Al consultar fichas, ofertas, imágenes y páginas puede haber conexiones a Steam, GOG, Epic, Microsoft y sus servidores de contenido. |
+| Biblioteca y tiendas | Para mostrar juegos, ofertas y logros se usan datos de la biblioteca, imágenes, identificadores de juegos y región de la tienda. Los enlaces de búsqueda pueden incluir el título. | El complemento de Playnite mantiene una copia local del catálogo. Al consultar fichas, ofertas, imágenes y páginas puede haber conexiones a Steam, GOG, Epic, Microsoft y sus servidores de contenido. |
 | Amigos y presencia | Los complementos que vincules pueden consultar tu cuenta, logros, amigos y estado de conexión. Si activas la presencia de Discord, otros usuarios pueden ver lo que estás jugando según los ajustes de tu cuenta. | Playnite, complementos y servicios vinculados. Revisa también la presencia en cada cliente. Los atajos de Discord de Luma actúan sobre el cliente. |
 | Streaming | El equipo anfitrión comparte los títulos que selecciones. La transmisión puede mostrar el escritorio, notificaciones y sonido a clientes enlazados y recibe sus controles. | Servidor y cliente que configures. Revisa los equipos vinculados y los [ajustes de streaming](STREAM-110.md) antes de compartir la biblioteca. |
 | Emuladores y partidas | El gestor usa las carpetas que indiques. Las búsquedas de [carátulas](LIBRETRO-111.md) consultan GameTDB y GitHub. La URL de una imagen puede identificar un juego. | Los juegos, archivos de sistema y partidas se gestionan en las ubicaciones elegidas. El proveedor de imágenes recibe solicitudes de catálogo o imágenes y la IP. Si eliges una unidad compartida, nube o memoria portátil, otras personas con acceso podrían leer esos archivos. |
@@ -105,7 +75,7 @@ Para retirar la aplicación, revoca los dispositivos, restaura el audio **Normal
 
 ## Información específica de Steam
 
-Al usar la integración clásica de Steam con Playnite, Luma Deck puede leer del equipo el identificador de la cuenta activa, los datos de juegos, el arte en caché y el progreso de logros disponibles. En la copia local de la biblioteca pueden figurar el título, identificadores del juego, tienda, plataforma, ruta de carátula, instalación, favoritos, última actividad, tiempo y número de partidas y recuentos de logros. El historial guarda identificador, tipo de evento, título y fecha. Esta copia se actualiza desde Playnite y puede existir aunque no abras una ficha de la tienda.
+Al usar la integración de Steam, Luma Deck puede leer del equipo el identificador de la cuenta activa, los datos de juegos, el arte en caché y el progreso de logros disponibles. En la copia local de la biblioteca pueden figurar el título, identificadores del juego, tienda, plataforma, ruta de carátula, instalación, favoritos, última actividad, tiempo y número de partidas y recuentos de logros. El historial guarda identificador, tipo de evento, título y fecha. Esta copia se actualiza desde Playnite y puede existir aunque no abras una ficha de la tienda.
 
 Las consultas públicas de la ficha utilizan el identificador de la aplicación para obtener reseñas y número de jugadores mediante Steam Web API. Los detalles comerciales también usan el mercado elegido. Las respuestas de la ficha tienen una caché en memoria de hasta 48 entradas, con un intervalo normal de reutilización de dos minutos. El vencimiento de una respuesta no equivale al borrado del archivo de biblioteca ni de las cachés del cliente de Steam.
 
@@ -132,4 +102,4 @@ Este aviso técnico de prueba no certifica el cumplimiento para todos los mercad
 
 [Datos locales de encendido](../src/Hub/wake120.js) · [Aplicaciones de encendido](../companions/wake/README.md) · [Copias y recuperación](../src/Desktop/Recovery80.cs)
 
-[Biblioteca nativa](../src/Desktop/NativeLibrary159.cs) · [Importación y tiendas](../src/Desktop/NativeStores160.cs) · [Jugadores](../src/Desktop/NativePlayers160.cs) · [Amigos](../src/Desktop/NativeCommunity160Friends.cs) · [Avances](../src/Desktop/NativeMedia160.cs) · [Biblioteca móvil](../src/Desktop/NativeShelf160.cs) · [Vinculación y sesiones](../src/Desktop/HubServer.cs) · [Identidad HTTPS](../src/Desktop/HubIdentity.cs) · [Permisos y transferencias](../src/Desktop/RemoteSuite.cs) · [Historial de sesiones](../src/Desktop/Metrics.cs) · [Escáner](../src/Hub/connect.js) · [Caché móvil](../src/Hub/sw.js) · [Biblioteca de Playnite](../integrations/playnite/Library70.cs) · [Consultas a tiendas](../integrations/playnite/StoreData.cs) · [Lectura local de logros](../integrations/playnite/SteamProgress.cs) · [Actualizaciones](../src/Desktop/Updates80.cs)
+[Vinculación y sesiones](../src/Desktop/HubServer.cs) · [Identidad HTTPS](../src/Desktop/HubIdentity.cs) · [Permisos y transferencias](../src/Desktop/RemoteSuite.cs) · [Historial de sesiones](../src/Desktop/Metrics.cs) · [Escáner](../src/Hub/connect.js) · [Caché móvil](../src/Hub/sw.js) · [Biblioteca de Playnite](../integrations/playnite/Library70.cs) · [Consultas a tiendas](../integrations/playnite/StoreData.cs) · [Lectura local de logros](../integrations/playnite/SteamProgress.cs) · [Actualizaciones](../src/Desktop/Updates80.cs)

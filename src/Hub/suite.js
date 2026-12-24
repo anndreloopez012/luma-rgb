@@ -680,7 +680,7 @@ const Suite=(()=>{
     capture:['Captura','capture','',8],clip:['Últimos segundos','clip','',2],record:['Grabar / parar','record','',2],
     spotify:['Spotify','open','spotify',2],next:['Siguiente','media','next',0],play:['Play / pausa','media','play',0],
     down:['Volumen −','media','down',0],up:['Volumen +','media','up',0],lights:['Iluminación','tab','',0],
-    discord:['Discord','open','discord',2],console:['Luma','open','console',2],xbox:['Xbox','open','xbox',2],desktop:['Escritorio','desktop','',2],
+    discord:['Discord','open','discord',2],console:['Playnite','open','console',2],xbox:['Xbox','open','xbox',2],desktop:['Escritorio','desktop','',2],
     obs:['OBS','open','obs',2],code:['VS Code','open','code',2],steam:['Steam','open','steam',2],
     find:['Buscar mando','find','',2],monitor:['Estadísticas','tab','1',1]
   };
@@ -2004,18 +2004,18 @@ const Suite=(()=>{
   }
   async function gameLink152(){
     const d=sheet('Deck por juego');d.classList.add('link152');
-    const status=node(d,'p','Consultando los juegos de Luma…');status.setAttribute('role','status');
+    const status=node(d,'p','Consultando los juegos de Playnite…');status.setAttribute('role','status');
     try{
       const data=await api('library','',undefined,10000);
       if(!d.open||paused||!can(2)||!layout)return;
       catalogue152(data);
       const games=data.apps.filter(g=>key152(g.id)&&/^pn[0-9a-f]{32}$/.test(g.session127)&&g.source!=='Aplicaciones');
-      if(!games.length){status.textContent='Sin juegos de Luma. Actualiza tu biblioteca en la PC y vuelve a intentarlo.';return;}
+      if(!games.length){status.textContent='Sin juegos de Playnite. Actualiza tu biblioteca en la PC y vuelve a intentarlo.';return;}
       games.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
       const playing=games.find(g=>data.playing127===g.session127||data.playing127===g.id);
-      status.textContent='Cuando Luma detecte el juego, este dispositivo mostrará tu panel. Al salir, volverás al panel habitual.';
-      node(d,'label','Juego de Luma');
-      const game=select(d,{},'Juego de Luma');
+      status.textContent='Cuando Playnite detecte el juego, este dispositivo mostrará tu panel. Al salir, volverás al panel habitual.';
+      node(d,'label','Juego de Playnite');
+      const game=select(d,{},'Juego de Playnite');
       for(const g of games){
         const note=[g.source,g.platform,playing===g?'En juego':'',links152.has(g.id)?'Vinculado':''].filter(Boolean).join(' · ');
         game.add(new Option(g.name+(note?'  ·  '+note:''),g.id));
@@ -2284,7 +2284,7 @@ const Suite=(()=>{
     else toast('Modo '+presets[k]+' activado');
   }
   function modes4(){
-    const card=section('Modos inteligentes','El modo nocturno ajusta el volumen al 15 %.'+(available('console')?' Consola abre Luma.':''));
+    const card=section('Modos inteligentes','El modo nocturno ajusta el volumen al 15 %.'+(available('console')?' Consola abre Playnite.':''));
     const box=grid(card);box.classList.add('modes55');
     Object.entries(presets).forEach(([id,name],i)=>mark55(button(box,name,async()=>{await run('automation',id);afterMode(id);}),[6,2,4,1,7,0,8][i]));
     const signal=section('Luz reactiva','Temporales. Elige Normal para detener la reacción.');
@@ -2361,7 +2361,7 @@ const Suite=(()=>{
     if(time)badges.push(time);
     if(item.plays>0)badges.push(item.plays+(item.plays===1?' inicio':' inicios'));
     if(achievements100(item))badges.push(item.unlocked+'/'+item.total+' logros');
-    if(item.favorite===true)badges.push('★ Luma');
+    if(item.favorite===true)badges.push('★ Playnite');
     if(badges.length)node(host,'small',badges.join(' · '),'gameData71');
     if(achievements100(item)){
       const bar=node(host,'span','','bar71');
@@ -2395,7 +2395,7 @@ const Suite=(()=>{
     root.replaceChildren();
     if(!rows.length){
       node(root,'p',supported71===false?'Actualiza Luma en la PC para recibir actividad.':
-        kind==='friend'?'Aún no hay actividad. Revisa la vinculación de amigos en Luma.':'Todavía no hay avisos de logros.');
+        kind==='friend'?'Aún no hay actividad. Revisa la vinculación de amigos en Playnite.':'Todavía no hay avisos de logros.');
     }
     for(const e of rows){
       const article=node(root,'article','','pulse100');
@@ -2413,7 +2413,7 @@ const Suite=(()=>{
     const box=node(d,'div','','hero100');
     mark55(box,14);const info=node(box,'div');
     node(info,'strong','Actividad de amigos');
-    node(info,'small','Avisos de Luma. Una conexión anterior no indica que siga en línea.');
+    node(info,'small','Avisos de Playnite. Una conexión anterior no indica que siga en línea.');
     if(apps.some(x=>x.id==='discord')){
       const actions=node(d,'div','','actions100');
       const status=node(d,'small');status.setAttribute('role','status');
@@ -2447,7 +2447,7 @@ const Suite=(()=>{
     ring.style.setProperty('--progress',total?unlocked*100/total+'%':'0%');
     const summary=node(hero,'div');
     node(summary,'strong',total?unlocked+' de '+total+' logros':'Sin progreso sincronizado');
-    node(summary,'small',total?known.length+' de '+games.length+' juegos con datos de Luma.':'Comprueba la sincronización de logros en Luma para ver tu progreso.');
+    node(summary,'small',total?known.length+' de '+games.length+' juegos con datos de Playnite.':'Comprueba la sincronización de logros en Playnite para ver tu progreso.');
     const tabs=node(d,'div','','actions100'),list=node(d,'div','','pulses100');
     let mode=total?'Todos':'Actividad',limit=16;
     function draw(){
@@ -2479,7 +2479,7 @@ const Suite=(()=>{
     const title=node(info,'strong'),detail=node(info,'small');
     const help=node(d,'p');
     const steps=node(d,'ol','','stepsStream100');
-    for(const text of ['Conecta el móvil y la PC a la misma red.','Abre Moonlight y elige la PC. Si te pide un PIN, confírmalo en el servidor de la PC.',available('console')?'Selecciona un juego compartido desde el servidor.':'Selecciona un juego compartido en Moonlight.'])node(steps,'li',text);
+    for(const text of ['Conecta el móvil y la PC a la misma red.','Abre Moonlight y elige la PC. Si te pide un PIN, confírmalo en el servidor de la PC.',available('console')?'Selecciona Playnite si ya aparece en el catálogo de Moonlight.':'Selecciona un juego compartido en Moonlight.'])node(steps,'li',text);
     const retry=button(d,'Comprobar servicio',async()=>{
       if(polling71)return;
       lastPoll71=0;await pollFeed71();draw();
@@ -2533,7 +2533,7 @@ const Suite=(()=>{
     ];
     for(const [re,name,brand] of brands)if(re.test(source))return {name,brand};
     const system=/^(Nintendo|Game Boy|GameBoy|GameCube|Wii|Super Nintendo|SNES|N64|NES|Sony |PlayStation|PS[1-5]|SEGA|Arcade|Dreamcast|Mega Drive|Genesis|Saturn|Master System|Game Gear)/i;
-    const name=system.test(platform)?platform:source||platform||'Luma';
+    const name=system.test(platform)?platform:source||platform||'Playnite';
     let brand='local';
     if(/^(Sony |PlayStation|PS[1-5])/i.test(name))brand='sony';
     else if(/^(Sega|Dreamcast|Mega Drive|Genesis|Saturn|Master System|Game Gear)/i.test(name))brand='sega';
@@ -2598,7 +2598,7 @@ const Suite=(()=>{
       if(!can(2)||paused)return;
       if(game.review127===true){
         const result=await api('review127',game.id);
-        note.textContent=result.note||'Revisa el juego en Luma.';
+        note.textContent=result.note||'Revisa el juego en Playnite.';
       }else await run('open','console');
     },'primary review127');
     function draw(){
@@ -2607,9 +2607,9 @@ const Suite=(()=>{
         'Elige el destino y confirma en tu PC. Algunas tiendas necesitan una aprobación en su propio cliente.';
       meter.hidden=!game.downloading;
       if(percent)meter.value=game.percent127;else meter.removeAttribute('value');
-      review.textContent=game.review127?(game.downloading?'Ver en Luma':'Revisar en Luma'):'Abrir '+actions.console[0];
+      review.textContent=game.review127?(game.downloading?'Ver en Playnite':'Revisar en Playnite'):'Abrir '+actions.console[0];
       review.hidden=!game.review127&&!available('console');
-      if(review.hidden&&!game.downloading)detail.textContent='La instalación requiere confirmación en la PC. Abre la ficha desde Luma.';
+      if(review.hidden&&!game.downloading)detail.textContent='Abre la tienda del juego en tu PC para instalarlo. El acceso desde Luma requiere Playnite.';
     }
     d.addEventListener('transfers127',e=>{
       const item=e.detail.find(x=>x.id===game.id||x.session127&&x.session127===game.session127);
@@ -2752,7 +2752,7 @@ const Suite=(()=>{
       if(source==='Favoritos')items=ordered.filter(matches);
       if(source==='Instalados')items=apps.filter(x=>x.installed===true&&x.source!=="Aplicaciones"&&matches(x));
       if(source==='Recientes')items=apps.filter(x=>Number.isFinite(Date.parse(x.last))&&matches(x)).sort((a,b)=>Date.parse(b.last)-Date.parse(a.last));
-      if(source==='Favoritos de Luma')items=apps.filter(x=>x.favorite&&matches(x));
+      if(source==='Favoritos de Playnite')items=apps.filter(x=>x.favorite&&matches(x));
       if(source==='Todos'&&!query&&!platform.value)items=items.filter(x=>!fav.includes(x.id));
       function renderGroup(label,group,isFav){
         if(!group.length)return;
@@ -2778,7 +2778,7 @@ const Suite=(()=>{
           }
           const blocked=x.installed===false||x.downloading===true;
           const launch=button(pair,'',()=>launch127(x),'launch42');
-          if(blocked)launch.setAttribute('aria-label',(x.review127||!available('console')?x.downloading?'Ver descarga':'Ver instalación':'Abrir Luma')+' · '+x.name);
+          if(blocked)launch.setAttribute('aria-label',(x.review127||!available('console')?x.downloading?'Ver descarga':'Ver instalación':'Abrir Playnite')+' · '+x.name);
           const icon=caseArt120(pair,launch,x);mark55(icon,x.source==='Aplicaciones'?8:x.source==='Epic'?1:6);
           launch.dataset.store=x.source;launch.dataset.game=x.id;
           if(x.icon102||['Aplicaciones','Mis accesos'].includes(x.source))includeArt102(icon,x.id);
@@ -2813,7 +2813,7 @@ const Suite=(()=>{
       queue=[];sessionStamp='';transferStamp='';
       queue127(apps.filter(x=>x.downloading).slice(0,48));
       const enhanced=apps.some(x=>typeof x.installed==='boolean');
-      const stores=['Todos',...(enhanced?['Instalados']:[]),...(apps.some(x=>Number.isFinite(Date.parse(x.last)))?['Recientes']:[]),'Favoritos',...(apps.some(x=>x.favorite)?['Favoritos de Luma']:[]),...new Set(apps.map(x=>x.source))];
+      const stores=['Todos',...(enhanced?['Instalados']:[]),...(apps.some(x=>Number.isFinite(Date.parse(x.last)))?['Recientes']:[]),'Favoritos',...(apps.some(x=>x.favorite)?['Favoritos de Playnite']:[]),...new Set(apps.map(x=>x.source))];
       const games=apps.filter(x=>x.source!=='Aplicaciones');
       const systems=[...new Set(games.map(x=>x.platform).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
       const previous=platform.value;
@@ -3303,7 +3303,7 @@ const Suite=(()=>{
     button(info,'Actualizar aplicación',()=>location.assign('/actualizar'));
       button(info,'Instalar Luma',async()=>{const msg=await LinkHub.install();if(msg)toast(msg);});
     button(info,'Desvincular teléfono',()=>el('logout').click(),'danger');
-    node(info,'small','Luma Hub 16.0 · '+online.backend);
+    node(info,'small','Luma Hub 15.6 · '+online.backend);
     const license=node(info,'a','Licencia del lector QR');license.href='/jsQR-license.txt';license.target='_blank';license.rel='noopener';
   }
   setInterval(()=>{if([1,3,4].includes(page))poll();},2500);
@@ -3351,7 +3351,7 @@ const Suite=(()=>{
     }
     if(can(32)&&(first||resumed||(changed&32)||Date.now()>=wakeTime))checkWake();
     if(resumed)drainArt102();
-    actions.console[0]=s.consoleName==='Biblioteca'?'Biblioteca':'Luma';
+    actions.console[0]=s.consoleName==='Biblioteca'?'Biblioteca':'Playnite';
     if(permissions66){
       stop5();
       if(!can(2)){clearFeed71();eraseArt102();active152=named152=null;aliases152.clear();}

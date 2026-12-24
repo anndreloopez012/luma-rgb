@@ -6,7 +6,7 @@ using System.Windows.Forms;
 // Opt-in interactive regression. Only a generated local form is projected,
 // never the user's desktop, and the controller test events are anonymous.
 partial class Luz {
-    static void Require156(bool condition,string reason){if(!condition)throw new Exception("Overlay 16.0 · "+reason);}
+    static void Require156(bool condition,string reason){if(!condition)throw new Exception("Overlay 15.6 · "+reason);}
     internal static void OverlayCheck156(){
         SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
         using(var target=new Form{Text="Luma · Prueba de superposición",BackColor=Color.FromArgb(25,56,78),FormBorderStyle=FormBorderStyle.None,
@@ -69,7 +69,7 @@ partial class Luz {
                         Require156(!shown.WaitOne(0)&&app.active154==null&&app.curtain156==null&&c.IsDisposed&&!app.TopMost&&!app.Visible&&app.Owner==null&&target.Visible,"Home libera la superposición");
                         app.Home57();
                     }
-                    Console.WriteLine("PASS Overlay 16.0 · 2 sides, 6 transfers, centered, DWM, bridge pulse, B, Home and release");
+                    Console.WriteLine("PASS Overlay 15.6 · 2 sides, 6 transfers, centered, DWM, bridge pulse, B, Home and release");
                 }finally{app.StopPanels154();}
             }
         }

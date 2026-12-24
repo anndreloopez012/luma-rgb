@@ -28,19 +28,9 @@
 
 **Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [30 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
 
-## En desarrollo · Luma 16.0 y Luma Deck 1.26.1
+## En desarrollo · Luma 15.6 y Luma Deck 1.26.1
 
-**Luma 16.0 para Windows · Versión de prueba.** El código de esta rama abre la biblioteca desde **Jugar → Biblioteca**, el mando y el móvil. La instalación completa prepara el inicio en pantalla completa. La descarga pública de arriba corresponde a 15.2. Playnite y su tema clásico siguen disponibles como opción independiente.
-
-| Quiero… | En el lanzador nativo |
-| --- | --- |
-| Jugar o encontrar un título | **A** abre, **Y** busca y **LB/RB** cambia de colección. **RT** alterna entre portadas y cuadrícula. |
-| Ver mi progreso | **Back** o clic derecho abre la ficha, los logros disponibles, las guías y los tráilers. |
-| Compartir la PC | En **Tu consola → Jugadores** elige uno de cuatro perfiles. Cada uno guarda favoritos, recientes y tiempo de juego. |
-| Ver mis compras | Abre **Por instalar**. Puedes importar una copia del catálogo compatible en el Jugador 1. La tienda valida la cuenta y la licencia antes de descargar. |
-| Mantener mi equipo sincronizado | El Hub y el Deck leen el catálogo del jugador activo. Las solicitudes de instalación desde el teléfono se confirman en la PC. |
-
-Consulta la [guía del lanzador](docs/BIBLIOTECA-NATIVA.md) y el [tratamiento de datos](docs/PRIVACIDAD.md) para conocer el alcance de cada integración y qué funciones usan Internet.
+**Biblioteca nativa en vista previa.** Abre **Jugar → Luma nativa** o el acceso **Luma · Biblioteca nativa** del menú Inicio. Funciona sin iniciar Playnite y mantiene la biblioteca clásica disponible. Tiene su propia lista de favoritos y recientes. Con **LB/RB** cambias de colección, **A** abre el juego, **X** marca favoritos, **Y** busca y **RT** alterna entre fila y cuadrícula. Pulsa **↓** para elegir una acción de la portada.
 
 **Ajustes rápidos.** Pulsa **Casa** y sube desde Volumen. Encontrarás Wi-Fi, Bluetooth, Proyectar y Energía. También están en **Mi PC**. Los perfiles distinguen corriente y batería. El TDP se ofrece en la Legion Go 8APU1 únicamente si el firmware expone los controles verificables. Consulta [funciones, requisitos y estado de las pruebas](docs/BIBLIOTECA-NATIVA.md).
 

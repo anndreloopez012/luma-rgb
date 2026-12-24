@@ -1,4 +1,4 @@
-LUMA HUB 16.0 RC  ·  Guía rápida
+LUMA HUB 15.6 RC  ·  Guía rápida
 
 Menú  ·  Panel  ·  Explorar  ·  Ajustes rápidos
 
@@ -6,13 +6,11 @@ En la PC pulsa Ctrl + K y escribe el nombre de una función. Para buscar dentro 
 
 En las páginas secundarias, usa la flecha de la cabecera para volver. Puedes configurar el audio, los perfiles, la calibración, el streaming, las partidas, los emuladores y la luz de la consola en la misma ventana. Los selectores de Windows, las confirmaciones, los instaladores y las aplicaciones externas conservan sus ventanas.
 
-BIBLIOTECA NATIVA  ·  LUMA 16
+BIBLIOTECA NATIVA  ·  VISTA PREVIA
 
-Abre Jugar → Biblioteca o el acceso Luma · Biblioteca nativa del menú Inicio. La instalación completa abre la biblioteca al entrar en Windows. Playnite se puede elegir aparte. LB y RB cambian de categoría. A abre el juego o su ficha de instalación, X guarda en Favoritos y Y busca. RT cambia entre fila y cuadrícula. Back o un clic derecho en la portada abre logros, guías cuando estén disponibles, preferencias de vídeo y energía. B regresa a la pantalla anterior.
+Abre Jugar → Luma nativa o el acceso Luma · Biblioteca nativa del menú Inicio. La biblioteca de juegos instalados funciona sin Playnite. LB y RB cambian de categoría. A abre, X guarda en Favoritos y Y busca. RT cambia entre fila y cuadrícula. En la fila pulsa ↓ y elige Energía para configurar ese juego concreto. Para añadir un ejecutable local usa Añadir y el selector de archivos. El servicio o la cuenta de cada tienda puede ser necesario. Los perfiles del lanzador clásico y sus funciones sociales siguen disponibles en Playnite.
 
-En Tu consola → Jugadores elige un perfil local. Se guardan por separado favoritos, recientes y tiempo. Las partidas y cuentas de las tiendas son compartidas. Por instalar reúne títulos de las bibliotecas detectadas. Los clientes oficiales verifican licencias, unidades y descargas. El teléfono solo puede solicitar abrir la ficha de instalación en la PC.
-
-Cuando haya una biblioteca clásica en esta PC, pulsa ↑ y luego ← desde la fila de juegos para ir a Importar. A muestra los recuentos. Pulsa A para copiar los títulos compatibles por instalar, los favoritos, los recientes y las estadísticas que coincidan. B cancela. Los contadores se muestran como historial y conservas la lista original.
+Cuando haya una biblioteca clásica en esta PC, pulsa ↑ y luego ← desde la fila de juegos para ir a Importar. A muestra los recuentos. Pulsa A para copiar una vez los favoritos, los recientes y las estadísticas que coincidan. B cancela. Los contadores se muestran como historial y conservas la lista original.
 
 CONEXIONES Y ENERGÍA
 
@@ -92,11 +90,11 @@ En Sistema → Cambiar de PC puedes exportar un espacio cifrado con una frase de
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 16.0 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-160.exe. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 15.6 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-156.exe. Abre el asistente y elige PC de escritorio o PC de mano.
 
 En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Si elegiste la integración clásica, vuelve a abrir Playnite para cargar Luma Deck 1.26.1. Comprueba que la cabecera del teléfono indique 16.0. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.26.1. Comprueba que la cabecera del teléfono indique 15.6. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 En Playnite usa la cruceta o la palanca izquierda para llegar hasta la décima portada y Ver todos. Confirma para abrir la cuadrícula. Al volver mantienes tu posición. En la fila, el gatillo derecho salta a Ver todos y el izquierdo a la primera portada.
 

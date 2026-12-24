@@ -1,57 +1,34 @@
-# Jugar desde Luma 16.0
+# Jugar desde Luma
 
-**La biblioteca de Luma es el lanzador predeterminado.** Puedes abrirla desde el menú Inicio de Windows con **Luma · Biblioteca nativa** o ejecutar `Luma.exe --biblioteca-luma`. Si activas el arranque de consola, Luma puede abrir la biblioteca al iniciar sesión. Playnite es opcional. Puedes conservarlo para sus extensiones o para traer tu catálogo anterior.
+**Biblioteca nativa en vista previa.** Abre **Jugar → Luma nativa** o el acceso **Luma · Biblioteca nativa** del menú Inicio. Funciona sin iniciar Playnite y mantiene la biblioteca clásica disponible. Tiene su propia lista de favoritos y recientes. Con **LB/RB** cambias de colección, **A** abre el juego, **X** marca favoritos, **Y** busca y **RT** alterna entre fila y cuadrícula. Pulsa **↓** para elegir una acción de la portada.
 
-## Del mando a la partida
+La experiencia clásica continúa como inicio predeterminado. Abrir o cerrar la vista previa no desinstala Playnite, no mueve los juegos ni sustituye sus perfiles. También puedes abrirla con `Luma.exe --biblioteca-luma`. **B** vuelve a la pantalla anterior y desde la fila sale de la vista previa.
 
-| Quiero… | Cómo hacerlo |
-| --- | --- |
-| Jugar ya | En **Instalados**, selecciona una portada y pulsa **A**. **LB/RB** cambian de colección. |
-| Ver la colección completa | Usa **Ver todos** al final de la fila o pulsa **RT** para alternar entre fila y cuadrícula. **B** vuelve de la cuadrícula a la fila. |
-| Ver la ficha sin lanzar el juego | En la fila, pulsa **↓** y elige **Ficha y logros**. En la cuadrícula, pulsa el **botón físico Back** del mando o haz **clic derecho sobre la portada**. |
-| Buscar o guardar | **Y** abre la búsqueda. Con el teclado en pantalla, **A** elige y **X** borra. Sobre una portada, **X** añade o quita el favorito. |
-| Cambiar de jugador o de tienda | Sube con **↑** hasta la cabecera y abre **Menú**. En **Tu consola** elige **Jugadores** o **Tiendas y descargas**. |
-| Añadir un juego externo | En la cabecera elige **Añadir** y selecciona un ejecutable local de confianza. En su ficha, **Quitar de mi biblioteca** elimina solo el acceso. |
-| Volver al escritorio | Desde la fila pulsa **B** o elige **Volver al escritorio** en **Tu consola**. Luma sigue en segundo plano. |
-
-Los cuatro jugadores locales tienen favoritos, recientes y tiempos independientes. **Recientes** depende de que Luma identifique la sesión. Cierra la partida antes de cambiar de jugador. Comparte la cuenta de Windows, las sesiones de las tiendas y las partidas guardadas solo con personas de confianza.
-
-## Buscar e instalar juegos
-
-En **Menú → Tiendas y descargas** puedes filtrar por tienda o abrir **Por instalar** cuando haya títulos disponibles. Elige un juego, pulsa **Instalar** y revisa la solicitud antes de confirmarla. El cliente puede pedir inicio de sesión, licencia y ubicación. **Actualizar biblioteca** comprueba de nuevo el disco. Enviar la solicitud por sí solo no acredita la instalación.
-
-| Origen | Qué puede encontrar Luma | Cómo se instala o abre |
+| Origen | Detección y apertura | Límites |
 | --- | --- | --- |
-| Steam | Manifiestos de instalaciones locales. Para títulos pendientes, datos sincronizados en Galaxy o importados | Steam abre el asistente de instalación y valida la licencia. Luma consulta el avance cuando el manifiesto lo indica. |
-| Epic | Índice local v2, manifiestos clásicos y catálogo en caché de juegos para Windows | El instalador de Epic necesita identificadores inequívocos del título. Si faltan, comprueba el juego en el cliente. |
-| GOG | Instalaciones registradas y títulos visibles del catálogo local de Galaxy | Abre la ficha en Galaxy para instalar. Luma puede ejecutar directamente el juego local identificado. |
-| Xbox | Paquetes de PC compatibles y títulos del catálogo importado | Abre Microsoft Store. Para ciertos paquetes también existe **Instalar mediante Windows**. Los juegos en la nube y algunos paquetes UWP quedan fuera. |
-| Emuladores | Índice de Emuladores de Luma | Requiere un motor instalado y los archivos autorizados del usuario. Una sesión de emulación a la vez. |
+| Steam | Bibliotecas de discos locales, manifiestos de juegos instalados y cliente de Valve | Requiere el cliente y los permisos de la cuenta |
+| Epic | Instalaciones completas del índice local v2 o manifiestos clásicos y cliente de Epic | Sin importación de títulos que solo están en la cuenta |
+| GOG | Instalación registrada, archivo de identidad del juego y ejecutable local | Algunos títulos necesitan componentes adicionales |
+| Xbox | Paquetes locales de PC con manifiestos compatibles y activación de Windows | No incluye juegos en la nube ni todos los paquetes UWP |
+| Emuladores | Índice local del módulo Emuladores de Luma y motor instalado | El usuario aporta el contenido autorizado. Una sesión de emulación a la vez |
+| Local | Selector de ejecutables en la PC | Se guarda un acceso local protegido para el usuario de Windows |
 
-**Instalar mediante Windows** solicita una descarga por WinGet en la unidad predeterminada de Windows, con una confirmación adicional. Solo procede cuando se puede comprobar la correspondencia entre el producto de Microsoft Store y el paquete. Si se requiere una compra o aceptar condiciones, completa ese paso en la tienda.
-
-El catálogo local puede estar incompleto o desactualizado, especialmente después de cambiar de cuenta o desconectar una unidad. Una carátula o un registro en caché no demuestra que tengas licencia. Abre el cliente correspondiente, espera a que actualice su catálogo y elige **Actualizar** en Luma. Las tiendas siguen gestionando cuentas, licencias y actualizaciones.
+**Recientes** requiere una sesión que Luma haya podido identificar. La vista usa imágenes locales y muestra el título si no hay carátula. Conserva las tiendas originales para la autenticación, las licencias y las actualizaciones. La selección de juegos y las rutas del usuario no se incluyen en Git ni en el instalador.
 
 ## Traer tu historial
 
-Con **Jugador 1**, si hay un catálogo clásico compatible en esta PC, elige **Menú → Importar**. Revisa los totales antes de pulsar **A** para copiar o **B** para cancelar.
+Si Luma encuentra un catálogo clásico local, muestra **Importar** junto a Buscar. Desde la fila pulsa **↑**, **←** y **A**. Comprueba los totales y pulsa **A** para confirmar o **B** para salir sin guardar. El botón desaparece tras una copia correcta.
 
-- Se añaden favoritos y hasta 256 recientes con coincidencias únicas por tienda e identificador o por consola e identificador de Luma. Las horas y los recuentos de logros marcados **Al importar** corresponden al momento de la copia.
-- El catálogo compartido puede incluir juegos pendientes de instalación y sus carátulas. Luma guarda una copia local independiente y reconstruye las solicitudes a las tiendas con identificadores verificados. Omite comandos, ejecutables, credenciales y partidas.
-- La copia es puntual. Puedes seguir usando estos datos con Playnite cerrado o desinstalado. Los complementos, sus sesiones de cuenta y sus ajustes permanecen en Playnite. Antes de retirarlo, comprueba tus títulos, partidas, mandos y regreso a la biblioteca.
+- La copia añade favoritos y hasta 256 recientes sin borrar los que ya tienes. Conserva una instantánea de horas y contadores de logros. La ficha identifica estas cifras con **Al importar**. La vista previa todavía no actualiza estos contadores en vivo.
+- Solo se admiten coincidencias únicas por tienda e identificador o por consola e identificador de Luma. Un nombre parecido no basta. Se omiten títulos sin instalar, rutas, argumentos, credenciales, datos de cuenta y partidas.
+- El historial vive en el perfil local de Luma. Abrir la biblioteca o usar los datos importados no requiere ejecutar Playnite.
 
-## Dentro de una ficha
+## Comparar antes de migrar
 
-- **Logros** muestra los datos que puede verificar en la caché de Steam o Galaxy y las insignias disponibles. Si no hay progreso verificable, consulta la cuenta en el cliente. En Epic y Xbox se ofrecen accesos al cliente. Una cifra ausente no equivale a cero logros.
-- **Guías** consulta Steam Community para juegos de Steam. Empieza por contenido en español y puede mostrar otros idiomas según la disponibilidad.
-- **Tráilers y ambiente** empieza en **Solo vídeos locales**. Elige un MP4 propio de hasta 512 MB. Tras unos dos segundos sobre la portada puede reproducirse sin audio. Cambiar de ventana o empezar a jugar detiene el avance. **Olvidar vídeo** conserva el original. El modo **Local y vídeo de Steam** permite buscar un avance de Steam cuando falta el local. **Tráilers apagados** desactiva ambos.
-- **Energía por juego** permite ajustar un perfil para un título instalado. Los controles disponibles dependen del equipo.
-
-## Amigos y Discord
-
-En **Menú → Amigos y Discord**, revisa los contactos que Steam tenga en esta PC. **Consultar estados públicos** pide a Steam la actividad visible para tu perfil. Si el perfil o la lista son privados, puede faltar información. Al elegir un contacto se abre el chat de Steam. Para invitar o unirte, confirma la acción en el cliente.
-
-Los accesos a Xbox, Epic, Galaxy y Discord usan sus aplicaciones. **Mostrar mi juego en Discord** es opcional y requiere un cliente compatible y una aplicación de Discord configurada. Puedes retirarlo desde **Dejar de mostrar mi juego**. Consulta qué datos salen del equipo en [Privacidad de Luma](PRIVACIDAD.md).
+- Prueba el mismo juego con cada lanzador y verifica inicio, mandos, partida guardada, cierre y regreso. Para conservar los datos de la partida, sal siempre desde el juego cuando sea posible.
+- Comprueba la biblioteca con varias unidades y con una memoria desconectada. Al volver a conectarla usa **Actualizar**. Luma vuelve a comprobar la instalación al iniciar un título.
+- El catálogo local y su navegación son propios. Mantén la experiencia clásica para las compras sin instalar, los logros completos, amigos, tiendas y contenidos enriquecidos. La vista previa no replica todos los complementos ni importa por defecto sus favoritos, horas o configuraciones. Los identificadores de los títulos de emulación provienen del mismo índice de Luma.
+- Antes de sustituir el inicio clásico quedan pendientes la migración de perfiles y preferencias por jugador, las integraciones de cuenta, la comprobación con instalaciones reales de cada tienda y una prueba de arranque, cierre y reanudación en un equipo limpio sin Playnite.
 
 ## Ajustes rápidos
 
@@ -75,6 +52,5 @@ No se necesita un controlador de terceros para las funciones de este panel. Los 
 
 - Microsoft mantiene las API de [radios](https://learn.microsoft.com/en-us/uwp/api/windows.devices.radios.radio.setstateasync), [privacidad de Wi-Fi](https://learn.microsoft.com/en-us/windows/win32/nativewifi/wi-fi-access-location-changes), [proyección](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setdisplayconfig) y [energía](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powergetuserconfiguredacpowermode).
 - Epic documenta la [activación por protocolo del cliente](https://dev.epicgames.com/docs/epic-games-store/protocol-activation). Luma construye la solicitud con los identificadores verificados de la instalación local. El formato de los archivos de caché puede cambiar con futuras actualizaciones.
-- Microsoft documenta los enlaces de [Microsoft Store](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-store-app) y la [instalación mediante WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/install). Para la vista de GOG Galaxy se consultó la [integración de GOG de Playnite](https://github.com/JosefNemec/PlayniteExtensions/blob/master/source/Libraries/GogLibrary/GogGameController.cs) como referencia de interoperabilidad.
 - Lenovo documenta los modos térmicos en la [guía de Legion Go](https://download.lenovo.com/pccbbs/pubs/legion_go_8apu1/user_guide/es/index.html). Referencias técnicas de identificación de interfaces WMI en [Handheld Daemon](https://github.com/hhd-dev/hwinfo/blob/master/devices/legion_go/readme.md) y [documentación del kernel](https://docs.kernel.org/wmi/devices/lenovo-wmi-gamezone.html).
 - Las marcas, juegos e imágenes de las bibliotecas locales pertenecen a sus titulares. Las referencias de interoperabilidad no implican afiliación ni certificación de fabricantes o tiendas.

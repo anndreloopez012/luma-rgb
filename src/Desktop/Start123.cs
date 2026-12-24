@@ -21,7 +21,7 @@ partial class Luz {
         if(edition110.Has("playnite")){
             var pn=read("playnite");
             list.Add(new Check80("playnite","Biblioteca",pn.detail,pn.state,pn.glyph,()=>{
-                OpenNative159();
+                if(!File.Exists(PlaynitePath))Modules123();else Launch42("console");
             }));
         }
         if(edition110.Has("stream")){

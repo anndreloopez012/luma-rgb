@@ -36,7 +36,7 @@ partial class Luz {
     volatile Shelf102 currentShelf102;
     Shelf102 Acquire102(bool force){
         var old=currentShelf102;
-        if(!force&&old!=null&&old.stamp==ShelfStamp160&&DateTime.UtcNow-old.created<TimeSpan.FromSeconds(12))return old;
+        if(!force&&old!=null&&DateTime.UtcNow-old.created<TimeSpan.FromSeconds(12))return old;
         // Readers may keep using a complete snapshot during a refresh.
         if(!Monitor.TryEnter(scan102,old==null?6000:0))return currentShelf102;
         try{
@@ -62,14 +62,14 @@ partial class Luz {
         var latest=batch.items.Where(x=>x.game!=null&&x.installed&&!x.downloading&&!String.IsNullOrEmpty(x.last)&&x.source!="Moonlight")
             .OrderByDescending(x=>x.last,StringComparer.Ordinal).FirstOrDefault();
         return "{\"apps\":"+batch.json+",\"aliases152\":"+Json4(batch.Aliases152())+",\"windows\":"+Windows4("")+
-            ",\"playing127\":"+Json4(nativeGame159!=""?nativeGame159:Smart115.ConsoleGames(stream115).FirstOrDefault()??"")+
+            ",\"playing127\":"+Json4(Smart115.ConsoleGames(stream115).FirstOrDefault()??"")+
             ",\"from127\":"+Json4(latest==null?"":latest.id)+",\"to127\":"+Json4(latest==null?"":StreamIdentity127(latest.session127))+"}";
     }
     string Activity127(bool games){
         var batch=games?Acquire102(false):null;
         var transfers=batch==null?null:batch.items.Where(x=>x.downloading).Take(48)
             .Select(x=>new{x.id,x.session127,x.percent127,x.name,x.source,x.review127}).ToArray();
-        var active=games?(nativeGame159!=""?nativeGame159:Smart115.ConsoleGames(stream115).FirstOrDefault()??""):null;
+        var active=games?Smart115.ConsoleGames(stream115).FirstOrDefault()??"":null;
         Shortcut selected=null;
         if(batch!=null&&active!="")batch.byId.TryGetValue(active,out selected);
         return Json4(new{events=ConsoleLibrary80.Read().events,stream=Streaming100.Read(),
