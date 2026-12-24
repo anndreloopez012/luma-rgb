@@ -83,6 +83,8 @@ public partial class Pad
         int captures=0;
         captureHome150=()=>{captures++;return mock;};
         try{
+            CheckPanels154();
+            captures=0;mock=new MockHome150();
             foreach(var app in new[]{"Playnite.FullscreenApp","ManbaConsola","GameBar","LumaPanel",
                 "OpenRGB","steamwebhelper","explorer","XboxPcApp","ApplicationFrameHost","Sunshine","dwm"})
                 Assert(!HomeApp150(@"C:\Apps\"+app+".exe"),"protect "+app);
@@ -163,6 +165,69 @@ public partial class Pad
             if(activeHome150!=null)activeHome150.CancelHome150();
             captureHome150=factory;
         }
+    }
+
+    // Use private event names only. No fixture may signal the desktop bridge.
+    static void CheckPanels154(){
+        string channel=@"Local\Luma.EngineFixture."+Guid.NewGuid().ToString("N");
+        Assert(!SignalPanel154(channel)&&!ReadPanel154(channel),"a missing tray event is not created");
+        using(var ev=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,channel)){
+            Assert(SignalPanel154(channel)&&ReadPanel154(channel)&&!ReadPanel154(channel),
+                "one panel request consumes exactly one AutoReset signal");
+        }
+        using(var ev=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.ManualReset,channel)){
+            ev.Set();
+            Assert(ReadPanel154(channel)&&ReadPanel154(channel),"visibility remains set for the host");
+            ev.Reset();
+            Assert(!ReadPanel154(channel),"visibility resets when the host closes");
+        }
+        var lease=new PanelLease154();
+        lease.Opening(0);
+        Assert(lease.Muted(0)&&!lease.Muted(451),"missing tray cannot trap input");
+        Assert(lease.Update(500,true,false)&&lease.Muted(500),"fresh visibility suppresses output immediately");
+        Assert(!lease.Update(2450,true,true)&&lease.visible,"UI heartbeat renews ownership");
+        Assert(lease.Update(4450,true,false)&&!lease.Muted(4540)&&!lease.Update(4600,true,false),
+            "hung host releases output even with stale visible flag");
+        Assert(lease.Update(4700,true,true)&&lease.visible&&lease.Update(4750,false,false)&&!lease.Muted(4840),
+            "resumption requires a fresh pulse and normal exit leaves no mute");
+
+        var p=new Pad{id=901};
+        var q=new Pad{id=902};
+        p.HomePanel154(0,false,false,false);
+        q.HomePanel154(0,false,false,false);
+        Assert(p.HomePanel154(40,true,false,false)==PanelAction154.None&&
+               q.HomePanel154(60,false,true,false)==PanelAction154.None&&
+               p.HomePanel154(90,false,false,false)==PanelAction154.Menu,
+               "short Home opens Luma unaffected by another player's RB");
+        p.HomePanel154(140,true,false,false);
+        Assert(p.HomePanel154(160,true,true,false)==PanelAction154.Quick&&
+               p.HomePanel154(200,true,true,false)==PanelAction154.None&&
+               p.HomePanel154(250,false,true,false)==PanelAction154.None&&activeHome150==null,
+               "Home then RB opens quick once without long-press or tap");
+        p.HomePanel154(290,true,true,false);
+        Assert(p.HomePanel154(320,false,false,false)==PanelAction154.Menu,
+               "gameplay RB held before Home does not force quick");
+        panels154.Update(350,true,true);
+        try{
+            p.HomePanel154(380,true,true,false);
+            Assert(p.homeTarget150==null&&p.HomePanel154(400,false,false,false)==PanelAction154.Menu,
+                "visible panel closes with Home, never a force-close target");
+            for(int t=420;t<=3650;t+=100)p.HomePanel154(t,true,false,false);
+            Assert(p.HomePanel154(3680,false,false,false)==PanelAction154.None&&activeHome150==null,
+                "holding Home over the panel cannot force-close the underlying app");
+        }finally{panels154.Update(0,false,false);}
+        p.HomePanel154(3750,true,false,true);
+        Assert(p.HomePanel154(3800,false,false,true)==PanelAction154.None,
+            "manual Win+G is independent of Luma menu");
+        for(int t=3900;t<=6900;t+=100)p.HomePanel154(t,true,false,false);
+        var target=(MockHome150)p.homeTarget150;
+        Assert(p.homeNotice150&&target!=null&&p.HomePanel154(6901,true,true,false)==PanelAction154.Quick&&
+            target.attempts==0&&target.disposed>0&&activeHome150==null,
+            "a late Home + RB cancels the warning before the force-close deadline");
+        p.HomePanel154(6950,false,false,false);
+        Assert(p.HomePanel154(6970,true,true,false)==PanelAction154.Quick&&
+            p.HomePanel154(7000,false,false,false)==PanelAction154.None,
+            "simultaneous Home + RB is one chord, not another Home on release");
     }
 
     static void Algorithms()
@@ -411,14 +476,14 @@ public partial class Pad
     sealed class TestSink : IBus
     {
         public static int active;
-        public volatile int keys,axis;
+        public volatile int keys,axis,trigger;
         bool sony;
         public bool Connect(bool ps){sony=ps;System.Threading.Interlocked.Increment(ref active);return true;}
         public void Dispose(){System.Threading.Interlocked.Decrement(ref active);}
         public int Feedback(){return -1;}
         public string Provider {get{return "memory";}}
         public bool MotionSupported {get{return sony;}}
-        public bool Send(InputFrame frame){axis=frame.buttons.lx;keys=frame.buttons.keys;return true;}
+        public bool Send(InputFrame frame){axis=frame.buttons.lx;keys=frame.buttons.keys;trigger=frame.buttons.r;return true;}
     }
 
     static void Until(Func<bool> success,string message)
@@ -660,6 +725,29 @@ public partial class Pad
             Assert(json.IndexOf("\"player132\":1",StringComparison.Ordinal)<json.IndexOf("\"player132\":8",StringComparison.Ordinal)&&
                 !json.Contains("fixture"),"selection does not reorder or expose HID identifiers");
             var routes=players.Select(p=>p.worker).ToArray();
+            panels154.Update(clock.ElapsedMilliseconds,true,true);
+            try{
+                SDL_SetJoystickVirtualAxis(sticks[4],0,26666);
+                SDL_SetJoystickVirtualAxis(sticks[2],5,32767);
+                SDL_SetJoystickVirtualButton(sticks[0],1,1);
+                SDL_SetJoystickVirtualButton(sticks[1],13,1);
+                Until(()=>players.All(p=>p.isNeutral)&&players[0].menu152==2&&players[1].menu152==64&&
+                    players[4].menu152==128&&players[2].rtOut==255&&outputs.All(s=>s.keys==0&&s.axis==0&&s.trigger==0),
+                    "panel sees physical B, D-pad and stick while all eight virtual players are silent");
+                Assert(players.Select(p=>p.worker).SequenceEqual(routes)&&requested.Length==8&&
+                    StateJson().Contains("\"menu152\":128"),"panel keeps filters, sessions and physical menu telemetry intact");
+            }finally{panels154.Update(clock.ElapsedMilliseconds,false,false);}
+            Until(()=>!players[7].isNeutral&&players[0].isNeutral&&players[1].isNeutral&&
+                players[2].isNeutral&&players[4].isNeutral,"only held controls wait to re-arm on exit");
+            SDL_SetJoystickVirtualAxis(sticks[4],0,0);
+            SDL_SetJoystickVirtualAxis(sticks[2],5,-32768);
+            SDL_SetJoystickVirtualButton(sticks[0],1,0);
+            SDL_SetJoystickVirtualButton(sticks[1],13,0);
+            Until(()=>players.All(p=>!p.isNeutral),"eight independent players resume on release");
+            SDL_SetJoystickVirtualAxis(sticks[2],5,32767);
+            Until(()=>outputs[2].trigger==255,"trigger active after closing Luma");
+            SDL_SetJoystickVirtualAxis(sticks[2],5,-32768);
+            Until(()=>outputs[2].trigger==0,"trigger released after closing Luma");
             int pressed=players[6].accept152;
             SDL_SetJoystickVirtualButton(sticks[6],0,1);
             Until(()=>players[6].accept152==pressed+1,"only J7 confirms with A");

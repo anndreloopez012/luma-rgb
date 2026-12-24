@@ -232,7 +232,7 @@ static bool MinimizeAll(){
 static void ShowDesktop(){
  if(OnDesktop()){squareAction="Escritorio visible";return;}
  if(!KeysFree(0x44)){squareAction="Atajo ocupado";return;}
- if(BarOpen()){GameBar();Thread.Sleep(120);}
+ if(BarOpen()){DismissBar154();Thread.Sleep(120);}
  previousWindow=GetForegroundWindow();
  // No alternar dos veces si el usuario ya está en el escritorio.
  secondTry=!MinimizeAll();
@@ -355,9 +355,9 @@ sealed class GamepadWindow : NativeWindow {
       bool isDown=(buf[pos+4]&0x10)!=0;
       recipient.RawHome150(dev,isDown);
       if(!isDown){held.Remove(dev);continue;}
-      if(held.Add(dev)&&clock.ElapsedMilliseconds>=nextAction && BarOpen()){
+      if(held.Add(dev)&&clock.ElapsedMilliseconds>=nextAction&&!panels154.visible&&BarOpen()){
        recipient.CancelHome150();
-       nextAction=clock.ElapsedMilliseconds+1100; GameBar();
+       nextAction=clock.ElapsedMilliseconds+1100; DismissBar154();
       }
      }
     }
@@ -374,10 +374,13 @@ static bool BarOpen(){
  catch{return Foreground()=="gamebar";}
 }
 static string lastAction="";
+static bool DismissBar154(){
+ if(dialog133!=null){CancelDialog133();return true;}
+ if(!ActiveBar133())return false;
+ lastAction="Cerrar";keybd_event(0x1B,1,0,UIntPtr.Zero);Thread.Sleep(44);keybd_event(0x1B,1,2,UIntPtr.Zero);return true;
+}
 static void GameBar(){
- if(dialog133!=null){CancelDialog133();return;}
- if(ActiveBar133()){
- lastAction="Cerrar";keybd_event(0x1B,1,0,UIntPtr.Zero);Thread.Sleep(44);keybd_event(0x1B,1,2,UIntPtr.Zero);return;}
+ if(DismissBar154())return;
  lastAction="Abrir";
  ObserveTarget133(clock.ElapsedMilliseconds);checkBar133=0;
  if(GetAsyncKeyState(0x5b)<0 ||GetAsyncKeyState(0x5c)<0 ||GetAsyncKeyState(0x47)<0)return;
@@ -455,7 +458,7 @@ static void UpdateContext(long now){
  if(h!=contextHandle||now>=contextAt){
   checkGame=0;contextAt=now+180;contextHandle=h;
   string foreground=Foreground();
-  overlay=BarOpen()||foreground=="gamebar"||foreground=="gamebarftserver"||foreground=="lumapanel";
+  overlay=panels154.visible||BarOpen()||foreground=="gamebar"||foreground=="gamebarftserver"||foreground=="lumapanel";
   playnite=foreground=="playnite.fullscreenapp"||foreground=="playnite.desktopapp";
   // Keep the foreground application's decision during the overlay only.
   // Never let an Xbox session's grace period follow the user into Playnite.
@@ -541,16 +544,19 @@ bool ReadMotion(long now){
 void Tick(long now){
  bool s=manba&&SDL_GetGamepadButton(dev,15)!=0,z=ltOut>=117;
  if(ready && s && !square)squares++;
- if(!MutedBar133(now))Dispatch(gesture.Step(now,s,SDL_GetGamepadButton(dev,4)!=0));
+ bool muted=MutedBar133(now)||panels154.Muted(now);
+ if(!z)releaseAim154=false;
+ else if(panels154.Muted(now))releaseAim154=true;
+ if(!muted)Dispatch(gesture.Step(now,s,SDL_GetGamepadButton(dev,4)!=0));
  lt=Math.Max(lt,ltRaw);rt=Math.Max(rt,rtRaw);if(z&&!aim)aims++;
  if(!z&&owner==id)owner=0;
- if(z&&owner==0)owner=id;
+ if(!muted&&!releaseAim154&&z&&owner==0)owner=id;
  double dt=Math.Min(0.033,Math.Max(0,now-last)*0.001);last=now;
  square=s;aim=z;ready=true;
  if(!ReadMotion(now))return;
  double x=data[0],y=data[1];
  var tuning=TuningFor();
- if(MutedBar133(now)||emulator112!=""||!z||owner!=id||!gyro.Checked||stable<30||pendingCenter!=0||
+ if(muted||releaseAim154||emulator112!=""||!z||owner!=id||!gyro.Checked||stable<30||pendingCenter!=0||
     ((tuning.output=="ps"||tuning.output=="ns2pro")&&!xboxForced)||
     tuning.gyro==0||!(tuning.useGyro??manba)){rx=ry=0;return;}
  if(now>=checkGame){allowed=GyroGame(Foreground())&&!BarOpen();checkGame=now+90;}
@@ -562,7 +568,8 @@ static void Loop(){
  long now=clock.ElapsedMilliseconds;
  if(pads.Count>0&&now>=nextWatch){ObserveGame();nextWatch=now+300;}
  SDL_PumpEvents();ReadProbe101(now);SDL_FlushEvents(0,65535);
- VerifyAction(now);AtLogin(now);
+ PanelTick154(now);
+ if(!panels154.Muted(now)){VerifyAction(now);AtLogin(now);}
  List<uint> gone=null;
  foreach(var entry in pads)if(SDL_GamepadConnected(entry.Value.dev)==0){
   if(gone==null)gone=new List<uint>();
@@ -604,7 +611,11 @@ static string prev="";
  LoadRoom152(Path.Combine(profileDir,"Players152.txt"));
  Init();win=new GamepadWindow();
  tray=new NotifyIcon{Icon=SystemIcons.Application,Text="Luma Mando",Visible=true};
- var menu=new ContextMenu();gyro=menu.MenuItems.Add("Giroscopio con LT / ZL",delegate{gyro.Checked=!gyro.Checked;Properties(gyro.Checked);});
+ var menu=new ContextMenu();
+ menu.MenuItems.Add("Menú de Luma",delegate{RequestPanel154(PanelAction154.Menu,clock.ElapsedMilliseconds);});
+ menu.MenuItems.Add("Ajustes rápidos",delegate{RequestPanel154(PanelAction154.Quick,clock.ElapsedMilliseconds);});
+ menu.MenuItems.Add("-");
+ gyro=menu.MenuItems.Add("Giroscopio con LT / ZL",delegate{gyro.Checked=!gyro.Checked;Properties(gyro.Checked);});
  gyro.Checked=!File.Exists(Path.Combine(folder,"pausa.txt"));
  autoXbox=menu.MenuItems.Add("Xbox en perfiles automáticos de otros juegos",delegate{ToggleXbox();});autoXbox.Checked=!File.Exists(Path.Combine(folder,"sin-xbox.txt"));
  menu.MenuItems.Add("Xbox y su nube siempre solicitan XInput").Enabled=false;

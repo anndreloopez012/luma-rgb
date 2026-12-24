@@ -53,9 +53,11 @@ public partial class Pad {
         if(now-homeOpened150<HomeGap150){
             homeLatch150=held;homeLast150=now;return;
         }
-        if(StepHome150(now,held,MutedBar133(now)||stopEden133!=null)&&
-           manba&&now>nextAction){
-            nextAction=now+350;GameBar();
+        var action=HomePanel154(now,held,SDL_GetGamepadButton(dev,10)!=0,
+            MutedBar133(now)||stopEden133!=null);
+        if(action!=PanelAction154.None&&now>nextAction){
+            nextAction=now+250;
+            RequestPanel154(action,now);
         }
     }
     void CancelHome150(){

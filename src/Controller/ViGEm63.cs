@@ -604,13 +604,15 @@ public partial class Pad
             return;
         }
         verificationStarted68=-1;
-        bool muted=MutedBar133(now)||Neutral65(hidden65,playnite&&filterPlaynite65());
+        bool panel=panels154.Muted(now);
+        bool muted=panel||MutedBar133(now)||Neutral65(hidden65,playnite&&filterPlaynite65());
+        bool stickReady=StickReady154(panel);
         if(muted)armed68=false;
-        else if(!armed68&&ButtonState()==0&&ltOut<30&&rtOut<30)armed68=true;
+        else if(!armed68&&stickReady&&ButtonState()==0&&ltOut<30&&rtOut<30)armed68=true;
         isNeutral=muted||!armed68;
         // Drop feedback as well as input during the transition.
         var frame=isNeutral?new InputFrame():VirtualFrame(desired=="ps"||nintendo,now);
-        if(isNeutral&&barActive133&&manba&&now<pulseUntil133&&desired=="xbox"&&
+        if(isNeutral&&!panel&&barActive133&&manba&&now<pulseUntil133&&desired=="xbox"&&
            pending133==BarCommand.None&&dialog133==null&&BarOpen())
             frame.buttons.keys=pulse133;
         worker.Submit(frame,now);

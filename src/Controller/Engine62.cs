@@ -375,7 +375,6 @@ public partial class Pad
         down81=downNow;
         bits=0;
         for(int i=0;i<4;i++)if(SDL_GetGamepadButton(dev,i)!=0)bits|=1<<i;
-        ReadRoom152(clock.ElapsedMilliseconds);
         ax=SDL_GetGamepadAxis(dev,0);ay=SDL_GetGamepadAxis(dev,1);
         cx=SDL_GetGamepadAxis(dev,2);cy=SDL_GetGamepadAxis(dev,3);
         ltRaw=Math.Max(0,(int)SDL_GetGamepadAxis(dev,4));
@@ -383,6 +382,7 @@ public partial class Pad
         Stick(ax,ay,p.deadL,p.left,out axOut,out ayOut);
         Stick(cx,cy,p.deadR,p.right,out cxOut,out cyOut);
         ltOut=Trigger62(ltRaw,p.triggerL,p.maxL);rtOut=Trigger62(rtRaw,p.triggerR,p.maxR);
+        ReadRoom152(clock.ElapsedMilliseconds);
     }
 
     static void LoadTuning(long now)
@@ -618,7 +618,7 @@ public partial class Pad
     static void Publish(long now)
     {
         if(now<nextTelemetry)return;
-        nextTelemetry=now+(selected!=null?65:430);
+        nextTelemetry=now+(panels154.visible?28:selected!=null?65:430);
         try{
             if(autoXbox!=null&&now>=checkBusAt){
                 busPresent=XboxPad.Available();
