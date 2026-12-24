@@ -42,6 +42,7 @@ public sealed partial class LumaCollections {
         Action update=delegate {
             if(!running||!artActive)return;
             try{
+                Mark154(id,starting||runningGame);
                 if(!starting) {
                     if(id!=launchGame)return;
                     CancelWatch();

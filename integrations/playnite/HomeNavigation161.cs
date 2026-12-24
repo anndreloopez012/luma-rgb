@@ -14,9 +14,16 @@ using Shape=System.Windows.Shapes;
 // Opening a section saves one return point. Back never schedules another startup.
 public sealed partial class LumaCollections {
     internal sealed partial class GameCenter {
-        static readonly string[] links161={"Biblioteca","Buscar","Mi consola","Amigos","Tienda","Música","Menú"};
-        static readonly string[] icons161={"\uE8F1","\uE721","\uE7FC","\uE716","\uE719","\uE8D6","\uE700"};
-        static readonly int[] widths161={214,164,212,175,162,164,153};
+        // Spatial order is identical for mouse, D-pad and keyboard.
+        static readonly string[] links161={"Menú","Inicio","Biblioteca","Buscar","Jugador","Ajustes rápidos"};
+        static readonly string[] icons161={"\uE700","\uE80F","\uE8F1","\uE721","","\uE9E9"};
+        static readonly int[] x154={77,602,771,984,1388,1524};
+        static readonly int[] widths161={178,161,205,164,116,320};
+        static readonly string[] fallbackNames154={"Mi consola","Amigos","Tienda","Música","Interfaz clásica","Menú de Playnite"};
+        static readonly string[] fallbackRoutes154={"Console","Friends","Store","Music","Classic","Native"};
+        static readonly string[] fallbackIcons154={"\uE7FC","\uE716","\uE719","\uE8D6","\uE8A9","\uE713"};
+        TextBlock clock154;
+        int fallback154=-1;
         int nav161=-1;
         bool resume161;
         int player161,savedRow161;
@@ -80,6 +87,9 @@ public sealed partial class LumaCollections {
         void OpenLink161(int at){
             if(inGuest160||closed||salon160==null||scene160!=SalonPage160.Browse)return;
             nav161=-1;
+            if(InGame154&&at!=0&&at!=1&&at!=3){
+                message160="Termina la partida para cambiar los ajustes del jugador.";Draw160(false);return;
+            }
             switch(at){
                 case 0:query161="";Catalog161(false,null);break;
                 case 1:query161="";Catalog161(true,null);break;
@@ -91,17 +101,53 @@ public sealed partial class LumaCollections {
                 case 7:Section161(10,true);break;
             }
         }
+        void ShowPanel154(bool quick){
+            nav161=-1;
+            if(owner.receiver154!=null&&Signal154(Panels154+(quick?"Quick":"Menu"),true)){
+                Draw160(false);return;
+            }
+            // Standalone Playnite installations keep essential paths locally.
+            if(InGame154){
+                if(quick){message160="Abre Luma para ver los ajustes rápidos.";Draw160(false);}
+                else Destination154("Friends");
+                return;
+            }
+            if(quick){
+                scene160=SalonPage160.Layout;edit160=0;
+                message160="Abre Luma para ajustar el equipo. Aquí puedes personalizar Inicio.";
+            }else fallback154=0;
+            Draw160(true);
+        }
+        void Header154(int index){
+            nav161=-1;
+            switch(index){
+                case 0:ShowPanel154(false);break;
+                case 1:Destination154("Home");break;
+                case 2:OpenLink161(0);break;
+                case 3:OpenLink161(1);break;
+                case 4:OpenLink161(7);break;
+                case 5:ShowPanel154(true);break;
+            }
+        }
         bool Route161(string key){
-            if(key=="Menu"){Menu161();return true;}
+            if(fallback154>=0){
+                if(key=="Back"||key=="Menu")fallback154=-1;
+                else if(key=="Enter"){Destination154(fallbackRoutes154[fallback154]);return true;}
+                else if(key=="Up"||key=="Down")
+                    fallback154=(fallback154+(key=="Down"?1:-1)+fallbackRoutes154.Length)%fallbackRoutes154.Length;
+                else return true;
+                Draw160(false);return true;
+            }
+            if(key=="Menu"){ShowPanel154(false);return true;}
             if(InCatalog161){CatalogInput161(key);return true;}
             if(key=="Search"){OpenLink161(1);return true;}
             if(key=="Details"){Details161(Active160);return true;}
             if(key=="Bar"||nav161<0&&key=="Up"&&row160==0){
-                nav161=nav161<0?0:-1;Draw160(false);return true;
+                nav161=nav161<0?2:-1;Draw160(false);return true;
             }
             if(nav161<0)return false;
-            int count=links161.Length+1;
-            if(key=="Enter"){OpenLink161(nav161);return true;}
+            int count=links161.Length;
+            if(key=="Enter"){Header154(nav161);return true;}
             if(key=="Left"||key=="PageUp")nav161=(nav161+count-1)%count;
             else if(key=="Right"||key=="PageDown")nav161=(nav161+1)%count;
             else if(key=="Down"||key=="Back")nav161=-1;
@@ -122,7 +168,7 @@ public sealed partial class LumaCollections {
             e.Handled=true;if(!e.IsRepeat)Navigate(cmd,false);return true;
         }
         void Type161(object sender,TextCompositionEventArgs e){
-            if(salon160==null||scene160!=SalonPage160.Search||closed||inGuest160)return;
+            if(salon160==null||scene160!=SalonPage160.Search||closed||inGuest160||fallback154>=0||owner.Paused154)return;
             if(Keyboard.Modifiers!=ModifierKeys.None&&Keyboard.Modifiers!=ModifierKeys.Shift)return;
             e.Handled=true;
             Append161(e.Text);
@@ -189,29 +235,93 @@ public sealed partial class LumaCollections {
             int next=Math.Max(0,Math.Min(catalog161.Count-1,index161+delta));
             if(next!=index161){index161=next;Draw160(false);}
         }
+        // Reuse the local Playnite illustration if it is wide enough. Do not
+        // export the path to Hub or resolve files outside the library.
+        string lastArt154;
+        System.Windows.Media.Imaging.BitmapSource artwork154;
+        async void Feature154(Grid target,Game70 selected,int stamp){
+            try{
+                if(selected==null||owner.api==null||inGuest160||Simple160||Deep160)return;
+                Guid id;
+                if(!Guid.TryParse(selected.id,out id))return;
+                var record=owner.api.Database.Games.Get(id);
+                if(!Same90(selected,record)||String.IsNullOrWhiteSpace(record.BackgroundImage))return;
+                string path=record.BackgroundImage;
+                bool cached=lastArt154==path;
+                if(!cached){
+                    // Holding a direction should never queue decodes for a row
+                    // of games that the player has already scrolled past.
+                    await System.Threading.Tasks.Task.Delay(185);
+                    if(closed||paint160!=stamp)return;
+                    await reads160.WaitAsync();
+                    try{
+                        if(closed||paint160!=stamp)return;
+                        var image=await System.Threading.Tasks.Task.Run(()=>DecodeArtwork154(files70,path,1216));
+                        if(closed||paint160!=stamp)return;
+                        lastArt154=path;
+                        artwork154=image!=null&&image.PixelWidth>=650&&image.PixelWidth>1.3*image.PixelHeight?image:null;
+                    }finally{reads160.Release();}
+                }
+                if(artwork154!=null&&stamp==paint160&&!closed)FeatureLayer154(target,artwork154,!cached);
+            }catch{} // Keep the local scene when artwork is missing or unsupported.
+        }
+        static void FeatureLayer154(Grid target,ImageSource source,bool fade){
+            var art=new Image{Source=source,Stretch=Stretch.UniformToFill,Opacity=.94,IsHitTestVisible=false,
+                OpacityMask=new LinearGradientBrush(Colors.Transparent,Colors.Black,new Point(0,.15),new Point(.50,.15))};
+            target.Children.Add(art);
+            target.Children.Add(new Border{Background=new LinearGradientBrush(Colors.Transparent,ColorOf("#E909131F"),
+                new Point(.54,.5),new Point(.93,.5)),IsHitTestVisible=false});
+            if(fade&&SystemParameters.ClientAreaAnimation)
+                target.BeginAnimation(UIElement.OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(
+                    0,1,TimeSpan.FromMilliseconds(270)){FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop});
+        }
         void Bar161(Grid root){
-            Caption160(root,"I N I C I O",19,Mint,151,73,140,31).FontWeight=FontWeights.Bold;
-            double x=306;
-            for(int i=0;i<=links161.Length;i++){
+            Place160(root,new Border{Background=B("#55547B92")},288,46,2,43);
+            clock154=Caption160(root,DateTime.Now.ToString("HH:mm"),30,White,1208,34,148,68);
+            clock154.TextAlignment=TextAlignment.Right;
+            for(int i=0;i<links161.Length;i++){
                 int at=i;
-                bool focus=nav161==i,profile=i==links161.Length;
+                bool focus=nav161==i,profile=i==4,edge=i==0||i==5;
                 string title=profile?"J"+(Team120.active+1):links161[i];
                 string glyph=profile?Symbol120[Profile160.avatar]:icons161[i];
                 var line=Row();line.HorizontalAlignment=HorizontalAlignment.Center;
                 line.Children.Add(Icon(glyph,26,focus?Ink:profile?Tint120[Profile160.avatar]:Mint));
-                var label=T(title,25,focus?Ink:White,true);label.Margin=new Thickness(12,0,0,0);line.Children.Add(label);
-                var box=Box(line,focus?Blend(Mint,Blue):B(profile?"#CF182B42":"#28091522"),19,0,0);
-                box.BorderThickness=new Thickness(2);box.BorderBrush=B(focus?White:profile?"#535BB6DD":"#00000000");
-                double width=profile?1844-x:widths161[i];
-                Place160(root,box,x,34,width,68);x+=width+10;
+                var label=T(title,26,focus?Ink:i==1?Mint:White,true);
+                label.Margin=new Thickness(profile?10:14,0,0,0);line.Children.Add(label);
+                var baseFill=B(edge?"#DA142536":profile?"#CF182B42":"#01000000");
+                var box=Box(line,focus?Blend(Mint,Blue):baseFill,edge||profile?34:20,0,0);
+                box.BorderThickness=new Thickness(2);box.BorderBrush=B(focus?White:edge||profile?"#625A8BA6":"#00000000");
+                Place160(root,box,x154[i],34,widths161[i],68);
                 System.Windows.Automation.AutomationProperties.SetName(box,profile?"Perfiles · "+PlayerName120:title);
-                box.ToolTip=profile?PlayerName120:i==1?"Buscar en todos tus juegos":i==6?"Menú de Playnite":title;
+                box.ToolTip=profile?PlayerName120:i==0?"Menú de Luma · Back":i==3?"Buscar en todos tus juegos · LS":
+                    i==5?"Ajustes rápidos · Home + RB":title;
                 if(!focus){
-                    box.MouseEnter+=delegate{box.Background=B("#B0244761");};
-                    box.MouseLeave+=delegate{box.Background=B(profile?"#CF182B42":"#28091522");};
+                    box.MouseEnter+=delegate{box.Background=B("#D02A4861");};
+                    box.MouseLeave+=delegate{box.Background=baseFill;};
                 }
                 Click(box,()=>{nav161=at;SalonInput160("Enter");});
             }
+            Place160(root,new Border{Background=Blend(Mint,Blue),CornerRadius=new CornerRadius(3)},635,111,95,5);
+        }
+        void Standalone154(Grid root){
+            var veil=Place160(root,new Border{Background=B("#A3030912")},0,0,1920,1080);
+            Click(veil,()=>SalonInput160("Back"));
+            Place160(root,new Border{Background=Deep160?B("#000000"):Blend("#101F32","#060D17",80),
+                BorderBrush=B("#365585A0"),BorderThickness=new Thickness(0,0,2,0)},0,0,595,1080);
+            Caption160(root,"L U M A",25,Mint,74,58,360,55);
+            Caption160(root,"Menú",54,White,74,115,420,88);
+            for(int i=0;i<fallbackNames154.Length;i++){
+                int at=i;
+                bool focus=fallback154==i;
+                var line=Row();
+                line.Children.Add(Icon(fallbackIcons154[i],31,focus?Ink:Mint));
+                var caption=T(fallbackNames154[i],30,focus?Ink:White,true);
+                caption.Margin=new Thickness(28,0,0,0);line.Children.Add(caption);
+                var item=Box(line,focus?Blend(Mint,Blue):B("#301C374D"),22,31,0);
+                Place160(root,item,56,247+i*100,484,87);
+                Click(item,()=>{fallback154=at;SalonInput160("Enter");});
+            }
+            Button160(root,cancelKey+"    Volver a los juegos",()=>SalonInput160("Back"),56,943,484,75);
         }
         void Footer161(Grid root){
             Place160(root,new Border{Background=B("#294D7894")},77,984,1766,2);
@@ -222,11 +332,16 @@ public sealed partial class LumaCollections {
                 return;
             }
             string help=nav161>=0?"← →    Acceso       "+acceptKey+"    Abrir       ↓    Juegos":
-                "↑    Accesos       LB / RB    Página       LS    Buscar";
+                "↑    Accesos        LB / RB    Página        LS    Buscar";
             Caption160(root,help,26,nav161>=0?Mint:Soft,77,997,935,62);
+            if(InGame154){
+                Caption160(root,"Partida en curso",26,Mint,1090,997,350,60);
+                Button160(root,ResumeGame154?"X    Volver al juego":"X    Estado en Playnite",()=>SalonInput160("X"),1444,997,400,60);
+                return;
+            }
             Button160(root,"X    Personalizar",()=>SalonInput160("X"),1042,997,270,60);
             Button160(root,"Y    Invitados",()=>SalonInput160("Y"),1328,997,228,60);
-            Button160(root,cancelKey+(nav161>=0?"    Juegos":direct160?"    Playnite":"    Actividad"),()=>SalonInput160("Back"),1572,997,272,60);
+            Button160(root,cancelKey+(nav161>=0?"    Juegos":direct160?"    Menú":"    Actividad"),()=>SalonInput160("Back"),1572,997,272,60);
         }
         void CatalogPage161(Grid root){
             bool typing=scene160==SalonPage160.Search;

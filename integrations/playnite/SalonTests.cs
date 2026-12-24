@@ -32,6 +32,28 @@ public sealed partial class LumaCollections {
         static void Check160(bool pass,string label){if(!pass)throw new Exception("Inicio · "+label);count160++;}
         static int Mapped(string data){return Home160.Seats(Encoding.UTF8.GetBytes(data));}
         static void Unit160(){
+            string prefix=@"Local\Luma.Test."+Guid.NewGuid().ToString("N")+".";
+            using(var arrived=new AutoResetEvent(false)){
+                string inbox="";
+                using(var receiver=new Receiver154(prefix,delegate(string route){inbox=route;arrived.Set();})){
+                    Check160(!IsSet154(prefix+"Playing"),"no running game");
+                    receiver.Playing(true);
+                    Check160(IsSet154(prefix+"Playing")&&IsSet154(prefix+"Playing"),"playing while game active");
+                    receiver.Playing(false);
+                    Check160(!IsSet154(prefix+"Playing"),"game signal reset");
+                    foreach(string route in Routes154)
+                        Check160(Signal154(prefix+route)&&arrived.WaitOne(1500)&&inbox==route,"IPC "+route);
+                    Check160(!Signal154(prefix+"Other"),"unknown route unavailable");
+                }
+                Check160(!Signal154(prefix+"Home"),"IPC close");
+            }
+            using(var visible=new EventWaitHandle(false,EventResetMode.ManualReset,prefix+"Visible")){
+                Check160(!IsSet154(prefix+"Visible"),"input active");
+                visible.Set();
+                Check160(IsSet154(prefix+"Visible")&&IsSet154(prefix+"Visible"),"pause until dismissed");
+                visible.Reset();
+                Check160(!IsSet154(prefix+"Visible"),"input restored");
+            }
             var defaults=JsonConvert.DeserializeObject<Roster120>("{'players':[{'avatar':2},{'avatar':4,'start160':false}],'active':1}",
                 new JsonSerializerSettings{ObjectCreationHandling=ObjectCreationHandling.Replace});
             Check160(defaults.Valid()&&!defaults.Current.start160&&defaults.players[0].start160,"preserve opt-out and upgrade old profile");
@@ -124,10 +146,20 @@ public sealed partial class LumaCollections {
                 Check160(HomeSurface160(root)&&!list.IsKeyboardFocusWithin&&list.Items.Count==0,"loaded empty library without tile focus");
                 var overlay=new Grid{Name="PART_ElemGameDetails"};
                 root.Children.Add(overlay);Check160(!HomeSurface160(root),"do not cover details");
-                overlay.Visibility=Visibility.Collapsed;list.IsEnabled=false;
+                Check160(!Surface154(root,null,true),"active game cannot replace details");
+                overlay.Visibility=Visibility.Collapsed;
+                var status=new Grid{Name="PART_ElemGameStatus"};
+                root.Children.Add(status);
+                Check160(Surface154(root,null,true)&&!Surface154(root,null,false),"explicit game status only");
+                overlay.Visibility=Visibility.Visible;
+                Check160(!Surface154(root,null,true),"active game cannot cover modal");
+                overlay.Visibility=Visibility.Collapsed;root.Children.Remove(status);list.IsEnabled=false;
                 Check160(!HomeSurface160(root),"library still loading");
                 list.IsEnabled=true;
                 Check160(HomeSurface160(root),"library ready");
+                var gallery=new Grid{Name="LumaGallery131"};view.Children.Add(gallery);
+                Check160(!Surface154(root,null,false),"do not cover classic grid");
+                gallery.Visibility=Visibility.Collapsed;
                 var intro=new BootScene(owner);intro.Build();root.Children.Add(intro.layer);
                 Check160(HomeSurface160(root,intro.layer)&&!HomeSurface160(root),"only the intro is transparent to startup");
                 root.Children.Remove(intro.layer);
@@ -151,7 +183,7 @@ public sealed partial class LumaCollections {
                 pad(cancelKey);Check160(owner.intro160==null&&!closed,"skip intro keeps home");
                 pad(cancelKey);Check160(!closed,"paired skip does not leave home");
                 owner.skipped163=false;
-            pad("DPadUp");Check160(nav161==0,"bar focused");
+            pad("DPadUp");Check160(nav161==2,"bar focused");
             Shot160(dir,"accesos");
             pad(acceptKey);
             Check160(scene160==SalonPage160.Catalog&&catalog161.Count==21&&catalog161.Any(g=>!g.installed),"whole visible catalog");
@@ -169,7 +201,7 @@ public sealed partial class LumaCollections {
             pad(cancelKey);Check160(scene160==SalonPage160.Browse&&Active160.name=="Horizonte orbital","return to home");
             pad("LeftStick");Check160(scene160==SalonPage160.Search,"quick search");
             pad(cancelKey);pad(cancelKey);
-            pad("DPadUp");pad("DPadRight");pad("DPadRight");pad(acceptKey);
+            Check160(Destination154("Console"),"console from companion");
             Check160(salon160==null&&tab==10,"console");
             pad(cancelKey);Check160(salon160!=null&&!resume161,"console returns once");
             pad("Start");Check160(tab==14&&selected90!=null,"start opens details");
@@ -177,10 +209,33 @@ public sealed partial class LumaCollections {
             pad("X");pad("RightShoulder");pad(acceptKey);
             Check160(!Profile160.start160,"opt out");
             pad(acceptKey);pad(cancelKey);Check160(Profile160.start160,"opt back in");
-            pad("DPadUp");pad("DPadLeft");pad(acceptKey);
+            pad("DPadUp");pad("DPadRight");pad("DPadRight");pad(acceptKey);
             Check160(tab==10&&panel120==Panel120.Profiles,"profile selector");
             pad(cancelKey);pad(cancelKey);Check160(salon160!=null&&!resume161,"profile returns once");
-            pad("Back");Check160(message160.Contains("menú")&&!closed,"unavailable menu is recoverable");
+            pad("Back");Check160(fallback154==0&&!closed,"standalone menu");
+            Shot160(dir,"menu");
+            pad("DPadUp");pad(acceptKey);
+            Check160(message160.Contains("menú")&&!closed,"unavailable menu is recoverable");
+            pad("DPadUp");pad("DPadLeft");pad("DPadLeft");Check160(nav161==0,"left edge");
+            pad("DPadLeft");Check160(nav161==5,"right edge");
+            Shot160(dir,"rapido");
+            pad(acceptKey);Check160(scene160==SalonPage160.Layout&&!Destination154("Native"),"standalone quick fallback");
+            pad(cancelKey);Check160(scene160==SalonPage160.Browse&&!closed,"quick returns");
+            Check160(Destination154("Search")&&scene160==SalonPage160.Search,"direct search");
+            Check160(Destination154("Library")&&scene160==SalonPage160.Catalog,"direct library");
+            Check160(Destination154("Home")&&scene160==SalonPage160.Browse&&!Destination154("unknown"),"direct home");
+            Check160(Destination154("Profile")&&tab==10&&panel120==Panel120.Profiles,"direct profile");
+            pad(cancelKey);pad(cancelKey);
+            SetPlaying154(Guid.NewGuid());
+            Check160(Destination154("Library")&&scene160==SalonPage160.Catalog,"library during play");
+            pad(acceptKey);Check160(salon160==null&&tab==14&&actions.Count==1,"details without installation or launch");
+            pad(cancelKey);pad(cancelKey);Check160(scene160==SalonPage160.Browse,"back from in-game library");
+            Shot160(dir,"partida");
+            foreach(var name in new[]{"Profile","Console","Native","Classic","Store","Music"})
+                Check160(!Destination154(name),"locked in game "+name);
+            pad("Y");Check160(scene160==SalonPage160.Browse,"no guest during game");
+            Check160(SafeInGame154("Friends")&&SafeInGame154("Search"),"live social and search");
+            SetPlaying154(Guid.Empty);
             owner.shelf70=null;RefreshSalon160();
             pad("DPadUp");pad(acceptKey);
             Check160(InCatalog161&&catalog161.Count==0,"catalog during startup");
@@ -200,12 +255,17 @@ public sealed partial class LumaCollections {
             return shelf;
         }
         void Shot160(string dir,string name,int width=1280,int height=720){
+            var live=Window.GetWindow(host);
+            var holder=live==null?new Window{WindowStyle=WindowStyle.None,ShowActivated=false,ShowInTaskbar=false,
+                Left=-10000,Top=-10000,ResizeMode=ResizeMode.NoResize,Width=width,Height=height,Content=host}:null;
+            if(holder!=null)holder.Show();
+            try{
             var frame=new DispatcherFrame();
             var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};
             timer.Tick+=delegate{timer.Stop();frame.Continue=false;};
             timer.Start();Dispatcher.PushFrame(frame);
             host.Measure(new Size(width,height));host.Arrange(new Rect(0,0,width,height));host.UpdateLayout();
-            Check160(salon160!=null&&screen160.ActualHeight<=height+1&&screen160.ActualWidth<=width+1,"fit "+name);
+            Check160(salon160!=null&&screen160.ActualHeight<=height+1&&screen160.ActualWidth<=width+1,"fit "+name+" "+(screen160==null?"absent":screen160.ActualWidth+"x"+screen160.ActualHeight));
             foreach(FrameworkElement element in salon160.Children){
                 Check160(element.Margin.Left+element.ActualWidth<=1921&&element.Margin.Top+element.ActualHeight<=1081,name+" bounds");
             }
@@ -214,6 +274,7 @@ public sealed partial class LumaCollections {
             render.Render(host);
             var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(render));
             using(var file=File.Create(Path.Combine(dir,"salon-"+name+".png")))png.Save(file);
+            }finally{if(holder!=null){holder.Content=null;holder.Close();}}
         }
         [STAThread]public static void Main(string[] args){
             var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
@@ -268,7 +329,7 @@ public sealed partial class LumaCollections {
             ui.ExtraAction();ui.Shot160(dir,"aviso");
             ui.GoBack();Check160(!ui.inGuest160,"cancel guest");
             ui.ExtraAction();ui.Navigate("Enter",true);ui.Shot160(dir,"invitados");
-            Check160(ui.GuestScreen160,"suppress friend banners");
+            Check160(ui.GuestScreen160&&!ui.Destination154("Library")&&!ui.Destination154("Classic"),"guest safeguards");
             ui.Navigate("X",true);Check160(ui.inGuest160&&ui.scene160==SalonPage160.Browse,"guest ignores editor");
             ui.Navigate("Search",true);ui.Navigate("Bar",true);ui.Navigate("Details",true);
             Check160(ui.inGuest160&&ui.scene160==SalonPage160.Browse&&ui.nav161<0,"guest cannot expose profile or all library");
@@ -290,8 +351,10 @@ public sealed partial class LumaCollections {
             Check160(ui.scene160==SalonPage160.Browse,"return");
             plugin.shelf70=new Shelf70();ui.RefreshSalon160();ui.Shot160(dir,"vacio");
             Check160(ui.Active160==null,"empty library");
-            ui.GoBack();Check160(ui.closed&&root.Children.Count==0,"no overlay leak");
-            Console.WriteLine("PASS Inicio Luma · "+count160+" checks, 11 renders. Startup, "+(Environment.GetEnvironmentVariable("LUMA_NATIVE_GALLERY")=="1"?
+            ui.GoBack();Check160(!ui.closed&&ui.fallback154==0,"B never drops to the native rail");
+            ui.Navigate("Back",true);Check160(!ui.closed&&ui.fallback154<0,"dismiss fallback");
+            Check160(ui.Destination154("Classic")&&ui.closed&&root.Children.Count==0,"explicit classic without overlay leak");
+            Console.WriteLine("PASS Inicio Luma · "+count160+" checks, 14 renders. Startup, "+(Environment.GetEnvironmentVariable("LUMA_NATIVE_GALLERY")=="1"?
                 "Playnite":"synthetic")+" controller events, search, sections, guests and recovery.");
         }
     }

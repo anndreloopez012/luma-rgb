@@ -41,6 +41,7 @@ public sealed partial class LumaCollections : GenericPlugin
             StartArt();
             CheckSocialSettingsRequest();
             StartCenter();
+            StartPanels154();
             StartTrailers120();
             StartPresence();
         }),DispatcherPriority.ApplicationIdle);
@@ -58,6 +59,7 @@ public sealed partial class LumaCollections : GenericPlugin
     public override void OnApplicationStopped(OnApplicationStoppedEventArgs args) {
         session115.Dispose();
         running=false;
+        StopPanels154();
         try{Stop145();}catch(Exception ex){logger.Warn("Luma · fin de sesión "+ex.GetType().Name);}
         if(scan110!=null)scan110.Stop();
         try{StopLibrary70();}catch{}
@@ -250,7 +252,7 @@ public sealed partial class LumaCollections : GenericPlugin
                 File.WriteAllText(marker,"1");
             }
             var ours=db.FilterPresets.Where(x=>x.ShowInFullscreeQuickSelection).Select(x=>x.Name).ToList();
-            logger.Info("Luma Deck 1.23.3 | added="+changes.Count+" | tabs="+ours.Count+" | stores="+String.Join(",",stores.Values.Where(k=>ours.Contains(k)))+" | installed="+ours.Contains("Instalados"));
+            logger.Info("Luma Deck 1.24.0 | added="+changes.Count+" | tabs="+ours.Count+" | stores="+String.Join(",",stores.Values.Where(k=>ours.Contains(k)))+" | installed="+ours.Contains("Instalados"));
         }catch(Exception ex){logger.Error(ex,"Luma Deck collection sync failed");}
     }
 }

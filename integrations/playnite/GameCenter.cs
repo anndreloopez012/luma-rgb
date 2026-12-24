@@ -134,6 +134,7 @@ public sealed partial class LumaCollections {
         }
     }
     private void CenterShortcut(object sender,KeyEventArgs e){
+        if(Paused154){e.Handled=true;return;}
         if(e.Handled||center!=null||!running||!artActive||Keyboard.Modifiers!=ModifierKeys.None)return;
         string input=e.Key==System.Windows.Input.Key.Y?"Y":e.Key==System.Windows.Input.Key.F2?"F2":Pad(e);
         int page=ShortcutTab(input,sender is ListBox);
@@ -362,7 +363,7 @@ public sealed partial class LumaCollections {
         }
         void Change(int by){
             if(salon160!=null){SalonInput160(by<0?"PageUp":"PageDown");return;}
-            var pages=SectionTabs(tab,CanOfferInstall(game));
+            var pages=InGame154&&tab==14?new[]{14}:SectionTabs(tab,CanOfferInstall(game));
             if(pages.Length>1)Load(pages[(Array.IndexOf(pages,tab)+by+pages.Length)%pages.Length]);
         }
         void GoBack(){
@@ -422,6 +423,7 @@ public sealed partial class LumaCollections {
             }
         }
         void ControllerNav(object sender,KeyEventArgs e){
+            if(owner.Paused154){e.Handled=true;return;}
             string input=Pad(e);
             if(closed||input=="")return;
             SavePointer();
@@ -463,6 +465,7 @@ public sealed partial class LumaCollections {
             }
         }
         void KeyboardNav(object sender,KeyEventArgs e){
+            if(owner.Paused154){e.Handled=true;return;}
             SavePointer();
             if(e.Key==System.Windows.Input.Key.None||Keyboard.Modifiers!=ModifierKeys.None)return;
             if(salon160!=null&&NavigationKey163(e.Key,"")&&owner.SkipIntro163()){e.Handled=true;return;}
@@ -603,6 +606,7 @@ public sealed partial class LumaCollections {
             cursor=0;items.Children.Clear();actions.Clear();headline.Text=title;count.Text=aside;scroller.ScrollToTop();
         }
         async void Load(int next){
+            if(InGame154&&next!=14&&next!=1&&next!=7&&next!=8)return;
             EndSalon160();
             if(next!=14&&!fromLibrary90)returnRow160=-1;
             ApplyCanvas160();
@@ -618,10 +622,10 @@ public sealed partial class LumaCollections {
             if(pending!=null){pending.Cancel();pending.Dispose();}
             pending=new CancellationTokenSource();var ct=pending.Token;
             stage.Children.Clear();tabs.Children.Clear();actions.Clear();
-            var pages=SectionTabs(tab,CanOfferInstall(game));
+            var pages=InGame154&&tab==14?new[]{14}:SectionTabs(tab,CanOfferInstall(game));
             section.Text=tab>=10?"  /    Mi consola":tab==1||tab==7||tab==8?"  /    Comunidad":(tab>=2&&tab<=4)||tab==9?"  /    Tienda":"  /    Centro del juego";
             prev.Visibility=nextButton.Visibility=pages.Length>1?Visibility.Visible:Visibility.Hidden;
-            SetControls62("↑ ↓    Recorrer      "+"LB / RB    Sección"+"      "+acceptKey+"    Elegir      "+cancelKey+"    Volver");
+            SetControls62("↑ ↓    Recorrer      "+(pages.Length>1?"LB / RB    Sección      ":"")+acceptKey+"    Elegir      "+cancelKey+"    Volver");
             foreach(int i in pages){
                 var r=Row();r.Children.Add(Icon(Symbols[i],28,tab==i?Ink:Soft));
                 var txt=T(Titles[i],29,tab==i?Ink:White,true);txt.Margin=new Thickness(16,0,0,0);r.Children.Add(txt);

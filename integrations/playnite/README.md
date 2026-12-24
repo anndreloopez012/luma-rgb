@@ -1,12 +1,16 @@
-# Luma Deck 1.23.3 para Playnite
+# Luma Deck 1.24.0 para Playnite
 
 ## Inicio Luma
 
 Al abrir Playnite a pantalla completa con el tema y el complemento de Luma Deck, **Inicio Luma** aparece después de la presentación. Puedes navegar mientras se sincronizan los juegos. Los perfiles nuevos y los que todavía no tienen esta preferencia empiezan en Inicio. Se conserva cualquier valor guardado, incluido «No». Para cambiarlo, pulsa **X → RB → Abrir al iniciar Playnite**. El resumen de partida se activa por separado.
 
-Desde la primera fila, pulsa **↑** y elige **Biblioteca**, **Buscar**, **Mi consola**, **Amigos**, **Tienda**, **Música**, **Menú** o el icono del perfil. **Biblioteca** reúne los juegos visibles sincronizados aunque no estén en tus filas de Inicio. La búsqueda incluye teclado en pantalla y funciona sin escribir tildes. La palanca izquierda pulsada abre la búsqueda y la derecha pulsada abre la ficha de la portada. [Guía de controles](Guia-Playnite.md#inicio-luma).
+En **Inicio**, selecciona una portada y pulsa **A** para jugar. Pulsa la palanca derecha para ver la ficha o la izquierda para buscar. Desde la primera fila, **↑** lleva a **Biblioteca**, donde aparecen todos los juegos visibles sincronizados. **← →** recorre la cabecera y **↓** regresa al juego marcado.
 
-**B** desde una fila lleva al carril de Playnite. Para regresar, inclina la palanca izquierda hacia arriba, pulsa **F2** o elige el logotipo **Inicio**. La cruceta hacia arriba sigue marcando favoritos en el carril. El menú de Playnite y sus ajustes permanecen disponibles con **Back**. Los botones de confirmar y volver pueden estar intercambiados.
+- **Menú** a la izquierda abre el mismo panel que **B** desde las filas de Inicio. Desde allí accedes a tus juegos, amigos, tienda y al panel de control de Luma. En **Más en Playnite** encontrarás **Mi consola**, **Mi perfil**, **Música**, **Vista clásica** y **Ajustes de Playnite**.
+- **Ajustes rápidos** a la derecha abre los controles del equipo. Para saltar directamente a ese panel con el puente de mando de Luma, mantén **Home** y pulsa **RB**.
+- En la **Vista clásica** puedes regresar a Inicio con la palanca izquierda hacia arriba, **F2** o el logotipo de Inicio. La cruceta hacia arriba sigue marcando favoritos en el carril. Los botones de confirmar y volver pueden estar intercambiados.
+
+Durante una partida, **Inicio**, **Biblioteca**, **Buscar** y **Amigos** permiten consultar la colección y el centro social. Si se confirma la ventana del juego, **X** desde las filas de Inicio vuelve a ella. El lanzamiento de otro juego y el cambio de jugador quedan bloqueados en esta vista. Las solicitudes de los paneles respetan Invitados, las ventanas de diálogo y los cambios de foco. [Guía de controles](Guia-Playnite.md#inicio-luma).
 
 El arranque automático solo se intenta una vez, durante los primeros 20 segundos de carga de la vista. Si Xbox conserva el foco, prepara la pantalla sin activar Playnite. Respeta el modo escritorio, el inicio seguro, las solicitudes directas de juegos, la navegación ya iniciada y las ventanas de diálogo. Volver de una partida o cambiar de ventana no reinicia Inicio.
 
@@ -25,7 +29,13 @@ Las filas vacías se ocultan. El diseño y las preferencias se guardan por jugad
 
 **Invitados** es una vista de la biblioteca local. Oculta perfil, tiempo, actividad, favoritos, logros y avisos de amigos dentro de Inicio. Las partidas, las compras y la actividad continúan vinculadas a la cuenta habitual. Cualquier persona puede salir a la biblioteca. Los avisos de Windows, tiendas y otras extensiones siguen sus propios ajustes.
 
-**Pruebas.** `test.ps1` incluye una biblioteca sintética y once vistas de Inicio en WPF. Comprueba la distribución con proporciones 16∶9, 16∶10 y 4∶3, los perfiles antiguos, la carga tardía, la búsqueda, los retornos, los avisos previos al lanzamiento, los invitados y el resumen. Los tonos se verifican como PCM en memoria. Para comprobar también los eventos de Playnite en una ventana aislada, ejecuta `$env:LUMA_NATIVE_GALLERY='1'` y después `.\test\SalonTests.exe` con una carpeta de salida existente como único argumento. Las pruebas no abren Playnite ni consultan tu colección.
+**Pruebas.** `test.ps1` incluye una biblioteca sintética y catorce vistas de Inicio en WPF. Comprueba la distribución con proporciones 16∶9, 16∶10 y 4∶3, los perfiles antiguos, la carga tardía, la búsqueda, los retornos, los avisos previos al lanzamiento, los invitados y el resumen. Los tonos se verifican como PCM en memoria. Para comprobar también los eventos de Playnite en una ventana aislada, ejecuta `$env:LUMA_NATIVE_GALLERY='1'` y después `.\test\SalonTests.exe` con una carpeta de salida existente como único argumento. Las pruebas no abren Playnite ni consultan tu colección.
+
+### Enlace con los paneles de Luma
+
+Luma Deck 1.24.0 y Luma 15.4 se comunican mediante eventos de Windows en la misma sesión de usuario. El complemento de pantalla completa escucha solo las diez rutas de navegación permitidas en `Local\Luma.Playnite154.*`. El evento manual `Playing` indica que hay un lanzamiento o una partida activa. El complemento envía `Menu` y `Quick` al grupo `Local\Luma.Panels154.*` y deja de navegar mientras `Visible` está activo. Los eventos no transportan rutas de archivos, comandos ni identificadores de juegos. Al salir de Playnite se liberan los receptores.
+
+La cabecera muestra la ilustración panorámica local del juego cuando está disponible. Al desplazarte rápidamente, Luma espera a que te detengas antes de cargarla. La escena espacial se conserva para los juegos sin ilustración. El modo de bajo consumo y el modo OLED prescinden de esa capa.
 
 ### Horizonte orbital
 
@@ -49,7 +59,7 @@ La fila navega por índice incluso si el control nativo aún no ha creado el con
 
 [Guía de controles](Guia-Playnite.md#mi-consola) · [Pruebas de la consola](Console90Tests.cs) · [Contrato de biblioteca](Library70.cs)
 
-Luma Deck 1.23.3 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
+Luma Deck 1.24.0 integra la colección de Playnite con las partidas, la instalación, los logros, la emulación y el diagnóstico para jugar a distancia. Mantiene el formato de biblioteca de Luma 8.0 para la aplicación de escritorio y el Hub.
 
 | Vista | Acceso desde el mando |
 | --- | --- |
@@ -208,7 +218,7 @@ Arranca Playnite en pantalla completa y, después de que aparezca la biblioteca,
 .\manage.ps1 -Action Verify
 ```
 
-Comprueba que el registro contiene `Luma Deck 1.23.3` y, al abrir Inicio automáticamente, `Luma · Inicio automático`. Entra y sal de una ficha. Pulsa **B** desde las filas de Inicio para volver al carril, donde los botones superiores recorren las pestañas. En la primera sesión el carril selecciona Recientes cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
+Comprueba que el registro contiene `Luma Deck 1.24.0` y, al abrir Inicio automáticamente, `Luma · Inicio automático`. Entra y sal de una ficha. Pulsa **B** desde las filas de Inicio y elige **Más en Playnite → Vista clásica** para ir al carril, donde los botones superiores recorren las pestañas. En la primera sesión el carril selecciona Recientes cuando no había una colección activa y existen juegos instalados visibles. Cada tienda corresponde a una integración con juegos visibles. Las pestañas de plataformas se crean a partir de los identificadores asignados a los juegos por Playnite. Una compra en Xbox puede tener varias plataformas. Las pestañas de consolas vacías no aparecen por anticipado.
 
 El complemento registra colecciones nuevas mediante la [API de Playnite](https://github.com/JosefNemec/Playnite/blob/10.67/source/PlayniteSDK/Models/FilterPreset.cs). Se ejecuta al abrir la aplicación, al actualizar la biblioteca y cuando se agregan o quitan juegos o plataformas. Respeta las colecciones existentes. No elimina una pestaña si el usuario quita su último juego. Si solo deseas ocultarla, edita su visibilidad en Playnite. Al eliminarla puede volver a crearse en la próxima sincronización.
 

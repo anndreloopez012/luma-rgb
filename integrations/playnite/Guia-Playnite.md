@@ -2,9 +2,13 @@
 
 ## Inicio Luma
 
-Con Luma Deck 1.23.3, al abrir Playnite a pantalla completa llegas a **Inicio Luma**. La pantalla se prepara durante la presentación. Puedes saltarla con el mando. Si los juegos se están sincronizando, las portadas irán apareciendo en esa misma pantalla.
+Con Luma Deck 1.24.0, al abrir Playnite a pantalla completa llegas a **Inicio Luma**. La pantalla se prepara durante la presentación. Puedes saltarla con el mando. Si los juegos se están sincronizando, las portadas irán apareciendo en esa misma pantalla.
 
-Pulsa **↑** en la primera fila y recorre la barra con **← →**. **Biblioteca** muestra todos los juegos visibles sincronizados, incluidos los que no están instalados. **Buscar** explora los títulos sin cambiar los filtros de Playnite. También puedes abrir **Mi consola**, **Amigos**, **Tienda**, **Música**, el **Menú** de Playnite y el selector de perfil. **↓** vuelve a tus portadas.
+Elige un juego con la cruceta. Pulsa **A** para jugar o la palanca derecha para ver su ficha. Pulsa **↑** en la primera fila para llegar a **Biblioteca**, que incluye todos los títulos visibles, incluso los que aún no instalaste. **← →** recorre la cabecera y **↓** regresa a tus portadas.
+
+- A la izquierda, **Menú** reúne los destinos del lanzador. Para entrar en Mi consola, Mi perfil, Música, Vista clásica o Ajustes de Playnite, elige **Más en Playnite**.
+- A la derecha, **Ajustes rápidos** abre el panel de Luma. También puedes abrirlo con **Home + RB** si usas el puente de mando de Luma.
+- Si Luma está cerrada, **Menú** ofrece los accesos locales del lanzador y **Ajustes rápidos** permite personalizar Inicio.
 
 | En Inicio | Con mando |
 | --- | --- |
@@ -14,14 +18,16 @@ Pulsa **↑** en la primera fila y recorre la barra con **← →**. **Bibliotec
 | Jugar, transmitir o revisar la ficha | A |
 | Ver la ficha, los logros y las opciones del juego | Pulsar la palanca derecha o Start |
 | Buscar en la biblioteca completa | Pulsar la palanca izquierda |
-| Abrir el menú principal de Playnite | Back |
+| Abrir el menú de Luma | Back o B desde las filas de Inicio |
 | Personalizar | X |
 | Activar o salir de Invitados | Y y confirmar |
-| Volver a la vista anterior o al carril de Playnite | B |
+| Volver a la vista anterior dentro de una sección | B |
 
 En **Buscar**, elige letras con la cruceta y confirma cada una con **A**. **X** borra, **Y** muestra los resultados y **B** cierra el teclado. Puedes escribir sin tildes. En los resultados, **X** abre la ficha y **B** regresa a Inicio. Al volver de la ficha se conserva la búsqueda.
 
-Desde el carril de Playnite, inclina la **palanca izquierda hacia arriba**, pulsa **F2** o haz clic en **Inicio** junto al logotipo. También puedes volver por **Mi consola → Actividad → Inicio Luma** o **Extensiones → Inicio Luma**.
+Entra en **Menú → Más en Playnite → Vista clásica** para usar el carril de Playnite. Desde el carril, inclina la **palanca izquierda hacia arriba**, pulsa **F2** o haz clic en **Inicio** junto al logotipo. También puedes volver por **Mi consola → Actividad → Inicio Luma** o **Extensiones → Inicio Luma**.
+
+Con una partida en marcha, usa el menú para consultar **Inicio**, **Biblioteca**, **Buscar** o **Amigos**. Las fichas de esa vista sirven para consultar tus juegos. Para lanzar otro título o cambiar de perfil, termina primero la partida. Desde Inicio, **X** devuelve el foco al juego si Luma confirmó su ventana. En caso contrario vuelve a la vista de Playnite.
 
 Los símbolos respetan el mando y el botón de confirmación configurado. Con teclado usa las flechas, Re Pág, Av Pág, Entrar, Esc, X e Y. **Tab** selecciona la barra, **F3** abre la búsqueda y **F4** la ficha. Con el ratón, haz clic en una portada para seleccionarla y otra vez para ejecutar la acción indicada en la cabecera.
 

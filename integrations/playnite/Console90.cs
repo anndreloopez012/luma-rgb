@@ -58,6 +58,7 @@ public sealed partial class LumaCollections {
             owner.Queue70();return null;
         }
         void Play90(Game70 row){
+            if(InGame154){Hint62="Ya hay una partida en curso.";return;}
             var target=Find90(row);
             if(target!=null&&target.IsRunning){
                 var ticket=owner.active145;
@@ -161,6 +162,12 @@ public sealed partial class LumaCollections {
             pageTitle.Text=row.name;
             ClearList("Tu juego",row.source);
             ArtCard90(row);
+            if(InGame154){
+                ReturnItem145(row);
+                Item("\uE72B","Volver a la biblioteca",Progress70(row),cancelKey,()=>GoBack(),Mint);
+                Hint62="Consulta tu colección durante la partida. Termínala para iniciar otro juego.";
+                Select(0);return;
+            }
             if(!ReturnItem145(row)){
                 if(row.downloading)Item("\uE896","Ver descarga","Entra en el panel de instalaciones.","Seguir",()=>OpenContext90(row,11),Blue);
                 else if(row.installed&&(String.IsNullOrEmpty(row.emulation)||row.emulatorReady))
@@ -243,7 +250,8 @@ public sealed partial class LumaCollections {
                 frame.Child=new Image{Source=bitmap,Stretch=Stretch.UniformToFill,Clip=new RectangleGeometry(new Rect(0,0,182,224),18,18)};
             }catch{}
         }
-        internal static BitmapSource Decode90(string root,string path){
+        internal static BitmapSource Decode90(string root,string path){return DecodeArtwork154(root,path,440);}
+        static BitmapSource DecodeArtwork154(string root,string path,int pixels){
             try{
                 string verified=Cover70(root,path);
                 if(verified=="")return null;
@@ -253,7 +261,7 @@ public sealed partial class LumaCollections {
                        (long)source.PixelWidth*source.PixelHeight>28000000)return null;
                     stream.Position=0;
                     var img=new BitmapImage();img.BeginInit();img.CacheOption=BitmapCacheOption.OnLoad;img.StreamSource=stream;
-                    if(source.PixelWidth>source.PixelHeight)img.DecodePixelWidth=440;else img.DecodePixelHeight=440;
+                    if(source.PixelWidth>source.PixelHeight)img.DecodePixelWidth=pixels;else img.DecodePixelHeight=pixels;
                     img.EndInit();img.Freeze();return img;
                 }
             }catch{return null;}
