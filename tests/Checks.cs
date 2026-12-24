@@ -33,6 +33,7 @@ static class Checks
         Projection159Tests.Run(Check);
         HandheldChecks159.Run(Check);
         WattLeaseChecks159.Run(Check);
+        Luz.CheckSystem159(Check);
         Luz.CheckFeed156(Check);
         Luz.CheckData156(Check);
         Luz.CheckMetrics155(Check);

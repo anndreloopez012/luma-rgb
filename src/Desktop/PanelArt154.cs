@@ -7,14 +7,14 @@ using System.Windows.Forms;
 partial class Luz {
     sealed partial class Sheet154 {
         const float W=426,H=840,X=22;
-        float First{get{return Confirming?412:TrayApps?210:132;}}
+        float First{get{return Confirming?412:TrayApps?280:SystemPage159?250:132;}}
         const int White=0xf3f7ff,Gray=0xabbcd3,Aqua=0x65f5dd,Blue=0x87caff;
         long animateAt,movedAt;
         long appearAt155;
         bool entering155;
         int oldRow=-1;
         Point prior;
-        float Pitch{get{return Math.Min(77,(float)Math.Floor((754-First)/Math.Max(1,entries.Count)));}}
+        float Pitch{get{return Math.Min(77,(float)Math.Floor((753-First)/Math.Max(1,entries.Count)));}}
         bool Motion{get{return !quiet129&&SystemInformation.IsMenuAnimationEnabled;}}
         bool Animating{get{return Motion&&(clock.ElapsedMilliseconds-animateAt<260||clock.ElapsedMilliseconds-movedAt<156);}}
         void Entrance155(){
@@ -38,6 +38,7 @@ partial class Luz {
             Invalidate();
         }
         void Choose(int index){
+            if(systemFocus159){systemFocus159=false;Invalidate();}
             if(appFocus){appFocus=false;Invalidate();}
             if(index==selected||index<0||index>=entries.Count)return;
             movedAt=clock.ElapsedMilliseconds;oldRow=selected;selected=index;note="";Invalidate();
@@ -77,6 +78,11 @@ partial class Luz {
         string Title{
             get{
                 switch(page){
+                    case "wifi":return "Wi-Fi";
+                    case "bluetooth":return "Bluetooth";
+                    case "cast":return "Proyectar";
+                    case "energy":return "Energía";
+                    case "powerGames":return "Energía por juego";
                     case "more":return "Más en Luma";
                     case "hud":return "FPS y métricas";
                     case "system":return "Sistema";
@@ -103,6 +109,7 @@ partial class Luz {
                     g.DrawBezier(pen,53,-24+i,175,54+i*4,292,-45+i*4,446,3+i*3+(time-1)*30);
             }
             if(TrayApps){
+                DrawTiles159(g,time);
                 Label(g,"Aplicaciones",21,88,190,17,White,true);
                 Badge(g,"X",316,88,Blue);
                 Label(g,"Editar",347,88,57,15,Blue,true,1);
@@ -120,6 +127,7 @@ partial class Luz {
                 }
             }else{
                 Label(g,Title,19,96,370,27,White,true);
+                if(SystemPage159)DrawSummary159(g);
                 if(Confirming){
                     int ink=page=="quit"||page=="shutdown"?0xffad9d:Blue;
                     Symbol(g,0xe7ba,210,230,31,ink);
@@ -158,6 +166,7 @@ partial class Luz {
             bool warn=item.id=="quit"||item.id=="confirm"||item.id=="matchexit";
             Symbol(g,item.icon,54,mid,page=="hud"?19:22,warn?0xffab99:current?Aqua:0xafc7e2);
             if(page=="hud"){HudCell(g,item,mid,fg);return;}
+            if(SystemPage159){SystemCell159(g,item,mid,fg,muted);return;}
             if(warn)fg=0xffc0b0;
             Label(g,item.title,79,mid-(sub||colors?12:slide?9:0),item.sub!=""&&!sub?157:278,large129?21:19,fg,true);
             if(sub)Label(g,item.sub,79,mid+13,279,14,muted);
@@ -219,12 +228,12 @@ partial class Luz {
             float pos=selected;
             if(!still&&oldRow>=0&&Math.Abs(oldRow-selected)==1)pos=oldRow+(selected-oldRow)*Ease((now-movedAt)/136f);
             float y=First+pos*Pitch;
-            if(!appFocus){
+            if(!appFocus&&!systemFocus159){
                 bool danger=entries[selected].id=="confirm"||entries[selected].id=="quit";
                 Block(g,X,y,W-2*X,Pitch-7,14,danger?0x482630:0x163946,255,danger?0xd78575:0x358d93);
                 Block(g,X+1,y+(Pitch-7)/2-12,4,24,2,danger?0xffab99:Aqua);
             }
-            for(int i=0;i<entries.Count;i++)Row(g,entries[i],i,First+i*Pitch,!appFocus&&i==selected);
+            for(int i=0;i<entries.Count;i++)Row(g,entries[i],i,First+i*Pitch,!appFocus&&!systemFocus159&&i==selected);
             using(var line=new Pen(Ink(0x27394b)))g.DrawLine(line,X,763,W-X,763);
             var here=entries[selected];
             if(note!=""){
@@ -234,7 +243,7 @@ partial class Luz {
                 Badge(g,RightSide?"LB":"RB",X,799,Blue);
                 Label(g,RightSide?"Menú":"Ajustes",64,799,94,16,White,true);
                 Badge(g,"A",155,799,Aqua);
-                Label(g,appFocus?"Abrir":here.id=="level"?silent?"Activar":"Silenciar":here.id=="brightness"?app.enabled?"Apagar":"Encender":here.id=="mic"?"Cambiar":"Elegir",186,799,102,16,White,true);
+                Label(g,appFocus||systemFocus159?"Abrir":here.id=="level"?silent?"Activar":"Silenciar":here.id=="brightness"?app.enabled?"Apagar":"Encender":here.id=="mic"?"Cambiar":"Elegir",186,799,102,16,White,true);
                 Badge(g,"B",301,799,0xe5bdc8);
                 Label(g,page==""?"Cerrar":"Volver",332,799,77,16,White,true);
             }
@@ -257,7 +266,9 @@ partial class Luz {
             var p=HitPoint(e.Location);int at=RowAt(p);
             int tile=AppHit(p);
             if(tile>=0&&(!appFocus||appSlot!=tile))PickApp(tile);
-            Cursor=at>=0||tile>=0||TrayApps&&p.Y>71&&p.Y<108&&p.X>301||p.Y>763||p.X>350&&p.Y<70?Cursors.Hand:Cursors.Default;
+            int control=SystemHit159(p);
+            if(control>=0&&(!systemFocus159||control!=systemSlot159))PickSystem159(control);
+            Cursor=control>=0||at>=0||tile>=0||TrayApps&&p.Y>71&&p.Y<108&&p.X>301||p.Y>763||p.X>350&&p.Y<70?Cursors.Hand:Cursors.Default;
             if(at>=0)Choose(at);
         }
         protected override void OnMouseWheel(MouseEventArgs e){Navigate(e.Delta<0?Keys.Down:Keys.Up);}
@@ -268,11 +279,14 @@ partial class Luz {
             var p=HitPoint(e.Location);int at=RowAt(p);
             int tile=AppHit(p);
             if(tile>=0){PickApp(tile);StartTile();return;}
+            int control=SystemHit159(p);
+            if(control>=0){PickSystem159(control);OpenSystem159(tileIds159[control]);return;}
             if(TrayApps&&p.Y>71&&p.Y<108&&p.X>301){EditApps();return;}
             if(page=="hud"&&p.Y>78&&p.Y<118&&p.X>301){ToggleHud();return;}
             if(at>=0){
                 Choose(at);var item=entries[at];
-                if(page=="hud"&&item.adjust!=null)Run(()=>item.adjust(p.X<298?-1:1));
+                if(SystemPage159&&item.adjust!=null&&p.X>=305)Run(()=>item.adjust(p.X<352?-1:1));
+                else if(page=="hud"&&item.adjust!=null)Run(()=>item.adjust(p.X<298?-1:1));
                 else if((item.id=="level"||item.id=="brightness")&&p.X>=73&&p.X<=311&&p.Y>First+at*Pitch+(Pitch-7)/2){
                     int value=Math.Max(0,Math.Min(100,(int)Math.Round((p.X-81)/2.23)));
                     Run(()=>{if(item.id=="level")Volume(false,value);else Light(value);});

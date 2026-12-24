@@ -14,10 +14,10 @@ partial class Luz {
         bool Confirming{get{return page=="quit"||page=="restart"||page=="sleep"||page=="shutdown";}}
         string ReturnPage{get{return page=="quit"?"":Confirming?"system":"";}}
         void PickApp(int index){
-            appSlot=Math.Min(3,Math.Max(0,index));appFocus=true;note="";oldRow=-1;Invalidate();
+            systemFocus159=false;appSlot=Math.Min(3,Math.Max(0,index));appFocus=true;note="";oldRow=-1;Invalidate();
         }
         void EditApps(){
-            appFocus=true;origin.app155=appSlot;
+            systemFocus159=false;appFocus=true;origin.app155=appSlot;
             Wide(()=>app.OpenQuick155(appSlot));
         }
         void StartTile(){
@@ -27,6 +27,7 @@ partial class Luz {
         }
         bool TileKeys(Keys key){
             if(!TrayApps)return false;
+            if(SystemKeys159(key))return true;
             if(key==Keys.X){EditApps();return true;}
             if(key==Keys.Y){ToggleHud();return true;}
             if(!appFocus){
@@ -69,6 +70,7 @@ partial class Luz {
             }
         }
         void Back155(){
+            if(SystemPage159){SystemBack159();return;}
             if(page==""){End(true);return;}
             string old=page;page=ReturnPage;note="";
             Populate(old);Animate();

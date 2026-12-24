@@ -70,8 +70,9 @@ partial class Luz {
                 m.inGame=false;m.Switch(false);m.Populate("");
                 m.Navigate(Keys.PageDown);m.Inspect(check,"quick");
                 check(m.RightSide&&m.entries[0].id=="level","RB lleva al volumen");
+                m.Navigate(Keys.Up);check(m.systemFocus159,"Acceso a conectividad desde volumen");
                 m.Navigate(Keys.Up);m.Navigate(Keys.Right);check(m.appFocus&&m.appSlot==1,"Fila de aplicaciones con el mando");
-                m.Navigate(Keys.Down);check(!m.appFocus&&m.selected==0,"De los accesos al volumen");
+                m.Navigate(Keys.Down);m.Navigate(Keys.Down);check(!m.appFocus&&!m.systemFocus159&&m.selected==0,"De los accesos al volumen");
                 m.Navigate(Keys.Down);
                 bool clicked=false;
                 m.entries[m.selected].run=()=>clicked=true;

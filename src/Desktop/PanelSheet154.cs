@@ -70,7 +70,7 @@ partial class Luz {
             base.OnFormClosed(e);
         }
         protected override void Dispose(bool disposing){
-            if(disposing){Forget156();tick.Dispose();if(!preview)app.Release154(this);}
+            if(disposing){Forget156();tick.Dispose();if(!preview){CloseSystem159();app.Release154(this);}}
             base.Dispose(disposing);
         }
         internal void End(bool back){
@@ -153,6 +153,7 @@ partial class Luz {
             }catch{feeds.Clear();}
             if(ending)return;
             if(now>lastRead+950){
+                if(SystemPage159)TickSystem159();
                 lastRead=now;bool priorPane=Match156;Read();if(priorPane!=Match156)Place();Populate(entries[selected].id);
             }
             if(now>expires&&note!=""){note="";Invalidate();}
@@ -221,6 +222,8 @@ partial class Luz {
             bool lights=preview||app.edition110.Has("lighting");
             if(!RightSide){
                 MenuEntries();
+            }else if(SystemPage159){
+                SystemRows159();
             }else if(page=="hud"){
                 HudRows();
             }else if(page=="audio"){
@@ -302,9 +305,10 @@ partial class Luz {
             string old=page;page=next;note="";appFocus=false;Populate(next==""?old:"");Animate();
         }
         internal void Switch(bool right){
+            if(SystemPage159){CloseSystem159();systemFocus159=false;}
             if(RightSide==right){if(page!="")Sub("");return;}
             if(CommunityOpen156)CancelGuide156();DropReader156();
-            appFocus=false;rail156=false;article156="";RightSide=right;page="";note="";Read();Place();Populate("");Animate();Entrance155();
+            appFocus=systemFocus159=false;rail156=false;article156="";RightSide=right;page="";note="";Read();Place();Populate("");Animate();Entrance155();
         }
         void Run(Action act){
             if(act==null||ending)return;
@@ -315,6 +319,7 @@ partial class Luz {
         void Navigate(Keys key){
             if(ending)return;
             if(MatchKeys156(key)||TileKeys(key))return;
+            if(SystemPage159&&SystemNavigate159(key))return;
             var entry=entries[selected];
             if(key==Keys.PageUp)Switch(false);
             else if(key==Keys.PageDown)Switch(true);

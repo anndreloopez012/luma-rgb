@@ -70,9 +70,7 @@ partial class Luz {
         edition110=Edition110.Read();Reveal();Tab42(4);modules110=true;Render();
     }
     void OpenEnergy110(){
-        if(!edition110.handheld)return;
-        dc110=Power110.Read(true);ac110=Power110.Read(false);
-        energy110=true;powerMessage110=Power110.Battery();Render();
+        QuickSystem159("energy");
     }
     bool Require110(string name){
         if(edition110.Has(name))return true;
@@ -90,7 +88,7 @@ partial class Luz {
         Chip("Volver",739,76,150,()=>Navigate57(4),false,0xe72b,40);
         Txt(portable?"Juega aquí o desde tu PC   /   Windows x64":"Tus juegos en la red local   /   Windows x64",29,143,15,muted);
         string[] title={portable?"Recibir juegos":"Compartir juegos","Emuladores","Partidas portátiles",portable?"Energía":"Playnite",portable?"Control integrado":"Mandos",portable?"Luz de consola":"Iluminación"};
-        string[] info={portable?"Enlaza Moonlight y actualiza la lista":"Servidor y juegos para Moonlight","Instalar, importar y configurar","Carpeta de guardado y memoria",portable?"Batería y corriente por separado":"Biblioteca en pantalla completa","Salida, perfiles y calibración",portable?"Color y dispositivos compatibles":"Gabinete y periféricos"};
+        string[] info={portable?"Enlaza Moonlight y actualiza la lista":"Servidor y juegos para Moonlight","Instalar, importar y configurar","Carpeta de guardado y memoria",portable?"Perfiles de juego y batería":"Biblioteca en pantalla completa","Salida, perfiles y calibración",portable?"Color y dispositivos compatibles":"Gabinete y periféricos"};
         string[] keys={"stream","emulators","saves",portable?"":"playnite","controllers","lighting"};
         int[] symbols={0xe701,0xe7f4,0xe74e,portable?0xe945:0xe8f1,0xe7fc,0xe793};
         Action[] open={()=>RunModule110("Stream110"),()=>RunModule110("Emulators110"),()=>RunModule110("Saves110"),()=>{if(portable)OpenEnergy110();else Launch42("console");},OpenPad61,()=>{if(portable)RunModule110("Lamp110");else Navigate57(0);}};

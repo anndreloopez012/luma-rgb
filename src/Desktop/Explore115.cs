@@ -68,7 +68,10 @@ partial class Luz {
         add(4,0xe9d2,"Rendimiento","Historial de sesiones y consejos","analisis fps tiempos de fotograma historial batería",OpenPerformance128);
         add(4,0xeda2,"Almacenamiento","Discos, juegos y versiones","espacio mover duplicados copias conflictos partidas memoria usb",OpenStorage125);
         add(4,0xe7f4,"Mi equipo","Edición y módulos instalados","pc hardware portatil",OpenModules110);
-        if(edition110.handheld)add(4,0xe945,"Energía","Batería y cargador","rendimiento portatil",()=>{OpenModules110();OpenEnergy110();});
+        add(4,0xe701,"Wi-Fi","Conexión y redes guardadas","wifi red inalambrica internet",()=>QuickSystem159("wifi"));
+        add(4,0xe702,"Bluetooth","Vincular y consultar dispositivos","inalambrico accesorios mando",()=>QuickSystem159("bluetooth"));
+        add(4,0xe7f4,"Proyectar","Pantallas y conexión inalámbrica","miracast tv duplicar extender hdmi",()=>QuickSystem159("cast"));
+        add(4,0xe945,"Energía","Modos y perfiles por juego","rendimiento portatil bateria watts vatios tdp",OpenEnergy110);
 
         add(5,0xe9d9,"Diagnóstico","Estado y recomendaciones","fallos reparar logs salud",ShowHealth80);
         add(5,0xe895,"Mantenimiento","Actualizaciones y copias","actualizar update version ayuda restaurar respaldo seguridad",Maintenance80);
