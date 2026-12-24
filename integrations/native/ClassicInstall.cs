@@ -85,7 +85,10 @@ internal sealed partial class ClassicInstall:IDisposable {
     }
     void Close(){
         ++version;page="";cover.Source=null;layer.Visibility=Visibility.Collapsed;game=null;disks=new Disk[0];
-        browsing=folder=null;dirs=new string[0];selected=null;plan=null;rows.Clear();back();
+        browsing=folder=null;dirs=new string[0];selected=null;plan=null;rows.Clear();
+        // Detach old buttons as well as hiding the modal. Their automation
+        // peers and closures must not outlive the download they represented.
+        list.Children.Clear();summary.Children.Clear();lastStamp="";back();
     }
     public void Dispose(){
         if(disposed)return;

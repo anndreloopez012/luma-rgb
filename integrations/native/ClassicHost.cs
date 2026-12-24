@@ -232,7 +232,7 @@ internal sealed partial class ClassicHost:IDisposable {
         Part<Button>("PART_ButtonPlay").Visibility=game!=null&&game.start!=null?Visibility.Visible:Visibility.Collapsed;
         Part<Button>("PART_ButtonInstall").Visibility=game!=null&&!ClassicArchive.Info(game)&&game.start==null?Visibility.Visible:Visibility.Collapsed;
         surface.Resources.Remove("LumaLogo");
-        Header(game,"","");
+        Header(game,"","");FavoriteStatus(game);
         if(!test){
             if(game==null)sky.Select(null,null);else LoadIdentity(game,revision);
             foreach(var g in visible.Take(10))Warm(g);
@@ -303,6 +303,13 @@ internal sealed partial class ClassicHost:IDisposable {
         finally{requested.Remove(game.id);}
     }
 
+    void FavoriteStatus(Game game){
+        if(game==null)return;
+        var button=Part<Button>("LumaFavorite118");
+        bool marked=order.favorites.Contains(game.id);
+        System.Windows.Automation.AutomationProperties.SetName(button,(marked?"Quitar de Favoritos · ":"Añadir a Favoritos · ")+game.name);
+        System.Windows.Automation.AutomationProperties.SetItemStatus(button,marked?"Favorito":"Sin marcar");
+    }
     void Favorite(Game game){
         if(game==null)return;
         int previous=order.favorites.IndexOf(game.id);
@@ -312,7 +319,7 @@ internal sealed partial class ClassicHost:IDisposable {
             return;
         }
         if(groups[group]=="Favoritos")Category(group);
-        else{Cards();if(chosen==game){Part<Button>("LumaFavorite118").SetCurrentValue(FrameworkElement.TagProperty,order.favorites.Contains(game.id));}}
+        else{Cards();if(chosen==game){FavoriteStatus(game);Part<Button>("LumaFavorite118").SetCurrentValue(FrameworkElement.TagProperty,order.favorites.Contains(game.id));}}
         if(grid.Active&&grid.Scope=="Favoritos"){
             gridSet=Collection("Favoritos");grid.ReplaceEntries(gridSet);
         }else if(grid.Active)grid.Refresh();

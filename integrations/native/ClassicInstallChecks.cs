@@ -61,7 +61,7 @@ internal sealed partial class ClassicInstall {
             expect(view.Create(steam,null)!=null&&view.Create(steam,null)==null,"duplicate");
             view.Downloads();view.Input(Keys.Enter);expect(view.page=="receipt","submission details");
             view.Input(Keys.Escape);expect(view.page=="desk","return to downloads");
-            view.Input(Keys.Escape);expect(exits==2&&!view.Active,"back");
+            view.Input(Keys.Escape);expect(exits==2&&!view.Active&&view.list.Children.Count==0&&view.summary.Children.Count==0,"back clears download controls");
             using(var job=new Transfer())expect(!job.CanCancel&&!job.Cancel(),"no unrelated process can be stopped");
         }
         return true;

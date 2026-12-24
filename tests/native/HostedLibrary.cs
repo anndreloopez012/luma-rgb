@@ -47,6 +47,20 @@ static class HostedLibrary {
             throw new InvalidOperationException("Button unavailable");
         ((InvokePattern)target.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
     }
+    // Add inert copies of this probe through the real encrypted local index.
+    // No games, vendor clients or user account are needed for this fixture.
+    static void AddGames(string app){
+        var method=System.Reflection.Assembly.LoadFrom(app).GetType("NativeLibrary159",true)
+            .GetMethod("AddLocal",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
+        var root=Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Fixtures")).FullName;
+        for(int i=1;i<=12;i++){
+            var path=Path.Combine(root,"Orbit"+i.ToString("D2")+".exe");
+            File.Copy(typeof(HostedLibrary).Assembly.Location,path,false);
+            string result=(string)method.Invoke(null,new object[]{path});
+            if(!String.IsNullOrEmpty(result))throw new InvalidOperationException("Local index: "+result);
+        }
+        Console.WriteLine("PASS local catalogue seeded with 12 inert fixtures");
+    }
     static int Main(string[] args){
         if(Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted"||
             Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true")return 2;
@@ -67,9 +81,24 @@ static class HostedLibrary {
                 Click(downloads);
                 Func<AutomationElement> refresh=()=>Button(root,AutomationElement.NameProperty,"Comprobar instalaciones");
                 var action=Wait(app,"open downloads",refresh);
+                int before=Int32.Parse(downloads.Current.ItemStatus.Split(':')[1].Trim());
+                AddGames(app.MainModule.FileName);
                 Thread.Sleep(450);
                 Click(action);
-                Wait(app,"returned and refreshed",()=>refresh()==null?shelf():null);
+                Wait(app,"returned and refreshed +12",()=>{
+                    var current=shelf();
+                    var previous=refresh();
+                    return current!=null&&current.Current.ItemStatus=="Juegos disponibles: "+(before+12)&&
+                        (previous==null||previous.Current.IsOffscreen)?current:null;
+                });
+                Func<string,AutomationElement> byId=key=>Button(root,AutomationElement.AutomationIdProperty,key);
+                var heart=Wait(app,"selected title accessible",()=>byId("LumaFavorite118"));
+                Click(heart);
+                Wait(app,"favorite switched on",()=>heart.Current.ItemStatus=="Favorito"?heart:null);
+                Click(heart);
+                Wait(app,"favorite switched off",()=>heart.Current.ItemStatus=="Sin marcar"?heart:null);
+                Click(byId("Filters"));
+                Wait(app,"collection selector",()=>Button(root,AutomationElement.NameProperty,"Instalados   ·   "+(before+12)));
                 foreach(ProcessModule module in app.Modules){
                     if(module.ModuleName.StartsWith("Playnite",StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Unexpected Playnite module");
