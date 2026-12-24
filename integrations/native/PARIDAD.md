@@ -22,6 +22,14 @@ El [laboratorio local](README.md#comprobar-juegos-y-mandos-locales) comprobó in
 
 Las pruebas sintéticas se repiten con los [comandos de compilación y validación](README.md#compilar-sin-instalar). Un registro positivo de esas pruebas nunca habilita la actualización de la instalación en uso.
 
+### Alcance de las comprobaciones recientes
+
+- El [ensayo del Hub](../../tests/native/HubLoop175.cjs) usa HTTPS y un navegador reales con datos de prueba. La vinculación física por cámara sigue pendiente.
+- La [ficha nativa](ClassicDetails.cs) comparte las curvas del título, contenido y acciones del tema clásico. Las vistas secundarias carecen de capturas clásicas equivalentes para certificar la igualdad visual.
+- La [recuperación voluntaria](ClassicInstallRecovery176.cs) se comprueba sin instalar juegos. Las fichas importadas no cuentan en la medida del catálogo desde cero.
+- Los [mapas de Eden](../../tests/native/EdenPadsLab.ps1) se prueban con entradas SDL sintéticas. La prueba de identificación de los binarios es independiente de la prueba dentro de un juego.
+- Los [juegos GOG](../../tests/native/OwnedLab.cs) se comprueban en un escritorio privado. Los comandos internos de ambos paneles no demuestran que la superposición tenga el foco en el escritorio interactivo.
+
 ## Inventario histórico de la versión WinForms anterior
 
 ### Lo primero que debe poder hacer quien juega

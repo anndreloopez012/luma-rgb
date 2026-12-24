@@ -9,6 +9,29 @@ using Result=NativeCommunity160.Result;
 // Local, read-only evidence. Never open a client, fetch an image, announce
 // presence or read the friends list. Only print aggregate counts, no user IDs.
 internal static partial class NativeCommunity160 {
+    // Explicit, single public lookup in the private test desktop. No IDs,
+    // display names, activity strings or page data are written to the report.
+    internal static void LabFriends177(Action<bool,string> check){
+        uint account;
+        var root=SteamFolder(out account);
+        if(root==""||account==0){Console.WriteLine("Friends: SKIP, no active account.");return;}
+        Friend[] local=Contacts(root,account);
+        check(local.Select(f=>f.id).Distinct().Count()==local.Length,"unique contacts");
+        var result=Refresh(account);
+        var online=result==""?PollSteam(account):null;
+        if(ActiveSteam()!=account){Console.WriteLine("Friends: SKIP, account changed.");return;}
+        var cards=Social().items.Where(i=>i.action=="steam.chat").ToArray();
+        check(cards.Length==local.Length&&cards.All(c=>c.perform!=null),"local social cards");
+        if(online==null){
+            Console.WriteLine("Friends: local cards={0}, public states unavailable; no live status inferred. {1}",cards.Length,result);
+            return;
+        }
+        var ids=new System.Collections.Generic.HashSet<string>(local.Select(f=>f.id));
+        check(online.All(f=>ids.Contains(f.id)&&(!f.ingame||f.online)),"public contacts linked locally");
+        check(online.Where(f=>f.state!="").All(f=>cards.Any(c=>c.title==f.name&&c.detail.Contains(f.state))),"state on matching card");
+        Console.WriteLine("Friends: local={0}, public matches={1}, online={2}, in game={3}, local pictures={4}. No message or invite sent.",
+            local.Length,online.Count(f=>f.state!=""),online.Count(f=>f.online),online.Count(f=>f.ingame),cards.Count(c=>c.image!=""));
+    }
     internal static int LabGalaxyAwards(Action<bool,string> check,Action<Game,Result> apply){
         string user=GalaxyUser();
         var index=QuickGalaxy();
@@ -111,6 +134,8 @@ internal sealed partial class ClassicHost {
     static int CommunityLab(){
         Require(LabDesktop(),"private desktop for community test");
         using(var host=new ClassicHost(true)){
+            if(Environment.GetEnvironmentVariable("LUMA_LAB_PUBLIC_FRIENDS")=="1")
+                NativeCommunity160.LabFriends177(Require);
             int verified=NativeCommunity160.LabSteamAwards(Require,host.CheckGameProgress);
             if(verified==0)Console.WriteLine("Local Steam: SKIP, no active profile with verified awards.");
             if(NativeCommunity160.LabGalaxyAwards(Require,host.CheckGameProgress)==0)

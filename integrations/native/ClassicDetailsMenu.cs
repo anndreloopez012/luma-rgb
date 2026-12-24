@@ -133,11 +133,14 @@ internal sealed partial class ClassicDetails {
             string result=await Task.Run(()=>NativeCommunity160.Activate(item));
             if(ticket!=epoch)return;
             notice=result??"";
-            if(notice==""&&item.action.StartsWith("update.",StringComparison.Ordinal)){
+            if(item.action=="update.steam"){
+                var data=await Task.Run(()=>NativeCommunity160.Social());
+                if(ticket==epoch)ReplaceFriends177(data);
+            }else if(notice==""&&item.action.StartsWith("update.",StringComparison.Ordinal)){
                 social=null;Show(current);
             }else Draw(false);
         }catch{if(ticket==epoch){notice="Comprueba que el cliente esté disponible.";Draw(false);}}
-        finally{invoking=false;}
+        finally{if(ticket==epoch)invoking=false;}
     }
 
     // Only visible rows can request artwork. A summary card uses local

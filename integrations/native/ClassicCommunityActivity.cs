@@ -38,11 +38,18 @@ internal sealed class ClassicActivity {
             var state=await Task.Run(()=>NativeCommunity160.PollSteam(account));
             if(generation!=current)return;
             if(account!=NativeCommunity160.ActiveSteam()){
-                Stop();alert("Se cerró la sesión de Steam. Avisos desactivados.");return;
+                Stop();update(new Result());alert("Se cerró la sesión de Steam. Avisos desactivados.");return;
             }
-            if(state==null||state.Length==0)return;
             var social=await Task.Run(()=>NativeCommunity160.Social());
-            if(current!=generation||account!=NativeCommunity160.ActiveSteam())return;
+            if(current!=generation)return;
+            if(account!=NativeCommunity160.ActiveSteam()){
+                Stop();update(new Result());alert("Cambió la cuenta de Steam. Avisos desactivados.");return;
+            }
+            // Never keep a stale green indicator or synthesize a reconnection
+            // after an unavailable, private or incomplete public snapshot.
+            if(state==null||state.Length==0){
+                previous.Clear();update(social);return;
+            }
             string[] changes=Compare(previous,state);
             update(social);
             if(changes.Length>0)alert(changes.Length==1?changes[0]:changes[0]+"   ·   +"+(changes.Length-1)+" cambios en Steam");
@@ -91,11 +98,24 @@ internal sealed partial class ClassicDetails {
     internal Action<string> Activity{get;set;}
     ClassicActivity activity;
     internal void DisposeActivity(){if(activity!=null)activity.Stop();}
+    void ReplaceFriends177(Result data){
+        if(!Active||current.page!="friends"||data==null)return;
+        var item=current.at>=0&&current.at<rows.Count?rows[current.at].item:null;
+        social=data;listFor=null;
+        // Retire old avatars, even on a transient change of account.
+        icons.Clear();Commands();
+        if(item!=null&&item.action=="steam.chat"&&!String.IsNullOrEmpty(item.id)){
+            int pos=rows.FindIndex(r=>r.item!=null&&r.item.action=="steam.chat"&&r.item.id==item.id);
+            current.at=pos>=0?pos:0;
+            if(pos<0)notice="El contacto ya no aparece con este filtro.";
+        }
+        Redraw();
+    }
     void ToggleActivity(){
         if(Preview)return;
         if(activity==null)activity=new ClassicActivity(s=>{if(Activity!=null)Activity(s);},data=>{
             if(!Active||current.page!="friends"||invoking)return;
-            social=data;Redraw();
+            ReplaceFriends177(data);
         });
         if(activity.On){activity.Stop();notice="Avisos desactivados.";}
         else notice=activity.Start()?"Avisos activos para esta sesión.":"Abre Steam y vuelve a intentarlo.";

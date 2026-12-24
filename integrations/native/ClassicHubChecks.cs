@@ -94,6 +94,9 @@ internal sealed partial class ClassicHost {
         FromHub("Music",null);Require(music.Active,"hub music");
         FromHub("Friends",null);Require(details.Active&&lastAction=="friends","hub friends");
         FromHub("Downloads",null);Require(installs.Active,"hub downloads");Capture(view,"downloads",1280,720);
+        Input(Keys.Down);Input(Keys.Down);Input(Keys.Enter);Require(installs.Active,"review local lists");
+        Capture(view,"recovery",1280,720);
+        Input(Keys.Escape);Require(installs.Active,"back to downloads");
         Input(Keys.Escape);
         Require(!installs.Active&&!anyPanel&&!details.Active,"hub back");
         pending=true;

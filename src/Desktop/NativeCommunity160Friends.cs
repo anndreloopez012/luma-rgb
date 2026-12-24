@@ -130,12 +130,13 @@ internal static partial class NativeCommunity160 {
         foreach(Match row in head.Matches(html)){
             Friend friend;
             if(!map.TryGetValue(row.Groups[1].Value,out friend))continue;
-            var tags=marker.Match(row.Value).Groups[1].Value.Split(' ');
+            var tags=marker.Match(row.Value).Groups[1].Value.ToLowerInvariant().Split(new[]{' ','\t','\r','\n'},StringSplitOptions.RemoveEmptyEntries);
             if(!tags.Contains("friend_block_v2")&&!tags.Contains("friend_block"))continue;
             int start=row.Index+row.Length;
             string body=html.Substring(start,Math.Min(2400,html.Length-start));
-            int stop=body.IndexOf("data-steamid=",StringComparison.OrdinalIgnoreCase);
-            if(stop>=0)body=body.Substring(0,stop);
+            var next=head.Match(body);
+            if(next.Success)body=body.Substring(0,next.Index);
+            friend.online=false;friend.ingame=false;friend.state="";
             if(tags.Contains("in-game")||tags.Contains("in_game")||tags.Contains("ingame")){
                 var label=Plain(WebUtility.HtmlDecode(game.Match(body).Groups[1].Value),80);
                 friend.state=label==""?"En partida":"Jugando a "+label;friend.ingame=friend.online=true;
@@ -145,6 +146,16 @@ internal static partial class NativeCommunity160 {
             hits++;
         }
         return hits>0;
+    }
+    internal static string MissingPresence177(string html){
+        if(String.IsNullOrWhiteSpace(html))return "Steam no respondió con una lista de amigos. Inténtalo más tarde.";
+        if(html.IndexOf("profile_private_info",StringComparison.OrdinalIgnoreCase)>=0||
+           html.IndexOf("This profile is private",StringComparison.OrdinalIgnoreCase)>=0||
+           html.IndexOf("friends list is private",StringComparison.OrdinalIgnoreCase)>=0)
+            return "Steam mantiene privada la lista. Puedes ver tus contactos locales o abrir Amigos en Steam.";
+        if(html.IndexOf("friend_block",StringComparison.OrdinalIgnoreCase)>=0)
+            return "Steam no mostró estados que coincidan con tus contactos locales.";
+        return "Steam no publicó la actividad. Abre Amigos en Steam para consultarla.";
     }
     static string Refresh(uint user){
         uint active;
@@ -158,12 +169,25 @@ internal static partial class NativeCommunity160 {
             var entries=Contacts(dir,user);
             var url=new Uri("https://steamcommunity.com/profiles/"+(SteamBase+user).ToString(CultureInfo.InvariantCulture)+"/friends/?l=english");
             var bytes=PublicGet(url,false,2097152);
-            if(bytes!=null&&ParseStates(entries,Encoding.UTF8.GetString(bytes))){
-                lock(friendsLock)if(friendOwner==user)states=entries;
-                return "";
+            string page=bytes==null?null:Encoding.UTF8.GetString(bytes);
+            if(!ParseStates(entries,page))return MissingPresence177(page);
+            if(SteamFolder(out active)!=dir||active!=user)return "Cambió la cuenta de Steam. Actualiza Amigos.";
+            lock(friendsLock){
+                if(friendOwner!=user)return "Actualiza la sesión de Steam.";
+                states=entries;
             }
-        }catch{}
-        return "Steam no publicó estados. Consulta Amigos en el cliente.";
+            return "";
+        }catch(WebException ex){
+            var response=ex.Response as HttpWebResponse;
+            if(response!=null){
+                int status=(int)response.StatusCode;
+                response.Close();
+                if(status>=500)return "El servicio de Steam no está disponible. Se muestran los contactos locales.";
+                if(status==429)return "Steam solicita una pausa. Inténtalo más tarde.";
+                if(status==401||status==403)return "Steam requiere acceso desde su cliente para consultar esta lista.";
+            }
+            return "Sin conexión con Steam. Se muestran los contactos locales.";
+        }catch{return MissingPresence177(null);}
     }
     internal static Result Social(){
         var list=new List<Item>();
@@ -193,6 +217,9 @@ internal static partial class NativeCommunity160 {
                 if(active!=user||!Contacts(dir,active).Any(c=>c.id==address))return "Actualiza los contactos de Steam.";
                 return OpenSteam("steam://friends/message/"+address);
             });
+            // Local selection key only. Contact names need not be unique, and
+            // status changes reorder the list while a player navigates.
+            item.id=NativeLibrary159.NativeHash("Steam chat/"+user.ToString(CultureInfo.InvariantCulture)+"/"+address);
             item.image=Avatar(root,f.avatar);
             list.Add(item);
         }

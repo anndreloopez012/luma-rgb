@@ -12,6 +12,9 @@
 
 ## Novedades del motor en esta rama
 
+- **Ficha de juego.** El fondo permanece fijo al entrar. El título, el resumen y las acciones recuperan sus tiempos de entrada independientes. La descarga se distingue de Jugar por el degradado azul. Al tocar una medalla se recupera la misma fila de Logros. Se respeta la preferencia de movimiento de Windows.
+- **Amigos.** Una actualización conserva al contacto seleccionado si cambia de posición. Si se cierra la cuenta o se pierde la actualización de presencia se retiran estados antiguos. Al reanudar los avisos, la primera lista sirve como referencia. Los nombres locales por sí solos no confirman quién está conectado.
+
 - **Inicio y sesión.** El puente dirige el acceso a la biblioteca nativa. La introducción reutiliza las capas y los tiempos de la escena original, con opción de omitirla. La luz ambiental se suspende al perder el foco. La versión de prueba comprueba la salida de color en memoria.
 - **En partida.** La ventana WPF usa los paneles laterales de la aplicación. El proceso, su hora de creación y el identificador del juego acotan la información del menú. Los perfiles anteriores se resuelven mediante el identificador original cuando existe una correspondencia. Las reglas de energía tienen prioridad sobre la preferencia local de cada título.
 - **Continuar jugando.** Hay hasta doce juegos recientes disponibles por perfil. Permite priorizar favoritos y limitar la selección a este equipo. Se inicia el título, que gestiona la elección de partida. Las colecciones inteligentes distinguen cooperativo local, multijugador, pendientes y terminados. Las etiquetas automáticas dependen de los datos locales. Se pueden corregir en Opciones del juego.
@@ -88,6 +91,25 @@ Estos recorridos son opcionales. Los informes y las copias de trabajo quedan baj
 
 Durante la prueba de mandos, mantén la ventana del terminal al frente y pulsa una dirección en cada mando, con dos segundos de separación. Se usa una página de juegos instalados cuando hay al menos doce. Con menos títulos se muestra una colección de prueba. El informe distingue ambas fuentes. El código 3 indica ausencia de mandos y el 4 indica que faltaron movimientos verificables. Ninguno cuenta como éxito.
 
+#### Recuperación voluntaria sin Playnite
+
+En **Descargas → Recuperar biblioteca**, elige con A una lista de la carpeta `Luma` de Documentos. Recórrela con la cruceta y cambia de página con LB o RB. La primera opción de confirmación permite volver sin guardar. Elige **Añadir a mi biblioteca** para conservar las fichas revisadas.
+
+| Archivo | Qué se lee | Alcance de la lista |
+| --- | --- | --- |
+| `steam.json` | Respuesta de GetOwnedGames, con `response.game_count` y `response.games[].appid` | Cuenta activa de Steam |
+| `steam.txt` | Un AppID por línea | Cuenta activa de Steam |
+| `xbox.txt` | Un código de producto de 12 caracteres por línea | Perfil de Windows |
+
+No incluyas información de inicio de sesión ni claves. La lista se valida contra metadatos locales para Windows y se protege con DPAPI. Un identificador desconocido queda fuera. Cada tienda sigue comprobando la licencia. **Retirar lista** quita los identificadores añadidos y conserva la descarga, la partida y el archivo de origen. La comparación desde cero excluye estas listas para medir el descubrimiento automático.
+
+#### Ensayos complementarios
+
+- **Hub HTTPS.** Compila con `pwsh -NoProfile -File integrations/native/build.ps1 -HubLoop` y ejecuta `node tests/native/HubLoop175.cjs` con Edge y `playwright-core` disponible en Node o en la ruta `LUMA_TEST_PLAYWRIGHT`. El servidor de prueba usa un puerto aleatorio en 127.0.0.1. El navegador temporal comprueba el certificado del proceso y una vinculación efímera. Comprueba perfiles, revocación, el destino del QR, la interfaz sin red y una partida simulada en memoria. No prueba la cámara de un teléfono ni se conecta al servidor activo.
+- **Eden.** `pwsh -NoProfile -File tests/native/EdenPadsLab.ps1` prueba en archivos ficticios la asignación de dos y ocho mandos, los conflictos y la restauración tras una interrupción. Con `-Installed` también contrasta los ejecutables con el paquete local y el módulo con el código fuente. No inicia un emulador.
+- **Juego ya abierto.** Para el ensayo Controllers, la variable de proceso `LUMA_LAB_GAMEPID` puede indicar el PID de un juego de tienda ya iniciado. Valida su identidad contra el índice local antes y después de medir. Los informes distinguen presencia, actividad individual, movimiento simultáneo y navegación real en la cuadrícula. El proceso no recibe órdenes.
+- **Amigos en Steam.** Community es local por defecto. Solo con autorización de la cuenta se puede definir `LUMA_LAB_PUBLIC_FRIENDS=1` en el proceso de prueba para una consulta pública que comunica el ID y la IP a Steam. El registro contiene recuentos, sin nombres, enlaces privados o identificadores. Una consulta fallida no acredita un estado.
+
 #### Ejecutables locales de GOG
 
 Para las ediciones independientes de *Overcooked* y *Overcooked! 2* se admite una prueba de inicio y retorno con el ejecutable propio del usuario. Se necesita espacio libre para una copia temporal del juego. Sustituye la ruta del ejemplo por la carpeta que contiene el manifiesto de GOG.
@@ -99,7 +121,7 @@ pwsh -NoProfile -File .\integrations\native\lab.ps1 -PrivateDesktop -LocalProbe 
 
 El código de [esta prueba](../../tests/native/OwnedLab.cs) se compila únicamente en el ejecutable de laboratorio con `-LocalGames`. El [preparador](../../tests/native/StageOwned.ps1) comprueba el manifiesto, la ruta y el hash del ejecutable. Crea una copia temporal de solo lectura para un [AppContainer](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer) nuevo sin capacidades adicionales. Antes del juego exige que un proceso de control pueda abrir una ventana en el escritorio privado, leer la copia y quede bloqueado al intentar escribirla o leer el archivo testigo externo. Se retira el perfil temporal al terminar y se elimina únicamente la copia preparada.
 
-La prueba recorre la vista WPF, inicia el proceso aislado y comprueba el PID, la hora de creación, el ejecutable y la ventana de Unity. Envía el cierre ordinario a esa ventana y contrasta la actividad y el retorno sobre un perfil en memoria. La ruta de *Overcooked! 2* también añade y retira un favorito desde la cuadrícula y abre el juego desde la ficha. Durante la ejecución registra las sesiones y los canales disponibles en Windows. Un segundo proceso dentro del mismo AppContainer comprueba cuántos canales XInput están disponibles con esos permisos. Antes de cerrar, el ensayo requiere que la ventana de Unity responda a un mensaje sin acción. No acredita el foco de la sesión interactiva, la incorporación de los jugadores ni el progreso dentro de una partida.
+La prueba recorre la vista WPF, inicia el proceso aislado y comprueba el PID, la hora de creación, el ejecutable y la ventana de Unity. Durante la sesión verifica ambos paneles de la biblioteca con comandos internos. No se envían teclas al juego. El escritorio comparte recursos de CPU y GPU y el acceso de lectura a XInput. Envía el cierre ordinario a esa ventana y contrasta la actividad y el retorno sobre un perfil en memoria. La ruta de *Overcooked! 2* también añade y retira un favorito desde la cuadrícula y abre el juego desde la ficha. Durante la ejecución registra las sesiones y los canales disponibles en Windows. Un segundo proceso dentro del mismo AppContainer comprueba cuántos canales XInput están disponibles con esos permisos. Antes de cerrar, el ensayo requiere que la ventana de Unity responda a un mensaje sin acción. No acredita el foco de la sesión interactiva, la incorporación de los jugadores ni el progreso dentro de una partida.
 
 #### Dos mandos en Overcooked! 2
 
@@ -137,7 +159,7 @@ Para una migración voluntaria con datos locales, usa primero `--import-library`
 
 ## Validación
 
-En el equipo de desarrollo se completaron 480 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 15 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 20 comprobaciones de sesión y 38 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. El laboratorio de recuperación comprueba el contenido visual en todas las páginas del catálogo de prueba.
+En el equipo de desarrollo se completaron 482 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 15 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 20 comprobaciones de sesión y 38 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. El laboratorio de recuperación comprueba el contenido visual en todas las páginas del catálogo de prueba.
 
 Para repetir la comparación en el equipo con la referencia local, usa `build.ps1 -Validate -Reference <archivo.png>`. La comparación guarda una copia privada de la referencia y genera `build/classic/revisar.html` con un deslizador y una galería local. El comparador fija la hora y la escena para reducir variaciones. Dibuja los elementos desde el catálogo y los recursos de la aplicación. La imagen suministrada solo interviene al medir el resultado. Se compara el rectángulo común, sin escalar ni enmascarar. El informe indica el error absoluto medio por canal RGB, de 0 a 255, y cuántos píxeles coinciden en los tres canales. La ejecución satisfactoria del comparador no certifica igualdad visual.
 

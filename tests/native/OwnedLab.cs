@@ -135,7 +135,7 @@ sealed class PrivateGameBox:IDisposable{
             if(!ready||!UpdateProcThreadAttribute(cfg.attributes,0,new IntPtr(0x20009),ref caps,new IntPtr(Marshal.SizeOf(typeof(Caps))),IntPtr.Zero,IntPtr.Zero))throw new Win32Exception();
             string path=Path.Combine(root,name);
             Info info;
-            if(!CreateProcess(path,new StringBuilder("\""+path+"\""+args),IntPtr.Zero,IntPtr.Zero,false,0x80000,IntPtr.Zero,root,ref cfg,out info))throw new Win32Exception();
+            if(!CreateProcess(path,new StringBuilder("\""+path+"\""+args),IntPtr.Zero,IntPtr.Zero,false,interactive?0x80000:0x84000,IntPtr.Zero,root,ref cfg,out info))throw new Win32Exception();
             try{
                 var p=Process.GetProcessById(info.pid);
                 try{
@@ -215,6 +215,21 @@ internal sealed partial class ClassicHost {
             Require(started==1&&p!=null&&!p.HasExited&&timed==entry.id,"game window and session");
             Console.WriteLine("PASS "+entry.name+" PID, executable, GOG identity, visible Unity window in isolated game container.");
             if(box.interactive)await ObserveCoop(p,box);
+            else{
+                // Only the invisible, private WPF host sees these commands.
+                // No window messages or controller input are sent to Unity.
+                for(int side=0;side<2;side++){
+                    var selected=grid.Active?grid.Current:chosen;
+                    Side(side==1);surface.UpdateLayout();
+                    Require(toolOpen&&menu==(side==1?"quick":"menu")&&tools.Count>1,"open side panel during game");
+                    int before=focus;Input(Keys.Down);
+                    Require(focus!=before&&toolOpen,"navigate side panel during game");
+                    Input(Keys.Escape);
+                    Require(!anyPanel&&timed==entry.id&&pending&&!p.HasExited&&
+                        (grid.Active?grid.Current:chosen)==selected,"same game and selection over both panels");
+                }
+                Console.WriteLine("PASS private WPF panels during live Unity session, internal Down/Back only. No visible overlay or hardware injection.");
+            }
             var meter=new ClassicController();
             int peak=0,peakX=0,peakRoutes=0;
             var keep=Stopwatch.StartNew();

@@ -71,10 +71,19 @@ internal sealed partial class ClassicDetails {
             grid.Measure(new Size(1920,1080));grid.Arrange(new Rect(0,0,1920,1080));grid.UpdateLayout();
         };
         view.Open(game,"game",order);
+        var playable=(System.Windows.Media.LinearGradientBrush)view.dockButtons[0].Background;
+        verify(playable.GradientStops.Count==3&&playable.GradientStops[0].Color.ToString()=="#FF59F8DC","acción Jugar turquesa");
         view.meta=new ClassicMetadata{description=String.Join("\n\n",Enumerable.Repeat("Una descripción larga para comprobar la lectura con el mando.",28))};
         view.awards=new NativeCommunity160.Result{summary="Prueba local",total=6,unlocked=2,items=Enumerable.Range(0,6)
             .Select(i=>new Award{title="Explorador "+i,detail="Objetivo "+i,unlocked=i<2}).ToArray()};
-        view.Draw(false);layout();view.Input(Keys.Down);layout();
+        view.Draw(false);layout();
+        view.SelectBadge177(new Award());verify(view.current.page=="game","medalla anterior ignorada");
+        view.SelectBadge177(view.awards.items[4]);layout();
+        verify(view.current.page=="awards"&&view.current.at==4&&view.rows[4].item==view.awards.items[4],"mantener medalla elegida");
+        view.Input(Keys.Enter);verify(view.current.page=="medal","abrir la misma medalla");
+        view.Input(Keys.Escape);view.Input(Keys.Escape);layout();
+        verify(view.current.page=="game","volver a la ficha inicial");
+        view.Input(Keys.Down);layout();
         verify(view.scroll.VerticalOffset==92,"cruceta, 92 unidades por pulso");
         var offset=view.scroll.VerticalOffset;
         view.Input(Keys.F9);layout();
@@ -133,15 +142,27 @@ internal sealed partial class ClassicDetails {
         view.Draw(false);layout();view.Input(Keys.Enter);
         verify(view.current.page=="friends"&&view.rows[0].run==null&&view.notice=="Sin configurar","Discord sin acción disponible");
         view.social=new NativeCommunity160.Result{items=new[]{
-            new Award{title="J1",detail="Steam   ·   Jugando a Demo",action="steam.chat",perform=()=>""},
-            new Award{title="J2",detail="Steam   ·   En línea",action="steam.chat",perform=()=>""},
+            new Award{title="J1",id="one",detail="Steam   ·   Jugando a Demo",action="steam.chat",perform=()=>""},
+            new Award{title="J2",id="two",detail="Steam   ·   En línea",action="steam.chat",perform=()=>""},
             new Award{title="J3",detail="Steam   ·   Contacto local",action="steam.chat",perform=()=>""},
             new Award{title="Discord",detail="Voz",action="discord",perform=()=>""}}};
         view.Draw(false);view.Input(Keys.X);verify(view.rows.Count==1&&view.rows[0].title=="J1","solo en partida");
         view.Input(Keys.X);verify(view.rows.Count==2,"en línea");
+        view.Input(Keys.Down);
+        var savedContacts=view.social;
+        view.ReplaceFriends177(new NativeCommunity160.Result{items=savedContacts.items.Reverse().ToArray()});
+        verify(view.current.at==0&&view.rows[0].item.id=="two","la selección sigue al contacto al cambiar de orden");
+        view.ReplaceFriends177(new NativeCommunity160.Result{items=savedContacts.items.Where(c=>c.id!="two").ToArray()});
+        verify(view.notice.Contains("filtro")&&view.rows.Count==1,"contacto ausente al actualizar");
+        view.ReplaceFriends177(new NativeCommunity160.Result());
+        verify(view.rows.Count==0&&view.current.filter==2,"sin actividad al cambiar de cuenta");
+        view.ReplaceFriends177(savedContacts);
+        verify(view.rows.Count==2&&view.current.filter==2,"retomar filtro con contactos");
+        verify(NativeCommunity160.MissingPresence177("This profile is private").Contains("privada")&&
+            NativeCommunity160.MissingPresence177(null).Contains("respondió"),"privacidad y falta de respuesta son estados distintos");
         view.Input(Keys.X);verify(view.rows.Count==1&&view.rows[0].title=="Discord","ajustes e invitaciones");
-        view.Input(Keys.Escape);
-        verify(!view.Active,"abrir y cerrar Amigos sin juego");
+        view.invoking=true;view.Input(Keys.Escape);
+        verify(!view.Active&&!view.invoking,"abrir y cerrar Amigos sin dejar bloqueadas las acciones");
         view.Open(null,"friends",order);view.Input(Keys.Y);
         verify(view.current.filter==3,"acceso a invitaciones");
         view.Input(Keys.Escape);
@@ -152,6 +173,15 @@ internal sealed partial class ClassicDetails {
         view.Open(game,"game",order);view.Input(Keys.PageDown);
         verify(last=="next","RB");
         view.Open(remote,"game",order);layout();
+        var install=(System.Windows.Media.LinearGradientBrush)view.dockButtons[0].Background;
+        verify(install.GradientStops.Count==2&&install.GradientStops[0].Color.ToString()=="#FF79EAFF"&&
+            install.GradientStops[1].Color.ToString()=="#FF76B8FF","acción Instalar azul");
+        var layer=(Grid)grid.Children[0];
+        verify(!layer.HasAnimatedProperties&&!(layer.RenderTransform is System.Windows.Media.TranslateTransform),"fondo de ficha fijo");
+        if(SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast){
+            var deck=(Grid)view.dockButtons[0].Parent;
+            verify(deck.RenderTransform is System.Windows.Media.TranslateTransform,"botonera con animación independiente");
+        }
         verify(view.current.at==0&&view.scroll.VerticalOffset==0&&view.trail.Count==0,"nueva ficha sin estado residual");
         view.Input(Keys.Escape);
         verify(ClassicMetadata.Plain("Texto<br/> &amp; <i>ejemplo</i>").Contains("& ejemplo"),"texto de tienda sin HTML");

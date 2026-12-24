@@ -12,6 +12,16 @@ using Frame=Luz.Pads62;
 using Seat=Luz.LivePad62;
 using Keys=System.Windows.Forms.Keys;
 
+// Materialize only the local store index in the private test process. Never
+// open a second copy of the game, or ask it to change state.
+internal static partial class NativeLibrary159 {
+    internal static Entry[] PhysicalIndex177(){
+        if(catalog.Length!=0)throw new InvalidOperationException("Expected an isolated catalog");
+        catalog=StoreGames172();
+        return catalog;
+    }
+}
+
 // Explicit opt-in. Open the existing channel for reading only. Do not create
 // a second bridge, publish a request, poll HID, change a profile, vibrate,
 // claim the foreground or inject input into another process.
@@ -96,7 +106,21 @@ internal sealed partial class ClassicHost {
     int ObservePads(int seconds){
         // Local probe only. Avoid archived launcher metadata and dispatch only
         // directions, including if another user presses X or A during the test.
-        var installed=NativeLibrary159.StoreGames172().Where(g=>g.start!=null)
+        var entries=NativeLibrary159.PhysicalIndex177();
+        int pid;long birth=0;
+        string path="";
+        Game running=null;
+        if(Int32.TryParse(Environment.GetEnvironmentVariable("LUMA_LAB_GAMEPID"),out pid)&&pid>4){
+            using(var p=Process.GetProcessById(pid)){
+                birth=p.StartTime.ToUniversalTime().Ticks;path=p.MainModule.FileName;
+            }
+            running=ClassicRemote.Active(path,pid,birth);
+            Require(running!=null&&entries.Contains(running)&&running.start!=null,"observed game matches local install");
+            Require(ClassicRemote.Active(path,pid,birth-1)==null,"reject reused PID");
+            Console.WriteLine("Private observer: store={0}, executable and birth verified, cover={1}, logo={2}",
+                running.source,ClassicArt.Thumbnail(running)!=null,ClassicArt.Get(running,"logo")!=null);
+        }
+        var installed=entries.Where(g=>g.start!=null)
             .GroupBy(g=>g.id).Select(g=>g.First()).Take(24).ToArray();
         if(installed.Length>=12){
             Bind(installed,"Instalados");
@@ -112,6 +136,9 @@ internal sealed partial class ClassicHost {
         var bridgePad=new ClassicController{RepeatUp=true};
         var windowsPad=new ClassicController{RepeatUp=true};
         var watch=Stopwatch.StartNew();
+        var signal=new SeatPanel(new System.Windows.Controls.StackPanel(),()=>{});
+        int paired=0,both=0;
+        var moved=new HashSet<long>();
         int samples=0,peak=0,peakX=0,latest=0,live=0,maxVerified=0,peakVirtual=0;
         long previous=0;
         bool collision=false,forced=false;
@@ -126,6 +153,18 @@ internal sealed partial class ClassicHost {
             peakX=Math.Max(peakX,channels);
             if(frame!=null&&frame.sample68!=previous){
                 previous=frame.sample68;samples++;forced=frame.xboxForced;
+                signal.Draw(frame,0,0,DateTime.UtcNow.Ticks);
+                if(signal.conflict)collision=true;
+                if(signal.connected>=2&&channels>=2){
+                    paired++;
+                    int moving=0;
+                    foreach(var pad in frame.pads){
+                        if(pad==null||pad.session81<=0||pad.player132<=0||pad.player132>8||
+                            !ClassicController.Moving175(pad))continue;
+                        if((signal.lit&(1<<(pad.player132-1)))!=0){moved.Add(pad.session81);moving++;}
+                    }
+                    if(moving>=2)both++;
+                }
             }
             var present=frame==null?new Seat[0]:frame.pads;
             if(present.Length>0){
@@ -168,6 +207,12 @@ internal sealed partial class ClassicHost {
                 pair.Key<0?"XInput":seat.legacy?"menu152":"mask161",seat.steps,pair.Key<0?"unknown":seat.neutral.ToString(),seat.directions);
         }
         Console.WriteLine("Distinct simultaneous seats with WPF navigation={0}, duplicate live routes={1}",maxVerified,collision);
+        Console.WriteLine("Seat panel samples with 2+ pads and channels={0}, distinct moving sessions={1}, simultaneous physical activity={2}",paired,moved.Count,both);
+        if(running!=null){
+            bool same=ClassicRemote.Active(path,pid,birth)==running;
+            Console.WriteLine("Observed game still matched at end={0}. No game or window control performed.",same);
+            if(!same)return 4;
+        }
         if(collision)return 1;
         if(peak==0&&peakX==0){Console.WriteLine("PENDING: no active controller");return 3;}
         if(peak==0||maxVerified<peak||latest<peak||live!=latest){
