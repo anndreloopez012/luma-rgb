@@ -10,7 +10,7 @@ try {
         & pwsh -NoProfile -File $script @options
         if($LASTEXITCODE){throw $script}
     }
-    foreach($script in 'Deck58','mobile62','MouseButtons','mobile67','offline67','companion71','fixed100','Widgets102','DeckApps102','Context152','Navigation115','wake120','relay121','qr120'){
+    foreach($script in 'Deck58','mobile62','MouseButtons','mobile67','offline67','companion71','fixed100','Widgets102','DeckApps102','Context152','Navigation115','Rotation156','Gestures156','wake120','relay121','qr120'){
         & node "tests/$script.cjs"
         if($LASTEXITCODE){throw $script}
     }

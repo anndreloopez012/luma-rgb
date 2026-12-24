@@ -442,6 +442,7 @@ internal sealed partial class HubServer : IDisposable
                     case "/fuse.js":
                     case "/devices.js":
                     case "/ux.js":
+                    case "/gestures156.js":
                     case "/jsQR.js":
                     case "/connect.js":
                     case "/wake120.js":
