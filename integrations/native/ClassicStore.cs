@@ -291,8 +291,8 @@ internal sealed partial class ClassicStore {
             Clear("Consultando catálogo");
             Info("GUATEMALA    /    GT","Buscando…",tab==1?"Ofertas para PC en Steam y GOG.":"Promociones activas de Epic Games.");
             if(!test){
-                var result=tab==1?await ClassicStoreData.FetchDealsAsync(Market,token):
-                    await ClassicStoreData.FetchEpicPromosAsync(Market,token);
+                var result=tab==1?await ClassicStoreData.FetchDealsAsync(Market,token,force):
+                    await ClassicStoreData.FetchEpicPromosAsync(Market,token,force);
                 if(token.IsCancellationRequested||!Active)return;
                 offers=result;
             }

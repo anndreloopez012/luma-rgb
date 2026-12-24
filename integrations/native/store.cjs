@@ -40,6 +40,11 @@ function build(){
       .replace('LumaDeck/1.14','LumaNative/16.0');
   const validate=section(shop,'    static decimal ShopNum')+section(deals,'    static class DealsCache');
   const parse=validate
+    // Explicit refresh in the native view must retry even when the previous
+    // response was temporarily unavailable. Automatic visits keep the cache.
+    .replace(/(Fetch(?:EpicPromos|Deals)Async\(string market,CancellationToken token)\)/g,'$1,bool force=false)')
+    .replace('if(PromoCache.Market!=region','if(force||PromoCache.Market!=region')
+    .replace('if(region!=DealsCache.Market','if(force||region!=DealsCache.Market')
     .replace('details==null?null:details[r.Key]','ShopToken(details,r.Key)')
     .replace(/(ShopToken\(.*?,"(?:success|is_free)"\)|\bvalue)\.Type==JTokenType\.Boolean/g,'$1 is bool')
     .replace('t.Type==JTokenType.String','t is string')
@@ -77,6 +82,7 @@ function build(){
   ].join('\n');
   if(/Newtonsoft|JToken|JArray|Playnite\.SDK|ServerCertificateValidationCallback|game\.(?:GameId|PluginId|Name|Links)/.test(result) ||
       !result.includes('ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;') ||
+      !result.includes('if(force||PromoCache.Market!=region') || !result.includes('if(force||region!=DealsCache.Market') ||
       !['FetchDealsAsync','FetchStoreAsync','FetchEpicPromosAsync','Source[] Sites','Humble Bundle',
         'case "GOG"','case "Xbox"','case "Steam"','case "Epic"'].every(s=>result.includes(s)))
     throw Error('Update the native adapter for the current store model');

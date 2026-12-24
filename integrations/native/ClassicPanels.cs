@@ -74,7 +74,7 @@ internal sealed partial class ClassicHost {
         var plate=new Border{Width=546,HorizontalAlignment=page=="quick"?HorizontalAlignment.Right:HorizontalAlignment.Left,Child=area,
             Background=new LinearGradientBrush(Color.FromArgb(253,15,34,48),Color.FromArgb(252,7,15,26),90)};
         overlay.Children.Add(plate);
-        string title=page=="quick"?"Ajustes rápidos":page=="downloads"?"Descargas":page=="alerts"?"Notificaciones":
+        string title=page=="quick"?"Ajustes rápidos":page=="alerts"?"Notificaciones":
             page=="menu"?"L U M A":page=="avatars"?"Elige tu avatar":page=="modules"?"Consolas y streaming":page=="players"?"Jugadores":page=="energy"?"Energía":page=="game"?game.name:page=="filter"?"Filtrar biblioteca":"Colecciones";
         var heading=new TextBlock{Text=title,FontSize=36,FontWeight=FontWeights.Bold,TextWrapping=TextWrapping.Wrap,MaxHeight=142,
             TextTrimming=TextTrimming.CharacterEllipsis,Foreground=Ink("#F2FCFF"),Margin=new Thickness(20,0,0,28)};
@@ -126,10 +126,6 @@ internal sealed partial class ClassicHost {
             Part<System.Windows.Controls.Button>("Notifications").Tag=false;
             foreach(var s in log.AsEnumerable().Reverse().Take(12))Row(s,ClosePanel);
             if(log.Count==0)Row("No hay avisos pendientes",ClosePanel);
-        }else if(page=="downloads"){
-            Row("Por instalar",()=>OpenGrid(Collection("Por instalar"),0,"Por instalar",false));
-            Row("Comprobar instalaciones",()=>{ClosePanel();Refresh();});
-            foreach(var x in log.AsEnumerable().Reverse().Take(5))Row(x,ClosePanel);
         }else if(page=="energy"&&game!=null){
             var labels=new[]{"Conservar energía de Windows","Ahorro de energía","Equilibrado","Rendimiento"};
             int selected=PowerMode(game);

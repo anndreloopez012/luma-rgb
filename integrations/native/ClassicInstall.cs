@@ -17,6 +17,7 @@ internal sealed partial class ClassicInstall:IDisposable {
     enum State { Request, Pending, Progress, Paused, Checking, Done, Cancelled, Unknown }
     sealed class Receipt {
         internal Entry game;
+        internal string xboxFamily="";
         internal string text;
         internal State state;
         internal DateTime seen;
@@ -24,6 +25,11 @@ internal sealed partial class ClassicInstall:IDisposable {
         internal int percent=-1;
         internal bool tracked{get{return state==State.Pending||state==State.Progress||state==State.Paused;}}
         internal bool busy{get{return state==State.Request||state==State.Checking||tracked;}}
+        internal bool Matches(Entry installed){
+            if(installed==null||installed.start==null)return false;
+            if(game.source!="Xbox")return installed.id==game.id;
+            return xboxFamily!=""&&String.Equals(xboxFamily,NativeStores160.XboxInstalledFamily(installed),StringComparison.OrdinalIgnoreCase);
+        }
         internal string Status{
             get{
                 switch(state){
@@ -157,6 +163,7 @@ internal sealed partial class ClassicInstall:IDisposable {
             receipts.Remove(old);
         }
         var receipt=new Receipt{game=item,job=job,state=State.Request,seen=DateTime.UtcNow,
+            xboxFamily=item.source=="Xbox"?NativeStores160.XboxFamily(item.token,null):"",
             text=job!=null?"Verificando edición y destino…":"Consultando "+item.source+"…"};
         receipts.Insert(0,receipt);
         if(!test)timer.Start();
@@ -177,8 +184,26 @@ internal sealed partial class ClassicInstall:IDisposable {
         Downloads();
         if(receipt==null){notice("Comprueba las solicitudes y la edición del juego.");return;}
         try{
-            string result=await Task.Run(()=>windows?NativeStores160.DownloadXbox(item):NativeStores160.Install(item));
+            bool remembered=true;
+            string productId=item.token;
+            string result=await Task.Run(()=>{
+                Action<NativeStores160.Product> bind=product=>{
+                    string family=NativeStores160.XboxFamily(productId,product);
+                    if(family==""||receipt.xboxFamily!="")return;
+                    receipt.xboxFamily=family;
+                    remembered=NativeStores160.RememberXbox(productId,product);
+                };
+                if(windows)return NativeStores160.DownloadXbox(item,bind);
+                string error=NativeStores160.Install(item);
+                // Opening Microsoft Store only initiates the request. Resolve
+                // a commercial code to its PFN for this receipt, not by title.
+                if(error==""&&item.source=="Xbox"&&receipt.xboxFamily==""){
+                    try{bind(NativeStores160.XboxProduct(productId,NativeStores160.WindowsMarket()));}catch{}
+                }
+                return error;
+            });
             if(disposed)return;
+            if(!remembered)notice("La relación del paquete Xbox solo está disponible en esta sesión.");
             if(result!=""||windows){Finish(receipt,result=="",result);return;}
             receipt.state=State.Pending;receipt.seen=DateTime.UtcNow;
             receipt.text="Confirma el destino y las opciones en "+item.source+".";
@@ -219,8 +244,7 @@ internal sealed partial class ClassicInstall:IDisposable {
             foreach(var r in waiting){
                 if(disposed)return;
                 var item=r.game;
-                bool found=installed.Any(g=>g.id==item.id||
-                    (item.source=="Xbox"&&g.source=="Xbox"&&NativeStores160.KeyOf("Xbox",(g.token??"").Split('!')[0])==item.id));
+                bool found=installed.Any(r.Matches);
                 string change=!found&&item.source=="Steam"?await Task.Run(()=>NativeStores160.SteamStatus161(item.token)):"";
                 if(disposed)return;
                 if(found)Finish(r,true,"");else r.Update(DateTime.UtcNow,false,change);

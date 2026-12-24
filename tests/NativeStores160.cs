@@ -67,6 +67,31 @@ internal static class NativeStoresChecks160 {
         var product=Stores160.Identify(response,family,"GT");
         check(product!=null&&product.id==code&&Stores160.Identify(response,code,"GT")!=null&&Stores160.Identify(response,family,"US")==null,"Coincidencia estricta de oferta y mercado");
         check(Stores160.Identify(document(new{BigIds=new[]{code},Products=new[]{offer,offer}}),family,"GT")==null,"Rechazar ofertas duplicadas");
+        var byCode=document(new{Products=new[]{offer}});
+        var resolved=Stores160.Identify(byCode,code,"GT");
+        check(resolved!=null&&resolved.family==family&&resolved.id==code&&Stores160.Identify(byCode,family,"GT")==null,
+            "Producto por código sin BigIds, lista obligatoria para la familia");
+        check(Stores160.Identify(byCode,"9ABCDEF12346","GT")==null&&Stores160.Identify(byCode,code,"US")==null&&
+            Stores160.Identify(response,"Microsoft.Other_abcdefghijkl3","GT")==null,"Exigir identidad y mercado de la consulta");
+        var wrongList=document(new{BigIds=new[]{"9ABCDEF12346"},Products=new[]{offer}});
+        check(Stores160.Identify(wrongList,code,"GT")==null&&Stores160.Identify(wrongList,family,"GT")==null&&
+            Stores160.Identify(document(new{BigIds=new[]{code,code},Products=new[]{offer}}),family,"GT")==null,
+            "No admitir listas de productos contradictorias o ambiguas");
+        check(Stores160.Identify(document(new{Products=new[]{offer,offer}}),code,"GT")==null&&
+            Stores160.Identify(document(new{BigIds=new[]{code},HasMorePages=true,Products=new[]{offer}}),family,"GT")==null,
+            "Rechazar varias coincidencias y resultados paginados");
+        check(Stores160.Identify(document(new{Products=new[]{new{ProductKind="Game",ProductId=code,MarketProperties=offer.MarketProperties}}}),code,"GT")==null&&
+            Stores160.Identify(document(new{Products=new[]{new{ProductKind="App",ProductId=code,Properties=offer.Properties,MarketProperties=offer.MarketProperties}}}),code,"GT")==null,
+            "No instalar bundles sin familia ni aplicaciones que no sean juegos");
+        var map=writer.Deserialize<Dictionary<string,string>>(writer.Serialize(new Dictionary<string,string>{{code,family}}));
+        var present=new HashSet<string>{Stores160.KeyOf("Xbox","Microsoft.Other_abcdefghijkl3")};
+        Stores160.MatchXboxCodes(present,map);
+        check(!present.Contains(Stores160.KeyOf("Xbox",code)),"No confundir familias de juegos distintos");
+        present.Add(Stores160.KeyOf("Xbox",Stores160.XboxInstalledFamily(installed[1])));
+        Stores160.MatchXboxCodes(present,map);
+        check(present.Contains(Stores160.KeyOf("Xbox",code)),"Asociar un código al paquete local confirmado al recargar");
+        check(Stores160.XboxFamily(code,product)==family&&Stores160.XboxFamily("9ABCDEF12346",product)==""&&
+            Stores160.XboxFamily(code,null)==""&&Stores160.XboxFamily(family,null)==family,"Solo la identidad exacta de la solicitud");
         Func<string,string,Dictionary<string,object>> manifest=(type,pfn)=>document(new{Data=new{PackageIdentifier=code,
             Versions=new[]{new{Installers=new[]{new{InstallerType=type,MSStoreProductIdentifier=code,PackageFamilyName=pfn}}}}}});
         check(Stores160.AllowedManifest(product,manifest("msstore",family))&&!Stores160.AllowedManifest(product,manifest("exe",family))&&

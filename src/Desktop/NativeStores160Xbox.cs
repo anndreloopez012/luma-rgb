@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -69,6 +71,58 @@ internal static partial class NativeStores160 {
             "?bigIds="+token.ToUpperInvariant();
         return Identify(Get("https://displaycatalog.mp.microsoft.com/v7.0/products"+q+"&market="+market+"&languages=es-MX,en-US"),token,market);
     }
+    // A store product ID is not a package family or an activation ID. Retain
+    // only exact Microsoft resolutions. The mapping can match a locally
+    // discovered package, never authorize an install, URI or executable.
+    internal static string XboxFamily(string token,Product resolved){
+        if(WindowsId(token))return token;
+        if(resolved==null||!Match(resolved.id,"[A-Z0-9]{12}")||!Ignore.Equals(token,resolved.id)||
+            !WindowsId(resolved.family))return "";
+        return resolved.family;
+    }
+    internal static string XboxInstalledFamily(Game160 game){
+        if(game==null||game.start==null||game.source!="Xbox")return "";
+        var parts=(game.token??"").Split('!');
+        return parts.Length==2&&WindowsId(parts[0])&&Match(parts[1],"[A-Za-z0-9.]{1,64}")?parts[0]:"";
+    }
+    const int MaxPackageBytes=4<<20;
+    static readonly byte[] packageScope=Encoding.ASCII.GetBytes("Luma.Xbox.Packages.164");
+    static string PackageFile{get{return Path.Combine(home,"xbox-packages.dat");}}
+    static Dictionary<string,string> ReadPackages(){
+        if(!File.Exists(PackageFile))return new Dictionary<string,string>();
+        if(!Library160.LocalFile(PackageFile,MaxPackageBytes))throw new InvalidDataException();
+        var plain=ProtectedData.Unprotect(Convert.FromBase64String(File.ReadAllText(PackageFile)),packageScope,DataProtectionScope.CurrentUser);
+        var map=Json().Deserialize<Dictionary<string,string>>(Encoding.UTF8.GetString(plain));
+        if(map==null||map.Count>Limit||map.Any(p=>!Match(p.Key,"[A-Z0-9]{12}")||!WindowsId(p.Value)))
+            throw new InvalidDataException();
+        return map;
+    }
+    internal static bool RememberXbox(string token,Product resolved){
+        if(WindowsId(token)||XboxFamily(token,resolved)=="")return false;
+        lock(gate)try{
+            if(!Ensure(Path.GetDirectoryName(home))||!Ensure(home))return false;
+            var map=ReadPackages();
+            string prior;
+            if(map.TryGetValue(resolved.id,out prior)&&Ignore.Equals(prior,resolved.family))return true;
+            map[resolved.id]=resolved.family;
+            if(map.Count>Limit)return false;
+            var plain=Encoding.UTF8.GetBytes(Json().Serialize(map));
+            var data=Convert.ToBase64String(ProtectedData.Protect(plain,packageScope,DataProtectionScope.CurrentUser));
+            if(data.Length>MaxPackageBytes)return false;
+            Smart115.Atomic(PackageFile,data);
+            return true;
+        }catch{return false;}
+    }
+    internal static void MatchXboxCodes(HashSet<string> installed,Dictionary<string,string> families){
+        foreach(var pair in families)
+            if(Match(pair.Key,"[A-Z0-9]{12}")&&WindowsId(pair.Value)&&installed.Contains(KeyOf("Xbox",pair.Value)))
+                installed.Add(KeyOf("Xbox",pair.Key));
+    }
+    static HashSet<string> WithXboxCodes(IEnumerable<Game160> games){
+        var installed=Installed(games);
+        lock(gate)try{MatchXboxCodes(installed,ReadPackages());}catch{}
+        return installed;
+    }
     internal static bool AllowedManifest(Product item,Object160 response){
         var doc=Field(response,"Data")as Object160;
         if(item==null||Value(doc,"PackageIdentifier")!=item.id)return false;
@@ -118,7 +172,7 @@ internal static partial class NativeStores160 {
         }
     }
     static int pending;
-    internal static string DownloadXbox(Game160 card){
+    internal static string DownloadXbox(Game160 card,Action<Product> requested=null){
         if(Interlocked.CompareExchange(ref pending,1,0)!=0)return "Ya hay una descarga en curso.";
         try{
             var item=Validate(card);
@@ -128,6 +182,7 @@ internal static partial class NativeStores160 {
             var product=XboxProduct(item.token,market);
             if(product==null||!AllowedManifest(product,Get("https://storeedgefd.dsx.mp.microsoft.com/v9.0/packageManifests/"+product.id+"?Market="+market)))
                 return "Sin oferta verificada para esta región. Abre Microsoft Store.";
+            if(requested!=null)requested(product);
             if(Package(product.family)!="")return "El paquete ya está instalado. Actualiza la biblioteca.";
             var dir=Package("Microsoft.DesktopAppInstaller_8wekyb3d8bbwe");
             string exe=Path.Combine(dir,"winget.exe");

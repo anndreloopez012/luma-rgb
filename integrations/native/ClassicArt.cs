@@ -32,12 +32,16 @@ internal static class ClassicArt {
         return image!=null&&Dark.TryGetValue(image,out value);
     }
 
-    internal static ImageSource Get(Game game,string kind){
+    // The classic carousel and grid use 320 px thumbnails. Keep full-size
+    // surfaces separate in the LRU for details, music and launch artwork.
+    internal static ImageSource Thumbnail(Game game){return Get(game,"cover",true);}
+    internal static ImageSource Get(Game game,string kind){return Get(game,kind,false);}
+    static ImageSource Get(Game game,string kind,bool small){
         if(game==null||(kind!="logo"&&kind!="cover"&&kind!="background"))return null;
         try{
             foreach(var candidate in Files(game,kind)){
                 try{
-                    var image=Read(candidate,kind);
+                    var image=Read(candidate,small?"thumbnail":kind);
                     if(image!=null)return image;
                 }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
                 catch(NotSupportedException){}catch(InvalidOperationException){}catch(System.Runtime.InteropServices.COMException){}
@@ -202,8 +206,8 @@ internal static class ClassicArt {
             if(width<16||height<16||width>8192||height>8192||(long)width*height>24000000)return null;
             if(kind=="background"&&(width<640||height<240||width*10<height*13||width>height*5))return null;
             if(kind=="logo"&&width<48)return null;
-            int maxW=kind=="cover"?480:kind=="logo"?1200:2560;
-            int maxH=kind=="cover"?720:kind=="logo"?650:1440;
+            int maxW=kind=="thumbnail"?320:kind=="cover"?480:kind=="logo"?1200:2560;
+            int maxH=kind=="thumbnail"?480:kind=="cover"?720:kind=="logo"?650:1440;
             input.Position=0;
             var scaled=new BitmapImage();
             scaled.BeginInit();scaled.CacheOption=BitmapCacheOption.OnLoad;

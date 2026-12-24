@@ -52,8 +52,7 @@ one('@activity','');
 one('@actions',command('GameOptions','Opciones del juego','<Grid Width="29" Height="29" Margin="-.5,0,.5,0"><Ellipse Width="27" Height="26.5" Stroke="#F2F8FC" StrokeThickness="1.4"/><Path Stroke="#F2F8FC" StrokeThickness="2.1" Data="M6.5,10 H22.5 M6.5,14.5 H22.5 M6.5,19 H22.5"/></Grid>')+command('Filters','Filtro','<Border Margin="1,0,-1,0">'+hint('RS',30)+'</Border>'));
 // In the 1920 × 1080 viewport this outline sits on a half-pixel. Round
 // its position without shifting the label or progress indicator inside it.
-one('x:Name="trophyTile" Background="#CE101D2E" BorderThickness="1.5" BorderBrush="#77FFE5AA" CornerRadius="16" Padding="20,9"',
-    'x:Name="trophyTile" Background="#CE101D2E" BorderThickness="1.5" BorderBrush="#77FFE5AA" CornerRadius="16" Margin="0,.5,0,-.5" Padding="20,8.5,20,9.5"');
+one('CornerRadius="16" Padding="20,9"','CornerRadius="16" Margin="0,.5,0,-.5" Padding="20,8.5,20,9.5"');
 one(/<Grid Grid.Row="1" Margin="72,0,72,0">[\s\S]*?<Grid x:Name="LumaShelf131"[^>]*\/>/,'<Grid x:Name="NativeCategories" Grid.Row="1"/><Grid x:Name="LumaShelf131" Grid.Row="2"/>');
 one('@gallery','');
 
@@ -72,7 +71,7 @@ main=main.replace(/@hint([A-Za-z]+)/g,(_,name)=>hint(name))
  .replace('SelectedGame.Playtime,Converter={StaticResource PlayTimeToStringConverter}','SelectedGame.Duration')
  .replace('SelectedGame.LastActivity, Converter={StaticResource DateTimeToLastPlayedConverter}','SelectedGame.LastActivity')
  // Retain the original skin bindings so palette changes apply immediately
- // to the hero controls, wordmark, collection state and keyboard hints.
+ // to the hero controls, branding, empty collection and input hints.
  .replace(/(<GradientStop [^>]*?Color=")#(57F4DD|7AE7FF|69FFDB|ACFFF5|65FFE0|5BFFE2|66FEDD|8EEAFF|78E4FF)"/gi,
    (_,head,rgb)=>head+'{DynamicResource Luma'+(/^(7AE7FF|8EEAFF)$/i.test(rgb)?'Shine':'Glow')+'62}"')
  .replace(/\b(Fill|Stroke|Background|Foreground|BorderBrush)="#(83D1FF|86E5FF|4ACAFF|9BD2FF|65FFE0|59F8DC|63F8D9|90F5FA|65FDEB|06101B|0B1523)"/gi,

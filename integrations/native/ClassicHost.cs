@@ -39,7 +39,7 @@ internal sealed partial class ClassicHost:IDisposable {
     readonly DispatcherTimer clock=new DispatcherTimer();
     readonly DispatcherTimer message=new DispatcherTimer();
     static readonly string Home=FilePath.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview");
-    string PlayerFile{get{return FilePath.Combine(Home,"player-"+(player+1)+".json");}}
+    string PlayerFile{get{return FilePath.Combine(PlayerHome,"player-"+(player+1)+".json");}}
     Game chosen{get{return at<visible.Length&&at<10?visible[at]:null;}}
     bool more{get{return at==10&&visible.Length>10;}}
     T Part<T>(string id) where T:FrameworkElement{
@@ -124,7 +124,7 @@ internal sealed partial class ClassicHost:IDisposable {
     }
     internal static Luz.NativeOrder159 TrayOrder(){
         int seat=0;
-        var path=FilePath.Combine(Home,"players.json");
+        var path=FilePath.Combine(PlayerHome,"players.json");
         if(File.Exists(path)){
             if(!NativeLibrary159.LocalFile(path,4096))throw new InvalidDataException();
             var profile=new JavaScriptSerializer().Deserialize<Options>(File.ReadAllText(path));
@@ -133,22 +133,26 @@ internal sealed partial class ClassicHost:IDisposable {
         }
         return ReadOrder(seat);
     }
-    void LoadPlayer(){order=ReadOrder(player);}
+    void LoadPlayer(){
+        if(!MemoryProfiles)ReadProfileText(PlayerFile,1<<20);
+        order=ReadOrder(player);
+    }
     static Luz.NativeOrder159 ReadOrder(int player){
-        var file=FilePath.Combine(Home,"player-"+(player+1)+".json");
-        if(!File.Exists(file)&&player<4){
+        var file=FilePath.Combine(PlayerHome,"player-"+(player+1)+".json");
+        if(File.Exists(file)&&!NativeLibrary159.LocalFile(file,1<<20))throw new InvalidDataException();
+        if(!File.Exists(file)&&player<4&&labProfileHome==null){
             string source=player==0?Luz.NativePrefs159:FilePath.Combine(FilePath.GetDirectoryName(Luz.NativePrefs159),"jugador-"+(player+1)+"-160.json");
             if(NativeLibrary159.LocalFile(source,1<<20))file=source;
         }
         return Luz.NativeOrder159.Read(file);
     }
     bool Save(){
-        if(test){Publish();return true;}
+        if(MemoryProfiles){Publish();return true;}
         if(readOnly)return false;
         try{
             var json=new JavaScriptSerializer().Serialize(order);
             if(System.Text.Encoding.UTF8.GetByteCount(json)>900000)throw new InvalidDataException();
-            Smart115.Atomic(PlayerFile,json);Publish();return true;
+            WriteProfileText(PlayerFile,json,1<<20);Publish();return true;
         }catch{Announce("No se pudo guardar el perfil.");return false;}
     }
     void CatalogStatus(string status){
@@ -277,7 +281,7 @@ internal sealed partial class ClassicHost:IDisposable {
             await workers.WaitAsync();
             try{
                 if(disposed||!(grid.Active&&grid.VisibleEntries.Contains(game))&&!visible.Take(10).Contains(game))return;
-                var image=await Task.Run(()=>ClassicArt.Get(game,"cover"));
+                var image=await Task.Run(()=>ClassicArt.Thumbnail(game));
                 if(disposed)return;
                 if(covers.Count>=80)foreach(string key in covers.Keys.Where(k=>!visible.Take(10).Any(x=>x.id==k)&&!grid.VisibleEntries.Any(x=>x.id==k)).Take(40).ToList())covers.Remove(key);
                 covers[game.id]=image;
@@ -301,8 +305,12 @@ internal sealed partial class ClassicHost:IDisposable {
 
     void Favorite(Game game){
         if(game==null)return;
+        int previous=order.favorites.IndexOf(game.id);
         order.Star(game.id);
-        if(!Save()){order.Star(game.id);return;}
+        if(!Save()){
+            if(previous<0)order.favorites.Remove(game.id);else order.favorites.Insert(previous,game.id);
+            return;
+        }
         if(groups[group]=="Favoritos")Category(group);
         else{Cards();if(chosen==game){Part<Button>("LumaFavorite118").SetCurrentValue(FrameworkElement.TagProperty,order.favorites.Contains(game.id));}}
         if(grid.Active&&grid.Scope=="Favoritos"){
@@ -431,7 +439,7 @@ internal sealed partial class ClassicHost:IDisposable {
         };
         window.PreviewMouseDown+=(s,e)=>{if(SkipIntro())e.Handled=true;};
         window.PreviewTouchDown+=(s,e)=>{if(SkipIntro())e.Handled=true;};
-        window.Loaded+=delegate{if(test)return;try{ReadProfiles();LoadPlayer();}catch{Announce("Perfil ilegible. Se conserva el archivo original.");readOnly=true;}StartIntro();Refresh();};
+        window.Loaded+=delegate{if(test)return;LoadProfileState();StartIntro();Refresh();};
     }
     public void Dispose(){
         if(disposed)return;
@@ -448,6 +456,7 @@ internal sealed partial class ClassicHost:IDisposable {
             if(args.Length==1&&args[0]=="--import-awards")return ClassicCommunity.Import();
             if(args.Length==1&&args[0]=="--import-art")return ClassicArchive.Import();
             if(args.Length>0&&(args[0]=="--preview"||args[0]=="--compare"))ClassicArchive.Load();
+            if(args.Length==1&&args[0]=="--lab-profiles")return ProfileLab();
             if(args.Length==1&&args[0]=="--lab-session")return GameLab();
             if(args.Length==1&&args[0]=="--lab-game")return GameLabChild();
             if(args.Length==1&&args[0]=="--lab-public")return ServiceLab();

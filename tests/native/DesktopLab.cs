@@ -60,7 +60,7 @@ static class DesktopLab {
             log.AutoFlush=true;Console.SetOut(log);
             try{
                 Console.WriteLine("Private desktop verified: "+name);
-                foreach(var suite in new[]{"--check-integrated","--check","--check-window","--lab-session"})Run(suite);
+                foreach(var suite in new[]{"--check-integrated","--check","--check-window","--lab-session","--lab-profiles"})Run(suite);
                 if(network)Run("--lab-public");
                 return 0;
             }catch(Exception e){Console.WriteLine(e);return 1;}

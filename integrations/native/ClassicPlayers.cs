@@ -26,34 +26,63 @@ internal sealed partial class ClassicHost {
     }
     Options prefs=new Options();
     readonly Dictionary<int,Order> sandbox=new Dictionary<int,Order>();
-    string PrefsPath{get{return Path.Combine(Home,"players.json");}}
+    static string labProfileHome;
+    static string PlayerHome{get{return labProfileHome??Home;}}
+    bool MemoryProfiles{get{return test&&labProfileHome==null;}}
+    string PrefsPath{get{return Path.Combine(PlayerHome,"players.json");}}
+    // A valid profile can be damaged, replaced or removed by another process
+    // after startup. A later favorite or time credit must not overwrite it.
+    readonly Dictionary<string,string> profileVersions=new Dictionary<string,string>();
+    static string ProfileContents(string path,int limit){
+        if(!File.Exists(path))return null;
+        if(!Library.LocalFile(path,limit))throw new InvalidDataException();
+        return File.ReadAllText(path);
+    }
+    string ReadProfileText(string path,int limit){
+        string text=ProfileContents(path,limit);
+        profileVersions[path]=text==null?null:Library.NativeHash(text);
+        return text;
+    }
+    void WriteProfileText(string path,string json,int limit){
+        if(readOnly||MemoryProfiles||!Library.LocalFolder(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\')))throw new IOException();
+        Directory.CreateDirectory(PlayerHome);
+        if(!Library.LocalFolder(PlayerHome))throw new IOException();
+        string before;
+        profileVersions.TryGetValue(path,out before);
+        var current=ProfileContents(path,limit);
+        if(before!=(current==null?null:Library.NativeHash(current)))throw new IOException("Profile changed on disk");
+        Smart115.Atomic(path,json);
+        profileVersions[path]=Library.NativeHash(json);
+    }
+    void LoadProfileState(){
+        try{ReadProfiles();LoadPlayer();}
+        catch{readOnly=true;Announce("Perfil ilegible. Se conserva el archivo original.");}
+    }
     void ReadProfiles(){
-        if(test||!File.Exists(PrefsPath))return;
-        if(!Library.LocalFile(PrefsPath,4096))throw new InvalidDataException();
-        var saved=new JavaScriptSerializer().Deserialize<Options>(File.ReadAllText(PrefsPath));
+        if(MemoryProfiles)return;
+        var text=ReadProfileText(PrefsPath,4096);
+        if(text==null)return;
+        var saved=new JavaScriptSerializer().Deserialize<Options>(text);
         if(saved==null||!saved.Valid())throw new InvalidDataException();
         prefs=saved;player=prefs.seat;
         surface.Resources["LumaCategoryMode"]=prefs.labels?"Nombres":"Iconos";
     }
     bool SaveProfiles(){
-        if(test)return true;
+        if(MemoryProfiles)return true;
         if(readOnly||!prefs.Valid())return false;
         try{
-            if(!Library.LocalFolder(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\')))return false;
-            Directory.CreateDirectory(Home);
-            if(!Library.LocalFolder(Home)||File.Exists(PrefsPath)&&!Library.LocalFile(PrefsPath,4096))return false;
-            Smart115.Atomic(PrefsPath,new JavaScriptSerializer().Serialize(prefs));
+            WriteProfileText(PrefsPath,new JavaScriptSerializer().Serialize(prefs),4096);
             return true;
         }catch{return false;}
     }
     void SwitchPlayer(int seat){
         if(seat<0||seat>7||player==seat){ClosePanel();return;}
         if(pending){ClosePanel();Announce("Termina la sesión de juego para cambiar de jugador.");return;}
-        if(test)sandbox[player]=order;
+        if(MemoryProfiles)sandbox[player]=order;
         var prior=player;var before=order;
         try{
             player=seat;
-            if(test){if(!sandbox.TryGetValue(player,out order))order=new Order();}else LoadPlayer();
+            if(MemoryProfiles){if(!sandbox.TryGetValue(player,out order))order=new Order();}else LoadPlayer();
             prefs.seat=seat;
             if(!SaveProfiles())throw new IOException();
         }catch{

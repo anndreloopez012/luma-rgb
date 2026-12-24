@@ -56,7 +56,10 @@ internal static partial class NativeStores160 {
         foreach(var card in localGames){
             if(card==null||IsRemote(card))continue;
             ids.Add(card.id);
-            if(card.source=="Xbox")ids.Add(KeyOf("Xbox",(card.token??"").Split('!')[0]));
+            if(card.source=="Xbox"){
+                string family=XboxInstalledFamily(card);
+                if(family!="")ids.Add(KeyOf("Xbox",family));
+            }
         }
         return ids;
     }
@@ -140,7 +143,7 @@ internal static partial class NativeStores160 {
 #endif
         lock(gate){
             var owned=new Dictionary<string,Title>();
-            var present=Installed(installed);
+            var present=WithXboxCodes(installed);
             try{foreach(var row in Saved())Add(owned,row);}catch{if(includeSnapshot)throw;}
             var oldArt=new Dictionary<string,ConsoleLibrary80.Entry>();
             if(includeSnapshot){
@@ -196,7 +199,7 @@ internal static partial class NativeStores160 {
     static Title Validate(Game160 item){
         if(!CanInstall(item))return null;
         var installed=Library160.Read();
-        if(Installed(installed).Contains(item.id))return null;
+        if(WithXboxCodes(installed).Contains(item.id))return null;
         var records=new Dictionary<string,Title>();
         lock(gate){
             try{foreach(var t in Saved())Add(records,t);}catch{}

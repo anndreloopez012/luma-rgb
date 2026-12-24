@@ -34,9 +34,17 @@ internal sealed partial class ClassicInstall {
         child.HorizontalAlignment=HorizontalAlignment.Left;child.VerticalAlignment=VerticalAlignment.Top;
         child.Width=width;child.Height=height;child.Margin=new Thickness(x,y,0,0);parent.Children.Add(child);
     }
-    static void Click(FrameworkElement target,Action command){
-        target.Cursor=Cursors.Hand;
-        target.PreviewMouseLeftButtonDown+=(s,e)=>{e.Handled=true;if(e.ClickCount==1)command();};
+    // Keep the original rounded tile as the entire hit target, and expose
+    // InvokePattern to accessibility clients instead of a mouse-only Border.
+    static Button CommandTile(Border tile,string name,string help,Action command){
+        var template=new FrameworkElementFactory(typeof(ContentPresenter));
+        var button=new Button{Cursor=Cursors.Hand,Focusable=false,Content=tile,
+            Margin=tile.Margin,Template=new ControlTemplate(typeof(Button)){VisualTree=template}};
+        tile.Margin=new Thickness(0);
+        AutomationProperties.SetName(button,name);
+        AutomationProperties.SetHelpText(button,help);
+        button.Click+=delegate{if(button.IsVisible)command();};
+        return button;
     }
     void Build(Grid host){
         Panel.SetZIndex(layer,5000);
@@ -54,7 +62,7 @@ internal sealed partial class ClassicInstall {
         var close=new Border{CornerRadius=new CornerRadius(36),Background=ColorOf("#25475D"),
             Child=new TextBlock{Text=Skin62.Button("B")+"   Volver",FontSize=25,FontWeight=FontWeights.SemiBold,
                 Foreground=ColorOf(White),VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center}};
-        At(panel,close,1355,92,186,66);Click(close,Back);
+        At(panel,CommandTile(close,"Volver","Cerrar este panel",Back),1355,92,186,66);
         At(panel,new Border{Background=ColorOf("#345064")},74,196,1468,1);
         At(panel,summary,74,260,434,509);
         At(panel,list,560,222,982,538);
@@ -172,8 +180,7 @@ internal sealed partial class ClassicInstall {
             stack.Children.Add(Text(row.name,28,on?Ink:White,true));stack.Children.Add(Text(row.detail,21,on?"#143A49":Soft));
             var label=Text(row.tag,23,on?Ink:Mint,true);Grid.SetColumn(label,1);
             grid.Children.Add(stack);grid.Children.Add(label);outer.ToolTip=row.detail;
-            AutomationProperties.SetName(outer,row.name+" "+row.detail+" "+row.tag);
-            Click(outer,()=>{cursor=n;row.invoke();});list.Children.Add(outer);
+            list.Children.Add(CommandTile(outer,row.name,row.detail+" · "+row.tag,()=>{cursor=n;row.invoke();}));
         }
     }
     void Back(){

@@ -70,7 +70,7 @@ internal sealed partial class ClassicHost {
         Console.WriteLine(string.Join(" | ",visible.Take(12).Select(g=>g.name)));
         Require(item!=null&&index>=0&&index<10,"target is not on the first shelf");
         Select(index);
-        foreach(var game in visible.Take(10))covers[game.id]=ClassicArt.Get(game,"cover");
+        foreach(var game in visible.Take(10))covers[game.id]=ClassicArt.Thumbnail(game);
         Cards();
         ShowIdentity(item,ClassicArt.Get(item,"logo"),null,ClassicMetadata.Header(item));
         Part<TextBlock>("Clock").Text="12:14";
@@ -81,7 +81,7 @@ internal sealed partial class ClassicHost {
         launch.Success(ticket);
         Gallery(false);
         var page=grid.VisibleEntries.ToArray();
-        foreach(var g in page)covers[g.id]=ClassicArt.Get(g,"cover");
+        foreach(var g in page)covers[g.id]=ClassicArt.Thumbnail(g);
         grid.Refresh();
         Console.WriteLine("Grid: {0} / {1} covers",page.Count(g=>Cover(g)!=null),page.Length);
         Capture(view,"catalogue");

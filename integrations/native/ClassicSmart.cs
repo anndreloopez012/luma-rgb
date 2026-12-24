@@ -53,11 +53,10 @@ internal sealed partial class ClassicHost {
         if(smartPlayers.TryGetValue(player,out saved))return saved;
         try{
             saved=new SmartProfile{seat=player};
-            if(!test){
-                var path=Path.Combine(Home,SmartName(player));
-                if(File.Exists(path)){
-                    if(!Library.LocalFile(path,900000))throw new InvalidDataException();
-                    saved=new JavaScriptSerializer{RecursionLimit=6}.Deserialize<SmartProfile>(File.ReadAllText(path));
+            if(!MemoryProfiles){
+                var text=ReadProfileText(Path.Combine(PlayerHome,SmartName(player)),900000);
+                if(text!=null){
+                    saved=new JavaScriptSerializer{RecursionLimit=6}.Deserialize<SmartProfile>(text);
                     if(saved==null||!saved.Accept(player))throw new InvalidDataException();
                 }
             }
@@ -75,13 +74,7 @@ internal sealed partial class ClassicHost {
         SetSmart(table,game.id,value);
         try{
             string json=p.Export(player);
-            if(!test){
-                var path=Path.Combine(Home,SmartName(player));
-                if(!Library.LocalFolder(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\')))throw new IOException();
-                Directory.CreateDirectory(Home);
-                if(!Library.LocalFolder(Home)||File.Exists(path)&&!Library.LocalFile(path,900000))throw new IOException();
-                Smart115.Atomic(path,json);
-            }
+            if(!MemoryProfiles)WriteProfileText(Path.Combine(PlayerHome,SmartName(player)),json,900000);
         }catch{SetSmart(table,game.id,prior);return false;}
         if(grid.Active&&SmartScope(grid.Scope)){
             gridSet=SmartCollection(grid.Scope);grid.ReplaceEntries(gridSet);
