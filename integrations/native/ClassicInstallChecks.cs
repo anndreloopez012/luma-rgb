@@ -8,6 +8,8 @@ using Entry=NativeLibrary159.Entry;
 internal sealed partial class ClassicInstall {
     internal static bool Check(){
         Action<bool,string> expect=(ok,text)=>{if(!ok)throw new InvalidOperationException("Instalación · "+text);};
+        NativeStores160.ListChecks176(expect);
+        CatalogFlowChecks176(expect);
         var id="Test_21";
         string data=@"{""game"":{""app_name"":""Test_21"",""title"":""Faro"",""is_dlc"":false},""manifest"":{""app_name"":""Test_21"",""disk_size"":6500000000,""download_size"":2100000000,""is_preloaded"":false}}";
         var valid=ParsePlan(data,id);

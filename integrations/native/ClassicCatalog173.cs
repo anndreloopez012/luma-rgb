@@ -65,25 +65,33 @@ internal static partial class NativeStores160 {
             return 2;
         }
         ClassicArchive.Load();
-        var reference=installed.Concat(ReadCatalog160(installed,false,true)).Concat(remote).Concat(ClassicArchive.Tools()).ToArray();
+        var reference=installed.Concat(ReadCatalog160(installed,false,true,false)).Concat(remote).Concat(ClassicArchive.Tools()).ToArray();
         var live=new HashSet<string>(direct.Select(x=>x.id),StringComparer.Ordinal);
         var imported=new HashSet<string>(reference.Select(x=>x.id),StringComparer.Ordinal);
         if(live.Count!=direct.Length||imported.Count!=reference.Length)throw new InvalidDataException("Duplicate game IDs");
         var extra=direct.Where(c=>!imported.Contains(c.id)).ToArray();
         var missing=reference.Where(c=>!live.Contains(c.id)).ToArray();
         var aliases=new HashSet<string>(StringComparer.Ordinal);
+        int xboxMap=-1;
         try{
             var families=missing.Where(x=>x.source=="Xbox"&&WindowsId(x.token)).Select(x=>x.token).ToArray();
             if(families.Length>0&&NativeLibrary159.LocalFile(XboxMetadata172,512L<<20)){
                 using(var db=new XboxSnapshot172(XboxMetadata172,Stopwatch.StartNew())){
                     var map=db.Catalog("product_altid_pfn",families);
-                    var products=db.Catalog("product_summary",extra.Where(x=>x.source=="Xbox"&&!WindowsId(x.token)).Select(x=>x.token));
+                    var extras=new HashSet<string>(extra.Where(x=>x.source=="Xbox"&&!WindowsId(x.token)).Select(x=>x.token));
+                    var requested=families.Select(id=>CacheProduct172(map,id)).Where(id=>id!=""&&!extras.Contains(id));
+                    var products=db.Catalog("product_summary",extras.Concat(requested));
                     foreach(var pair in products){
+                        if(!extras.Contains(pair.Key))continue;
                         var row=Field(CacheDocument172(pair.Value),"data") as Dictionary<string,object>;
                         string family=CatalogFamily172(pair.Key,row);
                         if(family!=""&&families.Contains(family,Ignore)&&CacheProduct172(map,family)==pair.Key)
                             aliases.Add(KeyOf("Xbox",family));
                     }
+                    // Diagnostic only. Metadata never becomes an account list.
+                    var offline=XboxClaims176(products);
+                    xboxMap=offline.Values.Count(x=>!extras.Contains(x.game.token)&&families.Contains(x.family,Ignore)&&
+                        CacheProduct172(map,x.family)==x.game.token);
                 }
             }
         }catch(IOException){}catch(UnauthorizedAccessException){}
@@ -97,6 +105,7 @@ internal static partial class NativeStores160 {
         }
         var unresolved=missing.Where(g=>g.source=="Steam"&&!ClassicArchive.Info(g)).Select(g=>g.token).ToArray();
         int metadata=NativeCommunity160.WindowsMetadata175(unresolved);
+        if(xboxMap>=0)Console.WriteLine("Missing Xbox games with two-way Windows metadata only: {0}/{1}. Not added.",xboxMap,missing.Count(g=>g.source=="Xbox")-aliases.Count);
         if(metadata>=0)Console.WriteLine("Missing Steam games with public Windows metadata only: {0}/{1}. Not added.",metadata,unresolved.Length);
         Console.WriteLine("Non-store installed entries={0}, historical Steam utilities={1}",
             installed.Count(x=>!new[]{"Steam","Epic","GOG","Xbox"}.Contains(x.source)),missing.Count(ClassicArchive.Info));

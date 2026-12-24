@@ -140,7 +140,7 @@ internal static partial class NativeStores160 {
     internal static Game160[] Read(Game160[] installed,bool includeSnapshot){
         return ReadCatalog160(installed,includeSnapshot,true);
     }
-    static Game160[] ReadCatalog160(Game160[] installed,bool includeSnapshot,bool useArchive){
+    static Game160[] ReadCatalog160(Game160[] installed,bool includeSnapshot,bool useArchive,bool withUserLists=true,bool publish=true){
 #if LUMA_PARITY
         if(includeSnapshot)throw new InvalidOperationException("Use the isolated import.");
 #endif
@@ -166,6 +166,7 @@ internal static partial class NativeStores160 {
 #if LUMA_PARITY
             AddSteamActivity173(owned,present,migratedSteam);
             IncludeXbox172(owned,present);
+            if(useArchive&&withUserLists)AddLists176(owned,present);
 #endif
             var egl=EpicDir();
             Dictionary<string,Title> epic=null;
@@ -178,7 +179,7 @@ internal static partial class NativeStores160 {
                     }else Add(owned,item.Value);
                 }
             }catch{}
-            epicKeys=epic==null?new HashSet<string>():new HashSet<string>(epic.Keys,StringComparer.Ordinal);
+            if(publish)epicKeys=epic==null?new HashSet<string>():new HashSet<string>(epic.Keys,StringComparer.Ordinal);
             Library160.EpicArt159 epicArt=null;
             try{epicArt=new Library160.EpicArt159(egl);}catch{}
             string steam=SteamRoot();
@@ -197,7 +198,7 @@ internal static partial class NativeStores160 {
                 }catch{}
                 result.Add(Card(row,Poster+pair.Key,Scene+pair.Key));
             }
-            imageIndex=index;
+            if(publish)imageIndex=index;
             return result.OrderBy(x=>x.name,StringComparer.CurrentCultureIgnoreCase).ThenBy(x=>x.id,StringComparer.Ordinal).ToArray();
         }
     }
@@ -224,6 +225,7 @@ internal static partial class NativeStores160 {
                 IncludeXbox172(records,present);
                 if(present.Contains(item.id))return null;
             }
+            if(!records.ContainsKey(item.id))AddLists176(records,present,item.source);
 #endif
             if(item.source=="Epic"){
                 var epic=Epic(EpicDir());

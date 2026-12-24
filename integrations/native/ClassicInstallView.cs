@@ -21,6 +21,7 @@ internal sealed partial class ClassicInstall {
     readonly TextBlock title=Text("",57,White,true),source=Text("",24,Mint,true),count=Text("",23,Ice,true);
     readonly List<Choice> rows=new List<Choice>();
     string lastStamp="";
+    readonly TextBlock controls=Text("",24,Soft,true);
     readonly Image cover=new Image{Stretch=Stretch.UniformToFill,Opacity=.25,IsHitTestVisible=false};
     static SolidColorBrush ColorOf(string color){return new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));}
     static TextBlock Text(string label,int size,string color,bool bold=false){
@@ -67,8 +68,7 @@ internal sealed partial class ClassicInstall {
         At(panel,summary,74,260,434,509);
         At(panel,list,560,222,982,538);
         At(panel,new Border{Background=ColorOf("#345064")},74,778,1468,1);
-        At(panel,Text("↑ ↓   Seleccionar          ← →   Unidad          "+Skin62.Button("A")+"   Elegir          "+
-            Skin62.Button("LB")+" / "+Skin62.Button("RB")+"   Página",24,Soft,true),78,813,1470,45);
+        At(panel,controls,78,813,1470,45);
         layer.PreviewMouseWheel+=(s,e)=>{Move(e.Delta<0?1:-1);e.Handled=true;};
     }
     void Summary(string kicker,string main,string description,int percent=-1){
@@ -106,6 +106,9 @@ internal sealed partial class ClassicInstall {
             }
             if(browse!=null)Row("Por instalar","Explorar los títulos de tu biblioteca","Ver",()=>{Close();browse();});
             Row("Comprobar instalaciones","Actualizar los juegos detectados en este equipo","Actualizar",()=>{Close();refresh();});
+            Row("Recuperar biblioteca","Listas locales de Steam y Xbox","Abrir",()=>Lists176(0));
+        }else if(page.StartsWith("catalog",StringComparison.Ordinal)){
+            CatalogScreen176();
         }else if(page=="receipt"){
             title.Text=selected.game.name;title.ToolTip=title.Text;
             Summary(selected.game.source.ToUpperInvariant(),selected.Status,selected.text,selected.percent);
@@ -170,6 +173,15 @@ internal sealed partial class ClassicInstall {
     void Render(){
         cursor=Math.Max(0,Math.Min(rows.Count-1,cursor));first=cursor/5*5;
         count.Text=(cursor+1)+" / "+rows.Count;list.Children.Clear();
+        bool choice=page=="location"&&disks.Length>1&&(plan==null||!plan.installed);
+        controls.Text=savingList?"Guardando la lista local…":
+            (rows.Count>1?"↑ ↓   Seleccionar          ":"")+(choice?"← →   Unidad          ":"")+
+            Skin62.Button("A")+"   Elegir          "+Skin62.Button("B")+"   Volver"+
+            (rows.Count>5?"          "+Skin62.Button("LB")+" / "+Skin62.Button("RB")+"   Página":"");
+        if(page=="catalog-items"&&listReview!=null&&cursor>0){
+            var chosen=listReview.additions[cursor-1];
+            Summary(listReview.Store.ToUpperInvariant()+"   ·   "+chosen.token,"Ficha verificada",chosen.name+"\n\nSe confirmó el título en el catálogo para Windows.");
+        }else if(page=="catalog-items")Summary("LISTA LOCAL","Nuevas fichas","Recorre la lista para ver cada título. Vuelve al resumen para confirmar o cancelar.");
         for(int i=first;i<Math.Min(rows.Count,first+5);i++){
             int n=i;var row=rows[n];bool on=n==cursor;
             var grid=new Grid{Margin=new Thickness(24,0,24,0)};
@@ -184,6 +196,10 @@ internal sealed partial class ClassicInstall {
         }
     }
     void Back(){
+        if(savingList)return;
+        if(page=="catalog"){Downloads();return;}
+        if(page=="catalog-items"){Show("catalog-review",1);return;}
+        if(page=="catalog-wait"||page=="catalog-review"){Lists176(listChoice);return;}
         if(page=="read"&&browsing!=null){++version;Show("location",1);return;}
         if(page=="direct"||page=="official"||page=="windows"||page=="folders"){Show("location",0);return;}
         if(page=="cancel"){Show("receipt",0);return;}

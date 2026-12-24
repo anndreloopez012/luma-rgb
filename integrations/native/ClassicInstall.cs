@@ -76,7 +76,7 @@ internal sealed partial class ClassicInstall:IDisposable {
     string[] dirs=new string[0];
     Receipt selected;
     internal bool Active{get{return !disposed&&page.Length>0;}}
-    internal bool Running{get{return receipts.Any(r=>r.state==State.Request||r.state==State.Checking);}}
+    internal bool Running{get{return savingList||receipts.Any(r=>r.state==State.Request||r.state==State.Checking);}}
     internal ClassicInstall(Grid host,Action back,Action refresh,Action<string> notice,bool test,Action browse=null){
         this.browse=browse;
         this.back=back;this.refresh=refresh;this.notice=notice;this.test=test;
@@ -84,7 +84,7 @@ internal sealed partial class ClassicInstall:IDisposable {
         timer.Tick+=Poll;
     }
     void Close(){
-        ++version;page="";cover.Source=null;layer.Visibility=Visibility.Collapsed;game=null;disks=new Disk[0];
+        ++version;listReview=null;page="";cover.Source=null;layer.Visibility=Visibility.Collapsed;game=null;disks=new Disk[0];
         browsing=folder=null;dirs=new string[0];selected=null;plan=null;rows.Clear();
         // Detach old buttons as well as hiding the modal. Their automation
         // peers and closures must not outlive the download they represented.
@@ -96,12 +96,12 @@ internal sealed partial class ClassicInstall:IDisposable {
         var parent=layer.Parent as Panel;if(parent!=null)parent.Children.Remove(layer);
     }
     internal void Downloads(){
-        if(disposed)return;
-        ++version;selected=null;page="desk";game=null;cover.Source=null;cursor=first=0;Paint(true);
+        if(disposed||savingList)return;
+        ++version;listReview=null;selected=null;page="desk";game=null;cover.Source=null;cursor=first=0;Paint(true);
     }
     bool EpicBusy(){return receipts.Any(r=>r.job!=null&&r.busy);}
     internal async void Open(Entry item){
-        if(disposed||item==null||!NativeStores160.IsRemote(item))return;
+        if(disposed||savingList||item==null||!NativeStores160.IsRemote(item))return;
         var prior=receipts.FirstOrDefault(r=>r.game.id==item.id&&r.busy);
         if(prior!=null){Downloads();return;}
         int token=++version;
