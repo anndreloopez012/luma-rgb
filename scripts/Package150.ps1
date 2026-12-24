@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
-$exe='Luma-Bundle-153.exe'
+$exe='Luma-Bundle-154.exe'
 $trial=$Channel -eq 'Trial'
 $from=if($trial){"$repo\build"}else{"$repo\build\signed"}
 $source=Get-Item -LiteralPath "$from\$exe"
@@ -18,10 +18,10 @@ $sig=Get-AuthenticodeSignature -LiteralPath $source.FullName
 if($trial -and $sig.Status -ne 'NotSigned'){throw 'Se esperaba una candidata sin firma.'}
 if(!$trial -and (!$ExpectedSha256 -or $sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate)){throw 'La entrega firmada requiere huella aprobada, firma y sello de tiempo.'}
 $info=$source.VersionInfo
-if($info.ProductName.Trim() -ne 'Luma Hub' -or $info.ProductVersion.Trim() -notmatch '^15\.3(?:\.0){0,2}$' -or $info.CompanyName.Trim() -ne 'Luma RGB'){throw 'Identidad inesperada del instalador.'}
+if($info.ProductName.Trim() -ne 'Luma Hub' -or $info.ProductVersion.Trim() -notmatch '^15\.4(?:\.0){0,2}$' -or $info.CompanyName.Trim() -ne 'Luma RGB'){throw 'Identidad inesperada del instalador.'}
 foreach($binary in 'Luma.exe','LumaUpdate.exe'){
     $item=Get-Item -LiteralPath "$from\$binary"
-    if($item.VersionInfo.FileVersion -ne '15.3.0.0'){throw "Versión inesperada de $binary"}
+    if($item.VersionInfo.FileVersion -ne '15.4.0.0'){throw "Versión inesperada de $binary"}
     if(!$trial){
         $auth=Get-AuthenticodeSignature -LiteralPath $item.FullName
         if($auth.Status -ne 'Valid' -or !$auth.TimeStamperCertificate -or $auth.SignerCertificate.Thumbprint -ne $sig.SignerCertificate.Thumbprint){throw "Firma inesperada de $binary"}
@@ -48,7 +48,7 @@ $files=[ordered]@{
 }
 $label=if($trial){'Prueba sin firma de editor. El widget de prueba necesita un equipo de desarrollo ya habilitado.'}else{'Compilación firmada. La disponibilidad de Game Bar depende del paquete y de su publicación.'}
 $readme=@"
-LUMA 15.3   /   DECK 1.23.3   /   WINDOWS x64
+LUMA 15.4   /   DECK 1.24.0   /   WINDOWS x64
 $label
 
 1. Extrae el ZIP completo. Revisa las guías, los avisos y la huella publicada por el editor.
@@ -58,6 +58,8 @@ $label
    o una cuenta propia. Mantén las protecciones del equipo activadas.
 5. Pulsa Ctrl + K para abrir Descargas, Momentos, Modo noche o Diagnóstico.
    Si el panel no abre, busca Luma · Modo seguro en el menú Inicio.
+6. Toca la casa para el menú de juego. Pulsa casa + RB para ajustes rápidos.
+   Usa LB y RB para cambiar de lado y B para volver. Win + G conserva Game Bar.
 
 SHA-256 de $exe
 $hash
@@ -65,7 +67,7 @@ $hash
 https://github.com/anndreloopez012/luma-rgb
 "@
 $dir=New-Item -Path "$repo\build\Entrega150-$([guid]::NewGuid().ToString('N'))" -ItemType Directory
-$file=Join-Path $dir.FullName 'Luma-Hub-15.3-Windows.zip'
+$file=Join-Path $dir.FullName 'Luma-Hub-15.4-Windows.zip'
 $zip=[IO.Compression.ZipFile]::Open($file,'Create')
 try{
     [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$source.FullName,$exe,'NoCompression')
@@ -87,5 +89,5 @@ try{
 & pwsh -NoProfile -File "$repo\tests\PrivateContent113.ps1" -MediaPath $file
 if($LASTEXITCODE){throw 'Revisa el ZIP. No distribuir.'}
 $zipHash=(Get-FileHash -LiteralPath $file).Hash
-[IO.File]::WriteAllText((Join-Path $dir.FullName 'SHA256.txt'),"$zipHash  Luma-Hub-15.3-Windows.zip"+[Environment]::NewLine+"$hash  $exe"+[Environment]::NewLine)
+[IO.File]::WriteAllText((Join-Path $dir.FullName 'SHA256.txt'),"$zipHash  Luma-Hub-15.4-Windows.zip"+[Environment]::NewLine+"$hash  $exe"+[Environment]::NewLine)
 [pscustomobject]@{File=$file;SHA256=$zipHash;Installer=$hash;Channel=$Channel}

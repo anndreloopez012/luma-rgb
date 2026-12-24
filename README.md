@@ -28,11 +28,21 @@
 
 **Prueba Luma desde el navegador.** [Inicia una partida de ejemplo](https://anndreloopez012.github.io/luma-rgb/#recorrido), [elige un perfil](https://anndreloopez012.github.io/luma-rgb/#perfiles), [prueba el Deck táctil](https://anndreloopez012.github.io/luma-rgb/#movil) o [pasa el juego a la portátil](https://anndreloopez012.github.io/luma-rgb/#streaming). Las demostraciones solo modifican la página. Las [30 guías ilustradas](https://anndreloopez012.github.io/luma-rgb/#guia) explican cómo hacerlo en tu equipo.
 
-## En desarrollo · Inicio Luma 15.3
+## En desarrollo · Luma 15.4 y Luma Deck 1.24.0
 
-Playnite con Luma Deck 1.23.3 abre **Inicio Luma** al entrar a pantalla completa. Sube desde la primera fila para buscar con el mando, abrir la biblioteca completa o elegir un perfil. Si estás en el carril clásico, inclina la palanca izquierda hacia arriba. La cruceta conserva el atajo de favoritos. Al iniciar sesión en Windows se usa el mismo recorrido si activaste Luma Consola.
+**Playnite es la pantalla de juego. Luma es el panel de control.** Al entrar a pantalla completa, Inicio Luma reúne Continuar jugando, favoritos y tu biblioteca. Para ajustar el equipo puedes abrir un lateral sobre la pantalla actual.
 
-En el escritorio, **Inicio** reúne el último juego, la preparación de partida, la sala de jugadores y cuatro accesos editables. Pulsa **Y** para abrir el menú, **LB/RB** para cambiar de grupo y **X** para buscar con el teclado en pantalla.
+| Desde el mando | Resultado |
+| --- | --- |
+| Toca Home y suelta | Menú izquierdo con Inicio, Biblioteca, Buscar, Amigos y Tienda. En Más encontrarás consolas, perfil, música y ajustes de Playnite. |
+| Home + RB | Ajustes rápidos a la derecha. Pulsa izquierda o derecha para ajustar el volumen o el brillo RGB y A para alternar silencio o iluminación. |
+| LB o RB con un panel abierto | Cambia de lado. |
+| A, B o Home | A elige, B vuelve un nivel y Home cierra el panel. |
+| Teclado y mouse o Todos los ajustes | Luma abre la vista amplia. B regresa al lateral si lo abriste desde el juego. |
+
+También puedes usar los botones de la cabecera, la bandeja, **Ctrl + Alt + L** y **Ctrl + Alt + R** si están disponibles. **Win + G** conserva Xbox Game Bar y su widget. Home requiere el puente de mandos de Luma y un botón Guía que Windows entregue al puente. El gesto largo de cierre forzado sigue reservado. Prueba el modo ventana sin bordes si un juego a pantalla completa exclusiva oculta los paneles.
+
+El **Panel** de escritorio reúne mandos, teclado y mouse, audio, iluminación, Deck y móvil según los módulos instalados. Personaliza cuatro accesos o abre **Explorar** para encontrar el resto.
 
 | Quiero… | Dónde ir |
 | --- | --- |

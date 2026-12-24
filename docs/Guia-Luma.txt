@@ -1,6 +1,6 @@
-LUMA HUB 15.3 RC  ·  Guía rápida
+LUMA HUB 15.4 RC  ·  Guía rápida
 
-Inicio  ·  Juegos  ·  Deck  ·  Luces  ·  Audio  ·  Mando  ·  Menú
+Menú  ·  Panel  ·  Explorar  ·  Ajustes rápidos
 
 En la PC pulsa Ctrl + K y escribe el nombre de una función. Para buscar dentro de este manual escribe una palabra en el cuadro superior y pulsa Buscar. Repite para ir a la siguiente coincidencia.
 
@@ -8,9 +8,15 @@ En las páginas secundarias, usa la flecha de la cabecera para volver. Puedes co
 
 CÓMO EMPEZAR CON EL MANDO
 
-Al iniciar sesión con Luma Consola, Playnite abre Inicio Luma a pantalla completa. En la primera fila, sube para acceder a Biblioteca, Buscar, Mi consola, Amigos, Tienda, Música, Menú y perfil. Acepta con A y vuelve con B. Desde el carril de Playnite, inclina la palanca izquierda hacia arriba para regresar a Inicio. La cruceta arriba conserva el acceso a favoritos.
+Al iniciar sesión con Luma Consola, Playnite abre Inicio Luma. Sube desde la primera fila para llegar a Menú, Inicio, Biblioteca, Buscar, perfil y Ajustes rápidos. En el carril clásico, inclina la palanca izquierda hacia arriba para volver a Inicio. La cruceta arriba conserva el acceso a favoritos.
 
-En la ventana de escritorio, Y abre Menú. Cambia de categoría con LB y RB, abre el teclado con X y recorre las páginas de resultados con LT y RT. Usa el botón Vista o Back para regresar a Inicio. Las pantallas con un modo de mando propio indican sus atajos. Los diálogos del sistema y de otras aplicaciones pueden pedir teclado o ratón.
+• Toca la casa y suéltala para entrar al menú de juego. En Más en Playnite están Mi consola, perfil, música, la vista clásica y los ajustes de Playnite. Durante una partida se priorizan el regreso al juego, Inicio, Biblioteca, Buscar y Amigos.
+• Pulsa casa y RB juntos para abrir Ajustes rápidos. Usa izquierda y derecha para el volumen, el brillo y la paleta de color. Con A en Volumen alternas silencio. Con A en Brillo RGB enciendes o apagas las luces. Los cambios de modo de mando respetan la prioridad de Xbox.
+• LB y RB cambian de lateral. B retrocede. Otro toque corto en la casa cierra el panel. Una pulsación prolongada de la casa sigue reservada para forzar el cierre de una aplicación compatible y puede hacerte perder cambios.
+• En Windows puedes usar Ctrl + Alt + L y Ctrl + Alt + R si están libres, la cabecera o el icono de Luma junto al reloj. Win + G mantiene el acceso a la barra de Xbox.
+• El mando requiere el puente de Luma y acceso al botón Guía. El panel aparta las entradas virtuales de Luma mientras está abierto. Un juego que lea mandos físicos en segundo plano puede seguir recibiéndolas. Si el juego oculta el panel, elige ventana sin bordes en el juego.
+
+En el escritorio, Panel reúne los controles de uso diario. Selecciona Inicio Luma para volver a Playnite. Explorar agrupa el resto de funciones. Usa LT y RT para cambiar de grupo en Panel. En Explorar, LB y RB cambian de categoría y X abre el teclado. Las ventanas del sistema y de otras aplicaciones pueden requerir teclado o ratón.
 
 PREPARAR TU PARTIDA
 
@@ -33,7 +39,7 @@ En Luma Deck, abre Amigos → Configuración → Fondos y ambiente para elegir t
 
 En Mi consola → Actividad elige tu perfil para ver tus favoritos y continuar jugando. En Amigos → Conectados pulsa A para consultar la actividad, X para filtrar en partida e Y para ver las opciones de invitación.
 
-Con el Manba, abre Game Bar con la casa. Usa la cruceta o las palancas y acepta con A. X pide cerrar el juego compatible que estaba al frente. Y abre la biblioteca. Si Windows identifica el icono seleccionado, Inicio y Biblioteca ofrecen las mismas acciones con A. B cancela.
+Con el Manba, usa la casa para el menú de Luma. El widget opcional sigue disponible en Win + G → Widgets → Luma RGB.
 
 
 DÓNDE ENCONTRAR CADA COSA
@@ -53,11 +59,11 @@ En Sistema → Cambiar de PC puedes exportar un espacio cifrado con una frase de
 
 PRIMEROS PASOS
 
-Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 15.3 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-153.exe. Abre el asistente y elige PC de escritorio o PC de mano.
+Usa Windows 10 desde la compilación 17763 o Windows 11 x64 con .NET Framework 4.8 y Windows PowerShell 5.1. La edición 15.4 RC es de prueba y carece de firma de editor. Comprueba las huellas SHA-256 del paquete oficial. Extrae el paquete completo antes de ejecutar Luma-Bundle-154.exe. Abre el asistente y elige PC de escritorio o PC de mano.
 
 En una PC nueva, Completa prepara los módulos de juego y arranca Playnite en pantalla completa. Personalizada permite elegirlos por separado. Revisa las opciones de controladores y consolas. Si Playnite se abrió durante la instalación, termina su asistente, ciérralo y usa Reintentar. También puedes volver a Inicio → Configurar Luma Deck.
 
-Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.23.3. Comprueba que la cabecera del teléfono indique 15.3. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
+Si actualizas, termina la partida, guarda los cambios del Deck y cierra Playnite antes de instalar. Abre Playnite de nuevo para cargar Luma Deck 1.24.0. Comprueba que la cabecera del teléfono indique 15.4. Si ves la edición anterior, abre Más → Este dispositivo → Actualizar aplicación en el móvil.
 
 En Playnite usa la cruceta o la palanca izquierda para llegar hasta la décima portada y Ver todos. Confirma para abrir la cuadrícula. Al volver mantienes tu posición. En la fila, el gatillo derecho salta a Ver todos y el izquierdo a la primera portada.
 

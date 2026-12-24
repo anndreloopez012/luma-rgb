@@ -2,6 +2,19 @@
 
 En **Luma → Mando**, elige Xbox, PlayStation o Nintendo. La distribución y la regla de salida elegidas se aplican al conjunto de mandos conectados. El dispositivo seleccionado en **Ajustes** es el que vas a calibrar. Sus zonas muertas, sensibilidad, gatillos, movimiento y vibración son independientes. Los perfiles de la versión anterior se siguen leyendo.
 
+## Paneles con el mando desde Luma 15.4
+
+| Gesto | Acción |
+| --- | --- |
+| Casa y soltar | Abrir el menú de juego o cerrar el lateral activo |
+| Casa + RB | Abrir directamente los ajustes rápidos |
+| LB / RB | Ir al menú de juego o a los ajustes rápidos |
+| Cruceta o palanca izquierda | Recorrer las opciones y ajustar los valores |
+| A / B | Elegir o retroceder |
+| Y en el menú de juego | Buscar en Playnite |
+
+El puente debe reconocer el botón Guía. Pulsa y suelta la casa para navegar, ya que una pulsación larga puede cerrar la aplicación por la fuerza. Durante el uso del lateral se pausan las salidas virtuales. Los juegos con entrada física en segundo plano pueden seguir leyendo el mando. Usa ventana sin bordes si tu juego oculta el panel. El teclado conserva Win + G para Game Bar.
+
 ## Antes de jugar
 
 1. Conecta los mandos. En **Mando → Salida en Windows**, elige **Seguir modo** para presentar al juego la familia elegida. Si prefieres que el juego use directamente los mandos, elige **Original**. **Automática** conserva la traducción anterior por aplicación.

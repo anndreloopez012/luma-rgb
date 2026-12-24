@@ -24,6 +24,10 @@ partial class Luz {
             click(420);if(app.Current57!=MenuTab115)throw new Exception("menu");click(754);
             click(300);if(app.Current57!=129)throw new Exception("panel");
             app.Front57.View.Controls.OfType<Button>().Single(b=>b.Text=="Iluminación").PerformClick();if(app.Current57!=0)throw new Exception("luces");
+            var key=new Message();
+            if(!app.ProcessCmdKey(ref key,Keys.Escape)||app.Current57!=129||app.Front57==null)
+                throw new Exception("B from lights must return to Panel");
+            if(!app.Back57()||app.Front57!=null)throw new Exception("Panel should close once");
             foreach(int i in new[]{0,1,2,3,0}){
                 bool mobile=i==0&&app.edition110.handheld;
                 string label=names116[i]+(mobile?"-portable":"");
