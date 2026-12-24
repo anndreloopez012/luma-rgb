@@ -12,7 +12,7 @@ using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
 // Shared by Luma and the controller host. The explicit menu command lives in
-// the foreground UI process, not an IPC listener. There is no command accepting
+// Luma's visible overlay, not an IPC listener. There is no command accepting
 // a PID, executable path or name to terminate.
 internal sealed class GameExit155 {
     const uint QueryAndSync=0x101000;
@@ -185,17 +185,28 @@ internal sealed class GameExit155 {
             }catch{return false;}
         }
     }
-    static bool OwnsPanel(IntPtr sheet){
+    // A controller can navigate the overlay while Windows keeps the original
+    // game in front. No third window, child process or similarly named game
+    // can stand in for either endpoint. UI authorization expires with the tap.
+    internal static bool FocusAllowed(IntPtr sheet,IntPtr gameWindow,IntPtr foreground,bool owned,bool pad){
+        return owned&&sheet!=IntPtr.Zero&&gameWindow!=IntPtr.Zero&&sheet!=gameWindow&&
+            (foreground==sheet||pad&&foreground==gameWindow);
+    }
+    bool OwnsPanel(IntPtr sheet,Func<IntPtr,bool> pad){
         int pid;
-        if(sheet==IntPtr.Zero||sheet!=GetForegroundWindow()||!IsWindowVisible(sheet)||!IsWindowEnabled(sheet)||
+        if(sheet==IntPtr.Zero||!IsWindowVisible(sheet)||!IsWindowEnabled(sheet)||
             IsIconic(sheet)||GetWindowThreadProcessId(sheet,out pid)==0)return false;
-        using(var self=Process.GetCurrentProcess())return pid==self.Id;
+        IntPtr foreground=GetForegroundWindow();
+        bool retained=foreground==game.window&&!IsIconic(game.window)&&(Style(sheet,-20)&8)!=0&&
+            pad!=null&&pad(foreground);
+        using(var self=Process.GetCurrentProcess())
+            return FocusAllowed(sheet,game.window,foreground,pid==self.Id,retained)&&GetForegroundWindow()==foreground;
     }
     internal static bool Authorize(Stamp target,Stamp observed,bool trusted,bool ownPanel){
         return ownPanel&&trusted&&target.Matches(observed)&&Eligible(observed.image);
     }
-    internal bool Confirm(IntPtr sheet){
-        if(used||!OwnsPanel(sheet))return false;
+    internal bool Confirm(IntPtr sheet,Func<IntPtr,bool> pad){
+        if(used||!OwnsPanel(sheet,pad))return false;
         used=true;
         try{
             // Revalidate identity on the very same kernel handle used for
@@ -203,11 +214,13 @@ internal sealed class GameExit155 {
             using(var handle=OpenProcess(QueryAndSync|1,false,game.pid)){
                 Stamp observed;
                 bool trusted=Observe(game.window,game.pid,handle,out observed);
-                if(!Authorize(game,observed,trusted,OwnsPanel(sheet)))return false;
+                if(!Authorize(game,observed,trusted,OwnsPanel(sheet,pad)))return false;
                 int pid;
                 if(GetWindowThreadProcessId(game.window,out pid)!=game.thread||pid!=game.pid||!Window(game.window)||
-                    WaitForSingleObject(handle,0)!=258||sheet!=GetForegroundWindow())return false;
-                return TerminateProcess(handle,1)&&WaitForSingleObject(handle,250)==0;
+                    WaitForSingleObject(handle,0)!=258||!OwnsPanel(sheet,pad))return false;
+                // Windows finishes asynchronous teardown in the background.
+                // Never dispatch again because a heavy game took over 250 ms.
+                return TerminateProcess(handle,1);
             }
         }catch{return false;}
     }

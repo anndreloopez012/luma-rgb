@@ -83,7 +83,7 @@ partial class Luz {
             readonly PadGesture153 gesture=new PadGesture153();
             int accept=-1,seq=-1;
             long session=-1;
-            internal Keys Sample(LivePad62 p,long now){
+            internal Keys Sample(LivePad62 p,long now,bool confirm=false){
                 bool first=session!=p.session81||seq<0;
                 if(first)gesture.Reset();
                 int bits=p.menu152;
@@ -93,11 +93,21 @@ partial class Luz {
                     else if(p.sequence152>seq)bits=p.press152;
                 }
                 seq=p.sequence152;accept=p.accept152;session=p.session81;
-                return gesture.Step(Buttons(bits),now);
+                return Native(Buttons(bits),now,confirm);
             }
-            internal Keys Native(int input,long now){return gesture.Step(input,now);}
+            internal Keys Native(int input,long now,bool confirm=false){
+                var key=gesture.Step(input,now);
+                if(confirm&&key!=Keys.None){
+                    // Confirmation never repeats. Require a neutral reading
+                    // after moving the selection and a distinct press of A.
+                    gesture.Reset();
+                    if(key==Keys.Enter&&input!=4096)return Keys.None;
+                }
+                return key;
+            }
         }
-        Keys Sample(long now,bool passive){
+        Keys Sample(long now,bool passive,out long seat){
+            seat=0;
             pads=app.GetPads62()??new Pads62();
             var present=new HashSet<string>();
             Keys action=Keys.None;
@@ -105,13 +115,13 @@ partial class Luz {
                 string id=pad.id+"#"+pad.player132;
                 present.Add(id);
                 Feed154 f;if(!feeds.TryGetValue(id,out f))feeds[id]=f=new Feed154();
-                var key=f.Sample(pad,now);
-                if(action==Keys.None)action=key;
+                var key=f.Sample(pad,now,page=="quit");
+                if(action==Keys.None&&key!=Keys.None){action=key;seat=pad.session81;}
             }
             if(present.Count==0&&!passive){
                 present.Add("native");
                 Feed154 f;if(!feeds.TryGetValue("native",out f))feeds["native"]=f=new Feed154();
-                action=f.Native(PadInput60(true),now);
+                action=f.Native(PadInput60(true),now,page=="quit");
             }
             foreach(var k in feeds.Keys.Where(k=>!present.Contains(k)).ToArray())feeds.Remove(k);
             return action;
@@ -127,7 +137,7 @@ partial class Luz {
             bool passive=foreground!=Handle;
             if(passive&&(focusedOnce||!app.OriginalPad156(origin,foreground))){
                 // Never read another window's controls during a focus transition.
-                feeds.Clear();
+                feeds.Clear();choicePad158=0;
                 if(away156==0)away156=now;
                 int wait=!focusedOnce&&foreground==origin.previous?1050:225;
                 if(now-away156>=wait)End(false);
@@ -137,8 +147,9 @@ partial class Luz {
             if(!passive)focusedOnce=true;
             if(now<ignoreUntil)return;
             try{
-                Keys k=Sample(now,passive);
-                if(k!=Keys.None)Navigate(k);
+                long seat;
+                Keys k=Sample(now,passive,out seat);
+                if(k!=Keys.None)NavigatePad158(k,seat);
             }catch{feeds.Clear();}
             if(ending)return;
             if(now>lastRead+950){
@@ -285,6 +296,7 @@ partial class Luz {
             Add("brightness",0xe706,"Brillo RGB","",Power,d=>Light(app.brightness+5*d));
         }
         void Sub(string next){
+            if(next=="quit"){feeds.Clear();choicePad158=0;}
             string old=page;page=next;note="";appFocus=false;Populate(next==""?old:"");Animate();
         }
         internal void Switch(bool right){

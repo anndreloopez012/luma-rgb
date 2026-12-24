@@ -80,10 +80,31 @@ partial class Luz {
             if(w!=IntPtr.Zero)ShowWindowAsync(w,6);
             if(app.Visible)app.Hide();
         }
+        long choicePad158,confirmPad158;
+        void NavigatePad158(Keys key,long seat){
+            if(page!="quit"){Navigate(key);return;}
+            if(key==Keys.Up||key==Keys.Down)choicePad158=selected==0?seat:0;
+            if(key==Keys.Enter&&entries[selected].id=="confirm"){
+                if(choicePad158!=0&&choicePad158!=seat){
+                    Notify("Confirma con el mismo mando o pulsa B para volver.");return;
+                }
+                confirmPad158=seat;
+            }
+            try{Navigate(key);}finally{confirmPad158=0;}
+        }
+        bool RetainedPad158(IntPtr foreground){
+            // Only the pad that moved from Cancel and then sent a fresh A can
+            // confirm without activation. No keyboard, mouse or delayed command.
+            if(confirmPad158<=0||choicePad158!=confirmPad158||focusedOnce||away156!=0||
+                !Match156||page!="quit"||entries[selected].id!="confirm"||
+                preview||ending||app.changing156||app.sheet154!=this||app.wide154!=null||
+                app.active154!=origin||!app.OriginalPad156(origin,foreground))return false;
+            return app.GetPads62().pads.Any(p=>p!=null&&p.session81==confirmPad158);
+        }
         void Confirm155(){
             if(preview)return;
             if(page=="quit"){
-                if(origin.game==null||!origin.game.Confirm(Handle)){
+                if(origin.game==null||!origin.game.Confirm(Handle,RetainedPad158)){
                     Back155();Notify("Vuelve al juego y abre el menú de nuevo");return;
                 }
                 End(false);app.Route154("Home");return;
