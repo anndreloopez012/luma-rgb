@@ -6,9 +6,19 @@ En la PC pulsa Ctrl + K y escribe el nombre de una función. Para buscar dentro 
 
 En las páginas secundarias, usa la flecha de la cabecera para volver. Puedes configurar el audio, los perfiles, la calibración, el streaming, las partidas, los emuladores y la luz de la consola en la misma ventana. Los selectores de Windows, las confirmaciones, los instaladores y las aplicaciones externas conservan sus ventanas.
 
+BIBLIOTECA NATIVA  ·  VISTA PREVIA
+
+Abre Jugar → Luma nativa o el acceso Luma · Biblioteca nativa del menú Inicio. La biblioteca de juegos instalados funciona sin Playnite. LB y RB cambian de categoría. A abre, X guarda en Favoritos y Y busca. RT cambia entre fila y cuadrícula. En la fila pulsa ↓ y elige Energía para configurar ese juego concreto. Para añadir un ejecutable local usa Añadir y el selector de archivos. El servicio o la cuenta de cada tienda puede ser necesario. Los perfiles del lanzador clásico y sus funciones sociales siguen disponibles en Playnite.
+
+CONEXIONES Y ENERGÍA
+
+Casa abre el lateral derecho. Sube desde Volumen y elige Wi-Fi, Bluetooth, Proyectar o Energía. También puedes abrir estas páginas desde Mi PC. Windows gestiona las contraseñas y los emparejamientos. Antes de apagar Bluetooth, comprueba que puedes seguir usando otro control. Proyectar ofrece los modos que admite el equipo. Si no confirmas en 15 segundos, Luma intenta restaurar la pantalla anterior.
+
+En Energía elige un juego o usa la partida detectada. Cambia el modo con izquierda o derecha y elige Guardar perfil. Si hay batería puedes guardar distintas preferencias para batería y corriente. Los vatios solo aparecen en modelos y fuentes compatibles. Para cambiar los vatios de la otra fuente hay que conectar o desconectar el cargador. Sin cambio conserva el valor del fabricante. El control de TDP sostenido es experimental para la Legion Go 8APU1. El perfil de Windows es independiente. Los cambios de voltaje, ventilación y límites térmicos quedan bajo el control del fabricante.
+
 PANEL SOBRE EL JUEGO
 
-Abre Todos los ajustes a la derecha o Panel de control a la izquierda para ampliar el menú. B regresa al lateral de origen. Casa o Cerrar te devuelve al juego. Si eliges Biblioteca, Luma cambia a Playnite. Las aplicaciones que abras y los diálogos de Windows mantienen su propia ventana. En juegos que impiden superposiciones, prueba el modo ventana sin bordes.
+Abre Todos los ajustes a la derecha o Panel de control a la izquierda para ampliar el menú. B regresa al lateral de origen. Casa o Cerrar te devuelve al juego. Biblioteca vuelve a la vista nativa si está abierta. En la experiencia clásica cambia a Playnite. Las aplicaciones que abras y los diálogos de Windows mantienen su propia ventana. En juegos que impiden superposiciones, prueba el modo ventana sin bordes.
 
 MENÚ DE PARTIDA
 
