@@ -80,7 +80,7 @@ partial class Luz {
         protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);held=false;Invalidate();}
         protected override void OnPaint(PaintEventArgs e){
             var g=e.Graphics;g.Clear(Parent==null?Studio117.Base:Parent.BackColor);
-            bool hot=(hover||Focused)&&Enabled;
+            bool hot=(hover||Focused||LogicalRing156(this))&&Enabled;
             if(RenderContent!=null){RenderContent(g,hot);FocusRing153(g);return;}
             var bg=Enabled?BackColor:Studio117.Tile;
             Studio117.Plate(g,ClientRectangle,Studio117.Tint(bg,Studio117.Violet,held?27:hot?18:0),bg,
@@ -89,7 +89,7 @@ partial class Luz {
             FocusRing153(g);
         }
         void FocusRing153(Graphics g){
-            if(!Focused||Width<10||Height<10)return;
+            if((!Focused&&!LogicalRing156(this))||Width<10||Height<10)return;
             using(var line=new Pen(Studio117.Sea,2))
             using(var shape=Round(2,2,Width-5,Height-5,Math.Min(10,(Height-6)/2)))g.DrawPath(line,shape);
         }

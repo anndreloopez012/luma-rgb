@@ -147,7 +147,7 @@ partial class Luz {
         }finally{changing156=false;}
     }
     void RestoreHost156(){
-        wide154=null;
+        wide154=null;wideFocused156=false;
         Owner=priorOwner156!=null&&!priorOwner156.IsDisposed?priorOwner156:null;
         priorOwner156=null;
         TopMost=priorTop156;
@@ -156,18 +156,20 @@ partial class Luz {
         long away156;
         internal void Expand156(){
             // Retain all navigation state, including the selected app, for B.
-            app.Pulse154();Hide();feeds.Clear();tick.Interval=95;
+            away156=0;app.Pulse154();Hide();feeds.Clear();tick.Interval=95;
         }
         internal void Resume156(){
-            feeds.Clear();ignoreUntil=clock.ElapsedMilliseconds+170;
+            feeds.Clear();focusedOnce=false;away156=0;ignoreUntil=clock.ElapsedMilliseconds+170;
             Read();Place();Populate(origin.key);Animate();Entrance155();
             tick.Interval=16;app.Pulse154();Show();Activate();Focus154(Handle);
         }
         void WideStep156(long now){
             if(app.changing156)return;
             if(!app.Visible){app.WideClosed156();return;}
-            var fg=GetForegroundWindow();
-            if(SameApp156(fg,app.Handle)){
+            var fg=app.foreground156();
+            bool owned=fg!=origin.previous&&SameApp156(fg,app.Handle);
+            if(owned||app.PassiveWide156()){
+                if(owned)app.wideFocused156=true;
                 away156=0;
                 if(now>=heartbeat){app.Pulse154();heartbeat=now+230;}
             }else{

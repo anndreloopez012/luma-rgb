@@ -17,6 +17,7 @@ static class Checks
     {
         if(args.Length==1&&args[0]=="--review-assignments"){Luz.ReviewStudio132();return;}
         if(args.Length==1&&args[0]=="--review-overlay"){Luz.OverlayCheck156();return;}
+        if(args.Length==1&&args[0]=="--review-passive"){Luz.PassiveCheck156();return;}
         if(args.Length==1&&args[0]=="--review-workspace"){Luz.WorkspaceCheck116();return;}
         if(args.Length==1&&args[0]=="--review-shell"){
             string output=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"review55");

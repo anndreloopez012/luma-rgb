@@ -36,7 +36,7 @@ partial class Luz {
                 if(!Visible)return;
                 Read(true);
                 var frame=owner.GetPads62();
-                var action=input.Step(frame.pads,TopLevelControl!=null&&GetForegroundWindow()==TopLevelControl.Handle);
+                var action=input.Step(frame.pads,PagePad156(this));
                 if(action==null)return;
                 switch(action.button){
                     case 2:Close();break;

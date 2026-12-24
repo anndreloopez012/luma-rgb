@@ -62,7 +62,7 @@ partial class Luz {
             var view=Front57==null?null:Front57.View;
             var target=view??this;
             if(target==dispatching)return;
-            if(IsDisposed||Disposing||!Visible||!Enabled||!ContainsFocus||!IsHandleCreated||GetForegroundWindow()!=Handle||
+            if(IsDisposed||Disposing||!Visible||!Enabled||!PadTarget156()||
                 Control.MouseButtons!=MouseButtons.None||dragY>=0||OwnPad153(view)||
                 (view!=null&&(view.IsDisposed||view.Disposing||!view.Visible||!view.Enabled))){
                 pad.Reset();return;
@@ -74,7 +74,7 @@ partial class Luz {
             catch(EntryPointNotFoundException){tick.Stop();return;}
             tick.Interval=state<0?600:38;
             var key=pad.Step(state,clock.ElapsedMilliseconds);
-            if(key==Keys.None||GetForegroundWindow()!=Handle)return;
+            if(key==Keys.None||!PadTarget156())return;
             // A click may enter the module's nested dispatcher. Keep that new page
             // navigable but never re-enter a click on the same page.
             var parent=dispatching;
@@ -238,7 +238,13 @@ partial class Luz {
         }
     }
     static void PadFocus153(Control target){
-        target.Focus();
+        var page=target.GetContainerControl() as ContainerControl;
+        if(page!=null&&LogicalPad156(page)){
+            var prior=page.ActiveControl;
+            page.ActiveControl=target;
+            if(prior!=null)prior.Invalidate();
+            target.Invalidate();
+        }else target.Focus();
         for(Control p=target.Parent;p!=null;p=p.Parent){
             var scroll=p as ScrollableControl;
             if(scroll!=null&&scroll.AutoScroll)scroll.ScrollControlIntoView(target);
@@ -253,7 +259,7 @@ partial class Luz {
         // focus, especially during a switch from the Xbox shell. Use only the
         // current page's enabled, visible controls. The foreground guard still
         // runs before any live pad event is dispatched.
-        if(active==null&&Arrow153(key)){
+        if(active==null&&(Arrow153(key)||key==Keys.Enter&&LogicalPad156(view))){
             var container=view as ContainerControl;
             if(container!=null)active=choices.FirstOrDefault(c=>c==container.ActiveControl);
         }

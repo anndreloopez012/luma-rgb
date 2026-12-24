@@ -249,7 +249,7 @@ partial class Luz {
                 long now=clock.ElapsedMilliseconds;
                 if(now>=refresh){refresh=now+1000;Update42();f.Invalidate();}
                 if(now>=probe){probe=now+6000;status=await Task.Run((Func<string>)Winpollo60);return;}
-                if(GetForegroundWindow()!=Handle||Front57==null||Front57.View!=f){last=-1;return;}
+                if(!PagePad156(f)||Front57==null||Front57.View!=f){last=-1;return;}
                 int btn=PadInput60(false,this);
                 if(last<0||btn==0){last=btn;return;}
                 if((btn&0xf000)!=0&&(last&btn&0xf000)!=0){last=btn;return;}

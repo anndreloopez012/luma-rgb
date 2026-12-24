@@ -44,9 +44,9 @@ partial class Luz {
                 if(!shots&&mode==0&&!busy&&Visible&&Form.ActiveForm==TopLevelControl&&Control.MouseButtons==MouseButtons.None)LoadBoard(true);
             };
             pad.Tick+=delegate{
-                if(!Visible||!ContainsFocus||Form.ActiveForm!=TopLevelControl){previous=-1;return;}
+                if(!PagePad156(this)||(!ContainsFocus&&!LogicalPad156(this))){previous=-1;return;}
                 int state;
-                try{state=PadInput60();}catch{pad.Stop();return;}
+                try{state=PadInput60(false,TopLevelControl as Luz);}catch{pad.Stop();return;}
                 int tap=state&~previous;previous=state;
                 if((tap&8192)!=0){Back();return;}
                 if((tap&4096)!=0&&ActiveControl is Button){((Button)ActiveControl).PerformClick();return;}

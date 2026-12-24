@@ -9,8 +9,10 @@ partial class Luz {
     bool WideInput156(bool navigation,out int value){
         value=0;
         if(wide154==null){feed156.Reset();return false;}
-        return feed156.Read(GetPads62(),wide154,Front57==null?null:Front57.View,
+        bool read=feed156.Read(GetPads62(),wide154,Front57==null?null:Front57.View,
             Current57,navigation,DateTime.UtcNow.Ticks,out value);
+        // Never fall through to desktop joystick input when another process has focus.
+        return read||foreground156()!=Handle;
     }
 
     // Consume the bridge's *mapped* physical controls, never their neutral

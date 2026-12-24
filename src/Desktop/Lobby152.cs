@@ -194,7 +194,7 @@ partial class Luz {
                 if(f.pulseAck81!=lastPulse||!f.pulseAccepted81)Say("El mando no confirmó los pulsos de prueba.",true);
             }
             EnableActions();
-            var command=input.Step(lobby.rows.ToArray(),read&&owner.padFeed62==null&&TopLevelControl!=null&&GetForegroundWindow()==TopLevelControl.Handle);
+            var command=input.Step(lobby.rows.ToArray(),read&&owner.padFeed62==null&&PagePad156(this));
             if(command!=null){
                 switch(command.button){
                     case 1:if(lobby.Join(command.session))SelectSeat(lobby.index);break;

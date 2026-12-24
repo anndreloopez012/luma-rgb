@@ -237,7 +237,7 @@ partial class Luz {
         void TickGallery(){
             if(!Visible||dialog)return;
             if(confirmUntil!=0&&clock.ElapsedMilliseconds>=confirmUntil){confirmUntil=0;remove.Invalidate();Say("Se conserva la escena.");}
-            bool front=TopLevelControl!=null&&GetForegroundWindow()==TopLevelControl.Handle;
+            bool front=PagePad156(this);
             if(front&&!quiet129&&!SystemInformation.HighContrast&&SystemInformation.IsMenuAnimationEnabled&&(chosen.effect!=0||chosen.mode==1))
                 Invalidate(strip);
             if(!owner.edition110.Has("controllers"))return;

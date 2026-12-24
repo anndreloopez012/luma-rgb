@@ -199,9 +199,9 @@ partial class Luz {
             BackColor=Studio117.Base;ForeColor=paper;ShowInTaskbar=false;
             Shown+=delegate{ReadAll();pad.Start();};
             pad.Tick+=delegate{
-                if(IsDisposed||!Visible||!ContainsFocus||Form.ActiveForm==null||Form.ActiveForm!=TopLevelControl){pressed=-1;return;}
+                if(!PagePad156(this)||(!ContainsFocus&&!LogicalPad156(this))){pressed=-1;return;}
                 int now;
-                try{now=PadInput60();}catch{pad.Stop();return;}
+                try{now=PadInput60(false,TopLevelControl as Luz);}catch{pad.Stop();return;}
                 int tap=now&~pressed;pressed=now;
                 if((tap&8192)!=0){LeavePage();return;}
                 if(busy||tap==0)return;

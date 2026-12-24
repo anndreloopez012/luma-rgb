@@ -17,7 +17,7 @@ partial class Luz {
         readonly Dictionary<string,Feed154> feeds=new Dictionary<string,Feed154>();
         readonly Rectangle screen;
         bool ending,restore,inGame,focusedOnce;
-        long focusRetry,ignoreUntil;
+        long ignoreUntil;
         string page="",note="";
         int selected,level=-1;
         bool silent,micMuted,micKnown;
@@ -60,7 +60,8 @@ partial class Luz {
         protected override void OnShown(EventArgs e){base.OnShown(e);if(!preview&&!ending)tick.Start();}
         protected override void OnDeactivate(EventArgs e){
             base.OnDeactivate(e);
-            if(!preview&&!ending&&Visible&&!app.changing156&&app.wide154==null)End(false);
+            // Step resolves the final foreground HWND after Windows finishes activation.
+            // A transient deactivation may still belong to the same overlay.
         }
         protected override void OnFormClosed(FormClosedEventArgs e){
             tick.Stop();
@@ -96,7 +97,7 @@ partial class Luz {
             }
             internal Keys Native(int input,long now){return gesture.Step(input,now);}
         }
-        Keys Sample(long now){
+        Keys Sample(long now,bool passive){
             pads=app.GetPads62()??new Pads62();
             var present=new HashSet<string>();
             Keys action=Keys.None;
@@ -107,7 +108,7 @@ partial class Luz {
                 var key=f.Sample(pad,now);
                 if(action==Keys.None)action=key;
             }
-            if(present.Count==0){
+            if(present.Count==0&&!passive){
                 present.Add("native");
                 Feed154 f;if(!feeds.TryGetValue("native",out f))feeds["native"]=f=new Feed154();
                 action=f.Native(PadInput60(true),now);
@@ -122,21 +123,21 @@ partial class Luz {
             if(now>=heartbeat){app.Pulse154();heartbeat=now+250;}
             if(entering155)RevealEdge155();
             tick.Interval=Animating?16:28;
-            var foreground=GetForegroundWindow();
-            if(foreground!=Handle){
-                // Do not interpret controller actions until Windows has actually
-                // given us focus. Never pull the user back after an Alt+Tab.
-                if(focusedOnce||now>1150||foreground!=IntPtr.Zero&&foreground!=origin.previous&&now>220){
-                    End(false);
-                    return;
-                }
-                if(now>=focusRetry){focusRetry=now+210;Activate();Focus154(Handle);}
+            var foreground=app.foreground156();
+            bool passive=foreground!=Handle;
+            if(passive&&(focusedOnce||!app.OriginalPad156(origin,foreground))){
+                // Never read another window's controls during a focus transition.
+                feeds.Clear();
+                if(away156==0)away156=now;
+                int wait=!focusedOnce&&foreground==origin.previous?1050:225;
+                if(now-away156>=wait)End(false);
                 return;
             }
-            focusedOnce=true;
+            away156=0;
+            if(!passive)focusedOnce=true;
             if(now<ignoreUntil)return;
             try{
-                Keys k=Sample(now);
+                Keys k=Sample(now,passive);
                 if(k!=Keys.None)Navigate(k);
             }catch{feeds.Clear();}
             if(ending)return;

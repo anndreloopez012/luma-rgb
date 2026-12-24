@@ -13,6 +13,21 @@ partial class Luz {
             StartPosition=FormStartPosition.Manual,ShowInTaskbar=true,Bounds=Screen.PrimaryScreen.Bounds})
         using(var app=new Luz(new Size(920,625))){
             target.Show();target.Activate();Application.DoEvents();
+            if(GetForegroundWindow()!=target.Handle){
+                // An interactive test launched in the background must actually
+                // start from its own target, never from an unrelated app.
+                using(var info=new Label{Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,
+                    Font=new Font("Segoe UI",18),ForeColor=Color.White,
+                    Text="Luma   /   Prueba del menú con foco\n\nHaz clic aquí para empezar. La ventana se cerrará sola."}){
+                    target.Controls.Add(info);target.TopMost=true;
+                    var wait=System.Diagnostics.Stopwatch.StartNew();
+                    while(GetForegroundWindow()!=target.Handle&&target.Visible&&wait.ElapsedMilliseconds<25000){
+                        Thread.Sleep(20);Application.DoEvents();
+                    }
+                    target.TopMost=false;
+                    Require156(target.Visible&&GetForegroundWindow()==target.Handle,"la ventana de prueba necesita estar activa");
+                }
+            }
             app.Icon=SystemIcons.Application;app.Text="Luma · Control";
             app.standalone57=false;app.ShowInTaskbar=false;app.FormBorderStyle=FormBorderStyle.None;
             app.ClientSize=new Size(920,625);app.InitStage155();
@@ -58,6 +73,7 @@ partial class Luz {
                 }finally{app.StopPanels154();}
             }
         }
+        PassiveCheck156();
     }
     sealed partial class Sheet154{
         internal void TestFull156(bool side){
