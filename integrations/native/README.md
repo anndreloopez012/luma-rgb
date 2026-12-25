@@ -25,6 +25,23 @@
 - **Hub y móvil.** Al cambiar de jugador, un identificador temporal permite descartar respuestas antiguas y quitar avisos del perfil anterior. Si llegan nuevos logros mientras tienes abierto el panel del teléfono, se actualizan los totales manteniendo filtro, desplazamiento y foco. La actualización de la caché conserva la vinculación.
 - **Comunidad.** Los avisos sobre amigos de Steam y la presencia en Discord son opcionales. Los logros importados son una copia puntual. El lector de guías conserva la sección y la selección al volver. Los accesos externos no sustituyen los permisos de cada cuenta.
 
+### Qué se puede demostrar en una instalación aislada
+
+En **Descargas → Recuperar biblioteca** puedes revisar listas locales antes de confirmarlas. Luma contrasta los identificadores con el catálogo disponible en ese equipo. En Steam admite demos y pruebas para Windows con un producto padre válido. Para los juegos antiguos sin lista de plataformas, comprueba si la ficha de la tienda declara un ejecutable de Windows. Nunca ejecuta ese campo. **Epic → Utilidades y complementos** muestra por separado las aplicaciones, herramientas y complementos vinculados a un juego base. Estas fichas son informativas. La licencia y la disponibilidad se comprueban en cada tienda.
+
+La barra inferior de la ficha se genera desde la [plantilla original de Luma](../playnite/detail.cjs) durante la compilación. [El adaptador](dock.cjs) conserva las columnas, los degradados y la animación de foco. La aplicación abre el recurso integrado y recibe nombres, estados y carátulas desde el motor nativo. El lector de guías salta entre títulos e ilustraciones con LB y RB. Omite imágenes diminutas o sin cargar.
+
+El progreso se separa por jugador. Las cuentas de tienda y los datos importados corresponden al primer perfil. Los invitados tienen historial local independiente. Si cambia el jugador entre la selección en el teléfono y la ejecución en el PC, Luma descarta la orden y pide repetirla con el perfil actual.
+
+| Prueba adicional | Alcance | Límite |
+| --- | --- | --- |
+| `-PrivateDesktop -LocalProbe Lists` | Usa los identificadores de una copia cifrada de un catálogo previo de Steam y Xbox. Comprueba la revisión, el reinicio y la retirada de las dos listas. | Requiere datos locales de ambas tiendas y la copia de migración. No demuestra descubrimiento inicial. |
+| `tests/native/StoreTransfer177.ps1` | Interrumpe una descarga local, cancela desde WPF, reanuda con HTTP Range y comprueba el recibo final. | Trabajador de prueba y contenido sintético. No inicia una tienda. |
+| `tests/native/RemoteRuntimeLab.ps1 -Eden -Moonlight` | Comprueba la versión y la ayuda del ejecutable de Eden en un perfil temporal. Prueba la interfaz de comandos de Moonlight con un cliente de ensayo local. | Requiere compilación con `-Integrated -LocalGames` y la caché verificada de Eden. No abre ROM, cuentas ni servidores de streaming reales. |
+| `-PrivateDesktop -LocalProbe Owned -LivePanels -Seconds 100 -GameFolder <carpeta>` | Usa una copia del juego en un escritorio privado. Lee dos mandos y comprueba los paneles de Luma, la selección y el retorno. | Requiere dos salidas XInput y dos sesiones físicas. No comprueba la incorporación de personajes ni el foco en el escritorio de uso diario. |
+
+Para la prueba con mandos, espera hasta que el laboratorio abra el juego y deja ambos mandos en reposo dos segundos. Baja la palanca izquierda del primero y suéltala. Repite con el segundo y luego baja las dos a la vez. El código 4 indica que faltó evidencia física. Los comandos de laboratorio no instalan una actualización ni cambian el inicio de sesión.
+
 ## Controles
 
 | Contexto | Mando | Teclado |

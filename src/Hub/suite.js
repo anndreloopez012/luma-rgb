@@ -74,6 +74,16 @@ const Suite=(()=>{
     const watch175=route==='library'||route==='events';
     const request175=watch175?++issued175:0;
     const permission175=feedVersion71;
+    // Deck shortcuts can be pressed before the first activity poll finishes.
+    // Older servers do not return a profile, so they keep their original IDs.
+    const game177=route==='review127'||route==='open'&&!namedIds152.includes(value)&&value!=='spotify';
+    if(game177){
+      if(!shelf175)await api('events','games',undefined,6500);
+      if(paused||session!==generation60||permission175!==feedVersion71||!can(2))
+        throw Error('La sesión cambió. Selecciona el juego de nuevo.');
+      if(shelf175?.profile)value=shelf175.profile+'.'+value;
+    }
+    const activation177=game177?shelf175?.profile:null;
     const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),deadline);
     try{
       const r=await fetch('/'+route,{method:'POST',signal:ctrl.signal,body,redirect:'error',
@@ -84,6 +94,11 @@ const Suite=(()=>{
         throw Error('Vuelve a vincular este teléfono.');
       }
       if(r.status===403&&route==='wake')forgetWake();
+      if(game177&&r.status===409){
+        // Do not silently retry a launch or an installation for another player.
+        lastPoll71=0;pollFeed71();
+        throw Error('Cambió el jugador. Elige el juego de nuevo.');
+      }
       if(r.status===423&&(route==='mouse'||route==='type')){
         const reason=await r.json();
         throw Error(reason.input120==='focus'?'Selecciona otra ventana. Los permisos de Luma solo se cambian en la PC.':'Windows bloqueó la entrada. Selecciona una ventana sin privilegios de administrador.');
@@ -92,6 +107,8 @@ const Suite=(()=>{
       if(!r.ok)throw Error(r.status===409?'conflict':r.status===413?'El Deck excede el tamaño permitido. Exporta un panel y libera espacio.':r.status===403?'Revisa los permisos en la PC.':r.status===429?'Espera un momento.':'Acción cancelada o función no disponible en esta PC.');
       const result=await r.json();
       if(session!==generation60)throw Error('Cambió la sesión.');
+      if(game177&&(activation177!==shelf175?.profile||permission175!==feedVersion71))
+        throw Error('Cambió el jugador. Comprueba la partida en la PC.');
       if(watch175&&(permission175!==feedVersion71||!can(2)||!syncShelf175(result,request175,route)))
         throw Object.assign(Error('La biblioteca está cambiando. Vuelve a intentarlo.'),{superseded175:true});
       return result;
@@ -338,7 +355,11 @@ const Suite=(()=>{
     if(changed){
       // Keep pairing, mute, local favorites, Deck drafts and game links.
       forgetNotices175();feedLabels71();
-      aliases152.clear();named152=null;
+      aliases152.clear();named152=active152=null;
+      stop5();eraseArt102();
+      clearTimeout(tick);el('message').textContent='';
+      document.querySelectorAll('dialog.link152[open],dialog.choosePanel100[open]').forEach(d=>d.close());
+      if(page===2&&!edit&&!saving&&!running5)renderDeck();
       if(page===3)view.querySelector('.resume127')?.dispatchEvent(new CustomEvent('player175',{detail:route}));
     }
     return true;
@@ -2390,7 +2411,7 @@ const Suite=(()=>{
     };
     list.addEventListener('resume',resume);
     closeCovers71=()=>{stopped=true;observer?.disconnect();queue=[];cache.clear();list.removeEventListener('resume',resume);};
-    return {track,reset(){observer?.disconnect();queue=[];resume();}};
+    return {track,reset(changedPlayer=false){observer?.disconnect();queue=[];if(changedPlayer)cache.clear();resume();}};
   }
   function playtime71(seconds){
     if(!(seconds>0))return '';
@@ -2644,6 +2665,7 @@ const Suite=(()=>{
   // Store, disk, destination and any agreements remain subject to local approval.
   function review127(game){
     if(!can(2)||paused)return;
+    const activation=shelf175?.profile;
     const d=consoleSheet100(game.downloading?'Descarga':'Instalación');
     const hero=node(d,'div','','hero100');mark55(hero,9);
     const box=node(hero,'div');node(box,'strong',game.name);node(box,'small',details127(game));
@@ -2651,7 +2673,7 @@ const Suite=(()=>{
     const meter=node(d,'progress','','meter127');meter.max=100;meter.setAttribute('aria-label','Progreso de descarga');
     const note=node(d,'small');note.setAttribute('role','status');
     const review=button(d,'',async()=>{
-      if(!can(2)||paused)return;
+      if(!d.open||!can(2)||paused||activation!==shelf175?.profile)return;
       if(game.review127===true){
         const result=await api('review127',game.id);
         note.textContent=result.note||'Revisa el juego en Luma.';
@@ -2770,7 +2792,7 @@ const Suite=(()=>{
       if(isRemote(recent))node(resume,'small','Moonlight se abre en el equipo seleccionado. Las partidas quedan en el anfitrión.','hostNote127');
     }
     async function launch127(x){
-      if(!can(2)||paused)return;
+      if(!card.isConnected||!apps.includes(x)||!can(2)||paused)return;
       if(playing&&(playing===x.id||playing===x.session127)){resume.scrollIntoView({block:'center'});return;}
       const downloading=queue.find(item=>item.id===x.id||item.session127&&item.session127===x.session127);
       if(x.installed===false||x.downloading||downloading){
@@ -2796,7 +2818,7 @@ const Suite=(()=>{
       sorting=false;apps=[];playing='';queue=[];revision175=0;
       resume.hidden=transfers.hidden=totals.hidden=platformHost.hidden=true;
       for(const area of [bar,filter,totals,list,resume,transfers,windows])area.replaceChildren();
-      covers.reset();search.value='';platform.value='';source='Todos';limit=36;
+      covers.reset(true);search.value='';platform.replaceChildren();source='Todos';limit=36;
       node(list,'p','Cargando el perfil activo…');if(!replacing)background175();
     });
     resume.addEventListener('activity127',e=>{

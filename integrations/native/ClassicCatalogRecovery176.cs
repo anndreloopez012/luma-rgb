@@ -136,13 +136,14 @@ internal static partial class NativeStores160 {
             }catch{/* A missing account or unreadable file must not hide installed games. */}
         }
     }
-    internal static Review176 ReviewList176(int option){
+    internal static Review176 ReviewList176(int option){return ReviewAt178(option,null);}
+    static Review176 ReviewAt178(int option,string testFolder){
         string store=Source176(option);
         string owner=Owner176(store);
         var old=Prior176(store,owner);
         var review=new Review176{option=option,owner=owner,previous=old,proposed=new string[0],additions=new Title[0]};
         if(review.Remove)return review;
-        string docs=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        string docs=testFolder??Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         if(String.IsNullOrEmpty(docs))throw new IOException();
         string path=Path.Combine(docs,"Luma",ListNames176[option]);
         if(!Lib176.LocalFile(path,4<<20))throw new FileNotFoundException();

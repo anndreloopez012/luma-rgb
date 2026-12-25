@@ -49,6 +49,7 @@ internal sealed partial class ClassicInstall {
     }
     void CatalogScreen176(){
         title.Text="Recuperar biblioteca";title.ToolTip=title.Text;
+        if(page=="catalog-epic"||page=="catalog-epic-detail"){EpicPage178();return;}
         if(page=="catalog"){
             Summary("ARCHIVOS LOCALES","Tus listas","Guarda la lista en la carpeta Luma de Documentos. Solo se añadirán juegos para Windows que la tienda identifique en este equipo.\n\nNo incluyas claves ni contraseñas.");
             Row("Steam   ·   steam.json","Lista de juegos exportada con GetOwnedGames","Revisar",()=>Examine176(0));
@@ -56,6 +57,7 @@ internal sealed partial class ClassicInstall {
             Row("Xbox   ·   xbox.txt","Un código de producto de 12 caracteres por línea","Revisar",()=>Examine176(2));
             Row("Retirar lista de Steam","Solo la lista añadida para la cuenta de Steam activa","Opciones",()=>Examine176(3));
             Row("Retirar lista de Xbox","Solo la lista añadida para este usuario de Windows","Opciones",()=>Examine176(4));
+            Row("Epic   ·   Utilidades y complementos","Fichas locales independientes de tus juegos","Explorar",OpenEpic178);
             return;
         }
         if(page=="catalog-wait"||page=="catalog-save"){

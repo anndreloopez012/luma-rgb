@@ -106,7 +106,7 @@ internal sealed partial class ClassicInstall {
             }
             if(browse!=null)Row("Por instalar","Explorar los títulos de tu biblioteca","Ver",()=>{Close();browse();});
             Row("Comprobar instalaciones","Actualizar los juegos detectados en este equipo","Actualizar",()=>{Close();refresh();});
-            Row("Recuperar biblioteca","Listas locales de Steam y Xbox","Abrir",()=>Lists176(0));
+            Row("Recuperar biblioteca","Listas de Steam y Xbox y fichas de Epic","Abrir",()=>Lists176(0));
         }else if(page.StartsWith("catalog",StringComparison.Ordinal)){
             CatalogScreen176();
         }else if(page=="receipt"){
@@ -114,6 +114,10 @@ internal sealed partial class ClassicInstall {
             Summary(selected.game.source.ToUpperInvariant(),selected.Status,selected.text,selected.percent);
             Row("Volver a Descargas","Consultar todas las solicitudes","Volver",Downloads);
             if(selected.job!=null&&selected.job.CanCancel)Row("Cancelar descarga","Detener solo esta transferencia de Legendary","Revisar",()=>Show("cancel",0));
+            if(selected.state==State.Unknown&&selected.job==null){
+                var pending=selected;
+                Row("Retomar seguimiento","Consultar el estado sin solicitar otra descarga","Comprobar",()=>TrackAgain(pending));
+            }
             if(!selected.busy)Row("Comprobar instalaciones","Volver a detectar los juegos locales","Actualizar",()=>{Close();refresh();});
         }else if(page=="read"){
             Summary("ALMACENAMIENTO","Comprobando…","Revisando unidades, bibliotecas locales y datos de instalación disponibles.");
@@ -198,6 +202,8 @@ internal sealed partial class ClassicInstall {
     void Back(){
         if(savingList)return;
         if(page=="catalog"){Downloads();return;}
+        if(page=="catalog-epic-detail"){cover.Source=null;Show("catalog-epic",epicAt178);return;}
+        if(page=="catalog-epic"){epic178=null;Lists176(5);return;}
         if(page=="catalog-items"){Show("catalog-review",1);return;}
         if(page=="catalog-wait"||page=="catalog-review"){Lists176(listChoice);return;}
         if(page=="read"&&browsing!=null){++version;Show("location",1);return;}

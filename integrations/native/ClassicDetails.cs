@@ -31,6 +31,7 @@ internal sealed partial class ClassicDetails {
     Place current;
     Game game;
     Luz.NativeOrder159 order;
+    bool storeProgress177;
     ClassicMetadata meta;
     Result awards,social;
     ImageSource wall,cover,logo;
@@ -62,10 +63,10 @@ internal sealed partial class ClassicDetails {
             else Input(e.Delta>0?Keys.Up:Keys.Down);
         };
     }
-    internal void Open(Game game,string page,Luz.NativeOrder159 order){
+    internal void Open(Game game,string page,Luz.NativeOrder159 order,bool storeProgress=true){
         Close();
         if(game==null&&page!="friends")return;
-        this.game=game;this.order=order;
+        this.game=game;this.order=order;storeProgress177=storeProgress;
         if(page!="friends"&&page!="awards"&&page!="guides"&&page!="install")page="game";
         if(page=="install"&&(Installed||ClassicArchive.Info(game))||page=="guides"&&!HasGuides)page="game";
         host.Visibility=Visibility.Visible;
@@ -170,7 +171,8 @@ internal sealed partial class ClassicDetails {
                 meta=value;Redraw();
             }
             if((page=="game"||page=="awards")&&awards==null){
-                var data=await Task.Run(()=>ClassicCommunity.Awards(entry),token);
+                var data=storeProgress177?await Task.Run(()=>ClassicCommunity.Awards(entry),token):
+                    ClassicCommunity.LocalProgress177(entry,order);
                 if(ticket!=epoch)return;
                 awards=data;
             }else if(page=="friends"&&social==null){
@@ -370,58 +372,17 @@ internal sealed partial class ClassicDetails {
          </StackPanel>
       </Border>
     </DockPanel>";
-    const string ButtonMarkup=@"<ControlTemplate TargetType=""Button"">
-     <Grid RenderTransformOrigin="".5,.5"" UseLayoutRounding=""True"">
-         <Grid.RenderTransform><ScaleTransform x:Name=""zoom""/></Grid.RenderTransform>
-         <Border Background=""{TemplateBinding Background}"" CornerRadius=""15"" BorderThickness=""1"" BorderBrush=""#42D0EDFC""/>
-         <Border x:Name=""sheen"" CornerRadius=""15"">
-             <Border.Background>
-                 <LinearGradientBrush StartPoint=""0,0"" EndPoint=""1,.3"">
-                     <GradientStop Color=""#00FFFFFF"" Offset=""-.52""/>
-                     <GradientStop Color=""#60FFFFFF"" Offset=""-.3""/>
-                     <GradientStop Color=""#00FFFFFF"" Offset=""-.15""/>
-                 </LinearGradientBrush>
-             </Border.Background>
-         </Border>
-         <Border x:Name=""wash"" CornerRadius=""15"" Background=""#FFFFFF"" Opacity=""0""/>
-         <Border x:Name=""ring"" BorderThickness=""4"" CornerRadius=""22"" Margin=""-8"" Opacity=""0"" BorderBrush=""#F6FBFF""/>
-         <Viewbox StretchDirection=""DownOnly"" Margin=""17,7"" HorizontalAlignment=""Center""><ContentPresenter VerticalAlignment=""Center""/></Viewbox>
-     </Grid>
-     <ControlTemplate.Triggers>
-         <Trigger Property=""Tag"" Value=""Current"">
-             <Setter TargetName=""ring"" Property=""Opacity"" Value=""1""/>
-             <Setter TargetName=""wash"" Property=""Opacity"" Value="".10""/>
-             <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                 <DoubleAnimation Storyboard.TargetName=""sheen"" Storyboard.TargetProperty=""(Border.Background).(GradientBrush.GradientStops)[0].(GradientStop.Offset)"" From=""-.52"" To=""1.06"" Duration=""0:0:0.65"" FillBehavior=""Stop""/>
-                 <DoubleAnimation Storyboard.TargetName=""sheen"" Storyboard.TargetProperty=""(Border.Background).(GradientBrush.GradientStops)[1].(GradientStop.Offset)"" From=""-.30"" To=""1.28"" Duration=""0:0:0.65"" FillBehavior=""Stop""/>
-                 <DoubleAnimation Storyboard.TargetName=""sheen"" Storyboard.TargetProperty=""(Border.Background).(GradientBrush.GradientStops)[2].(GradientStop.Offset)"" From=""-.15"" To=""1.43"" Duration=""0:0:0.65"" FillBehavior=""Stop""/>
-                 <DoubleAnimation Storyboard.TargetName=""zoom"" Storyboard.TargetProperty=""ScaleX"" To=""1.027"" Duration=""0:0:0.135"" DecelerationRatio="".93""/>
-                 <DoubleAnimation Storyboard.TargetName=""zoom"" Storyboard.TargetProperty=""ScaleY"" To=""1.055"" Duration=""0:0:0.135"" DecelerationRatio="".93""/>
-             </Storyboard></BeginStoryboard></Trigger.EnterActions>
-             <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                 <DoubleAnimation Storyboard.TargetName=""zoom"" Storyboard.TargetProperty=""ScaleX"" To=""1"" Duration=""0:0:0.11""/>
-                 <DoubleAnimation Storyboard.TargetName=""zoom"" Storyboard.TargetProperty=""ScaleY"" To=""1"" Duration=""0:0:0.11""/>
-             </Storyboard></BeginStoryboard></Trigger.ExitActions>
-         </Trigger>
-         <Trigger Property=""IsMouseOver"" Value=""True"">
-             <Setter TargetName=""ring"" Property=""Opacity"" Value="".86""/>
-             <Setter TargetName=""wash"" Property=""Opacity"" Value="".16""/>
-         </Trigger>
-         <Trigger Property=""IsPressed"" Value=""True""><Setter Property=""Opacity"" Value="".68""/></Trigger>
-         <Trigger Property=""IsEnabled"" Value=""False""><Setter Property=""Opacity"" Value="".55""/></Trigger>
-     </ControlTemplate.Triggers>
- </ControlTemplate>";
     [ThreadStatic] static ResourceDictionary shapes;
     static ResourceDictionary Shapes(){
         if(shapes!=null)return shapes;
-        string button=ButtonMarkup;
+        string dock;
+        using(var source=typeof(ClassicDetails).Assembly.GetManifestResourceStream("ClassicDock.xaml"))
+        using(var reader=new System.IO.StreamReader(source))dock=reader.ReadToEnd();
         if(!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast)
-            button=button.Remove(button.IndexOf("<Trigger.EnterActions>",StringComparison.Ordinal),
-                button.IndexOf("</Trigger.ExitActions>",StringComparison.Ordinal)+"</Trigger.ExitActions>".Length-
-                button.IndexOf("<Trigger.EnterActions>",StringComparison.Ordinal));
+            dock=System.Text.RegularExpressions.Regex.Replace(dock,@"<Trigger.EnterActions>[\s\S]*?</Trigger.ExitActions>","");
         string markup=@"<ResourceDictionary xmlns=""http://schemas.microsoft.com/winfx/2006/xaml/presentation""
                     xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml""><DataTemplate x:Key=""Head"">"+
-                    HeadingMarkup+"</DataTemplate>"+button.Replace("<ControlTemplate TargetType","<ControlTemplate x:Key=\"Action\" TargetType")+
+                    HeadingMarkup+"</DataTemplate>"+dock.Replace("<DataTemplate xmlns","<DataTemplate x:Key=\"Dock\" xmlns")+
                     "</ResourceDictionary>";
         shapes=(ResourceDictionary)System.Windows.Markup.XamlReader.Parse(markup);
         return shapes;
@@ -620,45 +581,45 @@ internal sealed partial class ClassicDetails {
         }
         return new Viewbox{Child=bar,StretchDirection=StretchDirection.DownOnly};
     }
+    // Compiled from the original Luma layout. The only inputs at runtime are
+    // typed status flags, display text and an already loaded local cover.
     FrameworkElement Dock(Grid layer){
-        var dock=At(layer,new Grid{Background=Veil(11,new[]{0d,.65,1},"132331","0C1621","070E18")},0,870,1920,210);
-        At(dock,Tag(null,Veil(0,new[]{0d,.09,.37,.8,1},"0025506A","A459F8DC","735DABFA","105089FF","005089FF")),0,0,1920,2);
-        At(dock,new Border{Background=new RadialGradientBrush(Color.FromArgb(83,89,248,220),Colors.Transparent)},-84,0,685,250);
-        var actions=At(dock,new Grid(),0,0,1920,210);
+        var dock=At(layer,(Grid)((DataTemplate)Shapes()["Dock"]).LoadContent(),0,870,1920,210);
+        bool tool=ClassicArchive.Info(game);
+        dock.DataContext=new {IsInstalled=Installed||tool,IsTool=tool};
+        var actions=(Grid)dock.FindName("actions");
         Rise177(actions,19,240,.91,190,.25);
-        string[] titles={ClassicArchive.Info(game)?"Herramienta":Installed?"Jugar":"Instalar","Logros","Opciones"};
-        int[] icons={ClassicArchive.Info(game)?0xe946:Installed?0xe768:0xe896,0xe7c1,0xe713};
-        int[] starts={90,443,856},widths={321,381,391};
-        for(int i=0;i<3;i++){
-            int n=i;bool on=i==current.at;
-            var row=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center};
-            var fg=i==0?ColorOf(0x051c22):ColorOf(0xf1faff);
-            var prompt=host.TryFindResource("ButtonPromptY") as DataTemplate;
-            FrameworkElement symbol=i==1&&prompt!=null?(FrameworkElement)new ContentControl{
-                ContentTemplate=prompt,Height=32,Focusable=false,VerticalAlignment=VerticalAlignment.Center}:Glyph(icons[i],34,fg);
-            symbol.Margin=new Thickness(0,2,17,0);
-            row.Children.Add(symbol);row.Children.Add(Label(titles[i],i==0?39:31,fg,true));
-            var button=At(actions,new Button{Content=row,Focusable=false,Cursor=Cursors.Hand,Tag=on?"Current":"",
-                Template=(ControlTemplate)Shapes()["Action"],Background=i==0?
-                    !Installed&&!ClassicArchive.Info(game)?Veil(0,new[]{0d,1},"79EAFF","76B8FF"):
-                    Veil(0,new[]{0d,.62,1},"59F8DC","64F4EC","79EAFF"):
-                    Veil(0,new[]{0d,1},"DF263544","CB142431")},starts[i],28,widths[i],92);
-            dockButtons[i]=button;
-            System.Windows.Automation.AutomationProperties.SetName(button,titles[i]);
+        string[] names={"PART_ButtonContext","LumaCenter","PART_ButtonOptions"};
+        for(int i=0;i<names.Length;i++){
+            int n=i;
+            var button=dockButtons[i]=(Button)dock.FindName(names[i]);
+            if(i==0)button.Content=tool?"Herramienta":Installed?"Jugar":"Instalar";
+            System.Windows.Automation.AutomationProperties.SetName(button,(string)button.Content);
             button.Click+=delegate{DockSelect(n);};
         }
-        var sleeve=new DockPanel{LastChildFill=true,VerticalAlignment=VerticalAlignment.Center};
-        if(cover!=null){
-            var image=Photo(cover,Stretch.Uniform);image.Width=67;image.Height=89;
-            image.Margin=new Thickness(0,0,21,0);sleeve.Children.Add(image);
+        FocusCommand(current.at);
+        ((TextBlock)dock.FindName("dockTitle")).Text=game.name;
+        ((Image)dock.FindName("PART_ImageCover")).Source=cover;
+        if(cover==null)((Grid)dock.FindName("dockSleeve")).Visibility=Visibility.Collapsed;
+        else if(reveal177.IsRunning){
+            // Continue the original pass on late metadata updates. Never
+            // start a fresh sweep for a late redraw of the same selection.
+            var elapsed=reveal177.Elapsed;
+            if(elapsed.TotalMilliseconds<815){
+                var light=(Viewbox)dock.FindName("coverLight");
+                var streak=(FrameworkElement)dock.FindName("specular");
+                light.Visibility=Visibility.Visible;
+                var shift=new TranslateTransform(-226,0);
+                streak.RenderTransform=shift;
+                var delay=TimeSpan.FromMilliseconds(135)-elapsed;
+                shift.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(-226,200,TimeSpan.FromMilliseconds(680)){
+                    BeginTime=delay,AccelerationRatio=.2,DecelerationRatio=.43,FillBehavior=FillBehavior.Stop});
+                var pulse=new DoubleAnimationUsingKeyFrames{BeginTime=delay,FillBehavior=FillBehavior.Stop};
+                foreach(var pair in new[]{new[]{0d,0},new[]{160d,.78},new[]{410d,.65},new[]{680d,0}})
+                    pulse.KeyFrames.Add(new LinearDoubleKeyFrame(pair[1],KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(pair[0]))));
+                light.BeginAnimation(UIElement.OpacityProperty,pulse);
+            }
         }
-        var title=Label(game.name,29,Paper,true,true);title.MaxWidth=752;
-        sleeve.Children.Add(new Viewbox{Child=title,HorizontalAlignment=HorizontalAlignment.Left,StretchDirection=StretchDirection.DownOnly});
-        At(actions,new Grid{Children={sleeve}},1295,28,537,92);
-        var keys=At(actions,new DockPanel(),88,142,1744,56);
-        var first=Hints("LB/RB","Cambiar de juego");keys.Children.Add(first);
-        var last=Hints("A","Seleccionar","B","Volver");DockPanel.SetDock(last,System.Windows.Controls.Dock.Right);keys.Children.Add(last);
-        var middle=Hints("RS","Desplazar","LT/RT","Pasar página");middle.HorizontalAlignment=HorizontalAlignment.Center;
-        middle.Name="ScrollHints";keys.Children.Add(middle);return middle;
+        return (FrameworkElement)dock.FindName("scrollHints");
     }
 }

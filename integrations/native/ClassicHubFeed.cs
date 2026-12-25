@@ -96,6 +96,16 @@ partial class Luz {
     static bool Coherent175(Shelf102 batch,Catalog source){
         return batch!=null&&source!=null&&batch.stamp==source.stamp&&!batch.invalid&&!source.invalid;
     }
+    // Check on the UI thread, after the network queue. The pairing grants
+    // access. The activation id only binds a tap to the player who saw it.
+    // Progress and favorite changes deliberately keep that id unchanged.
+    internal static bool HubSelection177(Catalog source,string route,ref string key){
+        if(route=="open"&&(NamedApp152(key)||key=="spotify"))return true;
+        if(source==null||source.invalid||String.IsNullOrEmpty(source.profile175)||key==null||
+           !key.StartsWith(source.profile175+".",StringComparison.Ordinal))return false;
+        key=key.Substring(source.profile175.Length+1);
+        return key.Length>0&&key.Length<=48&&key.IndexOf('.')<0;
+    }
     static string SharedPlaying173(Shelf102 batch,string key){
         Shortcut item;
         return batch!=null&&!String.IsNullOrEmpty(key)&&batch.byId.TryGetValue(key,out item)&&

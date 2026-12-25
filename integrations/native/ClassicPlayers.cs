@@ -89,6 +89,8 @@ internal sealed partial class ClassicHost {
             player=prior;prefs.seat=prior;order=before;
             ClosePanel();Announce("No se pudo cambiar el perfil. Se conserva el jugador anterior.");return;
         }
+        ++awardTicket;
+        queried177.Clear();
         positions.Clear();grid.Close();details.Close();target=null;
         ClosePanel();Category(0);Publish();
     }

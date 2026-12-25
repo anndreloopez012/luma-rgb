@@ -333,6 +333,10 @@ partial class Luz
                 if (action == "lights52")return Lights52(value,id);
                 if (action == "mouse")
                     return Mouse4(id, value);
+#if LUMA_PARITY
+                if ((action=="open"||action=="review127")&&!HubSelection177(nativeShelf160,action,ref value))
+                    return HubServer.ChangedPlayer177;
+#endif
                 if (action == "open")
                     return OpenApp(value) ? "{}" : null;
                 if (action == "review127"){

@@ -14,7 +14,7 @@ using Dict=System.Collections.Generic.Dictionary<string,object>;
 internal static partial class NativeStores160 {
     internal static bool CurrentEpic161(Entry game){
         try{
-            if(!IsRemote(game)||game.source!="Epic"||game.id!=KeyOf("Epic",game.token)||String.IsNullOrEmpty(game.id))return false;
+            if(!IsRemote(game)||IsEpicExtra178(game)||game.source!="Epic"||game.id!=KeyOf("Epic",game.token)||String.IsNullOrEmpty(game.id))return false;
             if(CanInstall(game))return Validate(game)!=null;
             // A migrated card without a cached EGL catalog ID cannot initiate
             // a store URI. Legendary can still verify this exact app itself.
@@ -33,7 +33,6 @@ internal static partial class NativeStores160 {
                 .Select(x=>Path.Combine(x,@"steamapps\common")).Where(Library.LocalFolder).ToArray();
         }catch{return new string[0];}
     }
-    internal static string SteamStatus161(string token){return SteamStatus(token);}
 }
 
 internal sealed partial class ClassicInstall {

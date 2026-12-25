@@ -19,6 +19,7 @@ partial class Luz {
         if(route=="library")return LibraryPayload175(shelf,source,active,"[]");
         if(route=="events")return ActivityPayload173(key=="games"?shelf:null,active,source,null,new string[0]);
         if((route!="open"&&route!="review127")||active!="")return null;
+        if(!HubSelection177(source,route,ref key))return HubServer.ChangedPlayer177;
         Shortcut item;
         bool review=route=="review127";
         if(!shelf.byId.TryGetValue(key,out item)||item.game==null||item.game.native160==null||
@@ -34,14 +35,30 @@ internal sealed partial class ClassicHost {
         Func<string> block=delegate{throw new InvalidOperationException("No dispatch permitted");};
         var ready=new Game("steam_4000000050","Nebulosa","Steam","","",block){token="4000000050"};
         var available=new Game("steam_4000000051","Aurora","Steam","","",null){token="4000000051"};
+        var privateTitle=new Game("steam_4000000052","Solsticio","Steam","","",null){token="4000000052"};
         var hidden=new Game("local_invisible","LocalPrivate","Local","","",block);
         string active="";
         Canvas();
         hubFeed=new Luz.HubFeed173(null);
-        onShelf=(rows,profile)=>hubFeed.Shelf(rows,profile,player);
-        Bind(new[]{ready,available,hidden},"Instalados");
-        Favorite(ready);
-        hubFeed.Update(ready,new Badge{unlocked=1,total=8},player,false);
+        onShelf=(rows,profile)=>hubFeed.Shelf(rows.Where(g=>player==0||g!=privateTitle).ToArray(),profile,player);
+        Bind(new[]{ready,available,hidden,privateTitle},"Instalados");
+        // Feed the normal pad decoder without opening a device or injecting
+        // Windows input. Two slots, a held edge, and a release per gesture.
+        var controller=new ClassicController();
+        Action<int> star=slot=>{
+            Select(Array.IndexOf(visible,ready));
+            Require(chosen==ready&&controller.Step(slot,0,0,0,0,0,0,0,0)==Keys.None,"idle slot");
+            var up=controller.Step(slot,1,0,0,0,0,0,0,30);
+            Require(up==Keys.Up&&controller.Step(slot,1,0,0,0,0,0,0,90)==Keys.None,"single up edge");
+            Input(up);controller.Step(slot,0,0,0,0,0,0,0,110);
+        };
+        star(0);
+        Action<int,bool> progress=(count,after)=>{
+            var score=new Badge{unlocked=count,total=8};
+            Require(ApplyProgress(ready,score),"visible counter updated");
+            hubFeed.Update(ready,score,player,after);
+        };
+        progress(1,false);
         labPlay=game=>{
             Require(game==ready&&active=="","expected installed launch");
             active=ConsoleLibrary80.Key(game.guid);
@@ -51,6 +68,8 @@ internal sealed partial class ClassicHost {
         return delegate(string route,string key){
             if(route=="fixture"){
                 switch(key){
+                    case "idle":
+                        return !details.Active&&active==""&&timed==""?"ok":"fail";
                     case "reviewed":
                         if(!details.Active||target!=available||active!="")return "fail";
                         Input(Keys.Escape);return details.Active?"fail":"ok";
@@ -59,10 +78,36 @@ internal sealed partial class ClassicHost {
                         EndContext();return active==""&&timed==""?"ok":"fail";
                     case "award":
                         if(timed!=""||player!=0)return "fail";
-                        hubFeed.Update(ready,new Badge{unlocked=3,total=8},player,true);
+                        progress(3,true);
                         return "ok";
-                    case "guest":SwitchPlayer(1);return player==1?"ok":"fail";
-                    case "owner":SwitchPlayer(0);return player==0?"ok":"fail";
+                    case "guest":
+                        SwitchPlayer(1);Select(Array.IndexOf(visible,ready));
+                        if(player!=1||Award(ready)!=""||(double)surface.Resources["LumaAchievementProgress"]!=0||
+                           (string)surface.Resources["LumaAchievementSummary"]!=""||
+                           ClassicCommunity.LocalProgress177(ready,order).unlocked!=-1)return "fail";
+                        var born=DateTime.UtcNow.AddMinutes(-1).Ticks;
+                        var playing=Luz.GameData156.FromNative161(ready,55,born,false);
+                        OverlayPlayer177(0);
+                        var context=new Context{id=ready.id,guid=ready.guid,process=55,birth=born};
+                        if(!context.Matches(ready,playing))return "fail";
+                        OverlayPlayer177(1);
+                        if(context.Matches(ready,playing))return "fail";
+                        // An owner's late result cannot overwrite a guest.
+                        hubFeed.Update(ready,new Badge{unlocked=7,total=8},0,true);
+                        return "ok";
+                    case "guest-progress":
+                        if(player!=1)return "fail";
+                        order.history[ready.id]=new Luz.History159{wins=2,total=8};
+                        var local=ClassicCommunity.LocalProgress177(ready,order);
+                        if(local.unlocked!=2||local.total!=8||local.items.Length!=0)return "fail";
+                        progress(2,false);
+                        return Award(ready)=="2 / 8"&&(double)surface.Resources["LumaAchievementProgress"]==25?"ok":"fail";
+                    case "owner":
+                        SwitchPlayer(0);Select(Array.IndexOf(visible,ready));OverlayPlayer177(0);
+                        return player==0&&Award(ready)=="3 / 8"&&(double)surface.Resources["LumaAchievementProgress"]==37&&
+                            (string)surface.Resources["LumaAchievementSummary"]=="3 / 8 logros"?"ok":"fail";
+                    case "unstar":star(1);return !order.favorites.Contains(ready.id)?"ok":"fail";
+                    case "star":star(0);return order.favorites.Contains(ready.id)?"ok":"fail";
                 }
                 return "fail";
             }

@@ -171,7 +171,11 @@ internal static partial class NativeStores160 {
             var egl=EpicDir();
             Dictionary<string,Title> epic=null;
             try{
+#if LUMA_PARITY
+                epic=ReadEpic178(egl,publish);
+#else
                 epic=Epic(egl);
+#endif
                 foreach(var item in epic){
                     Title found;
                     if(owned.TryGetValue(item.Key,out found)){
@@ -182,6 +186,9 @@ internal static partial class NativeStores160 {
             if(publish)epicKeys=epic==null?new HashSet<string>():new HashSet<string>(epic.Keys,StringComparer.Ordinal);
             Library160.EpicArt159 epicArt=null;
             try{epicArt=new Library160.EpicArt159(egl);}catch{}
+#if LUMA_PARITY
+            if(publish&&epic!=null)foreach(var extra in extras178.Values)extra.art=epicArt;
+#endif
             string steam=SteamRoot();
             string[] caches=Library160.GalaxyCaches160();
             var result=new List<Game160>();

@@ -1,7 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param([switch]$CheckMachine,[switch]$CleanMachine,[switch]$PrivateDesktop,[switch]$PublicServices,
-    [switch]$InteractiveCoop,[ValidateSet("Controllers","Community","Owned","Hub","Recovery")][string]$LocalProbe,
+    [switch]$InteractiveCoop,[switch]$LivePanels,[ValidateSet("Controllers","Community","Owned","Hub","Recovery","Lists")][string]$LocalProbe,
     [ValidateRange(1,300)][int]$Seconds=60,[string]$GameFolder)
 $ErrorActionPreference='Stop'
 if(!$IsWindows){throw 'Use a Windows test machine.'}
@@ -31,6 +31,7 @@ function Clear-LumaStagedGame([string]$Lab,[string]$Root){
     Write-Host 'Temporary game files removed. The test report is retained.'
 }
 if($InteractiveCoop -and ($PrivateDesktop -or $LocalProbe -or $CheckMachine -or $CleanMachine -or $PublicServices -or !$GameFolder)){throw 'Use -InteractiveCoop alone with an Overcooked 2 folder.'}
+if($LivePanels -and ($LocalProbe -ne 'Owned' -or !$PrivateDesktop -or $Seconds -gt 100)){throw 'Use -LivePanels with -PrivateDesktop -LocalProbe Owned and up to 100 seconds.'}
 if($Seconds -gt 120 -and !$InteractiveCoop){throw 'Only interactive sessions can exceed two minutes.'}
 if($LocalProbe -and (!$PrivateDesktop -or $CheckMachine -or $CleanMachine -or $PublicServices)){throw 'Local probes require -PrivateDesktop alone.'}
 if($CheckMachine -or $CleanMachine){Test-LumaCleanMachine}
@@ -61,6 +62,14 @@ try {
         & .\DesktopLab.exe coop
         if(Test-Path -LiteralPath trial.log){Get-Content trial.log -Tail 3}
     }elseif($LocalProbe){
+        if($LocalProbe -eq 'Lists'){
+            $seed=Join-Path $built 'Preview\Stores\library.dat'
+            foreach($node in @($seed,(Split-Path $seed -Parent),(Join-Path $built 'Preview'),$built)){
+                if((Get-Item -LiteralPath $node).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Unexpected catalog link'}
+            }
+            if((Get-Item -LiteralPath $seed).Length -gt 16MB){throw 'Unexpected catalog size'}
+            Copy-Item -LiteralPath $seed -Destination (Join-Path $dir 'source.dat')
+        }
         if($LocalProbe -eq 'Recovery'){
             $seed=Join-Path $built 'Preview'
             if((Get-Item -LiteralPath $seed).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Invalid seed'}
@@ -89,6 +98,7 @@ try {
         if($LocalProbe -eq 'Owned'){
             & (Join-Path $repo 'tests\native\StageOwned.ps1') -Source $GameFolder -Destination $dir
         }
+        $env:LUMA_LAB_LIVE_PANELS=if($LivePanels){1}else{0}
         $env:LUMA_LAB_SECONDS=$Seconds
         Write-Host "Private lab ready: $LocalProbe ($dir)"
         & .\DesktopLab.exe ($LocalProbe.ToLowerInvariant())
@@ -97,7 +107,7 @@ try {
         Write-Warning 'Pending: two controllers with movement in the game. Check trial.log.'
         exit 4
     }
-    if($LocalProbe -eq 'Controllers' -and $LASTEXITCODE -in 3,4){
+    if(($LocalProbe -eq 'Controllers' -or $LivePanels) -and $LASTEXITCODE -in 3,4){
         Write-Warning 'Incomplete controller test. See report.log for the missing input.'
         exit $LASTEXITCODE
     }
@@ -106,6 +116,8 @@ try {
         Test-LumaCleanMachine
         & (Join-Path $repo 'tests\native\SaveLab.ps1')
         & (Join-Path $repo 'tests\native\EdenPadsLab.ps1')
+        & (Join-Path $repo 'tests\native\StoreTransfer177.ps1')
+        if($LASTEXITCODE){throw 'Local transfer check failed'}
         foreach($test in 'tests\native\Hub175.cjs','tests\Deck58.cjs'){
             & node (Join-Path $repo $test)
             if($LASTEXITCODE){throw "Failed $test"}

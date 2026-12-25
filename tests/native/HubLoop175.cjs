@@ -84,9 +84,11 @@ async function run(){
     step='load real mobile cards';
     await card('Nebulosa').waitFor();await card('Aurora').waitFor();
     const data=(await post('library')).data;
-    check(data.apps.length===2&&!JSON.stringify(data).includes('LocalPrivate')&&data.apps.some(x=>x.favorite),'public library');
+    check(data.apps.length===3&&!JSON.stringify(data).includes('LocalPrivate')&&data.apps.some(x=>x.favorite),'public library');
     check(!JSON.stringify(data).includes('4000000050'),'opaque store IDs');
-    check((await post('open','missing')).status===400,'unknown item refused');
+    const launchID=data.apps.find(x=>x.installed).id,ownerKey=data.profile175+'.'+launchID;
+    check((await post('open',data.profile175+'.missing')).status===400,'unknown item refused');
+    check((await post('open',launchID)).status===409,'bare game key refused');
     step='installation review';
     await card('Aurora').click();
     await modal.locator('.review127').click();
@@ -96,7 +98,7 @@ async function run(){
     step='play from phone';
     await card('Nebulosa').click();
     await score('.resume127','EN PARTIDA');
-    check((await post('open',data.apps.find(x=>x.installed).id)).status===400,'second launch refused');
+    check((await post('open',ownerKey)).status===400,'second launch refused');
     await command('ended');
     step='return to library';
     await score('.resume127','CONTINUAR JUGANDO');
@@ -109,18 +111,70 @@ async function run(){
     await score('dialog.console100[open]','3 de 8');
     await score('.library','3/8');
     pass('late trophy count in open dialog and card');
-    await command('guest');
+    await close();
+    // Delay a real tap on a title shared by both players, changing profiles
+    // at the launcher before the HTTPS request is allowed to reach it.
+    async function afterSwitch(route,click,switchTo){
+      step='delay '+route;
+      let held;
+      const pending=new Promise(resolve=>{held=resolve;});
+      await page.route(origin+'/'+route,r=>held(r),{times:1});
+      const response=page.waitForResponse(r=>r.url()===origin+'/'+route);
+      await click();
+      const delayed=await deadline(pending);
+      if(route==='open'){await trophies.click();await score('dialog.console100[open]','3 de 8');}
+      await command(switchTo);
+      await delayed.continue();
+      const result=await response;
+      check(result.status()===409,'stale '+route+' refused before dispatch');
+      await command('idle');
+    }
+    await afterSwitch('open',()=>card('Nebulosa').click(),'guest');
     step='guest profile replacement';
     await modal.waitFor({state:'detached'});
     await page.waitForFunction(()=>document.querySelector('.library')?.innerText.includes('Nebulosa')&&
       !document.querySelector('.library')?.innerText.includes('3/8')&&document.querySelector('.resume127')?.hidden);
     check(!await page.locator('.library').innerText().then(s=>s.includes('★ Luma')),'guest list has no owner favorites');
-    await command('owner');step='owner profile restored';
+    const guest=(await post('library')).data;
+    check(guest.profile175!==data.profile175&&guest.apps.length===2&&!guest.apps.some(x=>x.favorite||x.last||x.seconds||x.total>0),
+      'guest payload omits owner history, favorites and awards');
+    check(!JSON.stringify(guest).includes('Solsticio')&&!JSON.stringify(guest).includes(data.profile175)&&
+      !await page.locator('body').textContent().then(s=>s.includes('Solsticio')),'owner-only title absent from guest catalog and DOM');
+    check((await post('events','games')).data.events.length===0,'guest has no owner events');
+    await command('guest-progress');step='guest receives own progress';
+    await score('.library','2/8');
+    pass('native header, overlay, guest progress and dropped late owner event');
+    await card('Aurora').click();
+    await afterSwitch('review127',()=>modal.locator('.review127').click(),'owner');
+    step='owner profile restored';
+    await modal.waitFor({state:'detached'});
     await score('.library','3/8');
+    await card('Solsticio').waitFor();
+    const returned=(await post('library')).data;
+    check(returned.profile175!==data.profile175&&returned.profile175!==guest.profile175&&returned.apps.some(x=>x.favorite),
+      'returning owner has a new activation with previous favorites');
+    check((await post('open',ownerKey)).status===409,'stale action remains invalid after returning');
+    await command('idle');
+    check(await page.evaluate(ids=>{
+      const local=JSON.stringify([localStorage,sessionStorage,location.href,document.documentElement.outerHTML]);
+      return ids.every(id=>!local.includes(id));
+    },[data.profile175,guest.profile175,returned.profile175]),'activation ids absent from storage, URL and markup');
+    pass('held launch and review denied across player changes, including return to original player');
+    await card('Nebulosa').focus();
     await page.setViewportSize({width:852,height:393});
     await card('Nebulosa').waitFor();
-    check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'landscape fits');
+    check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&
+      document.activeElement?.textContent.includes('Nebulosa')),'landscape fits and keeps selected title');
     pass('guest change clears notices, resume and badges, returning owner restores data');
+    await command('unstar');
+    step='first simulated controller gesture';
+    await page.waitForFunction(()=>document.querySelector('.library')?.innerText.includes('3/8')&&
+      !document.querySelector('.library')?.innerText.includes('★ Luma'));
+    await command('star');step='second simulated controller gesture';
+    await page.setViewportSize({width:393,height:852});
+    await score('.library','★ Luma');
+    check(await page.evaluate(()=>document.activeElement?.textContent.includes('Nebulosa')),'live favorite retains focus');
+    pass('two simulated pad slots update the real mobile favorite, preserving focus during rotation');
     await command('revoke');step='permission loss';
     check((await post('library')).status===403&&(await post('events')).status===403,'revoked game access');
     await page.locator('.games42').waitFor({state:'detached'});

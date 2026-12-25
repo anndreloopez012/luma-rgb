@@ -15,6 +15,7 @@ function controls(){
   const alert71={hidden:false,replaceChildren(){this.cleaned=true;}};
   const speaker={textContent:'Avisos · 1',classList:{toggle(){}}};
   const context={known71,aliases152,alert71,page:3,clearTimeout,
+    tick:null,el:()=>({textContent:''}),active152:{name:'Owner'},eraseArt102(){context.cleared=true;},stop5(){context.stopped=true;},
     view:{querySelector:()=>({dispatchEvent:e=>changed.push(e.detail)})},
     document:{querySelectorAll:key=>key.includes('alertCount71')?[speaker]:[],querySelector:()=>null},
     CustomEvent:class {constructor(type,options){this.type=type;this.detail=options.detail;}},
@@ -32,6 +33,7 @@ function controls(){
   assert.equal(speaker.textContent,'Avisos');
   assert.equal(context.activity100.length,0);assert.ok(alert71.cleaned&&alert71.hidden);
   assert.equal(aliases152.size,0);assert.equal(known71.size,0);
+  assert.equal(context.active152,null);assert.ok(context.cleared&&context.stopped);
   assert.ok(context.silence71);assert.equal(context.eventBase71,false);
   assert.ok(sync(snapshot('c',5),7,'library'));
   assert.equal(sync(snapshot('a',3),4,'events'),false);

@@ -35,35 +35,51 @@ internal static partial class NativeStores160 {
         if(game.source=="GOG")return "Abrir la ficha de instalación en Galaxy";
         return "Ver el producto en Microsoft Store";
     }
-    internal static string SteamProgress(string text,string expected){
+    // A status line is presentation only. Job tracking needs the exact app,
+    // phase and byte counters, including changes smaller than one percent.
+    internal sealed class SteamSample {
+        internal string app,label;
+        internal long done,total;
+        internal bool paused,staging;
+        internal int Percent{get{return total>0?(int)(done*100m/total):-1;}}
+    }
+    internal static SteamSample ReadSteamSample(string text,string expected){
         if(text==null||text.Length>1<<20||KeyOf("Steam",expected)==""||!Regex.IsMatch(text,"\\A\\s*\"AppState\"\\s*\\{")||
-            !text.TrimEnd().EndsWith("}",StringComparison.Ordinal))return "";
+            !text.TrimEnd().EndsWith("}",StringComparison.Ordinal))return null;
         Func<string,long> number=key=>{
             var m=Regex.Match(text,"(?m)^[ \\t]*\""+key+"\"[ \\t]+\"([0-9]{1,18})\"[ \\t]*\\r?$");
-            long n;return m.Success&&Int64.TryParse(m.Groups[1].Value,out n)?n:-1;
+            long n;return m.Success&&!m.NextMatch().Success&&Int64.TryParse(m.Groups[1].Value,out n)?n:-1;
         };
-        long flags=number("StateFlags"),count=number("BytesToDownload"),done=number("BytesDownloaded");
-        if(number("appid").ToString()!=expected||flags<=1)return "";
-        if(flags==4)return "Steam indica instalación completa. Actualiza la biblioteca.";
-        if(count<=0||done<0||done>count)return "Steam está procesando una instalación.";
+        long flags=number("StateFlags");
+        if(number("appid").ToString(System.Globalization.CultureInfo.InvariantCulture)!=expected||flags<=1)return null;
+        var sample=new SteamSample{app=expected,paused=(flags&512)!=0};
+        if(flags==4){sample.label="Steam indica instalación completa. Actualiza la biblioteca.";return sample;}
+        long count=number("BytesToDownload"),done=number("BytesDownloaded");
+        if(count<=0||done<0||done>count){sample.label="Steam está procesando una instalación.";return sample;}
         if(done==count&&number("BytesToStage")>0){
             done=number("BytesStaged");count=number("BytesToStage");
-            if(done<0||done>count)return "Steam está preparando los archivos.";
+            if(done<0||done>count){sample.label="Steam está preparando los archivos.";return sample;}
+            sample.staging=true;
         }
-        return ((flags&512)!=0?"En pausa":"Transferencia")+"   ·   "+(int)(done*100.0/count)+" % según Steam";
+        sample.done=done;sample.total=count;
+        sample.label=(sample.paused?"En pausa":sample.staging?"Preparando archivos":"Transferencia")+"   ·   "+sample.Percent+" % según Steam";
+        return sample;
     }
-    static string SteamStatus(string id){
+    static string SteamLabel(SteamSample value){return value==null?"":value.label;}
+    internal static string SteamProgress(string text,string expected){return SteamLabel(ReadSteamSample(text,expected));}
+    static string SteamStatus(string id){return SteamLabel(SteamStatusSample(id));}
+    internal static SteamSample SteamStatusSample(string id){
         try{
             string root=SteamRoot();
-            if(root==""||KeyOf("Steam",id)=="")return "";
+            if(root==""||KeyOf("Steam",id)=="")return null;
             foreach(string folder in Library160.SteamFolders160(root)){
                 string path=Path.Combine(folder,@"steamapps\appmanifest_"+id+".acf");
                 if(!Library160.LocalFile(path,1<<20))continue;
-                string label=SteamProgress(File.ReadAllText(path),id);
-                if(label!="")return label;
+                var sample=ReadSteamSample(File.ReadAllText(path),id);
+                if(sample!=null)return sample;
             }
         }catch{}
-        return "";
+        return null;
     }
     internal static string Target(Title row){
         if(row==null||row.Key=="")return "";

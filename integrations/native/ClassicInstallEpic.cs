@@ -66,8 +66,12 @@ internal sealed partial class ClassicInstall {
         return result;
     }
     static int Progress(string text){
-        var m=Regex.Match(text??"",@"\bProgress:\s*([0-9]{1,3})(?:[.,][0-9]+)?%");
-        return m.Success?Math.Min(99,int.Parse(m.Groups[1].Value)):-1;
+        if(String.IsNullOrEmpty(text)||text.Length>8192)return -1;
+        var m=Regex.Match(text,@"\bProgress:\s*([0-9]{1,3})(?:[.,]([0-9]+))?\s*%",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+        if(!m.Success)return -1;
+        int whole=int.Parse(m.Groups[1].Value,System.Globalization.CultureInfo.InvariantCulture);
+        if(whole>100||whole==100&&m.Groups[2].Value.Trim('0').Length!=0)return -1;
+        return Math.Min(99,whole);
     }
     // Never terminate a shared store client. This unnamed job contains only
     // the download command started here. Closing the panel leaves it alive.
@@ -80,9 +84,22 @@ internal sealed partial class ClassicInstall {
         IntPtr job;
         internal volatile int percent=-1;
         internal volatile bool cancelled;
-        internal bool CanCancel{get{lock(gate)return !cancelled&&job!=IntPtr.Zero;}}
+        Process command;
+        bool finished;
+        internal bool CanCancel{
+            get{lock(gate)try{return !cancelled&&!finished&&job!=IntPtr.Zero&&command!=null&&!command.HasExited;}
+                catch(InvalidOperationException){return false;}catch(System.ComponentModel.Win32Exception){return false;}}
+        }
+        // The two redirected streams can deliver adjacent lines out of order.
+        // Never move backwards or show 100 before re-verifying the installation.
+        internal void Report(string line){
+            int value=Progress(line);
+            lock(gate)if(!cancelled&&!finished&&value>percent)percent=value;
+        }
         internal void Bind(Process p){
             lock(gate){
+                if(finished||command!=null)throw new InvalidOperationException();
+                command=p;
                 var id=CreateJobObject(IntPtr.Zero,null);
                 if(id==IntPtr.Zero)return;
                 try{if(!p.HasExited&&AssignProcessToJobObject(id,p.Handle)){job=id;id=IntPtr.Zero;}}
@@ -95,7 +112,7 @@ internal sealed partial class ClassicInstall {
                 cancelled=true;return true;
             }
         }
-        public void Dispose(){lock(gate){if(job!=IntPtr.Zero)CloseHandle(job);job=IntPtr.Zero;}}
+        public void Dispose(){lock(gate){finished=true;command=null;if(job!=IntPtr.Zero)CloseHandle(job);job=IntPtr.Zero;}}
     }
     static ProcessStartInfo Startup(string args){
         return new ProcessStartInfo(Tool,args){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Path.GetDirectoryName(Tool)};
@@ -103,21 +120,22 @@ internal sealed partial class ClassicInstall {
     static string Run(string args,Transfer transfer){
         using(var protection=Verified()){
             if(protection==null)return null;
-            var config=Startup(args);
-            config.RedirectStandardInput=config.RedirectStandardOutput=config.RedirectStandardError=true;
-            config.StandardOutputEncoding=Encoding.UTF8;
-            config.EnvironmentVariables["PYTHONIOENCODING"]="utf-8";
-            using(var p=new Process{StartInfo=config}){
-                var output=new StringBuilder();
-                p.ErrorDataReceived+=(s,e)=>{
-                    if(transfer==null||e.Data==null||e.Data.Length>8192)return;
-                    int value=Progress(e.Data);
-                    if(value>=0)transfer.percent=value;
-                };
-                p.OutputDataReceived+=(s,e)=>{
-                    if(transfer==null&&e.Data!=null&&output.Length<=4<<20)output.AppendLine(e.Data);
-                };
-                p.Start();
+            return MonitorCommand(Startup(args),transfer);
+        }
+    }
+    static string MonitorCommand(ProcessStartInfo config,Transfer transfer){
+        config.RedirectStandardInput=config.RedirectStandardOutput=config.RedirectStandardError=true;
+        config.StandardOutputEncoding=config.StandardErrorEncoding=Encoding.UTF8;
+        config.EnvironmentVariables["PYTHONIOENCODING"]="utf-8";
+        using(var p=new Process{StartInfo=config}){
+            var output=new StringBuilder();
+            p.ErrorDataReceived+=(s,e)=>{if(transfer!=null)transfer.Report(e.Data);};
+            p.OutputDataReceived+=(s,e)=>{
+                if(transfer!=null)transfer.Report(e.Data);
+                else if(e.Data!=null&&output.Length<=4<<20)output.AppendLine(e.Data);
+            };
+            p.Start();
+            try{
                 if(transfer!=null)transfer.Bind(p);
                 p.StandardInput.Close();p.BeginOutputReadLine();p.BeginErrorReadLine();
                 if(transfer==null&&!p.WaitForExit(45000)){
@@ -126,7 +144,7 @@ internal sealed partial class ClassicInstall {
                 }
                 p.WaitForExit();
                 return p.ExitCode==0&&output.Length<=4<<20?output.ToString():null;
-            }
+            }finally{if(transfer!=null)transfer.Dispose();}
         }
     }
     static Plan Inspect(string app,bool offline){
@@ -195,13 +213,17 @@ internal sealed partial class ClassicInstall {
             if(command==null||!Ready(parent,current.app,current.size))return "Revisa el espacio libre y elige una carpeta nueva.";
             Directory.CreateDirectory(parent);
             if(!Ready(parent,current.app,current.size))return "El destino ha cambiado. Comprueba la carpeta.";
-            string outcome;
-            try{outcome=Run(command,job);}finally{job.Dispose();}
+            string outcome=Run(command,job);
             if(job.cancelled)return "Descarga cancelada. Se conservaron los archivos parciales.";
             if(outcome==null)return "Legendary no completó la descarga. Revisa tu sesión y la carpeta.";
             current=Inspect(game.token,true);
         }
-        if(!ValidCopy(current)||!CI.Equals(parent,current.parent)||!Register(current))
+        return ConfirmInstallation(selected,current,parent,job);
+    }
+    static string ConfirmInstallation(Plan selected,Plan current,string parent,Transfer job){
+        if(job.cancelled)return "Descarga cancelada. Se conservaron los archivos parciales.";
+        if(selected==null||!ValidCopy(current)||selected.app!=current.app||selected.title!=current.title||
+            selected.size!=current.size||selected.bytes!=current.bytes||!CI.Equals(parent,current.parent)||!Register(current))
             return "No se confirmó la instalación. Revisa la ubicación en Epic.";
         job.percent=100;
         return "";

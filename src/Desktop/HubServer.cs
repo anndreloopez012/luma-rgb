@@ -264,6 +264,9 @@ internal sealed partial class HubServer : IDisposable
     }
 
     public Func<string, string, string, byte[], string> Extra;
+#if LUMA_PARITY
+    internal const string ChangedPlayer177="{\"changedPlayer177\":true}";
+#endif
     // Only counters cross the network, always under the component's own permission.
     internal Func<int> InventoryRevision66, LightRevision66;
     internal string RevisionFields66(int access,bool rgb)
@@ -586,6 +589,9 @@ internal sealed partial class HubServer : IDisposable
                 }
 
                 if((route=="mouse"||route=="type")&&result!=null&&result.StartsWith("{\"input120\":",StringComparison.Ordinal))status=423;
+#if LUMA_PARITY
+                if((route=="open"||route=="review127")&&result==ChangedPlayer177)status=409;
+#endif
                 Json(ssl, result == null ? 400 : status, result ?? "{}");
                 return;
             }

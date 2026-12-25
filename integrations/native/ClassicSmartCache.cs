@@ -75,7 +75,7 @@ internal static partial class NativeCommunity160 {
             long names=44L+indexSize,data=names+keySize;
             if(apps==0||apps>40000||indexSize<apps*80||keys==0||keys>250000||keySize>16<<20||
                keySize<keys||data+bytes!=input.Length)return result;
-            var entries=new List<Tuple<uint,long,long>>();
+            var entries=new List<Tuple<uint,long,long,uint>>();
             var seen=new HashSet<uint>();
             input.Position=44;
             for(int i=0;i<apps;i++){
@@ -89,7 +89,9 @@ internal static partial class NativeCommunity160 {
                     input.Position+=16;
                     bool released=r.ReadByte()==0;
                     input.Position+=20;
-                    if(released&&r.ReadUInt32()==1)entries.Add(Tuple.Create(id,data+offset+20,data+offset+length));
+                    uint kind=r.ReadUInt32();
+                    if(released&&(kind==1||titles!=null&&(kind==8||kind==65536)))
+                        entries.Add(Tuple.Create(id,data+offset+20,data+offset+length,kind));
                 }
                 input.Position=stop;
             }
@@ -102,7 +104,7 @@ internal static partial class NativeCommunity160 {
                 input.Position=e.Item2;
                 try{
                     var record=new SmartEntry(r,table,e.Item3,e.Item1);
-                    int tag=record.Read(titles);
+                    int tag=record.Read(titles,e.Item4);
                     if(tag>0)result.Add("steam_"+e.Item1.ToString(System.Globalization.CultureInfo.InvariantCulture),tag);
                 }catch(InvalidDataException){}
             }
@@ -149,7 +151,19 @@ internal static partial class NativeCommunity160 {
             throw new InvalidDataException();
         }
         Dictionary<string,string> metadata;
-        public int Read(Dictionary<uint,string> titles=null){
+        // Three independent signals. Never use a recommended title as proof
+        // of ownership or copy launch commands out of the Steam app descriptor.
+        bool windowsBinary;
+        static bool Kind178(uint code,string type,uint app,Dictionary<string,string> fields){
+            if(code==1)return String.Equals(type,"game",StringComparison.OrdinalIgnoreCase)&&
+                !fields.ContainsKey("parent")&&!fields.ContainsKey("parent_appid");
+            string parent;
+            if(code!=8&&code!=65536||!String.Equals(type,code==8?"Demo":"Beta",StringComparison.OrdinalIgnoreCase))return false;
+            if(!fields.TryGetValue("parent",out parent)&&!fields.TryGetValue("parent_appid",out parent))return false;
+            return SteamId(parent)&&parent!=app.ToString(System.Globalization.CultureInfo.InvariantCulture)&&
+                (!fields.ContainsKey("parent_appid")||fields["parent_appid"]==parent);
+        }
+        public int Read(Dictionary<uint,string> titles=null,uint releaseKind=1){
             if(titles!=null)metadata=new Dictionary<string,string>();
             if(input.BaseStream.Position>=end||input.ReadByte()!=0||Key()!="appinfo")return 0;
             Block(0,1);
@@ -157,9 +171,9 @@ internal static partial class NativeCommunity160 {
             if(metadata!=null){
                 string name,kind,os;
                 if(metadata.TryGetValue("name",out name)&&!String.IsNullOrWhiteSpace(name)&&
-                   metadata.TryGetValue("type",out kind)&&String.Equals(kind,"game",StringComparison.OrdinalIgnoreCase)&&
-                   !metadata.ContainsKey("parent")&&!metadata.ContainsKey("parent_appid")&&
-                   metadata.TryGetValue("oslist",out os)&&os.Split(',').Contains("windows"))
+                   metadata.TryGetValue("type",out kind)&&Kind178(releaseKind,kind,app,metadata)&&
+                   (metadata.TryGetValue("oslist",out os)&&!String.IsNullOrWhiteSpace(os)?
+                       os.Split(',').Contains("windows"):windowsBinary))
                     titles[app]=name;
             }
             return mode;
@@ -171,7 +185,9 @@ internal static partial class NativeCommunity160 {
                 int type=input.ReadByte();if(type==8)return;
                 string name=Key();
                 if(type==0){
-                    int child=branch==1&&name=="common"?2:branch==2&&name=="category"?3:0;
+                    int child=branch==1&&name=="common"?2:branch==2&&name=="category"?3:
+                        branch==1&&name=="config"?4:branch==4&&name=="launch"?5:
+                        branch==5&&name.Length>0&&name.Length<5&&name.All(c=>c>='0'&&c<='9')?6:0;
                     Block(depth+1,child);
                     continue;
                 }
@@ -179,7 +195,12 @@ internal static partial class NativeCommunity160 {
                 bool check=branch==1&&name=="appid"||branch==3;
                 string value="";
                 if(type==1){
-                    if(detail)value=Text();
+                    if(metadata!=null&&branch==6&&name=="executable"){
+                        // Only a format hint for legacy records with no OS list.
+                        var exe=Text();
+                        if(exe.Length>4&&exe.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)&&
+                           exe.IndexOfAny(new[]{':','?','"','*','|'})<0&&!exe.Any(Char.IsControl))windowsBinary=true;
+                    }else if(detail)value=Text();
                     else if(check)value=SmartName(input,end,2048);
                     else{
                         // Descriptions can be long. Skip without decoding.
@@ -188,7 +209,7 @@ internal static partial class NativeCommunity160 {
                 }else if(type==2||type==3||type==4||type==6||type==7||type==10){
                     int n=type==7||type==10?8:4;
                     if(s.Position+n>end)throw new InvalidDataException();
-                    if(type==2&&check)value=input.ReadUInt32().ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    if(type==2&&(check||detail&&(name=="parent"||name=="parent_appid")))value=input.ReadUInt32().ToString(System.Globalization.CultureInfo.InvariantCulture);
                     else s.Position+=n;
                 }else throw new InvalidDataException();
                 if(detail){

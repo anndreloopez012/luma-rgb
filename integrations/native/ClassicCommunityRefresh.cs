@@ -42,7 +42,9 @@ internal sealed partial class ClassicHost {
     int awardTicket;
 
     async Task WarmProgress(Game game){
-        if(awards.ContainsKey(game.id))return;
+        // There is a single store identity in this Windows session. Separate
+        // local seats have no verified mapping to it. Never inherit its unlocks.
+        if(player!=0||awards.ContainsKey(game.id))return;
         if(game.start==null&&game.source!="Steam"&&game.source!="GOG")return;
         int seat=player;
         bool nativeSource=false;
@@ -78,7 +80,7 @@ internal sealed partial class ClassicHost {
         return true;
     }
     async Task<bool> RefreshProgress(Game game,int ticket,int seat){
-        if(disposed||ticket!=awardTicket||player!=seat||timed!="")return false;
+        if(seat!=0||disposed||ticket!=awardTicket||player!=seat||timed!="")return false;
         var progress=await Task.Run(()=>NativeCommunity160.Awards(game));
         if(disposed||ticket!=awardTicket||player!=seat||timed!="")return false;
         var current=all.FirstOrDefault(g=>g.id==game.id&&g.source==game.source&&g.token==game.token);
@@ -88,6 +90,7 @@ internal sealed partial class ClassicHost {
         return true;
     }
     async void RefreshAfterPlay(string finished){
+        if(player!=0)return;
         int ticket=++awardTicket,seat=player;
         var game=all.FirstOrDefault(g=>g.id==finished);
         if(game==null||(game.source!="Steam"&&game.source!="GOG"))return;

@@ -21,7 +21,7 @@ internal sealed partial class ClassicHost {
         Require(app.GetType("Luz+WpfLibrary161")!=null&&app.GetType("ClassicHost")!=null,"desktop + library");
         Require(!app.GetReferencedAssemblies().Any(a=>a.Name.StartsWith("Playnite",StringComparison.OrdinalIgnoreCase)),"no Playnite reference");
         var assets=app.GetManifestResourceNames();
-        foreach(var name in new[]{"ClassicRail.xaml","ClassicHome.xaml","ClassicSky.xaml","Luma.Cosmos.png",
+        foreach(var name in new[]{"ClassicRail.xaml","ClassicHome.xaml","ClassicSky.xaml","ClassicDock.xaml","Luma.Cosmos.png",
             "Hub.hub.js","Hub.hub.css","Hub.app.webmanifest","Hub.jsQR.js","Hub.jsQR-license.txt","OpenRGB120.sha256"})
             Require(assets.Contains(name),"desktop asset "+name);
         Console.WriteLine("Integrated desktop manifest passed: "+checkedCases+" (entry not executed)");

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
+using SteamSample=NativeStores160.SteamSample;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -20,7 +20,8 @@ internal sealed partial class ClassicInstall:IDisposable {
         internal string xboxFamily="";
         internal string text;
         internal State state;
-        internal DateTime seen;
+        internal DateTime seen,changed;
+        internal bool stalled;
         internal Transfer job;
         internal int percent=-1;
         internal bool tracked{get{return state==State.Pending||state==State.Progress||state==State.Paused;}}
@@ -38,27 +39,37 @@ internal sealed partial class ClassicInstall:IDisposable {
                     case State.Paused:return "En pausa";
                     case State.Checking:return percent>=0?percent+" %":"En curso";
                     case State.Request:return "Solicitando";
-                    case State.Progress:return percent<0?"En curso":percent+" %";
+                    case State.Progress:return stalled?"Sin cambios":percent<0?"En curso":percent+" %";
                     case State.Pending:return "En espera";
                     default:return "Por confirmar";
                 }
             }
         }
-        internal void Update(DateTime now,bool local,string observed){
+        SteamSample previous;
+        internal void Update(DateTime now,bool local,SteamSample sample){
             if(!tracked)return;
             if(local){state=State.Done;percent=100;text="Juego reconocido en la biblioteca.";return;}
-            int pc;
-            var m=Regex.Match(observed??"",@"\b([0-9]{1,3}) % según Steam");
-            if(m.Success&&int.TryParse(m.Groups[1].Value,out pc)&&pc<=100){
-                state=observed.StartsWith("En pausa")?State.Paused:State.Progress;
-                percent=Math.Min(99,pc);text=observed;seen=now;return;
+            if(sample!=null&&(game.source!="Steam"||game.token!=sample.app))sample=null;
+            if(sample!=null&&sample.Percent>=0){
+                var current=sample.paused?State.Paused:State.Progress;
+                if(previous==null||state!=current||previous.done!=sample.done||
+                    previous.total!=sample.total||previous.staging!=sample.staging)changed=now;
+                previous=sample;
+                stalled=current==State.Progress&&now-changed>TimeSpan.FromMinutes(3);
+                state=current;percent=Math.Min(99,sample.Percent);seen=now;
+                text=sample.Percent==100?"Archivos transferidos. Comprobando la instalación…":sample.label;
+                if(stalled)text+=" · Sin cambios desde hace más de tres minutos.";
+                return;
             }
-            percent=-1;
+            // An atomic manifest replacement can leave one poll with no data.
+            // Keep the last confirmed percentage while the next sample arrives.
+            if(sample==null&&percent>=0&&now-seen<=TimeSpan.FromSeconds(30))return;
+            percent=-1;stalled=false;previous=null;
             if(now-seen>TimeSpan.FromMinutes(3)){
                 state=State.Unknown;text="Sin confirmación reciente. Revisa la tienda o actualiza la biblioteca.";return;
             }
             state=State.Pending;
-            text=String.IsNullOrWhiteSpace(observed)?"Esperando confirmación de "+game.source+".":observed;
+            text=sample==null?"Esperando confirmación de "+game.source+".":sample.label;
         }
     }
     readonly List<Receipt> receipts=new List<Receipt>();
@@ -109,6 +120,11 @@ internal sealed partial class ClassicInstall:IDisposable {
         plan=null;folder=browsing=null;info="";cover.Source=null;Paint(true);
         if(test)return;
         try{
+            if(item.source=="Steam"&&NativeStores160.CanInstall(item)){
+                var progress=await Task.Run(()=>NativeStores160.SteamStatusSample(item.token));
+                if(token!=version)return;
+                if(AttachSteam(item,progress))return;
+            }
             var art=await Task.Run(()=>ClassicArt.Get(item,"background")??ClassicArt.Get(item,"cover"));
             if(token!=version)return;
             cover.Source=art;
@@ -172,6 +188,27 @@ internal sealed partial class ClassicInstall:IDisposable {
         if(!test)timer.Start();
         return receipt;
     }
+    // Adopt a live Steam transfer when the user reopens a game after a
+    // launcher restart. Never send a new Steam URI or claim job ownership.
+    bool AttachSteam(Entry item,SteamSample status,Receipt request=null){
+        if(disposed||item==null||item.source!="Steam"||!NativeStores160.CanInstall(item)||
+            status==null||status.app!=item.token||status.Percent<0)return false;
+        var r=request??Create(item,null);
+        if(r==null){Downloads();notice("Revisa las descargas activas.");return true;}
+        if(r.game!=item||r.job!=null||!receipts.Contains(r))return false;
+        r.state=State.Pending;r.Update(DateTime.UtcNow,false,status);next=DateTime.MinValue;
+        if(request==null){Downloads();selected=r;Show("receipt",0);}
+        else if(page=="desk"||page=="receipt")Paint(false);
+        return true;
+    }
+    void TrackAgain(Receipt r){
+        if(disposed||r==null||r!=selected||!receipts.Contains(r)||r.job!=null||r.state!=State.Unknown)return;
+        r.state=State.Pending;r.seen=DateTime.UtcNow;r.percent=-1;r.stalled=false;
+        r.text="Buscando la instalación en "+r.game.source+"…";
+        next=DateTime.MinValue;
+        if(!test)timer.Start();
+        Show("receipt",0);
+    }
     void Finish(Receipt receipt,bool ok,string error){
         if(disposed)return;
         receipt.state=ok?State.Done:receipt.job!=null&&receipt.job.cancelled?State.Cancelled:State.Unknown;
@@ -179,7 +216,8 @@ internal sealed partial class ClassicInstall:IDisposable {
         receipt.percent=ok?100:-1;
         if(ok)refresh();
         notice(receipt.game.name+" · "+(ok?"Instalado":receipt.text));
-        if(page=="desk"||page=="cancel"||page=="receipt")Paint(false);
+        if(page=="cancel"&&selected==receipt)Show("receipt",0);
+        else if(page=="desk"||page=="receipt")Paint(false);
     }
     internal async void Confirmed(Entry item,bool windows){
         if(disposed||test||item==null||windows&&item.source!="Xbox")return;
@@ -207,6 +245,10 @@ internal sealed partial class ClassicInstall:IDisposable {
             });
             if(disposed)return;
             if(!remembered)notice("La relación del paquete Xbox solo está disponible en esta sesión.");
+            if(result!=""&&item.source=="Steam"){
+                var progress=await Task.Run(()=>NativeStores160.SteamStatusSample(item.token));
+                if(disposed||AttachSteam(item,progress,receipt))return;
+            }
             if(result!=""||windows){Finish(receipt,result=="",result);return;}
             receipt.state=State.Pending;receipt.seen=DateTime.UtcNow;
             receipt.text="Confirma el destino y las opciones en "+item.source+".";
@@ -226,8 +268,7 @@ internal sealed partial class ClassicInstall:IDisposable {
         }catch{Finish(receipt,false,"No se pudo completar la instalación. Comprueba el destino y la sesión de Epic.");}
         finally{job.Dispose();}
     }
-    async void Poll(object sender,EventArgs args){
-        if(test||disposed||polling)return;
+    void DisplayProgress(){
         foreach(var r in receipts.Where(x=>x.job!=null&&x.busy)){
             if(r.job.percent>=0){r.percent=Math.Min(99,r.job.percent);r.state=State.Checking;}
             if(r.job.CanCancel)r.text="Descargando el juego base · "+(r.percent>=0?r.percent+" %":"Preparando archivos");
@@ -238,7 +279,11 @@ internal sealed partial class ClassicInstall:IDisposable {
             string stamp=String.Join("|",receipts.Select(x=>x.Status+x.text+(x.job!=null&&x.job.CanCancel)));
             if(stamp!=lastStamp){lastStamp=stamp;Paint(false);}
         }
-        if(DateTime.UtcNow<next)return;
+    }
+    async void Poll(object sender,EventArgs args){
+        if(test||disposed)return;
+        DisplayProgress();
+        if(polling||DateTime.UtcNow<next)return;
         var waiting=receipts.Where(x=>x.tracked).ToArray();
         if(waiting.Length==0)return;
         polling=true;next=DateTime.UtcNow.AddSeconds(12);
@@ -248,11 +293,11 @@ internal sealed partial class ClassicInstall:IDisposable {
                 if(disposed)return;
                 var item=r.game;
                 bool found=installed.Any(r.Matches);
-                string change=!found&&item.source=="Steam"?await Task.Run(()=>NativeStores160.SteamStatus161(item.token)):"";
+                var change=!found&&item.source=="Steam"?await Task.Run(()=>NativeStores160.SteamStatusSample(item.token)):null;
                 if(disposed)return;
                 if(found)Finish(r,true,"");else r.Update(DateTime.UtcNow,false,change);
             }
-        }catch{foreach(var r in waiting)r.Update(DateTime.UtcNow,false,"Revisando bibliotecas…");}
-        finally{polling=false;}
+        }catch{foreach(var r in waiting)r.Update(DateTime.UtcNow,false,null);}
+        finally{polling=false;if(!disposed)DisplayProgress();}
     }
 }

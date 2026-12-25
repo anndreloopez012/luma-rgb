@@ -32,9 +32,16 @@ internal sealed partial class ClassicHost:IDisposable {
     Game[] all=new Game[0],visible=new Game[0];
     Luz.NativeOrder159 order=new Luz.NativeOrder159();
     readonly Dictionary<string,ImageSource> covers=new Dictionary<string,ImageSource>();
-    readonly Dictionary<string,string> awards=new Dictionary<string,string>();
+    // Cover art belongs to the title. Progress belongs to the player as well.
+    sealed class SeatProgress177 {
+        internal readonly Dictionary<string,string> awards=new Dictionary<string,string>();
+        internal readonly Dictionary<string,int> percents=new Dictionary<string,int>();
+    }
+    readonly SeatProgress177[] players177=Enumerable.Range(0,8).Select(i=>new SeatProgress177()).ToArray();
+    Dictionary<string,string> awards{get{return players177[player].awards;}}
+    Dictionary<string,int> percents{get{return players177[player].percents;}}
+    readonly HashSet<string> queried177=new HashSet<string>();
     readonly HashSet<string> requested=new HashSet<string>();
-    readonly Dictionary<string,int> percents=new Dictionary<string,int>();
     readonly System.Threading.SemaphoreSlim workers=new System.Threading.SemaphoreSlim(3);
     readonly DispatcherTimer clock=new DispatcherTimer();
     readonly DispatcherTimer message=new DispatcherTimer();
@@ -132,7 +139,9 @@ internal sealed partial class ClassicHost:IDisposable {
             if(profile==null||!profile.Valid())throw new InvalidDataException();
             seat=profile.seat;
         }
-        return ReadOrder(seat);
+        var loaded=ReadOrder(seat);
+        if(labProfileHome==null)OverlayPlayer177(seat);
+        return loaded;
     }
     void LoadPlayer(){
         if(!MemoryProfiles)ReadProfileText(PlayerFile,1<<20);
@@ -181,6 +190,7 @@ internal sealed partial class ClassicHost:IDisposable {
         finally{loading=false;}
     }
     void Bind(Game[] games,string tab){
+        queried177.Clear();
         all=games;BindSmart(games);
         var from=all.Select(g=>g.source).Distinct().ToArray();
         var stores=new[]{"Steam","Epic","GOG","Xbox"};
@@ -214,7 +224,8 @@ internal sealed partial class ClassicHost:IDisposable {
     string Award(Game game){
         string v;if(awards.TryGetValue(game.id,out v))return v;
         Luz.History159 h;
-        return order.history.TryGetValue(game.id,out h)&&h.total>0?h.wins+" / "+h.total:ClassicArchive.Progress(game);
+        return order.history.TryGetValue(game.id,out h)&&h.total>0?h.wins+" / "+h.total:
+            player==0?ClassicArchive.Progress(game):"";
     }
     void Cards(){
         ClassicRail.Shelf(rail,visible,at,Cover,Award,i=>{
@@ -277,21 +288,26 @@ internal sealed partial class ClassicHost:IDisposable {
     }
     void WarmGrid(){if(!test&&grid.Active)foreach(var game in grid.VisibleEntries)Warm(game);}
     async void Warm(Game game){
-        if(covers.ContainsKey(game.id)||!requested.Add(game.id))return;
+        bool cached=covers.ContainsKey(game.id);
+        if(cached&&(player!=0||queried177.Contains(game.id))||!requested.Add(game.id))return;
         try{
             await workers.WaitAsync();
             try{
                 if(disposed||!(grid.Active&&grid.VisibleEntries.Contains(game))&&!visible.Take(10).Contains(game))return;
-                var image=await Task.Run(()=>ClassicArt.Thumbnail(game));
-                if(disposed)return;
-                if(covers.Count>=80)foreach(string key in covers.Keys.Where(k=>!visible.Take(10).Any(x=>x.id==k)&&!grid.VisibleEntries.Any(x=>x.id==k)).Take(40).ToList())covers.Remove(key);
-                covers[game.id]=image;
-                if(toolOpen&&menu=="continue"&&focus<resumeRows.Length&&resumeRows[focus]==game)ContinuePreview();
-                await WarmProgress(game);
+                if(!cached){
+                    var image=await Task.Run(()=>ClassicArt.Thumbnail(game));
+                    if(disposed)return;
+                    if(covers.Count>=80)foreach(string key in covers.Keys.Where(k=>!visible.Take(10).Any(x=>x.id==k)&&!grid.VisibleEntries.Any(x=>x.id==k)).Take(40).ToList())covers.Remove(key);
+                    covers[game.id]=image;
+                    if(toolOpen&&menu=="continue"&&focus<resumeRows.Length&&resumeRows[focus]==game)ContinuePreview();
+                }
+                // A guest may have populated the art cache before Player 1
+                // ever opened this page. This fetch is independent of the art.
+                if(player==0&&queried177.Add(game.id))await WarmProgress(game);
                 if(disposed)return;
                 if(grid.Active)grid.Refresh();if(visible.Take(10).Contains(game))Cards();
             }finally{workers.Release();}
-        }catch{if(!disposed)covers[game.id]=null;}
+        }catch{if(!disposed&&!covers.ContainsKey(game.id))covers[game.id]=null;}
         finally{requested.Remove(game.id);}
     }
 
@@ -355,7 +371,7 @@ internal sealed partial class ClassicHost:IDisposable {
             return;
         }
         if(action=="energy"||action=="music"||action=="store"){Tools(action);return;}
-        target=game;details.Open(game,action=="details"?"game":action,order);Motion();
+        target=game;details.Open(game,action=="details"?"game":action,order,player==0);Motion();
     }
     bool active=true;
     void Motion(){
@@ -466,6 +482,10 @@ internal sealed partial class ClassicHost:IDisposable {
             if(args.Length==1&&args[0]=="--lab-inventory")return Inventory();
             if(args.Length==1&&args[0]=="--lab-library")return LibraryRecovery(false);
             if(args.Length==1&&args[0]=="--lab-restart")return LibraryRecovery(true);
+            if(args.Length==1&&(args[0]=="--lab-lists"||args[0]=="--lab-lists-restart")){
+                Require(LabDesktop(),"list recovery only on private desktop");
+                return NativeStores160.ListLab178(args[0]=="--lab-lists-restart");
+            }
             if(args.Length==1&&args[0]=="--lab-hub")return HubLab();
             if(args.Length==1&&args[0]=="--lab-community")return CommunityLab();
             if(args.Length==1&&args[0]=="--compare-local-catalog")return NativeStores160.CompareLocalCatalog173();

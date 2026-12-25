@@ -136,7 +136,7 @@ internal static partial class NativeStores160 {
         }
     }
     static string XboxMetadata172{
-        get{return Path.Combine(local,@"Packages\Microsoft.GamingApp_8wekyb3d8bbwe\LocalState\AsyncCache.db");}
+        get{return Path.Combine(listLabRoot178??local,@"Packages\Microsoft.GamingApp_8wekyb3d8bbwe\LocalState\AsyncCache.db");}
     }
     static void DiscoverInstalled172(HashSet<string> present,IEnumerable<NativeLibrary159.Entry> games){
         var ids=games.Select(XboxInstalledFamily).Where(s=>s!="").Distinct(Ignore).ToArray();

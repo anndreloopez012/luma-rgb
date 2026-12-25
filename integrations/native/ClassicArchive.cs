@@ -35,7 +35,7 @@ internal static class ClassicArchive {
         string key=g.source=="Xbox"?NativeStores160.KeyOf("Xbox",(g.token??"").Split('!')[0]):"";
         return records.ContainsKey(key)?ArtFile(key):ArtFile("guid_"+g.guid);
     }
-    internal static bool Info(Game g){return g!=null&&g.id.StartsWith("utility_",StringComparison.Ordinal);}
+    internal static bool Info(Game g){return g!=null&&(g.id.StartsWith("utility_",StringComparison.Ordinal)||NativeStores160.IsEpicExtra178(g));}
     internal static string Progress(Game g){
         Record row;
         return records.TryGetValue(g.id,out row)&&row.total>0&&row.total<=100000&&row.unlocked<=row.total?

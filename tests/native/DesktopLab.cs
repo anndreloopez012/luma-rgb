@@ -49,7 +49,7 @@ static class DesktopLab {
                 app.Kill();throw new TimeoutException(arg);
             }
             Console.Write(stdout.Result);Console.Write(stderr.Result);
-            if((arg=="--lab-controllers"||arg=="--lab-coop")&&(app.ExitCode==3||app.ExitCode==4))return app.ExitCode;
+            if((arg=="--lab-controllers"||arg=="--lab-coop"||arg=="--lab-owned")&&(app.ExitCode==3||app.ExitCode==4))return app.ExitCode;
             if(app.ExitCode!=0)throw new Exception(arg+" exited "+app.ExitCode);
             return 0;
         }
@@ -64,9 +64,10 @@ static class DesktopLab {
                 Console.WriteLine("Private desktop verified: "+name);
                 if(suite=="controllers")return Run("--lab-controllers");
                 else if(suite=="recovery"){Run("--lab-library");Run("--lab-restart");}
+                else if(suite=="lists"){Run("--lab-lists");Run("--lab-lists-restart");}
                 else if(suite=="hub")Run("--lab-hub");
                 else if(suite=="community")Run("--lab-community");
-                else if(suite=="owned")Run("--lab-owned");
+                else if(suite=="owned")return Run("--lab-owned");
                 else{
                     foreach(var check in new[]{"--check-integrated","--check","--check-window","--lab-session","--lab-remote","--lab-hub","--lab-profiles"})Run(check);
                     if(suite=="public")Run("--lab-public");
@@ -88,13 +89,15 @@ static class DesktopLab {
             Environment.SetEnvironmentVariable("LUMA_LAB_COOP",new DirectoryInfo(folder).Name);
             return Run("--lab-"+args[0]);
         }
-        if(args.Length>1||args.Length==1&&Array.IndexOf(new[]{"public","controllers","community","owned","hub","recovery"},args[0])<0||File.Exists("report.log")||Directory.Exists("Preview")&&(args.Length!=1||args[0]!="recovery"))return 2;
+        if(args.Length>1||args.Length==1&&Array.IndexOf(new[]{"public","controllers","community","owned","hub","recovery","lists"},args[0])<0||File.Exists("report.log")||Directory.Exists("Preview")&&(args.Length!=1||args[0]!="recovery"))return 2;
         var old=Desktop();var name="LumaLab"+Guid.NewGuid().ToString("N");
         var desk=CreateDesktop(name,null,IntPtr.Zero,0,0x000F01FF,IntPtr.Zero);
         if(desk==IntPtr.Zero)throw new Win32Exception();
         try{
             Environment.SetEnvironmentVariable(key,name);
             Environment.SetEnvironmentVariable("LUMA_LAB_SUITE",args.Length==1?args[0]:"");
+            if(args.Length==1&&args[0]=="lists")
+                Environment.SetEnvironmentVariable("LUMA_LAB_XBOX_CATALOG_ROOT",Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
             foreach(string v in new[]{"TEMP","TMP","USERPROFILE","APPDATA","LOCALAPPDATA"})
                 Environment.SetEnvironmentVariable(v,Directory.CreateDirectory(Path.Combine(folder,"scratch",v)).FullName);
             string exe=typeof(DesktopLab).Assembly.Location;

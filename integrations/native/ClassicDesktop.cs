@@ -129,6 +129,7 @@ internal sealed partial class ClassicHost {
         win.Content=Canvas();Mount(win);return win;
     }
     void Publish(){
+        if(!test&&!disposed&&bound)OverlayPlayer177(player);
         if(disposed||!bound||onShelf==null)return;
         onShelf(all,order);
     }
@@ -190,25 +191,33 @@ internal sealed partial class ClassicHost {
     }
     sealed class Context {
         internal string id,guid;
+        internal int seat=overlaySeat177;
+        internal NativeCommunity160.Result local177;
         internal Luz.GameData156 sheet;
         internal long seconds,birth,updated;
         internal int process,revision;
         internal bool Matches(Game game,Luz.GameData156 data){
-            return game!=null&&data!=null&&id==game.id&&guid==game.guid&&guid==data.id&&
+            return seat==overlaySeat177&&game!=null&&data!=null&&id==game.id&&guid==game.guid&&guid==data.id&&
                 process>4&&process==data.pid&&birth>0&&birth==data.born;
         }
     }
     static volatile Context running,external;
+    static volatile int overlaySeat177=-1;
+    static void OverlayPlayer177(int seat){
+        if(overlaySeat177==seat)return;
+        overlaySeat177=seat;external=running=null;
+    }
     static int activity,overlayRevision;
-    static Context LoadContext(Game game,int pid,long birth,long seconds){
+    static Context LoadContext(Game game,int pid,long birth,long seconds,int seat,NativeCommunity160.Result local){
         var data=new Context{id=game.id,guid=game.guid,process=pid,birth=birth,seconds=seconds,
+            seat=seat,local177=local,
             revision=Interlocked.Increment(ref overlayRevision),updated=Stopwatch.GetTimestamp()};
         // Local provider snapshots are independent. A missing client must
         // not hide the other parts of the game sheet.
         string description="";
         NativeCommunity160.Result badges=null;
         try{description=ClassicMetadata.Read(game).description;}catch{}
-        try{badges=ClassicCommunity.Awards(game);}catch{}
+        try{badges=seat==0?ClassicCommunity.Awards(game):local;}catch{}
         data.sheet=Luz.GameData156.FromNative161(game,pid,birth,false);
         if(data.sheet!=null)data.sheet.Apply161(game,description,badges,seconds,data.revision);
         return data;
@@ -221,10 +230,12 @@ internal sealed partial class ClassicHost {
             long time;order.played160.TryGetValue(game.id,out time);
             Luz.History159 old;
             if(order.history.TryGetValue(game.id,out old))time+=old.seconds;
-            var pendingContext=new Context{id=game.id,guid=game.guid,process=pid,birth=birth,seconds=time,
+            int seat=player;
+            var local=seat==0?null:ClassicCommunity.LocalProgress177(game,order);
+            var pendingContext=new Context{id=game.id,guid=game.guid,process=pid,birth=birth,seconds=time,seat=seat,local177=local,
                 updated=Stopwatch.GetTimestamp(),revision=Interlocked.Increment(ref overlayRevision)};
             running=pendingContext;
-            var data=await Task.Run(()=>LoadContext(game,pid,birth,time));
+            var data=await Task.Run(()=>LoadContext(game,pid,birth,time,seat,local));
             if(ticket==activity&&!disposed&&running==pendingContext)running=data;
         }catch{}
     }
@@ -245,16 +256,17 @@ internal sealed partial class ClassicHost {
     static int refreshingOverlay;
     internal static void RefreshOverlay(Game game,Luz.GameData156 data){
         if(game==null||data==null||data.id!=game.guid)return;
+        int seat=overlaySeat177;
         var prior=ForProcess(game,data);
         if(prior!=null&&Stopwatch.GetTimestamp()-prior.updated<15L*Stopwatch.Frequency)return;
         if(Interlocked.CompareExchange(ref refreshingOverlay,1,0)!=0)return;
         Task.Run(()=>{
             try{
-                var latest=LoadContext(game,data.pid,data.born,prior==null?-1:prior.seconds);
+                var latest=LoadContext(game,data.pid,data.born,prior==null?-1:prior.seconds,seat,prior==null?null:prior.local177);
                 if(latest.sheet!=null&&prior!=null&&latest.sheet.SameSheet161(prior.sheet))latest.sheet=prior.sheet;
                 // An asynchronous refresh cannot take ownership of a
                 // session that has just ended or switched to another game.
-                if(ForProcess(game,data)==prior)external=latest;
+                if(seat==overlaySeat177&&ForProcess(game,data)==prior)external=latest;
             }catch{}finally{Interlocked.Exchange(ref refreshingOverlay,0);}
         });
     }

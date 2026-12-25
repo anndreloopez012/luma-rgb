@@ -8,6 +8,7 @@ using Keys=System.Windows.Forms.Keys;
 
 internal static partial class NativeStores160 {
     internal static void ListChecks176(Action<bool,string> check){
+        ExtraChecks178(check);
         var sample=Json().Serialize(new{response=new{game_count=4,games=new[]{
             new{appid=17,name="Ignore",url="file:///test"},new{appid=20,name="Another",url=""},
             new{appid=17,name="Duplicate",url=""},new{appid=228980,name="Utility",url=""}}}});
@@ -60,7 +61,17 @@ internal sealed partial class ClassicInstall {
                 check(panel.list.Children.Count<=5&&panel.list.Children.Count>0,"visible command count");
             };
             panel.Downloads();panel.Input(Keys.Down);panel.Input(Keys.Enter);
-            check(panel.page=="catalog"&&panel.rows.Count==5,"recover from downloads");layout();
+            check(panel.page=="catalog"&&panel.rows.Count==6,"recover from downloads");layout();
+            panel.Input(Keys.PageDown);layout();panel.Input(Keys.Enter);layout();
+            check(panel.page=="catalog-epic"&&panel.rows.Count==1,"optional Epic catalog");
+            panel.epic178=new[]{new NativeStores160.Extra178{title=new NativeStores160.Title("Epic","LocalAddon","Demo"),
+                kind="Complemento",parent="Juego base de ejemplo",developer="Estudio"}};
+            panel.Paint(false);panel.Input(Keys.Enter);layout();
+            check(panel.page=="catalog-epic-detail"&&panel.rows.Count==1&&panel.receipts.Count==0&&
+                panel.summary.Children.OfType<TextBlock>().Any(t=>t.Text.Contains("Juego base de ejemplo")),"read-only addon");
+            panel.Input(Keys.Escape);panel.Input(Keys.Escape);
+            check(panel.page=="catalog"&&panel.cursor==5&&panel.receipts.Count==0,"Epic keeps previous selections");
+            panel.Input(Keys.PageUp);
             panel.Input(Keys.Down);panel.Input(Keys.Enter);
             check(panel.page=="catalog-wait","reading only on action");
             int token=panel.version;panel.Input(Keys.Escape);

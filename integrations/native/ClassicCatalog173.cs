@@ -24,15 +24,20 @@ internal static partial class NativeStores160 {
         Func<uint,string,string,string,bool,string> parse=(inner,kind,os,extra,twice)=>{
             const string title="Órbita 3 · 星";
             var utf8=System.Text.Encoding.UTF8;
-            var table=new[]{"appinfo","appid","common","name","type","oslist","parent"};
+            var table=new[]{"appinfo","appid","common","name","type","oslist","parent","config","launch","0","executable"};
             var names=utf8.GetBytes(String.Join("\0",table)+"\0");
             using(var raw=new MemoryStream())
             using(var w=new BinaryWriter(raw)){
                 Action<byte,int> k=(tag,index)=>{w.Write(tag);w.Write(index);};
                 Action<int,string> text=(index,s)=>{k(1,index);w.Write(utf8.GetBytes(s));w.Write((byte)0);};
                 k(0,0);k(2,1);w.Write(inner);k(0,2);text(3,title);text(4,kind);text(5,os);
-                if(extra!="")text(6,extra);if(twice)text(3,title);
-                w.Write(new byte[]{8,8,8});
+                if(extra=="@parent"){k(2,6);w.Write(44);}else if(extra!="")text(6,extra);
+                if(twice)text(3,title);
+                w.Write((byte)8);
+                if(os==""||os=="linux"){
+                    k(0,7);k(0,8);k(0,9);text(10,"bin/example.exe");w.Write(new byte[]{8,8,8});
+                }
+                w.Write(new byte[]{8,8});
                 var value=raw.ToArray();
                 using(var file=new MemoryStream())
                 using(var data=new BinaryWriter(file)){
@@ -40,7 +45,7 @@ internal static partial class NativeStores160 {
                     data.Write(0x0756442A);data.Write(1);data.Write(shard);data.Write(256);
                     data.Write(1);data.Write(84);data.Write(table.Length);data.Write(names.Length);data.Write(20+value.Length);
                     data.Write(0L);data.Write(1);data.Write(0);data.Write(20+value.Length);data.Write(68);
-                    data.Write(new byte[37]);data.Write(1);data.Write(new byte[27]);
+                    data.Write(new byte[37]);data.Write(kind=="Demo"?8:kind=="Beta"?65536:1);data.Write(new byte[27]);
                     data.Write(names);data.Write(new byte[20]);data.Write(value);
                     var games=new Dictionary<uint,string>();file.Position=0;
                     NativeCommunity160.ReadSmartShard(file,new HashSet<uint>{1},shard,Stopwatch.StartNew(),games);
@@ -51,7 +56,10 @@ internal static partial class NativeStores160 {
         return NativeCommunity160.PlayedChecks175()&&parse(1,"Game","macos,windows","",false)=="Órbita 3 · 星"&&
             parse(2,"Game","windows","",false)==""&&parse(1,"DLC","windows","",false)==""&&
             parse(1,"Game","linux,macos","",false)==""&&parse(1,"Game","windows","400",false)==""&&
-            parse(1,"Game","windows","",true)=="";
+            parse(1,"Game","windows","",true)==""&&parse(1,"Game","linux","",false)==""&&
+            parse(1,"Game","","",false)!=""&&parse(1,"Demo","windows","@parent",false)!=""&&
+            parse(1,"Demo","windows","1",false)==""&&parse(1,"Demo","windows","",false)==""&&
+            parse(1,"Beta","windows","44",false)!=""&&parse(1,"Beta","windows","bad",false)=="";
     }
     // Compare the current launchable library with the same machine's optional
     // local migration. Never open the old launcher, print identifiers, compare
@@ -103,6 +111,9 @@ internal static partial class NativeStores160 {
                 direct.Count(x=>x.source==source),reference.Count(x=>x.source==source),
                 missing.Count(x=>x.source==source)-alias,extra.Count(x=>x.source==source)-alias);
         }
+        var side=EpicShelf178();
+        int separate=missing.Count(g=>g.source=="Epic"&&side.Any(e=>e.title.Key==g.id&&e.title.token==g.token&&e.title.name==g.name));
+        Console.WriteLine("Separate Epic information sheets for missing IDs={0}/{1}. Excluded from playable totals.",separate,missing.Count(g=>g.source=="Epic"));
         var unresolved=missing.Where(g=>g.source=="Steam"&&!ClassicArchive.Info(g)).Select(g=>g.token).ToArray();
         int metadata=NativeCommunity160.WindowsMetadata175(unresolved);
         if(xboxMap>=0)Console.WriteLine("Missing Xbox games with two-way Windows metadata only: {0}/{1}. Not added.",xboxMap,missing.Count(g=>g.source=="Xbox")-aliases.Count);

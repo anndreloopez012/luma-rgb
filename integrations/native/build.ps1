@@ -27,6 +27,8 @@ try {
     $refs+="/r:$out\Microsoft.Web.WebView2.Core.dll"
     node integrations/native/home.cjs $out
     if($LASTEXITCODE){throw 'home.cjs'}
+    node integrations/native/dock.cjs "$out\ClassicDock.xaml"
+    if($LASTEXITCODE){throw 'dock.cjs'}
     node integrations/native/rail.cjs "$out\ClassicRail.xaml"
     if($LASTEXITCODE){throw 'rail.cjs'}
     node integrations/native/sky.cjs "$out\ClassicSky.xaml" "$out\ClassicLegacy.cs"
@@ -34,7 +36,7 @@ try {
     node integrations/native/store.cjs "$out\ClassicStoreData.cs"
     if($LASTEXITCODE){throw 'store.cjs'}
     $assets=@('/resource:integrations\playnite\Cosmos.png,Luma.Cosmos.png')
-    foreach($n in 'ClassicRail','ClassicHome','ClassicSky'){$assets+="/resource:$out\$n.xaml,$n.xaml"}
+    foreach($n in 'ClassicRail','ClassicHome','ClassicSky','ClassicDock'){$assets+="/resource:$out\$n.xaml,$n.xaml"}
     $exe=Join-Path $out 'Luma.Native.exe'
     $files=@('src\Desktop\*.cs','src\Controller\GameExit155.cs','integrations\native\*.cs','integrations\playnite\DeepSpace155.cs','integrations\playnite\Accretion151.cs',"$out\ClassicBoot.cs","$out\ClassicPrompts.cs","$out\ClassicLegacy.cs","$out\ClassicStoreData.cs")
     $extra=@()

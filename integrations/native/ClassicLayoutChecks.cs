@@ -45,6 +45,25 @@ internal sealed partial class ClassicHost {
             fit(size);
             var dock=FindVisible<Button>(detail).Where(c=>new[]{"Jugar","Logros","Opciones","Volver a Biblioteca"}.Contains(System.Windows.Automation.AutomationProperties.GetName(c))).ToArray();
             Require(dock.Length==4&&dock.All(c=>inside(c,size)),"detail actions "+size);
+            // Independent contract from Luma's classic detail template. Test
+            // fractional grid widths and the dock's actual client coordinates.
+            var root=Position(surface,view);
+            double zoom=root.Width/1920;
+            double x=90,unit=(1920d-90-88)/1728;
+            var buttons=new[]{"PART_ButtonContext","LumaCenter","PART_ButtonOptions"};
+            for(int i=0;i<3;i++){
+                var control=dock.Single(c=>c.Name==buttons[i]);
+                var rect=Position(control,view);
+                double cell=new[]{350,410,420}[i]*unit;
+                // Get the local button top, excluding only the animated entry offset.
+                double offset=((TranslateTransform)((Grid)control.Parent).RenderTransform).Y;
+                Require(Math.Abs(rect.X-root.X-zoom*x)<1&&Math.Abs(rect.Width-zoom*(cell-32))<1&&
+                    Math.Abs(rect.Top-root.Y-zoom*(898+offset))<1&&Math.Abs(rect.Height-zoom*92)<1,
+                    "classic dock bounds "+i+" at "+size+" got "+rect);
+                var ring=(Border)control.Template.FindName("ring",control);
+                Require(ring!=null&&ring.Opacity==(i==0?1:0)&&control.IsHitTestVisible,"classic focus "+i);
+                x+=cell;
+            }
         }
         Input(System.Windows.Forms.Keys.Escape);Input(System.Windows.Forms.Keys.Y);
         foreach(var size in sizes){

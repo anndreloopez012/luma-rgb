@@ -154,6 +154,15 @@ internal static class ClassicCommunity {
         now.summary=(won<0?"—":won.ToString())+" / "+total+"   ·   "+g.source+(replacing?"   ·   Copia local":"   ·   Resumen importado");
         return now;
     }
+    // Do not read the Windows account's unlocks or imported personal archive
+    // for a separate local player. A missing count is unknown, never zero.
+    internal static Result LocalProgress177(Game game,Luz.NativeOrder159 order){
+        Luz.History159 own;
+        if(game!=null&&order!=null&&order.history.TryGetValue(game.id,out own)&&own.total>0&&
+           own.wins>=0&&own.wins<=own.total)
+            return new Result{unlocked=own.wins,total=own.total,summary=own.wins+" / "+own.total+"   ·   Este perfil"};
+        return new Result{summary="Este perfil aún no tiene datos de logros"};
+    }
     internal static Result Awards(Game g){
         Result result=NativeCommunity160.Awards(g);
         if(g==null)return result;

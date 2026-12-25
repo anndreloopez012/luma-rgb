@@ -47,9 +47,14 @@ internal static partial class NativeStores160 {
     // Catalog metadata can survive sign-out. Treat it as a cache, never as
     // proof of ownership. Require the launcher to validate before installation.
     internal static Dictionary<string,Title> EpicIndex(string text){
-        var tickets=new Dictionary<string,Title>();var ambiguous=new HashSet<string>();
         var json=new JavaScriptSerializer{RecursionLimit=32,MaxJsonLength=24<<20};
         var items=Field(json.Deserialize<Object160>(text),"items") as Object160;
+#if LUMA_PARITY
+        return EpicGames178(items);
+    }
+    static Dictionary<string,Title> EpicGames178(Object160 items){
+#endif
+        var tickets=new Dictionary<string,Title>();var ambiguous=new HashSet<string>();
         if(items==null)return tickets;
         foreach(var entry in items.Take(Limit)){
             var item=Field(entry.Value as Object160,"item")as Object160;
