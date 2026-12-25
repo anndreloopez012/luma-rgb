@@ -2,6 +2,8 @@
 
 **Rama de investigación.** Esta versión usa el motor de catálogo y lanzamiento de Luma, con la composición WPF de la biblioteca clásica. Sigue pendiente la aceptación completa de [los recorridos de uso](PARIDAD.md). El [instalador de ensayo](VALIDACION-179.md) admite únicamente una cuenta limpia de prueba. El cambio de la versión en uso y de su arranque sigue pendiente.
 
+Consulta el [estado de los cinco frentes de la migración](VALIDACION-180.md) para ver los controles, los límites de las pruebas y cómo repetirlas.
+
 ## Qué se conserva
 
 - La cabecera, la identidad del juego, la fila de categorías y las diez carátulas con «Ver todos» proceden de las plantillas de Luma. La cuadrícula muestra 24 títulos por página. Volver desde una ficha mantiene la selección, incluso tras cambiar de título en la ficha.
@@ -30,6 +32,8 @@
 - **Comunidad.** Los avisos sobre amigos de Steam y la presencia en Discord son opcionales. Los logros importados son una copia puntual. El lector de guías conserva la sección y la selección al volver. Los accesos externos no sustituyen los permisos de cada cuenta.
 
 ### Qué se puede demostrar en una instalación aislada
+
+**Descargas** vuelve a detectar transferencias de Steam activas o pausadas sin pedir otra instalación. En **Recuperar biblioteca → Catálogo local de Steam**, marca los títulos que reconozcas y abre **Revisar selección**. Los paquetes pueden corresponder a otros usuarios del equipo.
 
 En **Descargas → Recuperar biblioteca** puedes revisar listas locales antes de confirmarlas. Luma contrasta los identificadores con el catálogo disponible en ese equipo. En Steam admite demos y pruebas para Windows con un producto padre válido. Para los juegos antiguos sin lista de plataformas, comprueba si la ficha de la tienda declara un ejecutable de Windows. Nunca ejecuta ese campo. **Epic → Utilidades y complementos** muestra por separado las aplicaciones, herramientas y complementos vinculados a un juego base. Estas fichas son informativas. La licencia y la disponibilidad se comprueban en cada tienda.
 
