@@ -51,6 +51,57 @@ internal sealed partial class ClassicDetails {
         }finally{view.Close();}
     }
 
+    static void CheckHero179(Grid grid,Action layout,Action<bool,string> verify){
+        var order=new Luz.NativeOrder159();
+        string name=String.Join(" · ",Enumerable.Repeat("Una odisea <Luma> & {Orbit} más allá del horizonte",4));
+        var game=new Game("steam_321",name,"Steam","","",null){token="321"};
+        int taps=0,back=0;
+        var view=new ClassicDetails(grid,null,(item,action)=>{
+            verify(item==game&&action=="favorite","favorito de la ficha actual");
+            taps++;order.Star(item.id);
+        },()=>back++){Preview=true};
+        Func<Grid> hero=()=>(Grid)((StackPanel)view.scroll.Content).Children[0];
+        try{
+            view.Open(game,"game",order);layout();
+            var frame=hero();
+            var header=(Button)frame.FindName("DetailsBack");
+            var block=(Grid)frame.FindName("headline");
+            var title=(TextBlock)frame.FindName("title");
+            var bounds=title.TransformToAncestor(block).TransformBounds(new Rect(title.RenderSize));
+            verify(frame.ActualHeight==440&&header.ActualHeight==106&&block.ActualHeight==291&&
+                   block.ActualWidth==1720&&block.Margin==new Thickness(88,4,112,39),"medidas originales de la cabecera");
+            var icon=(Image)frame.FindName("storeIcon");
+            verify(icon.Source is System.Windows.Media.DrawingImage&&icon.ActualHeight==31&&icon.ActualWidth>0,
+                   "icono de biblioteca integrado");
+            verify(((TextBlock)frame.FindName("statusLabel")).Text=="Sin instalar"&&
+                   ((TextBlock)frame.FindName("genre")).Text=="Juego"&&
+                   ((TextBlock)frame.FindName("year")).Visibility==Visibility.Collapsed,"estado sin género ni año");
+            verify(title.Visibility==Visibility.Visible&&title.Text==name&&title.FontSize==94&&title.LineHeight==110&&
+                   title.Effect is System.Windows.Media.Effects.DropShadowEffect&&
+                   ((Image)frame.FindName("logoArt")).Visibility==Visibility.Collapsed&&
+                   bounds.Width>0&&bounds.Right<=1320.01&&bounds.Top>=-.01&&bounds.Bottom<=block.ActualHeight+.01,
+                   "título largo sin logotipo, escalado y sin recortar");
+            verify(((TextBlock)frame.FindName("heart")).Visibility==Visibility.Collapsed,"favorito inicialmente oculto");
+            view.meta=new ClassicMetadata{genre="Aventura",year="2026"};
+            view.logo=System.Windows.Media.Imaging.BitmapSource.Create(16,8,96,96,
+                System.Windows.Media.PixelFormats.Bgra32,null,new byte[16*8*4],16*4);
+            view.Input(Keys.X);layout();frame=hero();
+            var heart=(TextBlock)frame.FindName("heart");
+            var logo=(Image)frame.FindName("logoArt");
+            verify(taps==1&&view.Starred&&heart.Visibility==Visibility.Visible&&
+                   ((TextBlock)frame.FindName("genre")).Text=="Aventura"&&
+                   ((TextBlock)frame.FindName("year")).Text.Trim()=="·    2026","metadatos y corazón al marcar con X");
+            verify(logo.Source==view.logo&&logo.Visibility==Visibility.Visible&&logo.ActualWidth>0&&
+                   logo.MaxWidth==780&&logo.MaxHeight==232&&((TextBlock)frame.FindName("title")).Visibility==Visibility.Collapsed,
+                   "logotipo tardío sustituye al título");
+            heart.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,0,
+                System.Windows.Input.MouseButton.Left){RoutedEvent=UIElement.MouseLeftButtonUpEvent});
+            layout();
+            verify(taps==2&&!view.Starred&&((TextBlock)hero().FindName("heart")).Visibility==Visibility.Collapsed,"toque en el corazón");
+            ((Button)hero().FindName("DetailsBack")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            verify(!view.Active&&back==1,"volver tocando la cabecera");
+        }finally{view.Close();}
+    }
     internal static void Check(){
         var marks=new[]{"Steam","GOG","Epic","Xbox","Nintendo Switch","Local"}.Select(s=>ClassicRail.Brand(s)).ToArray();
         if(marks.Distinct().Count()!=marks.Length||marks.Any(m=>m==null||m.Bounds.IsEmpty)||ClassicRail.Brand("unknown")!=marks.Last())
@@ -70,6 +121,7 @@ internal sealed partial class ClassicDetails {
         Action layout=()=>{
             grid.Measure(new Size(1920,1080));grid.Arrange(new Rect(0,0,1920,1080));grid.UpdateLayout();
         };
+        CheckHero179(grid,layout,verify);
         view.Open(game,"game",order);
         var playable=(System.Windows.Media.LinearGradientBrush)view.dockButtons[0].Background;
         verify(playable.GradientStops.Count==3&&playable.GradientStops[0].Color.ToString()=="#FF59F8DC","acción Jugar turquesa");
@@ -77,6 +129,8 @@ internal sealed partial class ClassicDetails {
         view.awards=new NativeCommunity160.Result{summary="Prueba local",total=6,unlocked=2,items=Enumerable.Range(0,6)
             .Select(i=>new Award{title="Explorador "+i,detail="Objetivo "+i,unlocked=i<2}).ToArray()};
         view.Draw(false);layout();
+        var hero=(Grid)((StackPanel)view.scroll.Content).Children[0];
+        verify(((TextBlock)hero.FindName("statusLabel")).Text=="Instalado","estado de juego instalado");
         view.SelectBadge177(new Award());verify(view.current.page=="game","medalla anterior ignorada");
         view.SelectBadge177(view.awards.items[4]);layout();
         verify(view.current.page=="awards"&&view.current.at==4&&view.rows[4].item==view.awards.items[4],"mantener medalla elegida");
