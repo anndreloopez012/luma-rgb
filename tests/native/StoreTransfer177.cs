@@ -149,6 +149,33 @@ internal sealed partial class ClassicInstall {
             job.Dispose();
         }
     }
+    static void Discover180(){
+        var steam=new Entry("steam_32","Faro","Steam","","",null){token="32"};
+        string root=Root177.FullName.TrimEnd('\\'),other=Path.Combine(root,"other");
+        string apps=Directory.CreateDirectory(Path.Combine(root,"steamapps")).FullName;
+        string twin=Directory.CreateDirectory(Path.Combine(other,"steamapps")).FullName;
+        string file=Path.Combine(apps,"appmanifest_32.acf");
+        string paused="\"AppState\"\n{\n\"appid\" \"32\"\n\"StateFlags\" \"512\"\n"+
+            "\"BytesToDownload\" \"1000\"\n\"BytesDownloaded\" \"480\"\n}";
+        File.WriteAllText(file,paused);
+        var cards=new[]{steam};
+        Func<NativeStores160.SteamSample[]> read=()=>NativeStores160.OngoingSteam180(cards,root);
+        var found=read();
+        Assert177(found.Length==1&&found[0].paused&&found[0].Percent==48,"paused transfer on disk");
+        Assert177(NativeStores160.OngoingSteam180(new[]{steam,steam},root).Length==0,"ambiguous library");
+        File.WriteAllText(file,paused.Replace("512","1048576"));
+        found=read();
+        Assert177(found.Length==1&&!found[0].paused&&found[0].Percent==48,"active transfer on disk");
+        File.WriteAllText(file,paused.Replace("512","6"));
+        Assert177(read().Length==0,"old data, no current transfer");
+        File.WriteAllText(file,paused.Replace("32","33"));
+        Assert177(read().Length==0,"product mismatch");
+        File.WriteAllText(file,paused);
+        File.WriteAllText(Path.Combine(apps,"libraryfolders.vdf"),"\"path\" \""+other.Replace(@"\",@"\\")+"\"");
+        File.WriteAllText(Path.Combine(twin,"appmanifest_32.acf"),paused);
+        Assert177(read().Length==0,"same manifest in two volumes");
+        Console.WriteLine("PASS Steam passive discovery across 2 library directories, paused, active, stale and conflicting IDs");
+    }
     [STAThread] static int Main(string[] args){
         try{
             Assert177(Regex.IsMatch(Root177.Name,@"\Atransfer-[0-9a-f]{32}\z")&&Root177.Parent.Name=="build"&&
@@ -156,6 +183,7 @@ internal sealed partial class ClassicInstall {
             if(args.Length==2&&args[0]=="--fetch")return Worker177(int.Parse(args[1]));
             Assert177(args.Length==0&&!Directory.Exists(Path.Combine(Root177.FullName,App177)),"fresh build");
             Directory.CreateDirectory(Path.Combine(Root177.FullName,App177));
+            Discover180();
             int refresh=0;
             using(var ui=new ClassicInstall(new Grid(),()=>{},()=>refresh++,s=>{},true)){
                 Attempt177(ui,0,2*Block177);

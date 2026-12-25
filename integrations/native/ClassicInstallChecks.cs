@@ -62,6 +62,27 @@ internal sealed partial class ClassicInstall {
         expect(nowPlaying.tracked&&nowPlaying.stalled&&nowPlaying.Status=="Sin cambios","no false progress");
         nowPlaying.Update(now.AddMinutes(5),false,sample(1024,421));
         expect(nowPlaying.percent==42&&!nowPlaying.stalled,"sub-percent progress");
+        using(var restart=new ClassicInstall(new Grid(),()=>{},()=>{},s=>{},true,()=>{})){
+            var cards=new[]{steam};
+            restart.library180=()=>cards;
+            restart.Downloads();
+            int ticket=restart.version;
+            var seen=new[]{sample(512,480)};
+            restart.ApplySteam180(ticket-1,cards,seen);
+            restart.ApplySteam180(ticket,cards.ToArray(),seen);
+            restart.ApplySteam180(ticket,cards,new[]{sample(6,420),sample(4,500),sample(1024,1100)});
+            expect(restart.receipts.Count==0,"stale scan or stale byte totals");
+            restart.Input(Keys.Down);
+            string command=restart.rows[restart.cursor].name;
+            restart.ApplySteam180(ticket,cards,seen);
+            restart.ApplySteam180(ticket,cards,seen);
+            expect(restart.receipts.Count==1&&restart.receipts[0].state==State.Paused&&
+                restart.receipts[0].percent==48&&restart.rows[restart.cursor].name==command,"resume desk and preserve focus");
+            restart.Input(Keys.Up);restart.Input(Keys.Up);restart.Input(Keys.Enter);
+            expect(restart.page=="receipt"&&restart.selected.job==null,"observed transfer only");
+            restart.Input(Keys.Escape);
+            expect(restart.page=="desk"&&restart.receipts.Count==1,"receipt returns to desk");
+        }
         using(var monitor=new ClassicInstall(new Grid(),()=>{},()=>{},s=>{},true)){
             var foreign=NativeStores160.ReadSteamSample(acf(512,480).Replace("32","33"),"33");
             expect(!monitor.AttachSteam(steam,foreign),"foreign manifest");

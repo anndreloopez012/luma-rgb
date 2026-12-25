@@ -105,6 +105,7 @@ internal sealed partial class ClassicHost:IDisposable {
         InitPanels();
         launch=new ClassicLaunch(surface,Return);
         installs=new ClassicInstall(surface,Return,Refresh,Notice,test,()=>OpenGrid(Collection("Por instalar"),0,"Por instalar",false));
+        installs.library180=()=>all;
     }
     string lastSkin="";
     void RefreshLook(){

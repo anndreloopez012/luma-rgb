@@ -40,7 +40,7 @@ internal static partial class NativeStores160 {
     internal sealed class SteamSample {
         internal string app,label;
         internal long done,total;
-        internal bool paused,staging;
+        internal bool paused,staging,transferring;
         internal int Percent{get{return total>0?(int)(done*100m/total):-1;}}
     }
     internal static SteamSample ReadSteamSample(string text,string expected){
@@ -52,7 +52,8 @@ internal static partial class NativeStores160 {
         };
         long flags=number("StateFlags");
         if(number("appid").ToString(System.Globalization.CultureInfo.InvariantCulture)!=expected||flags<=1)return null;
-        var sample=new SteamSample{app=expected,paused=(flags&512)!=0};
+        var sample=new SteamSample{app=expected,paused=(flags&512)!=0,
+            transferring=(flags&(512|1024|1048576|2097152|4194304))!=0};
         if(flags==4){sample.label="Steam indica instalación completa. Actualiza la biblioteca.";return sample;}
         long count=number("BytesToDownload"),done=number("BytesDownloaded");
         if(count<=0||done<0||done>count){sample.label="Steam está procesando una instalación.";return sample;}

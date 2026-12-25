@@ -109,6 +109,7 @@ internal sealed partial class ClassicInstall:IDisposable {
     internal void Downloads(){
         if(disposed||savingList)return;
         ++version;listReview=null;selected=null;page="desk";game=null;cover.Source=null;cursor=first=0;Paint(true);
+        if(!test&&library180!=null)ResumeSteam180(version);
     }
     bool EpicBusy(){return receipts.Any(r=>r.job!=null&&r.busy);}
     internal async void Open(Entry item){

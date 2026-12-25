@@ -23,6 +23,7 @@ internal static partial class NativeStores160 {
                 throw new InvalidDataException("Invalid local catalog identity");
         }
         Console.WriteLine("LOCAL CATALOG | imported cards=off | store clients not launched | licenses not checked");
+        Console.WriteLine("Steam | observable transfers on disk="+OngoingSteam180(cards,SteamRoot()).Length);
         foreach(string store in new[]{"Steam","Epic","Xbox","GOG"}){
             var selection=cards.Where(c=>c.source==store).ToArray();
             var sample=selection.Take(3).ToArray();
