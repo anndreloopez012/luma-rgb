@@ -133,6 +133,7 @@ internal sealed partial class ClassicHost {
                     }
                     lastGameFocus=wait.ElapsedMilliseconds;
                     playing179=new Playing179(g,actual,p.Id,p.StartTime.ToUniversalTime().Ticks);
+                    ActiveButton179();
                     launch.Success(ticket);Observed(g.id);
                     if(onRunning!=null)onRunning(g,p.Id,p.StartTime.ToUniversalTime().Ticks);
                     PrepareGame(g,p.Id,p.StartTime.ToUniversalTime().Ticks);
@@ -148,7 +149,7 @@ internal sealed partial class ClassicHost {
                                 lastGameFocus=wait.ElapsedMilliseconds;
                                 if(playing179!=null&&playing179.window!=handle&&!playing179.Matches()){
                                     var candidate=new Playing179(g,handle,p.Id,p.StartTime.ToUniversalTime().Ticks);
-                                    if(candidate.Matches()){Detach179();playing179=candidate;}
+                                    if(candidate.Matches()){Detach179();playing179=candidate;ActiveButton179();}
                                 }
                             }
                         }

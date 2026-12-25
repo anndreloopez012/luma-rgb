@@ -101,9 +101,12 @@ internal sealed partial class ClassicHost {
             Require(active!=null&&active.pid==pid&&active.born==born&&active.window==hwnd,"session pinned to the original window");
             Require(!new Playing179(game,library,pid,born).Matches()&&!new Playing179(game,hwnd,pid,born+1).Matches(),
                 "reject unrelated window and wrong creation time");
+            var play=Part<System.Windows.Controls.Button>("PART_ButtonPlay");
+            Require(play.Content as string=="Reanudar"&&ResumeSession179(game),"X resumes the active match");
             CheckEnd179(child,game);
             await run;
             Require(!active.Matches()&&Running179==null&&!anyPanel,"no stale command after exit");
+            Require(play.Content as string=="Jugar"&&!ResumeSession179(game),"launch action restored on exit");
             Require(child.HasExited&&child.ExitCode==0&&owner()==IntPtr.Zero,"child finished");
         }
         Require(ClassicRemote.Active(game.file,pid,born)==null&&started==1&&ended==1&&detached,"detach expired identity");

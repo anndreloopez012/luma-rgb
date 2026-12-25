@@ -242,6 +242,7 @@ internal sealed partial class ClassicHost:IDisposable {
         Part<Grid>("LumaMoreHero131").Visibility=more?Visibility.Visible:Visibility.Collapsed;
         Part<TextBlock>("LumaMoreCount131").Text=visible.Length+" juegos";
         Part<Button>("PART_ButtonPlay").Visibility=game!=null&&game.start!=null?Visibility.Visible:Visibility.Collapsed;
+        ActiveButton179();
         Part<Button>("PART_ButtonInstall").Visibility=game!=null&&!ClassicArchive.Info(game)&&game.start==null?Visibility.Visible:Visibility.Collapsed;
         surface.Resources.Remove("LumaLogo");
         Part<Image>("wordmark").Effect=null;
@@ -386,6 +387,7 @@ internal sealed partial class ClassicHost:IDisposable {
         }
         if(ClassicArchive.Info(game)&&(action=="play"||action.StartsWith("install")||action=="xbox-confirmed"))action="details";
         if(action=="install-options"){installs.Open(game);Motion();return;}
+        if(action=="play"&&ResumeSession179(game))return;
         if(action=="play"&&game.start==null)action="install";
         if(action=="play"||action=="install-confirmed"||action=="xbox-confirmed"){
             if(!test)Dispatch(game,action);

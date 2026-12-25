@@ -75,6 +75,26 @@ internal sealed partial class ClassicHost {
             }catch{return false;}
         }
     }
+    // The card remains usable after Alt+Tab. A second X can only resume
+    // the same verified game, never start another copy of its executable.
+    void ActiveButton179(){
+        if(disposed||surface==null)return;
+        var activeGame=playing179;
+        var button=Part<Button>("PART_ButtonPlay");
+        bool same=activeGame!=null&&!activeGame.finished&&chosen!=null&&chosen.id==activeGame.game.id;
+        string label=same?"Reanudar":"Jugar";
+        button.Content=label;
+        System.Windows.Automation.AutomationProperties.SetName(button,label);
+        System.Windows.Automation.AutomationProperties.SetItemStatus(button,same?"En partida":"");
+    }
+    bool ResumeSession179(Game game){
+        if(!pending||game==null||game.start==null)return false;
+        var session=Running179;
+        if(session==null){Announce("Comprobando la partida en curso…");return true;}
+        if(session.game.id!=game.id){Side(false);return true;}
+        if(!test)Luz.Resume179(session.window);
+        return true;
+    }
     internal Func<bool> overlayOwns179;
     Playing179 playing179;
     Playing179 asking179;
@@ -85,7 +105,7 @@ internal sealed partial class ClassicHost {
     }
     void Detach179(){
         if(playing179==null)return;
-        playing179.finished=true;playing179=null;asking179=null;
+        playing179.finished=true;playing179=null;asking179=null;ActiveButton179();
         if(!disposed&&toolOpen&&(menu=="finish"||menu=="quick"||menu=="menu"||menu=="game"))HideTools();
     }
     void Back179(){
@@ -121,7 +141,7 @@ internal sealed partial class ClassicHost {
             return;
         }
         if(runningGame==null)return;
-        if(page=="game"&&runningGame.game!=(details.Active?target:grid.Active?grid.Current:chosen))return;
+        if(page=="game"&&(details.Active?target:grid.Active?grid.Current:chosen).id!=runningGame.game.id)return;
         var identity=new DockPanel{Margin=new Thickness(18,0,12,17)};
         var cover=Cover(runningGame.game);
         if(cover!=null){

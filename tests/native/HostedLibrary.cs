@@ -189,11 +189,21 @@ static class HostedLibrary {
             if(background){
                 var orbit=AutomationElement.FromHandle(game.MainWindowHandle);
                 var state=(WindowPattern)orbit.GetCurrentPattern(WindowPattern.Pattern);
-                state.SetWindowVisualState(WindowVisualState.Minimized);
-                Wait(app,"background fixture with library in front",()=>
-                    !game.HasExited&&state.Current.WindowVisualState==WindowVisualState.Minimized&&
-                    GetForegroundWindow()==new IntPtr(window.Current.NativeWindowHandle)?window:null);
-                Thread.Sleep(600);
+                for(int round=0;round<2;round++){
+                    state.SetWindowVisualState(WindowVisualState.Minimized);
+                    Wait(app,"background fixture with library in front",()=>
+                        !game.HasExited&&state.Current.WindowVisualState==WindowVisualState.Minimized&&
+                        GetForegroundWindow()==new IntPtr(window.Current.NativeWindowHandle)?window:null);
+                    Thread.Sleep(600);
+                    if(play.Current.Name!="Reanudar"||play.Current.ItemStatus!="En partida")throw new Exception("Active game not identified");
+                    if(round!=0)break;
+                    Click(play);
+                    Wait(app,"resume same window and PID from the selected tile",()=>
+                        !game.HasExited&&GetForegroundWindow()==game.MainWindowHandle&&
+                        state.Current.WindowVisualState!=WindowVisualState.Minimized?window:null);
+                    Thread.Sleep(650);
+                    if(Process.GetProcessesByName("Orbit01").Length!=1)throw new Exception("Duplicate launch");
+                }
             }else{
                 Panel(app,game,"Quick","Luma · Ajustes rápidos");
                 Thread.Sleep(550);
@@ -203,6 +213,7 @@ static class HostedLibrary {
             ExitFromQuick(app,game);
         }
         Wait(app,"foreground returned to library",()=>GetForegroundWindow()==new IntPtr(window.Current.NativeWindowHandle)?window:null);
+        Wait(app,"button returned to Play",()=>play.Current.Name=="Jugar"?play:null);
         var history=Path.Combine(folder,"Preview","player-1.json");
         Wait(app,"play time saved on exit",()=>{
             if(!File.Exists(history))return null;
