@@ -226,16 +226,33 @@ internal sealed partial class ClassicDetails {
     // Same three clocks as the original detail template. Preserve the timeline
     // across asynchronous artwork and progress changes, including a late redraw.
     readonly System.Diagnostics.Stopwatch reveal177=new System.Diagnostics.Stopwatch();
-    void Rise177(FrameworkElement element,int distance,int travel,double braking,int fade,double start,double accel=0){
+    // Construct the pair from a single timestamp. The off-screen comparison
+    // can seek the same timelines without changing system motion preferences.
+    static DoubleAnimation[] Entry177(string name,TimeSpan elapsed){
+        int distance,travel,fade;
+        double braking,start=0,accel=0;
+        switch(name){
+            case "actions":distance=19;travel=240;braking=.91;fade=190;start=.25;break;
+            case "summary":distance=27;travel=310;braking=.93;fade=285;break;
+            case "headline":distance=27;travel=240;braking=.9;fade=270;accel=.8;break;
+            default:throw new InvalidOperationException("Unexpected detail entrance");
+        }
+        if(elapsed.TotalMilliseconds>=Math.Max(travel,fade))return null;
+        return new[]{
+            new DoubleAnimation(start,1,TimeSpan.FromMilliseconds(fade)){
+                BeginTime=-elapsed,AccelerationRatio=accel,FillBehavior=FillBehavior.Stop},
+            new DoubleAnimation(distance,0,TimeSpan.FromMilliseconds(travel)){
+                BeginTime=-elapsed,DecelerationRatio=braking,FillBehavior=FillBehavior.Stop}
+        };
+    }
+    void Rise177(FrameworkElement element){
         if(!reveal177.IsRunning)return;
-        var elapsed=reveal177.Elapsed;
-        if(elapsed.TotalMilliseconds>=Math.Max(travel,fade))return;
+        var pair=Entry177(element.Name,reveal177.Elapsed);
+        if(pair==null)return;
         var transform=new TranslateTransform();
         element.RenderTransform=transform;
-        transform.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(distance,0,TimeSpan.FromMilliseconds(travel)){
-            BeginTime=-elapsed,DecelerationRatio=braking,FillBehavior=FillBehavior.Stop});
-        element.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(start,1,TimeSpan.FromMilliseconds(fade)){
-            BeginTime=-elapsed,AccelerationRatio=accel,FillBehavior=FillBehavior.Stop});
+        transform.BeginAnimation(TranslateTransform.YProperty,pair[1]);
+        element.BeginAnimation(UIElement.OpacityProperty,pair[0]);
     }
     void Draw(bool enter){
         if(!Active)return;
@@ -428,7 +445,7 @@ internal sealed partial class ClassicDetails {
             brand.Visibility=Visibility.Collapsed;
             ((TextBlock)hero.FindName("title")).Visibility=Visibility.Visible;
         }
-        Rise177(headline,27,240,.9,270,0,.8);
+        Rise177(headline);
         var split=new Grid{Margin=new Thickness(88,23,72,42)};
         split.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.85,GridUnitType.Star)});
         split.ColumnDefinitions.Add(new ColumnDefinition());
@@ -440,10 +457,10 @@ internal sealed partial class ClassicDetails {
         var aura=new RadialGradientBrush{Center=new Point(.25,0),GradientOrigin=new Point(.25,0),RadiusX=.69,RadiusY=1,
             GradientStops={new GradientStop(Color.FromArgb(41,21,145,183),0),new GradientStop(Color.FromArgb(23,80,137,255),.48),
                 new GradientStop(Color.FromArgb(0,80,137,255),1)}};
-        var summary=new Grid{Children={new Border{Height=562,Margin=new Thickness(0,0,0,-562),
+        var summary=new Grid{Name="summary",Children={new Border{Height=562,Margin=new Thickness(0,0,0,-562),
             VerticalAlignment=VerticalAlignment.Top,Background=aura},split}};
         body.Children.Add(summary);
-        Rise177(summary,27,310,.93,285,0);
+        Rise177(summary);
         if(meta!=null&&!String.IsNullOrWhiteSpace(meta.description)){
             main.Children.Add(Label("Acerca del juego",39,Paper,true));
             var text=Label(meta.description,30,ColorOf(0xd3dfec),false,true);
@@ -550,7 +567,7 @@ internal sealed partial class ClassicDetails {
         bool tool=ClassicArchive.Info(game);
         dock.DataContext=new {IsInstalled=Installed||tool,IsTool=tool};
         var actions=(Grid)dock.FindName("actions");
-        Rise177(actions,19,240,.91,190,.25);
+        Rise177(actions);
         string[] names={"PART_ButtonContext","LumaCenter","PART_ButtonOptions"};
         for(int i=0;i<names.Length;i++){
             int n=i;

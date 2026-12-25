@@ -13,10 +13,12 @@ rama actual. El código de referencia se genera con integrations/playnite/detail
 del repositorio. Nunca arranca Playnite ni llama al punto de entrada de Luma.
 Solo se crean registros ficticios en memoria, sin catálogos ni cuentas reales.
 
-Mide los 844800 píxeles de cada cabecera en reposo, incluidos los canales alfa.
+Mide los 844800 píxeles de cada cabecera, incluido el canal alfa. Compara las
+seis curvas de entrada con relojes WPF controlados y captura el título animado
+a los 60, 120 y 180 ms. No cambia las preferencias de movimiento de Windows.
 Ambos lados reciben los mismos textos, la geometría de la tienda y un fondo
-estático. La prueba no cubre el cielo animado, transiciones, imágenes de juegos
-reales, sombras adaptativas, estilos globales de otro anfitrión ni otras vistas.
+estático. La prueba no cubre el cielo animado, el tiempo real de carga, los FPS,
+imágenes de juegos reales, sombras adaptativas, estilos globales ni otras vistas.
 Guarda los pares reference-*.png y native-*.png en una carpeta de ensayo única.
 Un solo píxel distinto hace fallar la prueba.
 #>
@@ -60,13 +62,20 @@ const original = x.slice(start, end)
   .replace('<Grid Height="440"','<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Height="440"');
 if (original.includes('<FadeImage') || !original.includes('x:Name="headline"')) throw Error('Unexpected reference');
 fs.writeFileSync(process.argv[2],original,'utf8');
-'@ | node - (Join-Path $lab 'reference.xaml')
+const names = ['actions','rise','summary','reveal','headline','lift'];
+const animations = (x.match(/<DoubleAnimation\s+[^>]*\/>/g)||[])
+  .filter(line=>names.some(name=>line.includes('Storyboard.TargetName="'+name+'"')));
+if (animations.length!==6) throw Error('Entry animation count changed');
+fs.writeFileSync(process.argv[3],'<Storyboard xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">'+
+  animations.join('\n')+'</Storyboard>','utf8');
+'@ | node - (Join-Path $lab 'reference.xaml') (Join-Path $lab 'curves.xaml')
     if($LASTEXITCODE){throw 'Cannot build the independent reference.'}
 }finally{Pop-Location}
 # Isolate the .NET Framework host so assembly resolution is scoped to this
 # build. LoadContent and RenderTargetBitmap do not require a visible Window.
 @'
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -74,6 +83,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
 static class DetailHeroLab {
@@ -81,6 +91,84 @@ static class DetailHeroLab {
     const BindingFlags Instance=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
     const BindingFlags Static=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static;
     static readonly Assembly Host=Assembly.LoadFrom("Luma.Native.exe");
+    static readonly Dictionary<string,DoubleAnimation> Curves=new Dictionary<string,DoubleAnimation>();
+    static readonly MethodInfo Entry=Host.GetType("ClassicDetails",true).GetMethod("Entry177",Static);
+
+    static DoubleAnimation[] NativePair(string target,int elapsed){
+        return (DoubleAnimation[])Entry.Invoke(null,new object[]{target,TimeSpan.FromMilliseconds(elapsed)});
+    }
+    // Apply to real WPF dependency properties. Seek without a dispatcher
+    // pump or sleeping and compare the computed properties, not just the keys.
+    sealed class Pair {
+        readonly Grid Element;
+        readonly TranslateTransform shift=new TranslateTransform();
+        readonly ClockGroup clocks;
+        public Pair(Grid element,DoubleAnimation alpha,DoubleAnimation y){
+            Element=element;
+            Element.RenderTransform=shift;
+            // Seek the parent, never the two children directly. Seeking a
+            // root animation would discard its negative BeginTime on redraw.
+            var pair=new ParallelTimeline{Duration=TimeSpan.FromMilliseconds(500)};
+            pair.Children.Add(alpha);
+            pair.Children.Add(y);
+            clocks=(ClockGroup)pair.CreateClock(true);
+            Element.ApplyAnimationClock(UIElement.OpacityProperty,(AnimationClock)clocks.Children[0]);
+            shift.ApplyAnimationClock(TranslateTransform.YProperty,(AnimationClock)clocks.Children[1]);
+        }
+        public Point Seek(int ms){
+            var tick=TimeSpan.FromMilliseconds(ms);
+            clocks.Controller.SeekAlignedToLastTick(tick,TimeSeekOrigin.BeginTime);
+            return new Point(Element.Opacity,shift.Y);
+        }
+    }
+    static void RequireSame(Point actual,Point expected,string label){
+        if(!(Math.Abs(actual.X-expected.X)<1e-9&&Math.Abs(actual.Y-expected.Y)<1e-9))
+            throw new InvalidDataException(label+" native="+actual+" reference="+expected);
+    }
+    static void CheckMotion(){
+        var storyboard=(Storyboard)XamlReader.Parse(File.ReadAllText("curves.xaml"));
+        foreach(DoubleAnimation animation in storyboard.Children)
+            Curves.Add(Storyboard.GetTargetName(animation),animation);
+        int samples=0,late=0;
+        foreach(string target in new[]{"actions","summary","headline"}){
+            var opacity=Curves[target];
+            var y=Curves[target=="actions"?"rise":target=="summary"?"reveal":"lift"];
+            if(Storyboard.GetTargetProperty(opacity).Path!="Opacity"||Storyboard.GetTargetProperty(y).Path!="Y")
+                throw new InvalidDataException("Unexpected target property");
+            var expected=new Pair(new Grid(),opacity,y);
+            var timelines=NativePair(target,0);
+            var actual=new Pair(new Grid(),timelines[0],timelines[1]);
+            int duration=(int)Math.Max(opacity.Duration.TimeSpan.TotalMilliseconds,y.Duration.TimeSpan.TotalMilliseconds);
+            if(NativePair(target,duration)!=null)throw new InvalidDataException("Expired animation restarted");
+            int count=0;
+            for(int ms=0;ms<=320;ms+=5){
+                Point sample=expected.Seek(ms);
+                if(ms==0)RequireSame(sample,new Point(opacity.From.Value,y.From.Value),"Initial value "+target);
+                if(ms==60&&!(sample.X>opacity.From&&sample.X<1&&sample.Y>0&&sample.Y<y.From))
+                    throw new InvalidDataException("Inactive animation clock");
+                if(ms==320)RequireSame(sample,new Point(1,0),"Final value "+target);
+                RequireSame(actual.Seek(ms),sample,target+" @ "+ms);
+                samples+=2;count++;
+            }
+            // A slow image or metadata result rebuilds the view mid-transition.
+            // One of the two timelines may already be at its base value.
+            foreach(int elapsed in new[]{37,205,255,299}){
+                var resumed=NativePair(target,elapsed);
+                if(resumed==null){
+                    if(elapsed<duration)throw new InvalidDataException("Premature end");
+                    continue;
+                }
+                var refresh=new Pair(new Grid(),resumed[0],resumed[1]);
+                for(int offset=0;offset+elapsed<=320;offset+=10){
+                    RequireSame(refresh.Seek(offset),expected.Seek(offset+elapsed),target+" redraw "+elapsed+"+"+offset);
+                    late+=2;
+                }
+            }
+            Console.WriteLine("PASS "+target+" / "+Storyboard.GetTargetName(y)+": "+count+" paired opacity/Y samples");
+        }
+        Console.WriteLine("PASS "+samples+" native property values vs original XAML, 0-320 ms.");
+        Console.WriteLine("PASS "+late+" property values after late artwork and metadata redraws.");
+    }
 
     static object New(string type,params object[] args){
         return Activator.CreateInstance(Host.GetType(type,true),Instance,null,args,null);
@@ -100,7 +188,7 @@ static class DetailHeroLab {
         bitmap.CopyPixels(buf,Width*4,0);
         return buf;
     }
-    static byte[] Native(string sample,string name,bool star,ImageSource logo){
+    static byte[] Native(string sample,string name,bool star,ImageSource logo,int ms){
         var game=New("NativeLibrary159+Entry","steam_321",name,"Steam","","",null);
         var order=New("Luz+NativeOrder159");
         if(star)order.GetType().GetMethod("Star",Instance).Invoke(order,new object[]{"steam_321"});
@@ -117,10 +205,15 @@ static class DetailHeroLab {
             ((Stopwatch)type.GetField("reveal177",Instance).GetValue(view)).Reset();
             type.GetMethod("Draw",Instance).Invoke(view,new object[]{false});
             var scroll=(ScrollViewer)type.GetField("scroll",Instance).GetValue(view);
-            return Render((Grid)((StackPanel)scroll.Content).Children[0],"native-"+sample+".png");
+            var frame=(Grid)((StackPanel)scroll.Content).Children[0];
+            if(ms>=0){
+                var pair=NativePair("headline",0);
+                new Pair((Grid)frame.FindName("headline"),pair[0],pair[1]).Seek(ms);
+            }
+            return Render(frame,"native-"+sample+".png");
         }finally{type.GetMethod("Close",Instance).Invoke(view,null);}
     }
-    static byte[] Reference(string sample,string name,bool star,ImageSource logo){
+    static byte[] Reference(string sample,string name,bool star,ImageSource logo,int ms){
         var frame=(Grid)XamlReader.Parse(File.ReadAllText("reference.xaml"));
         var shape=(Geometry)Host.GetType("ClassicRail",true).GetMethod("Brand",Static).Invoke(null,new object[]{"Steam"});
         var brand=new DrawingImage(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(234,246,255)),null,shape));
@@ -136,20 +229,26 @@ static class DetailHeroLab {
             ((Image)frame.FindName("logoArt")).Visibility=Visibility.Collapsed;
         }
         if(!star)((TextBlock)frame.FindName("heart")).Visibility=Visibility.Collapsed;
+        if(ms>=0)new Pair((Grid)frame.FindName("headline"),Curves["headline"],Curves["lift"]).Seek(ms);
         var png=Render(frame,"reference-"+sample+".png");
         if(logo!=null&&((Image)frame.FindName("logoArt")).Source==null||
            logo==null&&((TextBlock)frame.FindName("title")).Text!=name)
             throw new InvalidDataException("Empty reference");
         return png;
     }
-    static int Compare(string sample,string name,bool star,ImageSource logo){
-        var native=Native(sample,name,star,logo);
-        var expected=Reference(sample,name,star,logo);
+    static byte[] lastFrame;
+    static int Compare(string sample,string name,bool star,ImageSource logo,int ms=-1){
+        var native=Native(sample,name,star,logo,ms);
+        var expected=Reference(sample,name,star,logo,ms);
         int header=0,title=0;
+        int motion=0;
         for(int i=0;i<native.Length;i+=4){
+            if(ms>=0&&i>=Width*Header*4&&BitConverter.ToInt32(native,i)!=BitConverter.ToInt32(lastFrame,i))motion++;
             if(BitConverter.ToInt32(native,i)==BitConverter.ToInt32(expected,i))continue;
             if(i<Width*Header*4)header++;else title++;
         }
+        if(sample=="favorite"||ms>=0)lastFrame=native;
+        if(ms>=0&&motion==0)throw new InvalidDataException("Animated frame did not change");
         Console.WriteLine("{0} / pixels changed, bar {1}, headline {2}, full {3}/{4}",sample,header,title,header+title,Width*Height);
         return header+title;
     }
@@ -157,6 +256,7 @@ static class DetailHeroLab {
         try{
             Host.GetType("ClassicDetails",true).GetMethod("Check",Static).Invoke(null,null);
             Console.WriteLine("PASS native details interaction checks");
+            CheckMotion();
             string name="En el horizonte de un planeta lejano El camino de las estrellas "+
                 "La esperanza del último verano Dentro de la bruma y más allá";
             var logo=new DrawingImage(new GeometryDrawing(Brushes.LightBlue,new Pen(Brushes.Yellow,4),
@@ -164,6 +264,7 @@ static class DetailHeroLab {
             int diff=Compare("short","Una historia de Luma",false,null);
             diff+=Compare("favorite",name,true,null);
             diff+=Compare("logo",name,true,logo);
+            foreach(int ms in new[]{60,120,180})diff+=Compare("time-"+ms,name,true,null,ms);
             return diff==0?0:1;
         }catch(Exception ex){Console.Error.WriteLine(ex);return 2;}
     }
