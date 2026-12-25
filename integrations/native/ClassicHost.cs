@@ -98,7 +98,7 @@ internal sealed partial class ClassicHost:IDisposable {
         library.MouseLeftButtonUp+=delegate{Gallery(false);};
         Part<Grid>("LumaMoreHero131").MouseLeftButtonUp+=delegate{Gallery(false);};
         clock.Interval=TimeSpan.FromSeconds(8);
-        clock.Tick+=delegate{Time();};
+        clock.Tick+=delegate{Time();if(details!=null)details.CheckSocial180();};
         message.Interval=TimeSpan.FromSeconds(4);
         message.Tick+=delegate{message.Stop();Part<TextBlock>("PART_ElemProgressIndicator").Visibility=Visibility.Collapsed;};
         Time();if(!test)clock.Start();

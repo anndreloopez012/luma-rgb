@@ -87,8 +87,7 @@ internal sealed partial class ClassicDetails {
                     bool command=registered&&item.perform!=null;
                     if(friends&&current.filter!=0){
                         bool chat=item.action=="steam.chat";
-                        bool playing=chat&&(item.detail.Contains("Jugando a ")||item.detail.Contains("En partida"));
-                        if(current.filter==1&&!playing||current.filter==2&&!(playing||chat&&item.detail.Contains("En línea"))||current.filter==3&&chat)continue;
+                        if(current.filter==1&&!(chat&&item.ingame)||current.filter==2&&!(chat&&item.online)||current.filter==3&&chat)continue;
                     }
                     if(!friends&&current.filter!=0&&(registered||item.unlocked!=(current.filter==2)))continue;
                     if(!command&&(friends||registered)){

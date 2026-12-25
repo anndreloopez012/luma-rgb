@@ -72,6 +72,18 @@ internal sealed class ClassicActivity {
         return list.ToArray();
     }
     internal static void Check(){
+        var modern=System.Net.SecurityProtocolType.Tls12;
+        if(NativeCommunity160.SocialProtocols180(0)!=0||
+            NativeCommunity160.SocialProtocols180((System.Net.SecurityProtocolType)192)!=modern||
+            NativeCommunity160.SocialProtocols180(modern)!=modern||
+            (int)NativeCommunity160.SocialProtocols180((System.Net.SecurityProtocolType)12288)!=12288)
+            throw new InvalidOperationException("Unexpected transport policy");
+        var now=DateTime.UtcNow;
+        var presence=new Result{socialOwner=1,validUntil=now.AddSeconds(30)};
+        if(ClassicDetails.OldSocial180(presence,1,now)||!ClassicDetails.OldSocial180(presence,0,now)||
+           !ClassicDetails.OldSocial180(presence,2,now)||!ClassicDetails.OldSocial180(presence,1,now.AddSeconds(30))||
+           ClassicDetails.OldSocial180(new Result{socialOwner=1},1,now))
+            throw new InvalidOperationException("Stale social card");
         var contact=new Friend{id="1",name="J1",online=true,state="En línea"};
         var playing=new Friend{id="1",name="J1",online=true,ingame=true,state="Jugando a Demo"};
         var state=new Dictionary<string,Friend>();
@@ -98,6 +110,32 @@ internal sealed partial class ClassicDetails {
     internal Action<string> Activity{get;set;}
     ClassicActivity activity;
     internal void DisposeActivity(){if(activity!=null)activity.Stop();}
+    internal static bool OldSocial180(Result data,uint owner,DateTime now){
+        return data!=null&&(data.socialOwner!=owner||data.validUntil!=DateTime.MinValue&&
+            (now>=data.validUntil||now<data.validUntil.AddMinutes(-2)));
+    }
+    bool checkingSocial180;
+    // The clock already runs on the library dispatcher. No new polling
+    // thread or external request when public monitoring is disabled.
+    internal async void CheckSocial180(){
+        if(Preview||checkingSocial180||invoking||!Active||current.page!="friends"||social==null)return;
+        int ticket=epoch;
+        var old=social;
+        checkingSocial180=true;
+        try{
+            var owner=await Task.Run(()=>NativeCommunity160.ActiveSteam());
+            if(ticket!=epoch||!Active||social!=old||invoking||!OldSocial180(old,owner,DateTime.UtcNow))return;
+            if(owner!=old.socialOwner){
+                old=new Result{summary="Actualizando contactos…",socialOwner=owner};
+                ReplaceFriends177(old);
+            }
+            var local=await Task.Run(()=>NativeCommunity160.Social());
+            if(ticket==epoch&&Active&&!invoking&&social==old)ReplaceFriends177(local);
+        }catch{
+            if(ticket==epoch&&Active&&!invoking&&social==old)
+                ReplaceFriends177(new Result{summary="Vuelve a consultar tus contactos."});
+        }finally{checkingSocial180=false;}
+    }
     void ReplaceFriends177(Result data){
         if(!Active||current.page!="friends"||data==null)return;
         var item=current.at>=0&&current.at<rows.Count?rows[current.at].item:null;

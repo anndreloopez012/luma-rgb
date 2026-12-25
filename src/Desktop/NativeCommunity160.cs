@@ -13,7 +13,7 @@ using Microsoft.Win32;
 internal static partial class NativeCommunity160 {
     internal sealed class Item {
         internal string title="",detail="",image="",action="";
-        internal bool unlocked,hidden;
+        internal bool unlocked,hidden,online,ingame;
         internal string icon="",id="";
         internal long date;
         internal Func<string> perform;
@@ -22,6 +22,8 @@ internal static partial class NativeCommunity160 {
         internal string summary="";
         internal Item[] items=new Item[0];
         internal int unlocked=-1,total=-1;
+        internal uint socialOwner;
+        internal DateTime validUntil;
     }
     internal static string Activate(Item item){
         if(item==null||item.perform==null||String.IsNullOrEmpty(item.action))return "";
@@ -91,10 +93,19 @@ internal static partial class NativeCommunity160 {
             dest.Fragment!=""||!Regex.IsMatch(dest.AbsolutePath,@"\A/id/[a-zA-Z0-9_-]{1,64}/friends/?\z"))return null;
         return new Uri("https://steamcommunity.com"+dest.AbsolutePath+"?l=english");
     }
+    internal static SecurityProtocolType SocialProtocols180(SecurityProtocolType current){
+        // Keep OS policy (0) and modern TLS choices. A fresh .NET Framework
+        // process may start with only legacy protocols until a store is opened.
+        return current==0||(current&SecurityProtocolType.Tls12)!=0||((int)current&0x3000)!=0?
+            current:SecurityProtocolType.Tls12;
+    }
     static byte[] PublicGet(Uri uri,bool image,int max,bool canonical=false){
         // Only the canonical Steam friend list may redirect, once. No
         // browser profile, cookies, account credentials, referrer or auth headers.
         if(uri.Scheme!="https"||!uri.IsDefaultPort||uri.UserInfo!="")return null;
+        var current=ServicePointManager.SecurityProtocol;
+        var selected=SocialProtocols180(current);
+        if(current!=selected)ServicePointManager.SecurityProtocol=selected;
         var req=(HttpWebRequest)WebRequest.Create(uri);
         req.AllowAutoRedirect=false;req.Timeout=4600;req.ReadWriteTimeout=3500;req.UserAgent="Luma/16.0";
         req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;

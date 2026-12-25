@@ -196,9 +196,9 @@ internal sealed partial class ClassicDetails {
         view.Draw(false);layout();view.Input(Keys.Enter);
         verify(view.current.page=="friends"&&view.rows[0].run==null&&view.notice=="Sin configurar","Discord sin acción disponible");
         view.social=new NativeCommunity160.Result{items=new[]{
-            new Award{title="J1",id="one",detail="Steam   ·   Jugando a Demo",action="steam.chat",perform=()=>""},
-            new Award{title="J2",id="two",detail="Steam   ·   En línea",action="steam.chat",perform=()=>""},
-            new Award{title="J3",detail="Steam   ·   Contacto local",action="steam.chat",perform=()=>""},
+            new Award{title="J1",id="one",online=true,ingame=true,detail="Steam   ·   Jugando a Demo",action="steam.chat",perform=()=>""},
+            new Award{title="J2",id="two",online=true,detail="Steam   ·   En línea",action="steam.chat",perform=()=>""},
+            new Award{title="J3",detail="Steam   ·   Contacto local · En línea antes · En partida ayer",action="steam.chat",perform=()=>""},
             new Award{title="Discord",detail="Voz",action="discord",perform=()=>""}}};
         view.Draw(false);view.Input(Keys.X);verify(view.rows.Count==1&&view.rows[0].title=="J1","solo en partida");
         view.Input(Keys.X);verify(view.rows.Count==2,"en línea");

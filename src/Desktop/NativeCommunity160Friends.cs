@@ -186,6 +186,9 @@ internal static partial class NativeCommunity160 {
                 if(status==429)return "Steam solicita una pausa. Inténtalo más tarde.";
                 if(status==401||status==403)return "Steam requiere acceso desde su cliente para consultar esta lista.";
             }
+            if(ex.Status==WebExceptionStatus.TrustFailure||ex.Status==WebExceptionStatus.SecureChannelFailure)
+                return "No se pudo verificar la conexión segura con Steam. Se muestran los contactos locales.";
+            if(ex.Status==WebExceptionStatus.Timeout)return "Steam tardó demasiado en responder. Se muestran los contactos locales.";
             return "Sin conexión con Steam. Se muestran los contactos locales.";
         }catch{return MissingPresence177(null);}
     }
@@ -196,7 +199,7 @@ internal static partial class NativeCommunity160 {
         uint user;
         string root=SteamFolder(out user);
         var contacts=Contacts(root,user);
-        bool fresh=false;
+        DateTime expires=DateTime.MinValue;
         if(contacts.Length>0){
             lock(friendsLock)if(user==friendOwner&&DateTime.UtcNow-stateTime<TimeSpan.FromMinutes(2)&&states.Length>0){
                 foreach(var current in contacts){
@@ -204,7 +207,7 @@ internal static partial class NativeCommunity160 {
                     if(snapshot==null)continue;
                     current.online=snapshot.online;current.ingame=snapshot.ingame;current.state=snapshot.state;
                 }
-                fresh=true;
+                expires=stateTime.AddMinutes(2);
             }
             list.Add(Choice("Consultar estados públicos","Una consulta a Steam con tu ID de perfil. Sin iniciar sesión.","update.steam",()=>Refresh(user)));
         }
@@ -221,10 +224,17 @@ internal static partial class NativeCommunity160 {
             // status changes reorder the list while a player navigates.
             item.id=NativeLibrary159.NativeHash("Steam chat/"+user.ToString(CultureInfo.InvariantCulture)+"/"+address);
             item.image=Avatar(root,f.avatar);
+            item.online=f.online;item.ingame=f.ingame;
             list.Add(item);
         }
         string summary=contacts.Length==0?"Invitaciones y grupos en cada cliente":contacts.Length+" contactos locales de Steam";
-        if(fresh)summary+="   ·   "+contacts.Count(c=>c.online)+" en línea al consultar";
-        return new Result{summary=summary,items=list.ToArray()};
+        uint currentUser;
+        if(SteamFolder(out currentUser)!=root||user!=currentUser)return new Result{summary="Cambió la sesión de Steam. Actualiza Amigos."};
+        if(expires!=DateTime.MinValue){
+            int matched=contacts.Count(c=>c.state!="");
+            summary=contacts.Count(c=>c.online)+" en línea   ·   "+contacts.Count(c=>c.ingame)+" en partida";
+            if(matched!=contacts.Length)summary+="   ·   "+(contacts.Length-matched)+" sin verificar";
+        }
+        return new Result{summary=summary,items=list.ToArray(),socialOwner=user,validUntil=expires};
     }
 }

@@ -28,7 +28,8 @@ internal static partial class NativeCommunity160 {
         }
         var ids=new System.Collections.Generic.HashSet<string>(local.Select(f=>f.id));
         check(online.All(f=>ids.Contains(f.id)&&(!f.ingame||f.online)),"public contacts linked locally");
-        check(online.Where(f=>f.state!="").All(f=>cards.Any(c=>c.title==f.name&&c.detail.Contains(f.state))),"state on matching card");
+        check(online.Where(f=>f.state!="").All(f=>cards.Any(c=>c.id==NativeLibrary159.NativeHash("Steam chat/"+account.ToString(CultureInfo.InvariantCulture)+"/"+f.id)
+            &&c.title==f.name&&c.detail.Contains(f.state)&&c.ingame==f.ingame&&c.online==f.online)),"state on matching card");
         Console.WriteLine("Friends: local={0}, public matches={1}, online={2}, in game={3}, local pictures={4}. No message or invite sent.",
             local.Length,online.Count(f=>f.state!=""),online.Count(f=>f.online),online.Count(f=>f.ingame),cards.Count(c=>c.image!=""));
     }
@@ -70,6 +71,7 @@ internal static partial class NativeCommunity160 {
             .Concat(Directory.EnumerateFiles(library,"*.json").Take(2048).Select(Path.GetFileNameWithoutExtension))
             .Where(SteamId).Distinct().OrderBy(id=>id);
         int count=0,complete=0,verified=0,unlocked=0,hidden=0,rows=0,icons=0,conflicts=0;
+        int stale=0,newer=0,unresolved=0,absent=0;
         foreach(string id in ids){
             string path=Path.Combine(stats,"UserGameStats_"+account+"_"+id+".bin");
             var summary=SummarySteam(id,Bounded(Path.Combine(library,id+".json"),2097152));
@@ -89,16 +91,25 @@ internal static partial class NativeCommunity160 {
                 check(data.unlocked<0||earned==data.unlocked,"Steam unlock flags");
             }
             if(data.unlocked>=0){
-                if(summary!=null&&(summary.unlocked!=data.unlocked||summary.total!=data.total))conflicts++;
+                if(summary!=null&&(summary.unlocked!=data.unlocked||summary.total!=data.total)){
+                    conflicts++;
+                    DateTime updated=File.GetLastWriteTimeUtc(Path.Combine(library,id+".json"));
+                    DateTime observed=File.GetLastWriteTimeUtc(path);
+                    if(summary.total==data.total&&observed>updated&&earned==data.unlocked&&actual.Length==data.total)stale++;
+                    else if(updated>observed)newer++;
+                    else unresolved++;
+                }
                 if(verified++==0)apply(game,data);
                 unlocked+=data.unlocked;
             }
+            if(data.unlocked<0&&summary==null)absent++;
             count++;rows+=actual.Length;hidden+=actual.Count(r=>r.hidden);icons+=actual.Count(r=>r.icon!="");
         }
         uint current;
         check(root==SteamFolder(out current)&&current==user,"Steam profile changed during local audit");
         Console.WriteLine("Local Steam: games={0}, full lists={1}, verified totals={2}, rows={3}, earned={4}, hidden={5}, art URLs={6}, differing summaries={7}",
             count,complete,verified,rows,unlocked,hidden,icons,conflicts);
+        Console.WriteLine("Steam summary audit: older than full list={0}, newer={1}, other={2}, unknown counts without a summary={3}",stale,newer,unresolved,absent);
         return verified;
     }
 }
