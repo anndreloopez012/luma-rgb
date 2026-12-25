@@ -135,6 +135,7 @@ internal sealed partial class ClassicHost {
         var seats=new Dictionary<long,PhysicalSeat>();
         var bridgePad=new ClassicController{RepeatUp=true};
         var windowsPad=new ClassicController{RepeatUp=true};
+        int usbStart=ClassicPadHealth179.UsbCount();
         var watch=Stopwatch.StartNew();
         var signal=new SeatPanel(new System.Windows.Controls.StackPanel(),()=>{});
         int paired=0,both=0;
@@ -197,6 +198,9 @@ internal sealed partial class ClassicHost {
             surface.Dispatcher.Invoke(DispatcherPriority.Background,(Action)(()=>{}));
             Thread.Sleep(18);
         }
+        int usbEnd=ClassicPadHealth179.UsbCount();
+        Console.WriteLine("Present Switch USB parents: start={0}, end={1} (not player assignments)",
+            usbStart<0?"unknown":usbStart.ToString(),usbEnd<0?"unknown":usbEnd.ToString());
         Console.WriteLine("Pads read-only: samples={0}, bridge peak={1}, last={2}, XInput peak={3}, virtual routes peak={4}, Xbox forced={5}",
             samples,peak,latest,peakX,peakVirtual,forced);
         Console.WriteLine("XInput D-pad edges per slot, unassigned to physical seats: "+String.Join(", ",windowsPad.xEdges));

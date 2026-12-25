@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Web.Script.Serialization;
 using Game=NativeLibrary159.Entry;
 using Keys=System.Windows.Forms.Keys;
@@ -127,6 +128,12 @@ internal sealed partial class ClassicHost {
         using(var h=new ClassicHost(true))h.VerifySmart();
     }
     void CheckSeats175(System.Windows.FrameworkElement view){
+        const string usb=@"USB\VID_057E&PID_2009\";
+        var interfaces=String.Join("\0",new[]{usb+"A",usb.ToLowerInvariant()+"B",usb+"X\\child",usb,
+            @"USB\VID_057E&PID_2009&MI_00\X",@"HID\VID_057E&PID_2009\X",@"BTHENUM\VID_057E&PID_2009\X",
+            @"USB\VID_057E&PID_20090\X"})+"\0\0";
+        Require(ClassicPadHealth179.Parents(interfaces.ToCharArray())==2&&ClassicPadHealth179.Parents(new char[2])==0
+            &&ClassicPadHealth179.Parents((usb+"A\0").ToCharArray())==-1,"only complete, present USB parent records");
         var panel=seats175;
         var pads=Enumerable.Range(1,8).Select(i=>new Luz.LivePad62{session81=i,player132=i,route81=i+50,virtualOn=true}).ToArray();
         long now=DateTime.UtcNow.Ticks;
@@ -134,36 +141,59 @@ internal sealed partial class ClassicHost {
         Require(panel!=null&&!panel.testing,"test is opt in");
         Input(Keys.Y);Input(Keys.Down);Input(Keys.Enter);Input(Keys.X);
         Require(panel.testing&&focus==0&&menu=="smartgame"&&!align.IsHitTestVisible&&smartFooter.Text.Contains("Terminar prueba"),"test does not mark or navigate");
+        panel.usb=2;panel.outputs=2;
+        pads[0].mask161=32768;panel.Draw(frame,15,15,now);
+        Require(panel.confirmed==0&&panel.lit==0,"Y used to open a test never confirms a player");
+        pads[0].mask161=0;panel.Draw(frame,15,15,now);
+        pads[0].tx=83;
+        panel.Draw(frame,15,15,now);
+        Require(panel.sessions==2&&panel.confirmed==1&&panel.lit==1&&panel.totals.All(t=>t.Text=="2"),
+            "two receivers, two sessions and two outputs do not prove player two moved");
+        Capture(view,"pad-test",1280,720);
+        var identity=(DockPanel)smartPreview.Children[0];
+        Require(identity.Children[0] is Border&&((Border)identity.Children[0]).ActualHeight==132&&
+            panel.description.Visibility==System.Windows.Visibility.Collapsed&&panel.metrics.ActualHeight==90,
+            "art remains, summary and source make room for test");
+        Require(smartPreview.DesiredSize.Height<=align.ActualHeight+1&&panel.badges.All(b=>b.ActualWidth>44)
+            &&panel.metrics.Children.Cast<Border>().All(b=>b.Child.DesiredSize.Height<=b.ActualHeight+1&&
+                b.Child.DesiredSize.Width<=b.ActualWidth+1),"all labels, counters and badges fit");
+        pads[0].tx=0;
+        pads[1].player132=1;pads[0].player132=2;
+        panel.outputs=1;panel.Draw(frame,15,0,now+=3000000);
+        Require(panel.confirmed==2&&panel.lit==0&&panel.totals[2].Text=="1","confirmation follows a session to its new seat");
+        pads[1].player132=2;pads[0].player132=1;
+        panel.outputs=-1;panel.Draw(frame,15,0,now);
+        Require(panel.confirmed==1&&panel.totals[2].Text=="—","unknown count never presented as zero");
         pads[1].tx=83;
         panel.Draw(frame,15,15,now);
-        Require(panel.connected==2&&panel.lit==2&&!panel.conflict,"two distinct pads, physical plus XInput counted once");
+        Require(panel.connected==2&&panel.lit==2&&panel.confirmed==3&&!panel.conflict,"two distinct pads, physical plus XInput counted once");
         pads[1].tx=0;pads[0].mask161=4096;
         frame.pads=frame.pads.Reverse().ToArray();
         panel.Draw(frame,15,0,now+=3000000);
-        Require(panel.connected==2&&panel.lit==1&&!panel.conflict,"stable seats after reorder");
-        Capture(view,"pad-test",1280,720);
-        Require(smartPreview.DesiredSize.Height<=align.ActualHeight+1&&panel.badges.All(b=>b.ActualWidth>44),"all badges fit");
+        Require(panel.connected==2&&panel.lit==1&&panel.confirmed==3&&!panel.conflict,"stable seats after reorder");
         pads[1].route81=pads[0].route81;
         panel.Draw(frame,0,0,now);
-        Require(panel.conflict,"duplicate virtual output");
+        Require(panel.conflict&&panel.confirmed==0,"duplicate virtual output");
         pads[1].route81=52;pads[0].mask161=0;
-        frame.pads=pads;frame.pads[7].ty=-75;
+        frame.pads=pads;panel.Draw(frame,15,0,now);
+        frame.pads[7].ty=-75;
         panel.Draw(frame,15,0,now+=3000000);
-        Require(panel.connected==8&&!panel.conflict&&panel.lit==128,"eighth physical seat");
+        Require(panel.connected==8&&panel.sessions==8&&!panel.conflict&&panel.lit==128&&panel.confirmed==128,"eighth physical seat");
         frame.pads=pads.Take(1).ToArray();panel.Draw(frame,0,0,now);
         Require(panel.connected==1&&panel.lit==0,"disconnect clears last pulse");
         pads[0].stamp161++;panel.Draw(frame,0,0,now);
         Require(panel.lit==1,"released tap between frames");
         frame.sample68=now+=3000000;panel.Draw(frame,0,0,now);
-        Require(panel.lit==0,"short tap displayed only once");
+        Require(panel.lit==0&&panel.confirmed==1,"short tap displayed only once, verification persists");
         pads[0].session81++;pads[0].stamp161++;panel.Draw(frame,0,0,now);
-        Require(panel.lit==0,"reconnection does not replay last tap");
+        Require(panel.lit==0&&panel.confirmed==0,"reconnection does not replay last tap or inherit activity");
         pads[0].mask161=-1;pads[0].sequence152++;panel.Draw(frame,0,0,now);
         Require(panel.lit==1,"short tap from older bridge");
         panel.Draw(frame,0,0,now+=11000000);
-        Require(panel.connected==0,"expired frame");
+        Require(panel.connected==0&&panel.sessions==0&&panel.confirmed==0,"expired frame");
+        panel.Draw(null,5,0,now);
         panel.Draw(null,5,4,now);
-        Require(panel.connected==2&&panel.lit==4,"XInput only, non-contiguous indexes");
+        Require(panel.connected==2&&panel.sessions==0&&panel.lit==4,"XInput only, non-contiguous indexes");
         var generic=new ClassicController();
         uint first=0,last=0,axis=32768;bool both=true;
         Func<uint,uint[],int> read=(i,data)=>{
@@ -175,6 +205,7 @@ internal sealed partial class ClassicHost {
         long ms=0;
         Func<Keys> scan=()=>generic.ReadGeneric175(read,ms+=40);
         Require(scan()==Keys.None&&generic.xOnline==132&&generic.xMoving==0,"two non-contiguous WinMM slots");
+        panel.Draw(null,generic.xOnline,generic.xMoving,now);
         last=1;Require(scan()==Keys.Enter&&scan()==Keys.None,"generic eight does not accept twice");
         first=2;Require(scan()==Keys.Escape&&generic.xMoving==132,"generic three independent of held eight");
         panel.Draw(null,generic.xOnline,generic.xMoving,now+=3000000);
@@ -185,7 +216,12 @@ internal sealed partial class ClassicHost {
         last=0;scan();axis=0;Require(scan()==Keys.F2,"generic stick up does not toggle favorite");
         axis=32768;first=last=1;Require(scan()==Keys.Enter&&scan()==Keys.None,"two generic presses cause one menu action");
         Input(Keys.Escape);
-        Require(menu=="smartgame"&&!panel.testing&&align.IsHitTestVisible&&focus==0&&smartFooter.Text==smartHint,"B restores the same row");
+        Require(menu=="smartgame"&&!panel.testing&&align.IsHitTestVisible&&focus==0&&smartFooter.Text==smartHint&&
+            panel.description.Visibility==System.Windows.Visibility.Visible&&panel.metrics.Visibility==System.Windows.Visibility.Collapsed,
+            "B restores the same row, summary and source");
+        Input(Keys.Y);frame.sample68=now;panel.Draw(frame,0,0,now);
+        Require(panel.confirmed==0&&panel.lit==0,"repeat test starts clean");
+        Input(Keys.Escape);
     }
     void VerifySmart(){
         var view=Canvas();
@@ -204,6 +240,16 @@ internal sealed partial class ClassicHost {
         Require(smartSlot==1&&align.ScrollableHeight==0&&smartPreview.DesiredSize.Height<=align.ActualHeight+1,"smart preview fits");
         Input(Keys.Up);Input(Keys.Enter);
         Require(grid.Active&&grid.Current==local,"smart grid");
+        // Fixture only. Exercise the full portrait footprint, without
+        // depending on covers installed in a particular player's library.
+        var portrait=new DrawingGroup();
+        using(var pen=portrait.Open()){
+            pen.DrawRectangle(new LinearGradientBrush(Ink("#295474").Color,Ink("#111229").Color,75),null,new System.Windows.Rect(0,0,101,132));
+            pen.DrawEllipse(new LinearGradientBrush(Ink("#7AFCE8").Color,Ink("#1B396A").Color,60),null,new System.Windows.Point(50,63),33,33);
+            pen.PushTransform(new RotateTransform(-23,50,63));
+            pen.DrawEllipse(null,new Pen(Ink("#CBF6FB"),2),new System.Windows.Point(50,63),47,9);pen.Pop();
+        }
+        covers[local.id]=new DrawingImage(portrait);
         Input(Keys.Home);MoveTool(tools.FindIndex(b=>((TextBlock)b.Content).Text=="Estado y multijugador"));Input(Keys.Enter);
         Require(menu=="smartgame"&&tools.Count==7,"mode and completion controls");
         CheckSeats175(view);

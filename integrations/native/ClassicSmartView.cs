@@ -133,9 +133,11 @@ internal sealed partial class ClassicHost {
         string source=p!=null&&p.modes.ContainsKey(game.id)?"Tu selección":smartTags.ContainsKey(game.id)?game.source:"Sin datos de la tienda";
         var summary=SmartText((status==SmartProgress.Pending?"Pendiente":status==SmartProgress.Finished?"Terminado":"En curso")+"\n"+
             SmartModes[(int)mode],28,"#72F3E1",true);
-        summary.Margin=new Thickness(0,16,0,8);smartPreview.Children.Add(summary);
-        smartPreview.Children.Add(SmartText(source,21,"#A8C0D5"));
-        ShowSeats175();
+        var description=new StackPanel();
+        summary.Margin=new Thickness(0,16,0,8);description.Children.Add(summary);
+        description.Children.Add(SmartText(source,21,"#A8C0D5"));
+        smartPreview.Children.Add(description);
+        ShowSeats175(description);
         if(p==null||readOnly){
             Row("Perfil de solo lectura   ·   Volver",ClosePanel);
             MoveTool(0);return;
