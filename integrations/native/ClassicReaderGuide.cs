@@ -85,8 +85,12 @@ internal sealed partial class ClassicReader {
         if(article==null||article.Pictures==0)throw new ArgumentException("Guía sin imágenes");
         return new ClassicReader(layer,article.Url(fixture!=null),close,fixture,article);
     }
-    const string Section=@"(()=>{const headings=Array.from(document.querySelectorAll('h2,img'));
+    const string Section=@"(()=>{const headings=Array.from(document.querySelectorAll('h2,img')).filter(node=>{
+if(node.tagName==='H2')return true;
+const box=node.getBoundingClientRect();
+return node.complete&&node.naturalWidth>0&&box.width>=32&&box.height>=32;
+});
 if(!forward)headings.reverse();
-let next=headings.find(node=>forward?node.getBoundingClientRect().top>12:node.getBoundingClientRect().top < -12);
-if(next)next.scrollIntoView({block:'start'});else window.scrollTo(0,forward?document.documentElement.scrollHeight:0);})()";
+const next=headings.find(node=>forward?node.getBoundingClientRect().top>12:node.getBoundingClientRect().top < -12);
+if(next)next.scrollIntoView({block:'start',behavior:'instant'});else window.scrollTo({top:forward?document.documentElement.scrollHeight:0,behavior:'instant'});})()";
 }

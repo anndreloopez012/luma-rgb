@@ -142,9 +142,20 @@ internal sealed partial class ClassicReader {
         await Dom("document.images.length===1 && !document.links.length && !document.scripts.length && document.querySelectorAll('h2').length===2");
         for(int n=0;n<30&&await core.ExecuteScriptAsync("document.images[0].naturalWidth")=="0";n++)await Task.Delay(50);
         await Dom("document.images[0].naturalWidth===1");
+        const string first="Math.abs(document.querySelectorAll('h2')[0].getBoundingClientRect().top)<2";
+        const string second="Math.abs(document.querySelectorAll('h2')[1].getBoundingClientRect().top)<2";
+        const string image="Math.abs(document.images[0].getBoundingClientRect().top)<2";
         await Step(Keys.Down);await Dom("window.scrollY>200");
-        await Step(Keys.PageDown);await Dom("window.scrollY>300");
-        await Step(Keys.PageUp);await Dom("window.scrollY<300");
+        await Step(Keys.PageDown);await Dom("window.scrollY>300&&"+second);
+        await Step(Keys.PageUp);await Dom("window.scrollY<300&&"+first);
+        // The same image becomes an actual illustration. It should now be a
+        // stop between the headings, both with RB and on the return with LB.
+        await core.ExecuteScriptAsync("document.images[0].style.cssText='width:120px;height:90px'");
+        await Step(Keys.PageDown);await Dom(image);
+        await Step(Keys.PageDown);await Dom(second);
+        await Step(Keys.PageUp);await Dom(image);
+        await Step(Keys.PageUp);await Dom(first);
+        await Step(Keys.PageUp);await Dom("window.scrollY<2");
     }
 
     internal static int Smoke(){
