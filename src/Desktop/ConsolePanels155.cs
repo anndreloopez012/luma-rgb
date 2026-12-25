@@ -127,7 +127,7 @@ partial class Luz {
 #if LUMA_PARITY
                 if(origin.session179!=null){
                     var session=origin.session179;
-                    if(!app.HasNative159||app.native159.Running179!=session||!session.Request(Handle,false,RetainedPad158)){
+                    if(!app.HasNative159||app.native159.Running179!=session||!session.Request(Handle,false,RetainedPad158,app.native159.Handle)){
                         Back155();Notify("Revisa la ventana del juego antes de volver a intentar.");return;
                     }
                     End(false);

@@ -39,18 +39,27 @@ internal sealed partial class ClassicHost {
         // Windows sometimes leaves the game in front of a controller overlay.
         // Accept a fresh, same-seat confirmation only while that exact game
         // retains focus and the visible topmost panel still belongs to us.
-        bool Front(IntPtr panel,Func<IntPtr,bool> retained){
+        bool Front(IntPtr panel,Func<IntPtr,bool> retained,IntPtr library){
             var actual=GetForegroundWindow();
-            return actual==panel||actual==window&&retained!=null&&(WindowStyle179(panel,-20)&8)!=0&&
-                retained(actual)&&GetForegroundWindow()==actual;
+            if(actual==panel)return true;
+            if(retained==null||actual==IntPtr.Zero||(WindowStyle179(panel,-20)&8)==0)return false;
+            if(actual!=window){
+                // A minimized game may be closed from its own library, never
+                // via a passive panel over an unrelated foreground app.
+                int owner;
+                using(var self=Process.GetCurrentProcess()){
+                    if(actual!=library||GetWindowThreadProcessId(actual,out owner)==0||owner!=self.Id)return false;
+                }
+            }
+            return retained(actual)&&GetForegroundWindow()==actual;
         }
-        internal bool Request(IntPtr panel,bool lab,Func<IntPtr,bool> retained=null){
+        internal bool Request(IntPtr panel,bool lab,Func<IntPtr,bool> retained=null,IntPtr library=default(IntPtr)){
             try{
                 if(lab){if(!LabDesktop())return false;}
                 else{
                     int owner;
                     using(var self=Process.GetCurrentProcess()){
-                        if(panel==IntPtr.Zero||!Front(panel,retained)||!IsWindowVisible(panel)||
+                        if(panel==IntPtr.Zero||!Front(panel,retained,library)||!IsWindowVisible(panel)||
                             !IsWindowEnabled(panel)||GetWindowThreadProcessId(panel,out owner)==0||owner!=self.Id)return false;
                     }
                 }
@@ -60,12 +69,13 @@ internal sealed partial class ClassicHost {
                 long now=Stopwatch.GetTimestamp();
                 if(requested!=0&&now-requested<2*Stopwatch.Frequency)return false;
                 int current;
-                if(finished||GetWindowThreadProcessId(window,out current)==0||current!=pid||!lab&&!Front(panel,retained))return false;
+                if(finished||GetWindowThreadProcessId(window,out current)==0||current!=pid||!lab&&!Front(panel,retained,library))return false;
                 if(!CloseWindow179(window,0x0010,IntPtr.Zero,IntPtr.Zero))return false;
                 requested=now;return true;
             }catch{return false;}
         }
     }
+    internal Func<bool> overlayOwns179;
     Playing179 playing179;
     Playing179 asking179;
     string exitFrom179;

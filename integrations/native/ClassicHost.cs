@@ -441,6 +441,8 @@ internal sealed partial class ClassicHost:IDisposable {
         window.Closed+=delegate{timer.Stop();Dispose();};
         timer.Tick+=delegate{
             if(test||!window.IsActive||disposed)return;
+            // A passive panel may leave this window active in Windows.
+            if(overlayOwns179!=null&&overlayOwns179()){pad.Reset();return;}
             pad.Bridge=bridge;pad.RepeatUp=grid.Active||details.Active||anyPanel;
             Input(pad.Read());
             if(toolOpen&&menu=="smartgame"&&seats175!=null)

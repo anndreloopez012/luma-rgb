@@ -164,7 +164,7 @@ static class HostedLibrary {
             Console.WriteLine("PASS X, Down, fresh A and confirmed exit from the same player, code="+game.ExitCode);
         }
     }
-    static void CheckReturn(Process app,AutomationElement window){
+    static void CheckReturn(Process app,AutomationElement window,bool background=false){
         string folder=AppDomain.CurrentDomain.BaseDirectory;
         string file=Path.Combine(folder,"Fixtures","Orbit01.exe");
         var play=Button(window,AutomationElement.AutomationIdProperty,"PART_ButtonPlay");
@@ -186,10 +186,20 @@ static class HostedLibrary {
             // by PID after exit does not expose an exit code on .NET Framework.
             if(game.Handle==IntPtr.Zero)throw new InvalidOperationException("No child handle");
             Thread.Sleep(1800);
-            Panel(app,game,"Quick","Luma · Ajustes rápidos");
-            Thread.Sleep(550);
-            Panel(app,game,"Menu","Luma · Menú de juego");
-            Thread.Sleep(550);
+            if(background){
+                var orbit=AutomationElement.FromHandle(game.MainWindowHandle);
+                var state=(WindowPattern)orbit.GetCurrentPattern(WindowPattern.Pattern);
+                state.SetWindowVisualState(WindowVisualState.Minimized);
+                Wait(app,"background fixture with library in front",()=>
+                    !game.HasExited&&state.Current.WindowVisualState==WindowVisualState.Minimized&&
+                    GetForegroundWindow()==new IntPtr(window.Current.NativeWindowHandle)?window:null);
+                Thread.Sleep(600);
+            }else{
+                Panel(app,game,"Quick","Luma · Ajustes rápidos");
+                Thread.Sleep(550);
+                Panel(app,game,"Menu","Luma · Menú de juego");
+                Thread.Sleep(550);
+            }
             ExitFromQuick(app,game);
         }
         Wait(app,"foreground returned to library",()=>GetForegroundWindow()==new IntPtr(window.Current.NativeWindowHandle)?window:null);
@@ -239,6 +249,8 @@ static class HostedLibrary {
                 Wait(app,"favorite switched off",()=>heart.Current.ItemStatus=="Sin marcar"?heart:null);
                 Thread.Sleep(700);
                 CheckReturn(app,root);
+                Thread.Sleep(1000);
+                CheckReturn(app,root,true);
                 Click(Wait(app,"ten titles + all games",()=>byId("ShelfAll")));
                 var last=Wait(app,"all games, including game 12",()=>byId("GridTile11"));
                 Thread.Sleep(600);

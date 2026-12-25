@@ -28,6 +28,7 @@ partial class Luz {
         internal WpfLibrary161(Luz shell){
             try{ClassicArchive.Load();}catch{shell.Hint154("Archivo de portadas ilegible. Se conserva la copia original.");}
             host=new ClassicHost(false){bridge=shell.GetPads62};
+            host.overlayOwns179=()=>shell.sheet154!=null||shell.wide154!=null||shell.changing156;
             window=host.MakeWindow();
             ElementHost.EnableModelessKeyboardInterop(window);
             host.hubFeed=new HubFeed173(s=>nativeShelf160=s);
