@@ -50,11 +50,19 @@ internal static partial class ClassicRemote {
             string file=uri.LocalPath;
             if(!file.StartsWith(cache+@"\",StringComparison.OrdinalIgnoreCase)||!Library.LocalFile(file,8<<20)||
                 !Regex.IsMatch(file,@"\.(jpe?g|png)\z",RegexOptions.CultureInvariant|RegexOptions.IgnoreCase))return "";
-            string copy=Path.Combine(Preview,"moon-cover-"+row.id+".image");
-            if(Library.LocalFile(copy,8<<20))return copy;
+            string copy=CoverCache(app.profile.address,row);
+            bool present=Library.LocalFile(copy,8<<20);
+            if(present&&File.GetLastWriteTimeUtc(copy)>=File.GetLastWriteTimeUtc(file))return copy;
+            if(!Library.LocalFolder(Preview)||!present&&File.Exists(copy))return "";
             var data=File.ReadAllBytes(file);
             if(data.Length<32||data.Length>8<<20||!(data[0]==255&&data[1]==216&&data[2]==255)&&!NativeStores160.EmbeddedPng160(data))return "";
-            using(var dest=new FileStream(copy,FileMode.CreateNew,FileAccess.Write))dest.Write(data,0,data.Length);
+            string temp=copy+"."+Guid.NewGuid().ToString("N")+".tmp";
+            bool own=false;
+            try{
+                using(var dest=new FileStream(temp,FileMode.CreateNew,FileAccess.Write)){own=true;dest.Write(data,0,data.Length);}
+                if(present)File.Replace(temp,copy,null);else File.Move(temp,copy);
+                own=false;
+            }finally{if(own&&File.Exists(temp))File.Delete(temp);}
             return copy;
         }catch{return "";}
     }
@@ -103,7 +111,7 @@ internal static partial class ClassicRemote {
             foreach(var row in catalog.games){
                 row.cover=used<128L<<20?CopyArt(app,row):"";
                 var prior=old==null?null:old.games.FirstOrDefault(x=>x.id==row.id&&x.name==row.name);
-                if(row.cover==""&&prior!=null)row.cover=Art(prior);
+                if(row.cover==""&&prior!=null)row.cover=Art(prior,p.address);
                 if(row.cover!="")used+=new FileInfo(row.cover).Length;
             }
             var data=Json().Serialize(catalog);

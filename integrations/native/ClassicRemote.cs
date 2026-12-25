@@ -104,12 +104,17 @@ internal static partial class ClassicRemote {
         new UTF8Encoding(false,true).GetByteCount(name);
         return new Row{id="s"+match.Groups[2].Value,app=app,name=name,platform="Streaming",cover=""};
     }
-    static string Art(Row r){
+    static string CoverCache(string address,Row r){
+        // Tokens identify a host's own titles. A second paired desktop may
+        // advertise the same token with entirely different artwork.
+        return Path.Combine(Preview,"moon-cover-"+Library.NativeHash(address+"|"+r.id)+".image");
+    }
+    static string Art(Row r,string address){
         if(String.IsNullOrEmpty(r.cover))return "";
         // Cover paths are limited to local trusted caches. No network artwork.
         var expected=Path.Combine(ArtRoot,r.id+".png");
         if(String.Equals(expected,r.cover,StringComparison.OrdinalIgnoreCase)&&Library.LocalFile(expected,8<<20))return expected;
-        string isolated=Path.Combine(Preview,"moon-cover-"+r.id+".image");
+        string isolated=CoverCache(address,r);
         if(String.Equals(isolated,r.cover,StringComparison.OrdinalIgnoreCase)&&Library.LocalFile(isolated,8<<20))return isolated;
         return "";
     }
@@ -130,7 +135,7 @@ internal static partial class ClassicRemote {
             if(checkedRow.id!=row.id||checkedRow.name!=row.name||!set.Add(row.id))throw new InvalidDataException();
             string key="stream_"+Library.NativeHash(catalog.address+"|"+row.id);
             Game item=null;
-            item=new Game(key,checkedRow.name,"Moonlight",Art(row),"",()=>Launch(item)){token=row.id,guid=Stable(row.id)};
+            item=new Game(key,checkedRow.name,"Moonlight",Art(row,catalog.address),"",()=>Launch(item)){token=row.id,guid=Stable(row.id)};
             result.Add(item);
         }
         return result.ToArray();

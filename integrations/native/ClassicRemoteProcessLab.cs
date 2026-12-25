@@ -148,6 +148,10 @@ internal sealed partial class ClassicHost {
     }
     static int RemoteProcessLab(){
         Require(LabDesktop(),"private desktop required");
+#if LUMA_OWNED_LAB
+        string probe=Environment.GetEnvironmentVariable("LUMA_REMOTE_LAB");
+        if(!String.IsNullOrEmpty(probe))return ClassicRemote.RuntimeLab(probe);
+#endif
         using(var host=new ClassicHost(true)){
             var window=host.MakeWindow();
             window.WindowState=W.WindowState.Normal;window.WindowStartupLocation=W.WindowStartupLocation.Manual;

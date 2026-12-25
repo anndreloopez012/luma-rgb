@@ -15,7 +15,7 @@ using Keys=System.Windows.Forms.Keys;
 // Only compiled into the developer host with -LocalGames. The commercial
 // binary is never in the package or the repository. No client, plugin,
 // command line from a manifest or account registration is used.
-sealed class PrivateGameBox:IDisposable{
+sealed partial class PrivateGameBox:IDisposable{
     [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
     struct Startup {
         public int size;public string reserved,desktop,title;public int x,y,width,height,cols,rows,fill,flags;
@@ -188,6 +188,69 @@ internal sealed partial class ClassicHost {
         },IntPtr.Zero);
         return found;
     }
+    // The hidden game keeps its own input. Only live Down events from
+    // simultaneously connected seats can move the private WPF panels.
+    bool checkedLivePanels,passedLivePanels;
+    async Task LivePanels178(Process game){
+        int seconds;
+        Require(LabDesktop()&&test&&pending,"live panels require a private game session");
+        if(!Int32.TryParse(Environment.GetEnvironmentVariable("LUMA_LAB_SECONDS"),out seconds)||seconds<1||seconds>100)
+            throw new InvalidDataException("Invalid live panel deadline");
+        checkedLivePanels=true;
+        var clock=Stopwatch.StartNew();
+        var bridge=new ClassicController{RepeatUp=true};
+        var windows=new ClassicController();
+        long first=0,second=0,lastStamp=0;
+        int peak=0,channels=0,together=0;
+        var selection=grid.Active?grid.Current:chosen;
+        Side(false);surface.UpdateLayout();
+        while(clock.Elapsed.TotalSeconds<seconds){
+            await Task.Delay(20);
+            Require(!game.HasExited&&pending&&toolOpen,"session lost during live navigation");
+            var frame=PassiveBridge();
+            Keys command,ignored;int unused;
+            var now=clock.ElapsedMilliseconds;
+            bool ok=bridge.ReadBridge(frame,DateTime.UtcNow.Ticks,now,out command);
+            int count=windows.PassiveXInput(now,false,out ignored,out unused);
+            channels=Math.Max(channels,count);
+            if(!ok||frame.sample68==lastStamp)continue;
+            lastStamp=frame.sample68;
+            var players=new System.Collections.Generic.HashSet<long>();
+            var routes=new System.Collections.Generic.HashSet<long>();
+            var slots=new System.Collections.Generic.HashSet<int>();
+            var moving=new System.Collections.Generic.HashSet<long>();
+            foreach(var seat in frame.pads){
+                if(seat==null||seat.session81<=0||seat.player132<=0)continue;
+                Require(players.Add(seat.session81)&&slots.Add(seat.player132),"separate current players");
+                if(seat.virtualOn&&seat.route81>0)Require(routes.Add(seat.route81),"separate virtual routes");
+                if(seat.ty>55)moving.Add(seat.session81);
+            }
+            peak=Math.Max(peak,players.Count);
+            if(first!=0&&!players.Contains(first)||second!=0&&!players.Contains(second)){
+                Input(Keys.Escape);Side(false);first=second=0;
+            }
+            if(players.Count<2||count<2||routes.Count<2)continue;
+            long source=bridge.LastSeat;
+            if(command==Keys.Down&&source!=first&&players.Contains(source)&&second==0){
+                int before=focus;
+                Require(menu==(first==0?"menu":"quick"),"expected live panel");
+                Input(Keys.Down);surface.UpdateLayout();
+                Require(focus!=before&&toolOpen,"real input changes WPF focus");
+                if(first==0){
+                    first=source;
+                    Input(Keys.Escape);Side(true);surface.UpdateLayout();
+                }else second=source;
+            }
+            if(second!=0&&moving.Contains(first)&&moving.Contains(second)&&++together>=2){
+                passedLivePanels=true;break;
+            }
+        }
+        Input(Keys.Escape);
+        Require(!anyPanel&&pending&&(grid.Active?grid.Current:chosen)==selection&&OwnedWindow(game)!=IntPtr.Zero,
+            "same local game after navigation");
+        Console.WriteLine("{0} live panel test: seats={1}, XInput={2}, distinct seats navigating left/right panels={3}, simultaneous down samples={4}. No injected game input.",
+            passedLivePanels?"PASS":"PENDING",peak,channels,second!=0?2:first!=0?1:0,together);
+    }
     async Task OwnedSession(PrivateGameBox box,string file){
         var entry=NativeLibrary159.OwnedIndex(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Owned"),file);
         Bind(new[]{entry},"Instalados");
@@ -230,6 +293,7 @@ internal sealed partial class ClassicHost {
                 }
                 Console.WriteLine("PASS private WPF panels during live Unity session, internal Down/Back only. No visible overlay or hardware injection.");
             }
+            if(!box.interactive&&Environment.GetEnvironmentVariable("LUMA_LAB_LIVE_PANELS")=="1")await LivePanels178(p);
             var meter=new ClassicController();
             int peak=0,peakX=0,peakRoutes=0;
             var keep=Stopwatch.StartNew();
@@ -303,7 +367,7 @@ internal sealed partial class ClassicHost {
                     }));
                     Dispatcher.PushFrame(loop);
                     if(error!=null)throw new InvalidOperationException("Owned game",error);
-                    if(interactive&&!host.coopEvidence)return 4;
+                    if(interactive&&!host.coopEvidence||host.checkedLivePanels&&!host.passedLivePanels)return 4;
                 }finally{host.shuttingDown=true;window.Close();}
             }
         }
