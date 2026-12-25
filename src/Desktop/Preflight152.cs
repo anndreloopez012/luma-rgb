@@ -46,8 +46,12 @@ partial class Luz {
             if(edition110.Has("stream"))rows.Add(find("stream"));
             else rows.Add(new Check80("stream","Streaming","Añade el módulo de transmisión","attention",0xe839,Modules123));
         }
+#if LUMA_PARITY
+        rows.Add(find("library"));
+#else
         if(edition110.Has("playnite"))rows.Add(find("playnite"));
         else rows.Add(new Check80("library","Mis juegos","Explora tus juegos de PC","idle",0xe8f1,()=>Navigate57(3)));
+#endif
         if(edition110.handheld){
             var power=SystemInformation.PowerStatus;
             bool battery=power.BatteryChargeStatus!=BatteryChargeStatus.Unknown&&(power.BatteryChargeStatus&BatteryChargeStatus.NoSystemBattery)==0;

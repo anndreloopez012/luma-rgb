@@ -29,6 +29,7 @@ internal sealed partial class ClassicHost {
     }
     void VerifyDesktop(FrameworkElement view){
         if(!test)throw new InvalidOperationException();
+        Luz.VerifyHealth179(Require);
         Func<string> refuse=()=>{throw new InvalidOperationException("Real dispatch disabled");};
         var games=Enumerable.Range(1,299).Select(i=>new Game("steam_"+(1000+i),"Páramo "+i.ToString("D3"),
             "Steam","","",refuse){token=(1000+i).ToString()}).ToArray();

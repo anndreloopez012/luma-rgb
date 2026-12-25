@@ -18,6 +18,12 @@ partial class Luz {
         readonly Label headline,sub,status,summary,heading;
         string posterId="";
         Bitmap poster;
+#if LUMA_PARITY
+        const string libraryName="Biblioteca de Luma";
+        NativeProfiles179 profiles179;
+#else
+        const string libraryName="Playnite";
+#endif
         readonly Button byGame,byPlug,toggle,apply,remove,enable,audioSettings,session;
         string sessionId="";
         int template128;
@@ -179,6 +185,12 @@ partial class Luz {
             LoadRule(app.book115.rules.FirstOrDefault(),false);
         }
         void RefreshState(){
+#if LUMA_PARITY
+            // The tray may finish its scan while this page is already open.
+            // Keep the draft and its input bindings intact when choices change.
+            if(!device&&!ignore&&Enabled&&!source.DroppedDown&&
+               (profiles179==null||!profiles179.Current(nativeShelf160,app.book115.rules)))Populate();
+#endif
             var view=app.audioHub113.Snapshot;
             var fresh=String.Join("|",view.profiles.Select(p=>p.id+p.name))+
                 (device?String.Join("|",view.outputs.Select(o=>o.Id+o.Name)):"");
@@ -238,10 +250,16 @@ partial class Luz {
                         if(id!="")add(id,p.ProcessName,"Abierto  ·  "+p.ProcessName+".exe");
                     }catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}catch(NotSupportedException){}
                 }
+#if LUMA_PARITY
+                profiles179=new NativeProfiles179(nativeShelf160,app.book115.rules,ClassicArchive.ProfileId);
+                profiles179.AddChoices(add);
+                posterId=null;
+#else
                 foreach(var e in ConsoleLibrary80.Read().items.Values.OrderByDescending(g=>g.installed).ThenBy(g=>g.name)){
                     string origin=e.platform!=""&&e.platform!="PC"?e.platform:e.source;
                     add(ConsoleLibrary80.Key(e.id),e.name,e.name+"   ·   "+origin+(e.installed?"":"   ·   Biblioteca"));
                 }
+#endif
             }
             if(draft.key!="")add(draft.key,draft.title,draft.title+(device?"  ·  Desconectada":"  ·  Guardado"));
             source.Items.AddRange(choices.Cast<object>().ToArray());
@@ -351,7 +369,11 @@ partial class Luz {
             if(posterId.StartsWith("pn")){
                 try{
                     ConsoleLibrary80.Entry entry;
+#if LUMA_PARITY
+                    if(profiles179!=null&&profiles179.Resolve(nativeShelf160,posterId,out entry)){
+#else
                     if(ConsoleLibrary80.Read().items.TryGetValue(posterId,out entry)){
+#endif
                         var bytes=ConsoleLibrary80.Cover(entry);
                         if(bytes!=null)using(var ms=new MemoryStream(bytes))
                         using(var image=Image.FromStream(ms))poster=new Bitmap(image);
@@ -369,7 +391,7 @@ partial class Luz {
             headline.Text=draft.key==""?(device?"Conecta y escucha":"Cada juego, a tu manera"):draft.title;
             int n=(draft.light!=""?1:0)+(draft.audio!=""?1:0)+(draft.face!=""?1:0)+(draft.HasPower159?1:0);
             sub.Text=draft.key==""?"Elige qué debe cambiar. Luma recupera tus ajustes al salir.":
-                (draft.Device?"Dispositivo":draft.key=="all-games"?"Perfil general":draft.key.StartsWith("pn")?"Playnite":"Aplicación de Windows")+"    /    "+(n==1?"1 cambio":n+" cambios")+(has&&!dirty?"    /    Guardado":"");
+                (draft.Device?"Dispositivo":draft.key=="all-games"?"Perfil general":draft.key.StartsWith("pn")?libraryName:"Aplicación de Windows")+"    /    "+(n==1?"1 cambio":n+" cambios")+(has&&!dirty?"    /    Guardado":"");
             byGame.BackColor=device?Card:Violet;byPlug.BackColor=device?Violet:Card;
             toggle.Text=paused?"Reanudar perfiles":"Pausar perfiles";toggle.BackColor=paused?Violet:MixView117.Active;
             enable.Text=draft.enabled?"✓  Perfil activado":"Perfil desactivado";enable.BackColor=draft.enabled?MixView117.Active:Card;

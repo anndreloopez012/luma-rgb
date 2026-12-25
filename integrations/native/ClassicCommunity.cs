@@ -63,7 +63,11 @@ internal static class ClassicCommunity {
         var file=Json().Deserialize<Source>(raw);
         Guid owner;
         if(file==null||!Guid.TryParse(file.Id,out owner)||owner!=expected||file.IsIgnored||file.IsDeleted||
-            file.Items==null||file.Items.Count<1||file.Items.Count>5000||file.Items.Any(x=>x==null))return null;
+            file.Items==null)return null;
+        return ParseItems(file,source,app);
+    }
+    static Snapshot[] ParseItems(Source file,string source,string app){
+        if(file.Items==null||file.Items.Count<1||file.Items.Count>5000||file.Items.Any(x=>x==null))return null;
         var list=new List<Snapshot>();
         foreach(var row in file.Items){
             DateTimeOffset date;
@@ -84,7 +88,7 @@ internal static class ClassicCommunity {
             Console.WriteLine("No usable achievement export. Kept existing snapshots.");return 2;
         }
         if(!NativeCommunity160.PrepareSnapshots())throw new IOException("Invalid preview folder");
-        int copied=0,rows=0;
+        int copied=0,rows=0,found=0,empty=0,invalid=0,mismatched=0;
         long budget=256L<<20;
         foreach(var group in catalog.items.Values.GroupBy(g=>NativeStores160.KeyOf(g.source,g.storeId))){
             if(group.Key==""||group.Count()!=1)continue;
@@ -93,28 +97,44 @@ internal static class ClassicCommunity {
             if(!Guid.TryParseExact(row.id,"D",out id)||id==Guid.Empty)continue;
             string path=Path.Combine(root,id.ToString("D")+".json");
             if(!NativeLibrary159.LocalFile(path,MaxBytes))continue;
+            found++;
             Snapshot[] data;
             try{
                 var bytes=NativeCommunity160.LocalData(path,MaxBytes);
-                if(bytes==null||bytes.Length>budget)continue;
+                if(bytes==null||bytes.Length>budget){invalid++;continue;}
                 budget-=bytes.Length;
-                data=Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\ufeff'),id,row.source,row.storeId);
-            }catch{continue;}
-            if(data==null||row.total>0&&row.total!=data.Length)continue;
+                string raw=new UTF8Encoding(false,true).GetString(bytes).TrimStart('\ufeff');
+                var source=Json().Deserialize<Source>(raw);
+                Guid owner;
+                if(source==null||!Guid.TryParse(source.Id,out owner)||owner!=id||source.IsDeleted||source.IsIgnored){invalid++;continue;}
+                if(source.Items==null||source.Items.Count==0){empty++;continue;}
+                data=ParseItems(source,row.source,row.storeId);
+            }catch{invalid++;continue;}
+            if(data==null){invalid++;continue;}
+            if(row.total>0&&row.total!=data.Length||row.unlocked>=0&&row.total>0&&row.unlocked!=data.Count(x=>x.unlocked)){mismatched++;continue;}
             string dest=FileName(group.Key);
-            if(File.Exists(dest)&&!NativeLibrary159.LocalFile(dest,MaxBytes))continue;
+            if(File.Exists(dest)&&!NativeLibrary159.LocalFile(dest,MaxBytes)){invalid++;continue;}
             byte[] enc=ProtectedData.Protect(Encoding.UTF8.GetBytes(Json().Serialize(data)),Entropy(group.Key),DataProtectionScope.CurrentUser);
-            if(enc.Length>MaxBytes)continue;
+            if(enc.Length>MaxBytes){invalid++;continue;}
             string tmp=Path.Combine(Folder,Guid.NewGuid().ToString("N")+".tmp");
             using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write))f.Write(enc,0,enc.Length);
             if(File.Exists(dest))File.Replace(tmp,dest,null);else File.Move(tmp,dest);
-            copied++;rows+=data.Length;
+            var copy=ReadKey179(group.Key);
+            if(copy==null||Json().Serialize(copy)!=Json().Serialize(data))throw new InvalidDataException("Achievement readback mismatch");
+            copied++;rows+=copy.Length;
         }
-        Console.WriteLine("Local achievement snapshots: {0} games / {1} objectives",copied,rows);return 0;
+        Console.WriteLine("Achievement files with known game IDs={0}, empty={1}, ignored or invalid={2}, different totals={3}.",
+            found,empty,invalid,mismatched);
+        Console.WriteLine("Verified local achievement snapshots: {0} games / {1} objectives",copied,rows);
+        if(copied==0)Console.WriteLine("No compatible achievement rows. Previous data and native provider records kept.");
+        return copied==0||mismatched+invalid!=0?4:0;
     }
     static Snapshot[] Read(Game g){
         string key=NativeStores160.KeyOf(g.source,g.source=="Xbox"?(g.token??"").Split('!')[0]:g.token);
-        if(key=="")return null;
+        return ReadKey179(key);
+    }
+    static Snapshot[] ReadKey179(string key){
+        if(String.IsNullOrEmpty(key))return null;
         try{
             var bytes=NativeCommunity160.LocalData(FileName(key),MaxBytes);
             if(bytes==null)return null;
@@ -186,6 +206,9 @@ internal static class ClassicCommunity {
             new{Name="Victoria",Description="Ganar la carrera",UrlUnlocked=remote,DateUnlocked="1982-01-01"},
             new{Name="Secreto",Description="Invisible",IsHidden=true,UrlLocked=remote},
             new{Name="Seguir",UrlLocked="https://cdn1.epicgames.com.evil.com/a.png"}}});
+        if(ParseItems(new Source{Items=new List<SourceItem>()},"Steam","123")!=null||
+            ParseItems(new Source{Items=new List<SourceItem>{null}},"GOG","123")!=null)
+            throw new InvalidDataException("An empty snapshot cannot imply zero progress");
         var read=Parse(serialized,gid,"Epic","demo");
         if(read==null||read.Length!=3||read[0].art!=remote||read[0].ticks!=0||!read[0].unlocked||read[1].title!="Logro secreto"||
            read[1].detail!=""||read[1].art!=""||read[2].art!=""||Parse(serialized,Guid.NewGuid(),"Epic","demo")!=null)throw new InvalidDataException("Achievement privacy");

@@ -34,7 +34,14 @@ partial class Luz {
             }
 #if LUMA_PARITY
             e.platform=ClassicHost.Platform(row);
-            e.cover=ClassicHost.CardFile(row);
+            // The Hub sends only a Boolean. Preserve the opaque artwork request
+            // until a visible card calls ConsoleLibrary80.Cover, which resolves
+            // the exact native game and still prefers the retained local image.
+            e.cover=row.cover;
+            if(String.IsNullOrWhiteSpace(e.cover)){
+                string retained=ClassicArchive.Art(row);
+                if(NativeLibrary159.LocalFile(retained,8<<20))e.cover=retained;
+            }
 #else
             e.cover=row.cover;
 #endif
@@ -72,6 +79,12 @@ partial class Luz {
     }
     async void LoadShelf160(){
         int ticket=++trayScan160;
+#if LUMA_PARITY
+        // A tray-only session has not constructed WpfLibrary161 yet. Use the
+        // same Luma-owned index for profile GUIDs and imported cover files.
+        if(!HasNative159)try{ClassicArchive.Load();}
+        catch{Hint154("Archivo de portadas ilegible. Se conserva la copia original.");}
+#endif
         try{
             var games=await Task.Run(()=>NativeLibrary159.Read());
             if(ticket!=trayScan160||stopSheet154||IsDisposed||HasNative159)return;
