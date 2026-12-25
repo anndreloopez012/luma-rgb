@@ -206,7 +206,7 @@ partial class Luz {
 #if LUMA_PARITY
             if(preview||selected<0||selected>=entries.Count)return;
             string state=RightSide?"Luma · Ajustes rápidos":"Luma · Menú de juego";
-            if(page=="quit")state="Luma · Cerrar juego · "+entries[selected].title;
+            if(page=="quit")state="Luma · Cerrar juego · "+(entries[selected].id=="confirm"&&ClosingSession179?"Confirmar":entries[selected].title);
             if(Text!=state)Text=state;
             AccessibleName=state;
             AccessibleDescription=note!=""?note:entries[selected].title;
@@ -318,9 +318,9 @@ partial class Luz {
 #if LUMA_PARITY
             // Keep a held A or a stale mouse position away from the exit action.
             if(RightSide&&page==""&&inGame&&!entries.Any(x=>x.id==focus))focus="level";
-            Describe179();
 #endif
             selected=Math.Max(0,entries.FindIndex(x=>x.id==focus));
+            Describe179();
             Invalidate();
         }
         int audioOffset;

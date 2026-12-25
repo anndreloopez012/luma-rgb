@@ -126,7 +126,7 @@ static class HostedLibrary {
         using(var signal=EventWaitHandle.OpenExisting(@"Local\Luma.Panels154.Quick"))
         using(var visible=EventWaitHandle.OpenExisting(@"Local\Luma.Panels154.Visible")){
             Action<int> tap=button=>{
-                Frame(bus,button);Thread.Sleep(160);Frame(bus,0);Thread.Sleep(360);
+                for(int i=0;i<9;i++){Frame(bus,i<3?button:0);Thread.Sleep(67);}
                 if(game.HasExited)return;
                 int fg;GetWindowThreadProcessId(GetForegroundWindow(),out fg);
                 var state="no panel";
@@ -136,6 +136,7 @@ static class HostedLibrary {
                     var title=new StringBuilder(100);GetWindowText(h,title,100);
                     if(!title.ToString().StartsWith("Luma · ")||title.ToString()=="Luma · Biblioteca")return true;
                     state=title.ToString();
+                    try{state+=" ["+AutomationElement.FromHandle(h).Current.HelpText+"]";}catch{}
                     return false;
                 },IntPtr.Zero);
                 Console.WriteLine("Guest input "+button+" panel="+state+" game front="+(fg==game.Id)+" app front="+(fg==app.Id));
@@ -152,7 +153,7 @@ static class HostedLibrary {
             tap(4);
             if(!Above(app,game,"Luma · Cerrar juego"))throw new Exception("X confirmation unavailable");
             tap(32);
-            if(!Above(app,game,"Luma · Cerrar juego · Cerrar juego")&&!Above(app,game,"Luma · Cerrar juego · Finalizar ahora"))throw new Exception("No confirmed selection");
+            if(!Above(app,game,"Luma · Cerrar juego · Confirmar")&&!Above(app,game,"Luma · Cerrar juego · Finalizar ahora"))throw new Exception("No confirmed selection");
             tap(1);
             if(!game.WaitForExit(7000)||game.ExitCode!=0&&game.ExitCode!=1){
                 int pid;GetWindowThreadProcessId(GetForegroundWindow(),out pid);
