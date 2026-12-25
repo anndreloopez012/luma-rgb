@@ -64,8 +64,9 @@ static class HostedLibrary {
     [DllImport("user32")] static extern IntPtr GetForegroundWindow();
     // Exercise the same input ABI as the controller bridge in this fresh
     // hosted VM. CreateNew must fail if a real bridge owns the channel.
-    static void Frame(System.IO.MemoryMappedFiles.MemoryMappedViewAccessor bus,int button){
-        byte[] data=Encoding.UTF8.GetBytes(@"{""pads"":[{""id"":""00112233445566778899aabb"",""name"":""Lab"",""player132"":1,""session81"":81,""mask161"":0,""menu152"":"+button+"}]}");
+    static void Frame(System.IO.MemoryMappedFiles.MemoryMappedViewAccessor bus,int button,int guest=0){
+        byte[] data=Encoding.UTF8.GetBytes(@"{""pads"":[{""id"":""00112233445566778899aabb"",""name"":""Lab"",""player132"":1,""session81"":81,""mask161"":0,""menu152"":"+button+
+            @"},{""id"":""112233445566778899aabbcc"",""name"":""Guest"",""player132"":2,""session81"":82,""mask161"":0,""menu152"":"+guest+"}]}");
         bus.Write(0,0L);bus.Write(8,data.Length);bus.WriteArray(12,data,0,data.Length);
         bus.Write(0,DateTime.UtcNow.Ticks);
     }
@@ -154,6 +155,11 @@ static class HostedLibrary {
             if(!Above(app,game,"Luma · Cerrar juego"))throw new Exception("X confirmation unavailable");
             tap(32);
             if(!Above(app,game,"Luma · Cerrar juego · Confirmar")&&!Above(app,game,"Luma · Cerrar juego · Finalizar ahora"))throw new Exception("No confirmed selection");
+            // J1 chose the action. A separate controller cannot accept it.
+            for(int n=0;n<10;n++){Frame(bus,0,n<4?1:0);Thread.Sleep(65);}
+            if(game.HasExited||!Above(app,game,"Luma · Cerrar juego · Confirmar")&&
+                !Above(app,game,"Luma · Cerrar juego · Finalizar ahora"))throw new Exception("Cross-player confirmation");
+            Console.WriteLine("PASS second controller could not close another player's game");
             tap(1);
             if(!game.WaitForExit(7000)||game.ExitCode!=0&&game.ExitCode!=1){
                 int pid;GetWindowThreadProcessId(GetForegroundWindow(),out pid);

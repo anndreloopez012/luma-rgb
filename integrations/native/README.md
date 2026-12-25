@@ -1,6 +1,6 @@
 # Luma · Biblioteca clásica nativa
 
-**Rama de investigación.** Esta versión usa el motor de catálogo y lanzamiento de Luma, con la composición WPF de la biblioteca clásica. Sigue pendiente la aceptación completa de [los recorridos de uso](PARIDAD.md). El instalador y el inicio de sesión quedan fuera de esta prueba.
+**Rama de investigación.** Esta versión usa el motor de catálogo y lanzamiento de Luma, con la composición WPF de la biblioteca clásica. Sigue pendiente la aceptación completa de [los recorridos de uso](PARIDAD.md). El [instalador de ensayo](VALIDACION-179.md) admite únicamente una cuenta limpia de prueba. El cambio de la versión en uso y de su arranque sigue pendiente.
 
 ## Qué se conserva
 
@@ -11,6 +11,10 @@
 - Los fondos admiten rotación o selección manual. Se puede dar prioridad al paisaje o al fondo del juego. Las preferencias de la prueba se guardan bajo `build/classic/Preview`.
 
 ## Novedades del motor en esta rama
+
+- **Juego abierto.** Vuelve a la biblioteca y pulsa X en la portada que dice **Reanudar**. Con Casa puedes abrir Ajustes rápidos y subir una vez desde Volumen hasta **Cerrar juego**. Casa y después LB abre el menú izquierdo. Allí X pide confirmación y B cancela. Elige la segunda fila y pulsa A con el mismo mando para salir. Guarda antes de finalizar a la fuerza.
+- **Favoritos.** En el carril puedes usar la cruceta ↑ o F8. El gesto de la palanca izquierda sigue abriendo el menú. Si quitas un favorito desde su ficha, LB y RB permiten seguir navegando por la colección. Al retirar el último título visible regresas a la colección vacía.
+- **Biblioteca compartida.** Diagnóstico, Antes de jugar y Perfiles usan la colección del jugador activo. La publicación de la lista difiere la conversión de portadas hasta que hacen falta en pantalla. [Ver las pruebas y sus límites](VALIDACION-179.md).
 
 - **Ficha de juego.** El fondo permanece fijo al entrar. El título, el resumen y las acciones recuperan sus tiempos de entrada independientes. La descarga se distingue de Jugar por el degradado azul. Al tocar una medalla se recupera la misma fila de Logros. Se respeta la preferencia de movimiento de Windows.
 - **Amigos.** Una actualización conserva al contacto seleccionado si cambia de posición. Si se cierra la cuenta o se pierde la actualización de presencia se retiran estados antiguos. Al reanudar los avisos, la primera lista sirve como referencia. Los nombres locales por sí solos no confirman quién está conectado.
@@ -166,7 +170,7 @@ El laboratorio regular incluye procesos de prueba para verificar el retorno del 
 | `--check-integrated` | Inspecciona el escritorio y el puente compilados, sin iniciar la bandeja. |
 | `--check-reader` | Navega por una tienda y una guía en memoria con WebView2 real y un perfil temporal, sin acceder a la web. |
 | `--import-library` | Importa los identificadores de productos y nombres validados en un índice aislado protegido para el usuario actual. Rechaza sustituir otro índice. |
-| `--import-awards` | Convierte una copia local compatible de SuccessStory. Es una operación voluntaria y separada. |
+| `--import-awards` | Convierte una copia local compatible de SuccessStory. Es una operación voluntaria y separada. El código 4 señala que no se pudo confirmar la importación completa. Se informa de archivos vacíos, inválidos y totales distintos por separado. |
 | `--import-art` | Importación voluntaria de la exportación local de Luma y carátulas disponibles en la biblioteca anterior. Copia hasta 1 GiB por ejecución. Se omiten identificadores ambiguos y rutas ajenas a la biblioteca. |
 | `--import-players` | Convierte perfiles de la exportación local en archivos de prueba. Rechaza sobrescribir perfiles ya existentes. |
 | `--compare captura.png` | Lee el catálogo nativo local y compara una escena específica de Steam con una referencia privada de 1920 × 1080 o recortada hasta cuatro píxeles. Se requiere que el título de referencia esté en la primera fila. |
@@ -176,7 +180,7 @@ Para una migración voluntaria con datos locales, usa primero `--import-library`
 
 ## Validación
 
-En el equipo de desarrollo se completaron 482 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 15 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 20 comprobaciones de sesión y 38 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. El laboratorio de recuperación comprueba el contenido visual en todas las páginas del catálogo de prueba.
+En el equipo de desarrollo se completaron 582 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 16 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 37 comprobaciones de sesión, 106 de integración con Hub y 38 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. El laboratorio de recuperación comprueba el contenido visual en todas las páginas del catálogo de prueba.
 
 Para repetir la comparación en el equipo con la referencia local, usa `build.ps1 -Validate -Reference <archivo.png>`. La comparación guarda una copia privada de la referencia y genera `build/classic/revisar.html` con un deslizador y una galería local. El comparador fija la hora y la escena para reducir variaciones. Dibuja los elementos desde el catálogo y los recursos de la aplicación. La imagen suministrada solo interviene al medir el resultado. Se compara el rectángulo común, sin escalar ni enmascarar. El informe indica el error absoluto medio por canal RGB, de 0 a 255, y cuántos píxeles coinciden en los tres canales. La ejecución satisfactoria del comparador no certifica igualdad visual.
 
@@ -192,7 +196,7 @@ Para repetir la comparación en el equipo con la referencia local, usa `build.ps
 | Pie | 2,033 |
 | **Conjunto** | **0,544** |
 
-El 72,83 % de los píxeles coincidió exactamente en los tres canales en el área comparada. La lectura incluye el contador de FPS de la captura del usuario. La métrica solo cubre el fotograma de referencia de la biblioteca.
+El 72,83 % de los píxeles coincidió exactamente en los tres canales en el área comparada. En el 98,16 % la diferencia máxima por canal fue de cuatro niveles sobre 255. En 23 regiones, desplazar el renderizado entre uno y dos píxeles empeoró el ajuste. La lectura incluye el contador de FPS de la captura del usuario. La métrica solo cubre el fotograma de referencia de la biblioteca.
 
 ### Pendiente antes de sustituir la clásica
 

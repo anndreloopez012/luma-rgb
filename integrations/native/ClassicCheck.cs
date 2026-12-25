@@ -46,20 +46,48 @@ internal sealed partial class ClassicHost {
         bool equal=w==render.PixelWidth&&h==render.PixelHeight;
         Console.WriteLine("Native 1920x1080 vs {0}x{1}, mean absolute error RGB per channel (0..255)",target.PixelWidth,target.PixelHeight);
         Action<string,int,int,int,int> area=(label,x,y,right,bottom)=>{
-            long sum=0,match=0;
+            long sum=0,match=0,within4=0,beyond32=0;
             for(int j=y;j<bottom;++j)for(int i=x;i<right;++i){
                 int u=4*(i+j*render.PixelWidth),v=4*(i+j*target.PixelWidth);
-                bool same=true;
-                for(int k=0;k<3;++k){int d=Math.Abs(a[u+k]-b[v+k]);sum+=d;if(d>0)same=false;}
-                if(same)++match;else equal=false;
+                int worst=0;
+                for(int k=0;k<3;++k){int d=Math.Abs(a[u+k]-b[v+k]);sum+=d;worst=Math.Max(worst,d);}
+                if(worst==0)++match;else equal=false;
+                if(worst<=4)++within4;
+                if(worst>32)++beyond32;
             }
             double count=(right-x)*(bottom-y);
-            Console.WriteLine("{0}: {1:F3} / identical {2:F2}%",label,sum/(3*count),100*match/count);
+            Console.WriteLine("{0}: {1:F3} / identical {2:F2}% / within 4 levels {3:F2}% / >32 levels {4} pixels",label,sum/(3*count),100*match/count,100*within4/count,beyond32);
         };
         area("Full",0,0,w,h);area("Header",0,0,w,108);area("Hero",50,156,735,465);
         area("Wordmark",50,236,430,412);
         area("Sky",980,108,w,470);area("Actions",62,475,1240,568);area("Categories",0,638,w,720);
         area("Shelf",20,740,1895,968);area("Footer",0,994,w,h);
+        // Measure local integer displacement separately. No resampling,
+        // fitting or exclusions enter the full-frame comparison above.
+        var windows=new[]{new Rect(64,19,470,75),new Rect(1050,13,837,82),
+            new Rect(66,161,550,63),new Rect(61,227,380,185),new Rect(63,408,540,60),
+            new Rect(66,471,279,99),new Rect(349,471,267,99),new Rect(623,471,357,99),
+            new Rect(982,471,263,99),new Rect(581,639,761,87),new Rect(188,998,946,73),
+            new Rect(1452,998,437,73)};
+        int fixedBlocks=0;
+        foreach(var box in windows.Concat(Enumerable.Range(0,11).Select(i=>new Rect(26+170*i,743,166,221)))){
+            long lowest=Int64.MaxValue;int bestX=0,bestY=0,ties=0;
+            for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++){
+                long difference=0;
+                for(int y=(int)box.Top;y<(int)box.Bottom;y++){
+                    int i=4*((int)box.Left+dx+(y+dy)*render.PixelWidth);
+                    int j=4*((int)box.Left+y*target.PixelWidth);
+                    for(int x=0;x<(int)box.Width;x++,i+=4,j+=4)
+                        difference+=Math.Abs(a[i]-b[j])+Math.Abs(a[i+1]-b[j+1])+Math.Abs(a[i+2]-b[j+2]);
+                }
+                if(difference==lowest){ties++;continue;}
+                if(difference>lowest)continue;
+                lowest=difference;bestX=dx;bestY=dy;ties=0;
+            }
+            if(bestX==0&&bestY==0&&ties==0)fixedBlocks++;
+            else Console.WriteLine("Check alignment at {0},{1}: dx={2} dy={3} ties={4}",box.Left,box.Top,bestX,bestY,ties);
+        }
+        Console.WriteLine("Best local registration at (0,0) within +/-2 px: {0}/{1} regions",fixedBlocks,windows.Length+11);
         Console.WriteLine(equal?"Visual comparison: identical":"Visual comparison: DIFFERENCES. Do not replace the installed launcher.");
     }
     void ReferenceCheck(string file,FrameworkElement view){
