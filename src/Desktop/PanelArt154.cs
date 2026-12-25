@@ -41,7 +41,7 @@ partial class Luz {
             if(systemFocus159){systemFocus159=false;Invalidate();}
             if(appFocus){appFocus=false;Invalidate();}
             if(index==selected||index<0||index>=entries.Count)return;
-            movedAt=clock.ElapsedMilliseconds;oldRow=selected;selected=index;note="";Invalidate();
+            movedAt=clock.ElapsedMilliseconds;oldRow=selected;selected=index;note="";Describe179();Invalidate();
         }
         static float Ease(float t){t=1-Math.Min(1,Math.Max(0,t));return 1-t*t*t;}
         static Color Ink(int color,int opacity=255){return Color.FromArgb(opacity,(color>>16)&255,(color>>8)&255,color&255);}

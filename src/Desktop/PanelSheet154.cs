@@ -202,7 +202,17 @@ partial class Luz {
                 }
             }catch{level=-1;if(toggle||value>=0)Notify("Conecta una salida de audio");}
         }
-        void Notify(string message){note=message;expires=clock.ElapsedMilliseconds+2400;Invalidate();}
+        void Describe179(){
+#if LUMA_PARITY
+            if(preview||selected<0||selected>=entries.Count)return;
+            string state=RightSide?"Luma · Ajustes rápidos":"Luma · Menú de juego";
+            if(page=="quit")state="Luma · Cerrar juego · "+entries[selected].title;
+            if(Text!=state)Text=state;
+            AccessibleName=state;
+            AccessibleDescription=note!=""?note:entries[selected].title;
+#endif
+        }
+        void Notify(string message){note=message;expires=clock.ElapsedMilliseconds+2400;Describe179();Invalidate();}
         void Light(int target){
             if(!app.enabled)app.enabled=true;
             app.ClearSmart();app.brightness=Math.Max(1,Math.Min(100,target));app.Save();
@@ -308,8 +318,7 @@ partial class Luz {
 #if LUMA_PARITY
             // Keep a held A or a stale mouse position away from the exit action.
             if(RightSide&&page==""&&inGame&&!entries.Any(x=>x.id==focus))focus="level";
-            Text=page=="quit"?"Luma · Cerrar juego":RightSide?"Luma · Ajustes rápidos":"Luma · Menú de juego";
-            AccessibleName=Text;
+            Describe179();
 #endif
             selected=Math.Max(0,entries.FindIndex(x=>x.id==focus));
             Invalidate();

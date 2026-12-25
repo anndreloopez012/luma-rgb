@@ -79,7 +79,7 @@ static class HostedLibrary {
             if(pid==game.Id&&h==game.MainWindowHandle)return false;
             if(pid!=app.Id)return true;
             var text=new StringBuilder(120);GetWindowText(h,text,text.Capacity);
-            found=text.ToString()==label;
+            found=text.ToString()==label||label=="Luma · Cerrar juego"&&text.ToString().StartsWith(label+" · ",StringComparison.Ordinal);
             return !found;
         },IntPtr.Zero);
         return found;
@@ -127,6 +127,18 @@ static class HostedLibrary {
         using(var visible=EventWaitHandle.OpenExisting(@"Local\Luma.Panels154.Visible")){
             Action<int> tap=button=>{
                 Frame(bus,button);Thread.Sleep(160);Frame(bus,0);Thread.Sleep(360);
+                if(game.HasExited)return;
+                int fg;GetWindowThreadProcessId(GetForegroundWindow(),out fg);
+                var state="no panel";
+                EnumWindows(delegate(IntPtr h,IntPtr unused){
+                    int owner;GetWindowThreadProcessId(h,out owner);
+                    if(owner!=app.Id||!IsWindowVisible(h))return true;
+                    var title=new StringBuilder(100);GetWindowText(h,title,100);
+                    if(!title.ToString().StartsWith("Luma · ")||title.ToString()=="Luma · Biblioteca")return true;
+                    state=title.ToString();
+                    return false;
+                },IntPtr.Zero);
+                Console.WriteLine("Guest input "+button+" panel="+state+" game front="+(fg==game.Id)+" app front="+(fg==app.Id));
             };
             Frame(bus,0);
             if(visible.WaitOne(0)||!signal.Set()||!visible.WaitOne(4000))throw new Exception("Exit sheet missing");
@@ -139,7 +151,9 @@ static class HostedLibrary {
             Console.WriteLine("PASS exit at top of Quick and A defaults to Cancel, game remains open");
             tap(4);
             if(!Above(app,game,"Luma · Cerrar juego"))throw new Exception("X confirmation unavailable");
-            tap(32);tap(1);
+            tap(32);
+            if(!Above(app,game,"Luma · Cerrar juego · Cerrar juego")&&!Above(app,game,"Luma · Cerrar juego · Finalizar ahora"))throw new Exception("No confirmed selection");
+            tap(1);
             if(!game.WaitForExit(7000)||game.ExitCode!=0&&game.ExitCode!=1){
                 int pid;GetWindowThreadProcessId(GetForegroundWindow(),out pid);
                 throw new Exception("Controller did not close the fixture. Game front="+(pid==game.Id)+
