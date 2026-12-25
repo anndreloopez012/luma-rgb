@@ -10,7 +10,20 @@ partial class Luz {
         bool appFocus;
         int appSlot;
         bool TrayApps{get{return RightSide&&page=="";}}
-        bool CanExit{get{return origin.game!=null&&origin.game.Available;}}
+        bool ClosingSession179{get{
+#if LUMA_PARITY
+            return origin.game==null&&origin.session179!=null&&origin.session179.Matches();
+#else
+            return false;
+#endif
+        }}
+        bool CanExit{get{return origin.game!=null&&origin.game.Available||ClosingSession179;}}
+        void ResumeGame179(){
+#if LUMA_PARITY
+            if(ClosingSession179){var h=origin.session179.window;End(false);Focus154(h);return;}
+#endif
+            End(true);
+        }
         bool Confirming{get{return page=="quit"||page=="restart"||page=="sleep"||page=="shutdown";}}
         string ReturnPage{get{return page=="quit"?"":Confirming?"system":"";}}
         void PickApp(int index){
@@ -56,7 +69,7 @@ partial class Luz {
                 Add("shutdown",0xe7e8,"Apagar equipo","",()=>Sub("shutdown"));
             }else if(Confirming){
                 Add("cancel",0xe72b,"Cancelar","",Back155);
-                Add("confirm",page=="quit"?0xe711:0xe7e8,page=="quit"?"Finalizar ahora":Title,"",Confirm155);
+                Add("confirm",page=="quit"?0xe711:0xe7e8,page=="quit"?(ClosingSession179?"Cerrar juego":"Finalizar ahora"):Title,"",Confirm155);
             }else{
                 if(inGame){GameActions156();return;}
                 Link("Home",0xe80f,"Inicio");
@@ -111,6 +124,17 @@ partial class Luz {
         void Confirm155(){
             if(preview)return;
             if(page=="quit"){
+#if LUMA_PARITY
+                if(origin.session179!=null){
+                    var session=origin.session179;
+                    if(!app.HasNative159||app.native159.Running179!=session||!session.Request(Handle,false)){
+                        Back155();Notify("Revisa la ventana del juego antes de volver a intentar.");return;
+                    }
+                    End(false);
+                    if(session.Matches())Focus154(session.window);
+                    return;
+                }
+#endif
                 if(origin.game==null||!origin.game.Confirm(Handle,RetainedPad158)){
                     Back155();Notify("Vuelve al juego y abre el menú de nuevo");return;
                 }

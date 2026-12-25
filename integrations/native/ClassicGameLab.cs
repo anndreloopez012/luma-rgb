@@ -41,7 +41,7 @@ internal sealed partial class ClassicHost {
             GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,desk,2*desk.Capacity,out needed)&&desk.ToString()==name;
     }
 
-    // A top-level but never visible HWND has a real process owner on a disconnected
+    // A top-level GUI fixture has a real process owner on a disconnected
     // desktop. The child is self-limiting even if the parent exits unexpectedly.
     static int GameLabChild(){
         var name=Path.GetFileNameWithoutExtension(typeof(ClassicHost).Assembly.Location);
@@ -49,10 +49,15 @@ internal sealed partial class ClassicHost {
         if(!LabDesktop()||!name.StartsWith("Session",StringComparison.Ordinal)||
             !Guid.TryParseExact(name.Substring(7),"N",out id))return 2;
         using(var done=EventWaitHandle.OpenExisting(@"Local\Luma."+name)){
-            var window=new Forms.NativeWindow();
-            window.CreateHandle(new Forms.CreateParams{Caption=name,Width=64,Height=64});
-            try{return done.WaitOne(TimeSpan.FromSeconds(20))?0:3;}
-            finally{window.DestroyHandle();}
+            using(var window=new Forms.Form{Text=name,Width=360,Height=240,ShowInTaskbar=false})
+            using(var timeout=new Forms.Timer{Interval=100}){
+                var clock=Stopwatch.StartNew();int result=0;
+                timeout.Tick+=delegate{
+                    if(done.WaitOne(0))window.Close();
+                    else if(clock.Elapsed.TotalSeconds>=20){result=3;window.Close();}
+                };
+                timeout.Start();Forms.Application.Run(window);return result;
+            }
         }
     }
 
@@ -92,8 +97,13 @@ internal sealed partial class ClassicHost {
             Require(Match(game,library)==null&&!ShouldRestore(30,hwnd),"respect unrelated window");
             await Task.Delay(1500);
             Require(!child.HasExited&&ended==0&&!run.IsCompleted&&order.recent.SequenceEqual(new[]{game.id}),"one live session");
-            done.Set();
+            var active=Running179;
+            Require(active!=null&&active.pid==pid&&active.born==born&&active.window==hwnd,"session pinned to the original window");
+            Require(!new Playing179(game,library,pid,born).Matches()&&!new Playing179(game,hwnd,pid,born+1).Matches(),
+                "reject unrelated window and wrong creation time");
+            CheckEnd179(child,game);
             await run;
+            Require(!active.Matches()&&Running179==null&&!anyPanel,"no stale command after exit");
             Require(child.HasExited&&child.ExitCode==0&&owner()==IntPtr.Zero,"child finished");
         }
         Require(ClassicRemote.Active(game.file,pid,born)==null&&started==1&&ended==1&&detached,"detach expired identity");
@@ -106,6 +116,24 @@ internal sealed partial class ClassicHost {
         Input(Forms.Keys.Escape);Require(!details.Active&&chosen==game,"return to game card");
         Console.WriteLine("Session: PID "+pid+", HWND/path/birth verified, "+seconds+
             " s, recent + player time, return + input. Focus policy verified. Interactive foreground unverified on private desktop.");
+    }
+
+    void CheckEnd179(Process child,Game game){
+        Require(test&&LabDesktop()&&Running179!=null&&Running179.game==game&&Running179.pid==child.Id,"explicit test session");
+        foreach(string side in new[]{"menu","quick","game"}){
+            Tools(side);surface.UpdateLayout();
+            Require(commands.Count>=2&&System.Windows.Automation.AutomationProperties.GetName(tools[1])=="Cerrar juego","exit offered in "+side);
+            Input(Forms.Keys.Down);Input(Forms.Keys.Enter);
+            Require(menu=="finish"&&focus==0&&commands.Count==2,"cancel selected by default");
+            Input(Forms.Keys.Enter);
+            Require(menu==side&&focus==1&&!child.HasExited,"cancel returns to the same entry");
+            Input(Forms.Keys.Escape);
+        }
+        Side(false);Input(Forms.Keys.X);Input(Forms.Keys.Escape);
+        Require(menu=="menu"&&focus==0&&!child.HasExited,"X and B cancel");
+        Input(Forms.Keys.X);Input(Forms.Keys.Down);Input(Forms.Keys.Enter);
+        Require(!anyPanel,"accepted close returns control");
+        Console.WriteLine("PASS game attached, three exit entries, neutral default, back and explicit close with the original HWND");
     }
 
     static int GameLab(){

@@ -28,14 +28,18 @@ partial class Luz {
         }
         void UpdateMatch156(){
             if(preview)return;
-            if(!inGame||!origin.Alive){
+            if(!inGame||!origin.Alive&&!ClosingSession179){
                 if(data156!=null)Forget156();
                 article156="";rail156=false;return;
             }
             Artwork156();
             if(refreshed156!=0&&clock.ElapsedMilliseconds-refreshed156<(data156==null||article156=="awards"?1700:6500))return;
             refreshed156=clock.ElapsedMilliseconds+1;
+#if LUMA_PARITY
+            var next=app.ReadGame158(ClosingSession179?origin.session179.window:origin.previous);
+#else
             var next=app.ReadGame158(origin.previous);
+#endif
             if(next==null){if(data156!=null)Forget156();return;}
 #if LUMA_PARITY
             next.Refresh161();
@@ -50,7 +54,7 @@ partial class Luz {
             if(article156=="awards")data156.RequestIcons();
         }
         void GameActions156(){
-            Add("resume",0xe768,"Continuar","",()=>End(true));
+            Add("resume",0xe768,"Continuar","",ResumeGame179);
             Add("maps",0xe7fc,"Perfil del mando","",()=>Wide(app.OpenPad61));
             Add("info",0xe946,"Ficha del juego","",()=>Read156("info"));
             Add("awards",0xe735,"Logros","",()=>Read156("awards"));

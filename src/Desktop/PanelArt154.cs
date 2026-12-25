@@ -89,7 +89,7 @@ partial class Luz {
                     case "sleep":return "Suspender";
                     case "restart":return "Reiniciar";
                     case "shutdown":return "Apagar equipo";
-                    case "quit":return "Finalizar juego";
+                    case "quit":return ClosingSession179?"Cerrar juego":"Finalizar juego";
                     case "audio":return "Perfiles de audio";
                     case "pad":return "Mandos";
                     case "lights":return "Iluminación";

@@ -75,7 +75,7 @@ internal sealed partial class ClassicHost {
         var plate=new Border{Width=546,HorizontalAlignment=page=="quick"?HorizontalAlignment.Right:HorizontalAlignment.Left,Child=area,
             Background=new LinearGradientBrush(Color.FromArgb(253,15,34,48),Color.FromArgb(252,7,15,26),90)};
         overlay.Children.Add(plate);
-        string title=page=="quick"?"Ajustes rápidos":page=="alerts"?"Notificaciones":
+        string title=page=="finish"&&asking179!=null?"¿Cerrar "+asking179.game.name+"?":page=="quick"?"Ajustes rápidos":page=="alerts"?"Notificaciones":
             page=="menu"?"L U M A":page=="avatars"?"Elige tu avatar":page=="modules"?"Consolas y streaming":page=="players"?"Jugadores":page=="energy"?"Energía":page=="game"?game.name:page=="filter"?"Filtrar biblioteca":"Colecciones";
         var heading=new TextBlock{Text=title,FontSize=36,FontWeight=FontWeights.Bold,TextWrapping=TextWrapping.Wrap,MaxHeight=142,
             TextTrimming=TextTrimming.CharacterEllipsis,Foreground=Ink("#F2FCFF"),Margin=new Thickness(20,0,0,28)};
@@ -86,7 +86,9 @@ internal sealed partial class ClassicHost {
         choices=new StackPanel();
         align=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Hidden,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Content=choices,Focusable=false};
         area.Children.Add(align);
-        if(page=="menu"){
+        Rows179(page);
+        if(page=="finish"){ /* Only the two explicit choices above. */ }
+        else if(page=="menu"){
             Row("Inicio",()=>{ClosePanel();Category(0);});
             Row("Continuar jugando",ContinuePage);
             Row("Biblioteca",()=>OpenGrid(Collection("Todos"),0,"Todos",false));
@@ -113,7 +115,7 @@ internal sealed partial class ClassicHost {
             }
             if(page=="collections"){Row("Continuar jugando",ContinuePage);Row("Colecciones inteligentes",()=>OpenSmart());}
         }else if(page=="game"){
-            if(!ClassicArchive.Info(game))Row(game.start!=null?"Jugar":"Instalar",()=>{ClosePanel();Pick(game,"play");});
+            if(!ClassicArchive.Info(game)&&!pending)Row(game.start!=null?"Jugar":"Instalar",()=>{ClosePanel();Pick(game,"play");});
             Row("Ver ficha",()=>{ClosePanel();Pick(game,"details");});
             Row("Ver logros",()=>{ClosePanel();Pick(game,"awards");});
             Row(order.favorites.Contains(game.id)?"Quitar de Favoritos":"Añadir a Favoritos",()=>{ClosePanel();Favorite(game);});
@@ -179,6 +181,13 @@ internal sealed partial class ClassicHost {
         Announce("Abre Luma Hub para acceder a los dispositivos.");
     }
     void ToolInput(Keys key){
+        if(menu=="finish"){
+            if(key==Keys.Escape||key==Keys.Back||key==Keys.Left)Back179();
+            else if(key==Keys.Up||key==Keys.Down)MoveTool(focus+1);
+            else if(key==Keys.Enter&&focus<commands.Count)commands[focus]();
+            return;
+        }
+        if(key==Keys.X&&(menu=="menu"||menu=="quick")&&playing179!=null){Ask179(playing179);return;}
         if(menu=="continue"&&(key==Keys.Escape||key==Keys.Back)){
             Tools(resumeFrom);MoveTool(resumeSlot);return;
         }

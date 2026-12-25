@@ -115,7 +115,7 @@ internal sealed partial class ClassicHost {
                             ClassicRemote.Active(path,pid,birth)==game&&ClassicRemote.Active(path,pid,birth+1)==null&&
                             ClassicRemote.Active(path+".other",pid,birth)==null,"remote process not interchangeable");
                         await Task.Delay(1400);
-                        stop.Set();
+                        CheckEnd179(child,game);
                         await launched;
                         Require(child.HasExited&&child.ExitCode==0&&ended==1&&returned==1&&!pending&&timed=="",
                             "remote return and normal exit");

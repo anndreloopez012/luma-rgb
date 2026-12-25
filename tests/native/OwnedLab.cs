@@ -321,8 +321,9 @@ internal sealed partial class ClassicHost {
                 IntPtr ignoredReply;
                 Require(h!=IntPtr.Zero&&SendMessageTimeout(h,0,IntPtr.Zero,IntPtr.Zero,0x22,3000,out ignoredReply)!=IntPtr.Zero,"responsive Unity window");
                 Console.WriteLine("PASS game window responds; XInput channels visible to peer with same AppContainer SID: "+inside);
-                Require(h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out owner)>0&&owner==p.Id&&!p.HasExited&&
-                    PostMessage(h,0x0010,IntPtr.Zero,IntPtr.Zero),"close only test copy");
+                Require(h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out owner)>0&&owner==p.Id&&!p.HasExited,"test game still owns the window");
+                if(!box.interactive)CheckEnd179(p,entry);
+                else Require(PostMessage(h,0x0010,IntPtr.Zero,IntPtr.Zero),"close only test copy");
             }
             Require(await Task.WhenAny(launched,Task.Delay(12000))==launched,"game close");
             await launched;

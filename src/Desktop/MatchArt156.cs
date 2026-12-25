@@ -119,7 +119,7 @@ partial class Luz {
                 if(Confirming){
                     Symbol(g,0xe7ba,568,284,32,0xffb495);
                     Label(g,Title,309,340,516,27,White,true,1);
-                    Label(g,page=="quit"?"Perderás los avances sin guardar.":"Guarda la partida antes de continuar.",305,389,528,18,0xffc4ab,false,1);
+                    Label(g,page=="quit"?(ClosingSession179?"Guarda tu progreso antes de salir.":"Perderás los avances sin guardar."):"Guarda la partida antes de continuar.",305,389,528,18,0xffc4ab,false,1);
                 }
                 float top=Confirming?468:Start156;
                 float at=selected;

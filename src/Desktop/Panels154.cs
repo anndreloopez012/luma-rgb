@@ -60,6 +60,9 @@ partial class Luz {
     sealed class Destination154 {
         internal IntPtr previous,sheet;
         internal GameExit155 game;
+#if LUMA_PARITY
+        internal ClassicHost.Playing179 session179;
+#endif
         internal int pid,app155=-1;
         internal bool right;
         internal string page="",key="";
@@ -94,7 +97,17 @@ partial class Luz {
             else sheet154.End(true);
             return;
         }
-        ShowSheet154(new Destination154(GetForegroundWindow()){right=quick});
+        var origin=new Destination154(GetForegroundWindow()){right=quick};
+#if LUMA_PARITY
+        // Remember the launch even if the player has returned to the library.
+        // Never replace a different foreground game or its exit authorization.
+        if(HasNative159&&origin.game==null){
+            var session=native159.Running179;
+            if(session!=null&&(session.window==origin.previous||ReadGame158(origin.previous)==null))
+                origin.session179=session;
+        }
+#endif
+        ShowSheet154(origin);
     }
     void ShowSheet154(Destination154 origin){
         if(stopSheet154||sheet154!=null)return;

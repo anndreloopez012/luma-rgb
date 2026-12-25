@@ -118,6 +118,33 @@ static class HostedLibrary {
             throw new Exception("Panel return: "+channel);
         }
     }
+    // Use only the throwaway signed-in runner desktop and the exact fixture
+    // started from this catalogue. No input is sent to Windows or another app.
+    static void ExitFromQuick(Process app,Process game){
+        using(var map=System.IO.MemoryMappedFiles.MemoryMappedFile.CreateNew(@"Local\Luma.Pads62",32768))
+        using(var bus=map.CreateViewAccessor())
+        using(var signal=EventWaitHandle.OpenExisting(@"Local\Luma.Panels154.Quick"))
+        using(var visible=EventWaitHandle.OpenExisting(@"Local\Luma.Panels154.Visible")){
+            Action<int> tap=button=>{
+                Frame(bus,button);Thread.Sleep(160);Frame(bus,0);Thread.Sleep(360);
+            };
+            Frame(bus,0);
+            if(visible.WaitOne(0)||!signal.Set()||!visible.WaitOne(4000))throw new Exception("Exit sheet missing");
+            for(int n=0;n<12;n++){Frame(bus,0);Thread.Sleep(100);}
+            if(!Above(app,game,"Luma · Ajustes rápidos"))throw new Exception("Quick panel changed");
+            tap(16);tap(1);
+            if(!Above(app,game,"Luma · Cerrar juego"))throw new Exception("Exit confirmation unavailable");
+            tap(1);
+            if(game.HasExited||!Above(app,game,"Luma · Menú de juego"))throw new Exception("Safe cancel failed");
+            Console.WriteLine("PASS exit at top of Quick and A defaults to Cancel, game remains open");
+            tap(4);
+            if(!Above(app,game,"Luma · Cerrar juego"))throw new Exception("X confirmation unavailable");
+            tap(32);tap(1);
+            if(!game.WaitForExit(7000)||game.ExitCode!=0&&game.ExitCode!=1)
+                throw new Exception("Controller did not close the fixture");
+            Console.WriteLine("PASS X, Down, fresh A and confirmed exit from the same player, code="+game.ExitCode);
+        }
+    }
     static void CheckReturn(Process app,AutomationElement window){
         string folder=AppDomain.CurrentDomain.BaseDirectory;
         string file=Path.Combine(folder,"Fixtures","Orbit01.exe");
@@ -143,7 +170,8 @@ static class HostedLibrary {
             Panel(app,game,"Quick","Luma · Ajustes rápidos");
             Thread.Sleep(550);
             Panel(app,game,"Menu","Luma · Menú de juego");
-            if(!game.WaitForExit(20000)||game.ExitCode!=0)throw new Exception("Window fixture did not exit normally");
+            Thread.Sleep(550);
+            ExitFromQuick(app,game);
         }
         Wait(app,"foreground returned to library",()=>GetForegroundWindow()==new IntPtr(window.Current.NativeWindowHandle)?window:null);
         var history=Path.Combine(folder,"Preview","player-1.json");

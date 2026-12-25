@@ -19,7 +19,7 @@ partial class Luz {
     internal static int FallbackPower161(int rule,int fallback,bool running){
         return rule>=0||!running||fallback<0||fallback>2?rule:fallback;
     }
-    sealed class WpfLibrary161 {
+    sealed partial class WpfLibrary161 {
         readonly Window window;
         readonly ClassicHost host;
         internal bool IsDisposed{get;private set;}

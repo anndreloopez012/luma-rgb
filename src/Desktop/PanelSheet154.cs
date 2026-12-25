@@ -166,7 +166,7 @@ partial class Luz {
                 // A verified native match may offer guides without authorizing
                 // termination. Keep the destructive action on its own guard.
                 verified156=CanExit;
-                inGame=origin.Alive&&(verified156||app.ReadGame158(origin.previous)!=null);
+                inGame=verified156||origin.Alive&&app.ReadGame158(origin.previous)!=null;
 #else
                 try{
                     System.Threading.EventWaitHandle flag;
@@ -277,6 +277,9 @@ partial class Luz {
                 if(!inGame)Add("maps",0xe9e9,"Configurar mando","Botones, sensibilidad y calibración",()=>Wide(app.OpenPad61));
             }else{
                 page="";
+#if LUMA_PARITY
+                if(inGame)Add("matchexit",0xe711,"Cerrar juego",CurrentTitle156,()=>{Switch(false);Ask156();});
+#endif
                 Add("level",silent?0xe74f:0xe767,"Volumen",level<0?"Sin salida":"",()=>Volume(true,-1),
                     d=>Volume(false,Math.Max(0,level+5*d)));
                 Add("mic",micMuted?0xe74f:0xe720,"Micrófono",micKnown?micMuted?"Silenciado":"Activo":"Sin entrada",()=>{
@@ -296,10 +299,18 @@ partial class Luz {
                 }
                 if(controls)Add("pad",0xe7fc,"Mandos",pads.pads.Length==0?"Sin conectar":pads.pads.Length+" en línea",()=>Sub("pad"));
                 Add("hud",0xe9d9,"FPS y métricas",app.fps151.on?"Visible":"Oculto",()=>Sub("hud"));
+#if !LUMA_PARITY
                 if(inGame)Add("matchexit",0xe711,"Cerrar juego","",()=>{Switch(false);Ask156();});
+#endif
                 Add("keys",0xe765,"Teclado y mouse","",()=>Wide(app.Teclado154));
                 Add("options",0xe713,"Todos los ajustes","",()=>Wide(app.HomeScreen129));
             }
+#if LUMA_PARITY
+            // Keep a held A or a stale mouse position away from the exit action.
+            if(RightSide&&page==""&&inGame&&!entries.Any(x=>x.id==focus))focus="level";
+            Text=page=="quit"?"Luma · Cerrar juego":RightSide?"Luma · Ajustes rápidos":"Luma · Menú de juego";
+            AccessibleName=Text;
+#endif
             selected=Math.Max(0,entries.FindIndex(x=>x.id==focus));
             Invalidate();
         }

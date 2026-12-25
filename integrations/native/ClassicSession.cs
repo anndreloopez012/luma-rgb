@@ -123,7 +123,8 @@ internal sealed partial class ClassicHost {
             var wait=Stopwatch.StartNew();long lastGameFocus=0;
             while(!disposed&&wait.Elapsed.TotalSeconds<(test?12:180)){
                 await Task.Delay(430);if(disposed)return;
-                using(var p=await Task.Run(()=>Match(g,foreground()))){
+                var actual=foreground();
+                using(var p=await Task.Run(()=>Match(g,actual))){
                     if(disposed)return;
                     if(p==null){
                         string failed=ClassicRemote.Failure(g);
@@ -131,6 +132,7 @@ internal sealed partial class ClassicHost {
                         continue;
                     }
                     lastGameFocus=wait.ElapsedMilliseconds;
+                    playing179=new Playing179(g,actual,p.Id,p.StartTime.ToUniversalTime().Ticks);
                     launch.Success(ticket);Observed(g.id);
                     if(onRunning!=null)onRunning(g,p.Id,p.StartTime.ToUniversalTime().Ticks);
                     PrepareGame(g,p.Id,p.StartTime.ToUniversalTime().Ticks);
@@ -141,9 +143,16 @@ internal sealed partial class ClassicHost {
                             await Task.Delay(580);
                             UpdateElapsed(false);
                             int front;
-                            if(GetWindowThreadProcessId(foreground(),out front)!=0&&front==p.Id)lastGameFocus=wait.ElapsedMilliseconds;
+                            var handle=foreground();
+                            if(GetWindowThreadProcessId(handle,out front)!=0&&front==p.Id){
+                                lastGameFocus=wait.ElapsedMilliseconds;
+                                if(playing179!=null&&playing179.window!=handle&&!playing179.Matches()){
+                                    var candidate=new Playing179(g,handle,p.Id,p.StartTime.ToUniversalTime().Ticks);
+                                    if(candidate.Matches()){Detach179();playing179=candidate;}
+                                }
+                            }
                         }
-                    }finally{if(lease!=null)lease.Dispose();lease=null;EndContext();}
+                    }finally{Detach179();if(lease!=null)lease.Dispose();lease=null;EndContext();}
                     if(disposed)return;
                     if(groups[group]=="Recientes")Category(group);
                     restore(wait.ElapsedMilliseconds-lastGameFocus);
@@ -159,6 +168,6 @@ internal sealed partial class ClassicHost {
                 launch.Fail(ticket,message);Notice(message);
             }
         }catch{if(!disposed){launch.Fail(ticket,"Comprueba el juego y su tienda.");Notice("Comprueba el juego y su tienda.");}}
-        finally{EndContext();pending=false;if(!disposed)Return();}
+        finally{Detach179();EndContext();pending=false;if(!disposed)Return();}
     }
 }

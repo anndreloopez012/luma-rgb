@@ -11,10 +11,12 @@ static class HostedGame {
            Path.GetFileName(Application.ExecutablePath)!="Orbit01.exe"||
            new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory).Name!="Fixtures")return 2;
         using(var window=new Form{Text="Luma / Orbit 01",Width=720,Height=430,StartPosition=FormStartPosition.CenterScreen})
-        using(var timer=new Timer{Interval=15000}){
+        using(var timer=new Timer{Interval=35000}){
             window.Shown+=delegate{window.Activate();timer.Start();};
-            timer.Tick+=delegate{timer.Stop();window.Close();};
+            bool expired=false;
+            timer.Tick+=delegate{expired=true;timer.Stop();window.Close();};
             Application.Run(window);
+            if(expired)return 5;
         }
         return 0;
     }
