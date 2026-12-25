@@ -9,6 +9,7 @@ using Keys=System.Windows.Forms.Keys;
 internal static partial class NativeStores160 {
     internal static void ListChecks176(Action<bool,string> check){
         ExtraChecks178(check);
+        PackageChecks180(check);
         var sample=Json().Serialize(new{response=new{game_count=4,games=new[]{
             new{appid=17,name="Ignore",url="file:///test"},new{appid=20,name="Another",url=""},
             new{appid=17,name="Duplicate",url=""},new{appid=228980,name="Utility",url=""}}}});
@@ -101,7 +102,7 @@ internal sealed partial class ClassicInstall {
                 check(panel.list.Children.Count<=5&&panel.list.Children.Count>0,"visible command count");
             };
             panel.Downloads();panel.Input(Keys.Down);panel.Input(Keys.Enter);
-            check(panel.page=="catalog"&&panel.rows.Count==6,"recover from downloads");layout();
+            check(panel.page=="catalog"&&panel.rows.Count==7,"recover from downloads");layout();
             panel.Input(Keys.PageDown);layout();panel.Input(Keys.Enter);layout();
             check(panel.page=="catalog-epic"&&panel.rows.Count==1,"optional Epic catalog");
             panel.epic178=new[]{new NativeStores160.Extra178{title=new NativeStores160.Title("Epic","LocalAddon","Demo"),
@@ -111,7 +112,27 @@ internal sealed partial class ClassicInstall {
                 panel.summary.Children.OfType<TextBlock>().Any(t=>t.Text.Contains("Juego base de ejemplo")),"read-only addon");
             panel.Input(Keys.Escape);panel.Input(Keys.Escape);
             check(panel.page=="catalog"&&panel.cursor==5&&panel.receipts.Count==0,"Epic keeps previous selections");
-            panel.Input(Keys.PageUp);
+            panel.Input(Keys.Down);panel.Input(Keys.Enter);
+            check(panel.page=="catalog-wait"&&panel.listChoice==6,"Steam package list opens only on demand");
+            var options=Enumerable.Range(81,10).Select(n=>new NativeStores160.Title("Steam",n.ToString(),"Muestra "+n)).ToArray();
+            var picker=new NativeStores160.SteamPicker180(options);
+            panel.listReview=new NativeStores160.Review176{option=1,previous=new[]{"41"},picker180=picker,additions=new NativeStores160.Title[0]};
+            panel.Show("catalog-review",0);layout();
+            check(panel.rows.Count==13&&picker.picks.Count==0,"nothing in the machine cache is selected automatically");
+            panel.Input(Keys.Down);panel.Input(Keys.Enter);panel.Input(Keys.PageDown);panel.Input(Keys.Enter);layout();
+            check(picker.picks.Count==2&&!picker.staged&&panel.cursor==6&&panel.first==5&&
+                  panel.rows[5].name=="Revisar selección","mark across pages without saving; review from every page");
+            panel.Input(Keys.Enter);panel.Input(Keys.PageUp);panel.Input(Keys.Up);panel.Input(Keys.Enter);layout();
+            check(picker.staged&&panel.cursor==0&&panel.rows.Count==4&&panel.listReview.proposed.SequenceEqual(new[]{"41","81"}),
+                "review only marked new games; default is cancel");
+            panel.Input(Keys.Down);panel.Input(Keys.Enter);panel.Input(Keys.Down);layout();
+            check(panel.page=="catalog-items"&&panel.rows.Count==2,"inspect chosen names");
+            panel.Input(Keys.Escape);panel.Input(Keys.Down);panel.Input(Keys.Enter);layout();
+            check(!picker.staged&&picker.picks.Count==1&&panel.cursor==6,"editing preserves marks and cursor");
+            panel.Input(Keys.Escape);
+            check(panel.page=="catalog"&&panel.cursor==6&&panel.listReview==null&&panel.receipts.Count==0,
+                "cancel discards all marks without a request");
+            panel.Input(Keys.Up);panel.Input(Keys.PageUp);
             panel.Input(Keys.Down);panel.Input(Keys.Enter);
             check(panel.page=="catalog-wait","reading only on action");
             int token=panel.version;panel.Input(Keys.Escape);

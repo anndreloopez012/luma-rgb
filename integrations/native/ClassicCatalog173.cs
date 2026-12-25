@@ -68,6 +68,13 @@ internal static partial class NativeStores160 {
         var installed=NativeLibrary159.Read();
         var remote=ClassicRemote.Read();
         var direct=installed.Concat(ReadCatalog160(installed,false,false)).Concat(remote).ToArray();
+        // Build the optional review independently, before loading the retained
+        // reference. Missing IDs are never passed into the candidate lookup.
+        Title[] reviewable=null;
+        try{
+            var seen=direct.Where(g=>g.source=="Steam").ToDictionary(g=>g.id,g=>new Title("Steam",g.token,g.name));
+            reviewable=Verify176("Steam",SteamProducts180(),seen,WithXboxCodes(installed));
+        }catch(IOException){}catch(InvalidDataException){}catch(UnauthorizedAccessException){}
         if(!NativeLibrary159.LocalFile(archive,MaxBytes)||Saved().Length==0){
             Console.WriteLine("PENDING: no local reference saved in Preview/Stores.");
             return 2;
@@ -120,6 +127,12 @@ internal static partial class NativeStores160 {
         Console.WriteLine("Separate Epic information sheets for missing IDs={0}/{1}. Excluded from playable totals.",separate,missing.Count(g=>g.source=="Epic"));
         var unresolved=missing.Where(g=>g.source=="Steam"&&!ClassicArchive.Info(g)).Select(g=>g.token).ToArray();
         int metadata=NativeCommunity160.WindowsMetadata175(unresolved);
+        if(reviewable!=null){
+            var ids=new HashSet<string>(unresolved);
+            int overlap=reviewable.Count(g=>ids.Contains(g.token));
+            Console.WriteLine("Optional Steam package review, unverified: matches={0}/{1}, candidates={2}, other IDs={3}. None added.",
+                overlap,unresolved.Length,reviewable.Length,reviewable.Length-overlap);
+        }
         if(xboxMap>=0)Console.WriteLine("Missing Xbox games with two-way Windows metadata only: {0}/{1}. Not added.",xboxMap,missing.Count(g=>g.source=="Xbox")-aliases.Count);
         if(metadata>=0)Console.WriteLine("Missing Steam games with public Windows metadata only: {0}/{1}. Not added.",metadata,unresolved.Length);
         Console.WriteLine("Non-store installed entries={0}, historical Steam utilities={1}",

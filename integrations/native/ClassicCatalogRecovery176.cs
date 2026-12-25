@@ -15,6 +15,7 @@ using Map176=System.Collections.Generic.Dictionary<string,object>;
 // Neither a file nor a catalog match grants a license or starts a download.
 internal static partial class NativeStores160 {
     internal sealed class Review176 {
+        internal SteamPicker180 picker180;
         internal int option,read,duplicates,available;
         internal int Unverified{get{return read-duplicates-available-additions.Length;}}
         internal string owner;
@@ -168,7 +169,8 @@ internal static partial class NativeStores160 {
     }
     internal static bool ConfirmList176(Review176 review){
         lock(gate){
-            if(review==null||!review.Remove&&review.additions.Length==0||review.owner!=Owner176(review.Store)||
+            if(review==null||review.picker180!=null&&!review.picker180.Ready(review)||
+                !review.Remove&&review.additions.Length==0||review.owner!=Owner176(review.Store)||
                 !Prior176(review.Store,review.owner).SequenceEqual(review.previous))return false;
             if(!Ensure(Path.GetDirectoryName(home))||!Ensure(home))return false;
             string path=File176(review.owner);

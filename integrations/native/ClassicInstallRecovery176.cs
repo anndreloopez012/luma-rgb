@@ -22,7 +22,7 @@ internal sealed partial class ClassicInstall {
         if(test)return;
         NativeStores160.Review176 result=null;
         string error="";
-        try{result=await Task.Run(()=>NativeStores160.ReviewList176(choice));}
+        try{result=await Task.Run(()=>choice==6?NativeStores160.BrowseSteam180():NativeStores160.ReviewList176(choice));}
         catch(NativeStores160.InvalidLine179 issue){
             error="Comprueba la línea "+issue.number+". Usa solo el identificador o un enlace oficial de la tienda, sin parámetros. Ningún juego ha cambiado.";
         }
@@ -30,6 +30,7 @@ internal sealed partial class ClassicInstall {
         catch(InvalidOperationException){error=choice==2||choice==4?"Comprueba el archivo y el catálogo local de Xbox.":"Comprueba el formato de la lista y que la cuenta de Steam siga abierta.";}
         catch{error="Revisa el formato y los identificadores del archivo. No se añadió ningún título.";}
         if(disposed||token!=version||page!="catalog-wait")return;
+        if(choice==6&&result==null)error="Abre Steam con tu cuenta y comprueba que el catálogo local esté disponible. No se ha añadido ningún juego.";
         listReview=result;listIssue=error;
         Show("catalog-review",0);
     }
@@ -50,6 +51,34 @@ internal sealed partial class ClassicInstall {
         Close();refresh();
         notice(current.Remove?"Lista de "+current.Store+" retirada.":"Lista de "+current.Store+" actualizada.");
     }
+    void SteamChoices180(NativeStores160.SteamPicker180 picker){
+        int count=picker.picks.Count;
+        int total=picker.candidates.Length;
+        if(total==0){
+            Summary("STEAM","Sin novedades","No hay más fichas de Windows para revisar en este equipo. Puedes usar tu lista de Steam.");
+            Row("Volver a las listas","Se conserva tu biblioteca","Volver",Back);return;
+        }
+        Summary("STEAM   ·   SIN VERIFICAR",count==0?"Elige tus juegos":count+" de "+total,
+            "Son datos de paquetes de este PC. Pueden incluir otros usuarios.\n\nMarca solo juegos que reconozcas. Steam validará la licencia al instalar.");
+        Action review=()=>{
+            if(!picker.Stage(listReview))return;
+            Show("catalog-review",0);
+        };
+        // Keep review within four controller presses even in a long catalog.
+        // One fixed action and four games per page also keep the cursor stable.
+        for(int i=0;i<total;i++){
+            if(i%4==0){
+                if(count==0)Row("Volver a las listas",total+" fichas disponibles · Ninguna seleccionada","Volver",Back);
+                else Row("Revisar selección",count+" marcados · Todavía no se guardaron","Revisar",review);
+            }
+            var item=picker.candidates[i];
+            bool on=picker.picks.Contains(item.token);
+            Row(item.name,"Steam   ·   "+item.token+(on?"   ·   Seleccionado":""),on?"Quitar":"Marcar",()=>{
+                picker.at=cursor;
+                if(picker.Toggle(listReview,item))Paint(false);
+            });
+        }
+    }
     void CatalogScreen176(){
         title.Text="Recuperar biblioteca";title.ToolTip=title.Text;
         if(page=="catalog-epic"||page=="catalog-epic-detail"){EpicPage178();return;}
@@ -61,6 +90,7 @@ internal sealed partial class ClassicInstall {
             Row("Retirar lista de Steam","Solo la lista añadida para la cuenta de Steam activa","Opciones",()=>Examine176(3));
             Row("Retirar lista de Xbox","Solo la lista añadida para este usuario de Windows","Opciones",()=>Examine176(4));
             Row("Epic   ·   Utilidades y complementos","Fichas locales independientes de tus juegos","Explorar",OpenEpic178);
+            Row("Catálogo local de Steam","Juegos de Windows · Sin comprobar licencia","Explorar",()=>Examine176(6));
             return;
         }
         if(page=="catalog-wait"||page=="catalog-save"){
@@ -72,13 +102,23 @@ internal sealed partial class ClassicInstall {
         var result=listReview;
         if(result==null){
             Summary("ARCHIVOS LOCALES","Revisa la lista",listIssue);
-            Row("Volver a las listas","Comprobar el nombre y el formato del archivo","Volver",Back);
+            Row("Volver a las listas",listChoice==6?"Volver sin aplicar cambios":"Comprobar el nombre y el formato del archivo","Volver",Back);
             return;
         }
+        var picker=result.picker180;
+        if(picker!=null&&!picker.staged){SteamChoices180(picker);return;}
         string who=result.Store=="Steam"?"Cuenta activa de Steam":"Usuario actual de Windows";
         if(page=="catalog-items"){
             Row("Volver al resumen",who,"Volver",Back);
             foreach(var item in result.additions)Row(item.name,result.Store+"   ·   "+item.token,"Resumen",Back);
+            return;
+        }
+        if(picker!=null){
+            Summary("STEAM   ·   SIN VERIFICAR","¿Añadir fichas?",result.additions.Length+" marcadas para la cuenta activa.\n\nNo se instalan juegos ni se comprueban licencias.");
+            Row("Cancelar","Volver sin cambiar tu biblioteca","Volver",Back);
+            Row("Revisar los juegos","Ver los nombres e identificadores seleccionados","Revisar",()=>Show("catalog-items",0));
+            Row("Cambiar selección","Seguir eligiendo en el catálogo","Editar",()=>{picker.staged=false;Show("catalog-review",picker.at);});
+            Row("Añadir a mi biblioteca","Solo se guardan los ID seleccionados","Confirmar",Confirm176);
             return;
         }
         if(result.Remove){
