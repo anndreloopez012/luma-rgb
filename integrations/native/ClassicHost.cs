@@ -326,11 +326,22 @@ internal sealed partial class ClassicHost:IDisposable {
             if(previous<0)order.favorites.Remove(game.id);else order.favorites.Insert(previous,game.id);
             return;
         }
-        if(groups[group]=="Favoritos")Category(group);
+        // Keep the opened detail even after X removes it from its source.
+        // LB/RB can still step across that gap, including a filtered grid.
+        bool favoriteRail=groups.Length>0&&groups[group]=="Favoritos";
+        bool inFavorites=details.Active&&game==target&&(grid.Active?grid.Scope=="Favoritos":favoriteRail);
+        if(inFavorites)favoriteGap=previous<0?-1:Array.FindIndex(grid.Active?gridSet:visible,g=>g.id==game.id);
+        if(favoriteRail){
+            if(inFavorites&&!grid.Active&&previous<0)positions["Favoritos"]=0; // Star inserts first.
+            Category(group);
+        }
         else{Cards();if(chosen==game){FavoriteStatus(game);Part<Button>("LumaFavorite118").SetCurrentValue(FrameworkElement.TagProperty,order.favorites.Contains(game.id));}}
         if(grid.Active&&grid.Scope=="Favoritos"){
-            gridSet=Collection("Favoritos");grid.ReplaceEntries(gridSet);
+            gridSet=Collection("Favoritos");grid.ReplaceEntries(gridSet,inFavorites&&previous<0?game.id:null);
         }else if(grid.Active)grid.Refresh();
+        if(inFavorites&&favoriteGap>=0&&(grid.Active?grid.Current==null:visible.Length==0)){
+            details.Close();Return();
+        }
     }
     void Gallery(bool search){
         OpenGrid(visible,more?0:at,groups[group],search);
@@ -340,10 +351,11 @@ internal sealed partial class ClassicHost:IDisposable {
     }
     Game[] gridSet=new Game[0];
     Game target;
+    int favoriteGap=-1;
     string lastAction="";
     void Return(){
         if(SmartReturn())return;
-        if(!details.Active){target=null;Cards();if(grid.Active)grid.Refresh();}
+        if(!details.Active){target=null;favoriteGap=-1;Cards();if(grid.Active)grid.Refresh();}
         if(grid.Active&&!details.Active&&!anyPanel)grid.Restore();
         Motion();
     }
@@ -353,10 +365,21 @@ internal sealed partial class ClassicHost:IDisposable {
         if(action=="favorite"){Favorite(game);return;}
         if(action=="previous"||action=="next"){
             var set=grid.Active?gridSet:visible;
-            int i=Array.IndexOf(set,game);
-            if(i<0)return;
+            // A library refresh may replace the object while details are open.
+            int i=Array.FindIndex(set,g=>g.id==game.id);
             int step=action=="previous"?-1:1;
-            game=grid.Active?grid.Adjacent(game,step):set[(i+set.Length+step)%set.Length];
+            if(i>=0)game=grid.Active?grid.Adjacent(set[i],step):set[(i+set.Length+step)%set.Length];
+            else{
+                if(!details.Active||game!=target||favoriteGap<0||set.Length==0)return;
+                if(grid.Active){
+                    // ReplaceEntries anchors the next visible match or, when
+                    // the last match vanished, the previous one. Never skip it.
+                    int anchor=Array.IndexOf(set,grid.Current);
+                    if(anchor<0)return;
+                    bool anchoredAfter=anchor>=favoriteGap;
+                    game=anchoredAfter==(step>0)?grid.Current:grid.Adjacent(grid.Current,step);
+                }else game=set[(favoriteGap+set.Length+(step<0?-1:0))%set.Length];
+            }
             if(game==null)return;
             if(!grid.Active&&Array.IndexOf(set,game)<10)Select(Array.IndexOf(set,game));
             action="game";
@@ -371,7 +394,7 @@ internal sealed partial class ClassicHost:IDisposable {
             return;
         }
         if(action=="energy"||action=="music"||action=="store"){Tools(action);return;}
-        target=game;details.Open(game,action=="details"?"game":action,order,player==0);Motion();
+        favoriteGap=-1;target=game;details.Open(game,action=="details"?"game":action,order,player==0);Motion();
     }
     bool active=true;
     void Motion(){
@@ -425,6 +448,16 @@ internal sealed partial class ClassicHost:IDisposable {
             case Keys.F12:Side(true);break;
         }
     }
+    // A controller may also send a virtual keyboard Up. Only the direct
+    // D-pad signal or F8 toggles a favorite on the shelf (Gallery131).
+    bool KeyboardInput(Keys key,System.Windows.Input.ModifierKeys modifiers,bool repeat){
+        if(modifiers!=System.Windows.Input.ModifierKeys.None)return false;
+        if(grid.Typing&&!details.Active&&!anyPanel&&!launch.Active&&
+            (key>=Keys.A&&key<=Keys.Z||key>=Keys.D0&&key<=Keys.D9||key==Keys.Space))return false;
+        if(key==Keys.Up&&!grid.Active&&!details.Active&&!anyPanel&&!launch.Active)return true;
+        if(repeat&&(key<Keys.Left||key>Keys.Down))return true;
+        Input(key);return true;
+    }
     internal Func<Luz.Pads62> bridge;
     internal void Mount(Window window){
         var pad=new ClassicController();
@@ -451,9 +484,7 @@ internal sealed partial class ClassicHost:IDisposable {
         window.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e){
             if(e.Key==System.Windows.Input.Key.System)return;
             var k=(Keys)System.Windows.Input.KeyInterop.VirtualKeyFromKey(e.Key);
-            if(grid.Typing&&!details.Active&&!anyPanel&&!launch.Active&&(k>=Keys.A&&k<=Keys.Z||k>=Keys.D0&&k<=Keys.D9||k==Keys.Space))return;
-            if(e.IsRepeat&&((k<Keys.Left||k>Keys.Down)||k==Keys.Up&&!grid.Active&&!details.Active&&!anyPanel)){e.Handled=true;return;}
-            Input(k);e.Handled=true;
+            e.Handled=KeyboardInput(k,System.Windows.Input.Keyboard.Modifiers,e.IsRepeat);
         };
         window.PreviewTextInput+=delegate(object sender,System.Windows.Input.TextCompositionEventArgs e){
             if(grid.Typing&&!details.Active&&!anyPanel&&!launch.Active){grid.Append(e.Text);e.Handled=true;}

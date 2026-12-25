@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Keys=System.Windows.Forms.Keys;
+using Modifiers=System.Windows.Input.ModifierKeys;
 using Game=NativeLibrary159.Entry;
 
 internal sealed partial class ClassicHost {
@@ -112,6 +113,47 @@ internal sealed partial class ClassicHost {
         }
         Console.WriteLine("Checked {0} pages across {1} collections ({2} entries including overlaps)",pages,groups.Length+2,entries);
     }
+    void CheckFavoriteGap179(Game[] games,Action<int> press){
+        Require(MemoryProfiles&&groups[group]=="Favoritos"&&order.favorites.Count==0,"isolated empty favorites");
+        foreach(bool gallery in new[]{false,true}){
+            foreach(int shoulder in new[]{256,512}){
+                // Keep an unrelated game between the visible gallery matches.
+                order.Star(games[2].id);
+                if(gallery)order.Star(games[11].id);
+                order.Star(games[1].id);order.Star(games[0].id);
+                Category(group);Select(1);
+                if(gallery){
+                    Gallery(true);grid.Append("Orbita 0");press(32768);
+                    Require(grid.Active&&!grid.Typing&&grid.Current==games[1],"filtered favorite anchor");
+                }
+                press(4096);press(16384);
+                Require(details.Active&&target==games[1]&&!order.favorites.Contains(games[1].id),"X removes the open favorite");
+                press(shoulder);
+                var adjacent=shoulder==256?games[0]:games[2];
+                Require(details.Active&&target==adjacent&&(gallery?grid.Current:chosen)==adjacent,"LB/RB across a removed favorite");
+                // Remove the first/last visible result as well. Both directions
+                // must wrap to the last remaining match, never a hidden card.
+                press(16384);press(shoulder);
+                Require(target==(shoulder==256?games[2]:games[0]),"favorite removal at collection boundary");
+                press(16384);
+                Require(!details.Active&&target==null&&(gallery?grid.Current==null:chosen==null),"last favorite returns to empty results");
+                if(gallery){
+                    press(8192);
+                    Require(grid.Current==games[11]&&order.favorites.SequenceEqual(new[]{games[11].id}),"clear search keeps hidden favorite");
+                    press(16384);press(8192);
+                }
+                Require(!grid.Active&&!details.Active&&order.favorites.Count==0,"favorites cleared");
+            }
+            order.Star(games[1].id);order.Star(games[0].id);
+            Category(group);Select(1);
+            if(gallery)Gallery(false);
+            press(4096);press(16384);press(16384);press(8192);
+            Require(!details.Active&&(gallery?grid.Current:chosen)==games[1]&&order.favorites.Count==2,
+                "restore the same selection after removing and re-adding a favorite");
+            if(gallery)press(8192);
+            order.favorites.Clear();Category(group);
+        }
+    }
     void VerifyPad(FrameworkElement view){
         var games=Enumerable.Range(1,60).Select(i=>new Game("steam_"+i,"Orbita "+i.ToString("D2"),"Steam","","",
             ()=>{throw new InvalidOperationException("Unexpected launch");}){token=i.ToString()}).ToArray();
@@ -129,6 +171,10 @@ internal sealed partial class ClassicHost {
         Require(more,"Ver todos");
         press(4096);Require(grid.Active,"grid");
         now+=1500;Require(step(4096)==Keys.None,"held A");
+        press(2);Require(grid.Current==games[8],"grid second row");
+        Require(KeyboardInput(Keys.Up,Modifiers.None,false)&&grid.Current==games[0],"keyboard Up navigates the grid");
+        press(2);press(1);
+        Require(grid.Current==games[0]&&order.favorites.Count==0,"D-pad Up navigates the grid");
         var first=grid.VisibleEntries.First();press(512);
         var second=grid.VisibleEntries.First();Require(first!=second,"page down");
         press(4096);Require(details.Active,"grid to details");
@@ -139,12 +185,23 @@ internal sealed partial class ClassicHost {
         press(8192);Require(grid.Active&&!toolOpen,"back from options");
         press(32768);Require(grid.Typing,"keyboard");grid.Append("42");
         Require(grid.VisibleEntries.Count()==1,"keyboard query");
+        Require(!KeyboardInput(Keys.X,Modifiers.None,false)&&KeyboardInput(Keys.F8,Modifiers.None,false)&&order.favorites.Count==0,
+            "typing X is text and F8 cannot alter hidden favorites");
+        press(16384);Require(grid.VisibleEntries.Count()>1&&order.favorites.Count==0,"controller X deletes during search");
+        grid.Append("2");
         press(8192);Require(grid.Active&&!grid.Typing,"back from keys");
         for(int i=0;grid.Active&&i<2;i++)press(8192);
         Require(!grid.Active&&more,"back to shelf");
         press(4);Require(at==9&&chosen!=null,"return from More");
         press(1);Require(order.favorites.Contains(chosen.id),"favorite");
+        Require(KeyboardInput(Keys.Up,Modifiers.None,false)&&KeyboardInput(Keys.Up,Modifiers.None,true)&&
+                order.favorites.Contains(chosen.id),"virtual Up cannot undo a D-pad favorite");
         now+=1500;Require(step(1)==Keys.None,"held favorite");
+        press(1);Require(order.favorites.Count==0,"second D-pad tap removes favorite");
+        Require(!KeyboardInput(Keys.Up,Modifiers.Control,false)&&!KeyboardInput(Keys.F8,Modifiers.Alt,false)&&
+                !KeyboardInput(Keys.X,Modifiers.Control,false)&&order.favorites.Count==0,"modified shortcuts ignored");
+        Require(KeyboardInput(Keys.F8,Modifiers.None,false)&&KeyboardInput(Keys.F8,Modifiers.None,true)&&
+                order.favorites.Contains(chosen.id),"F8 toggles once without autorepeat");
         press(16384);Require(lastAction=="play","play");
         press(4096);Require(details.Active,"details");
         press(8192);Require(!details.Active,"back from details");
@@ -159,6 +216,7 @@ internal sealed partial class ClassicHost {
         press(256);Require(groups[group]=="Favoritos"&&visible.Length==1,"favorite collection");
         Gallery(false);Input(Keys.F8);Require(!grid.VisibleEntries.Any(),"empty grid after unstar");
         press(8192);Require(visible.Length==0&&chosen==null,"empty state");
+        CheckFavoriteGap179(games,press);
         Capture(view,"empty",1280,800);
         press(512);Require(at==9,"restore focus by category");
         var migration=new SavedPlayer{favorites=new[]{"known","unknown"}};
