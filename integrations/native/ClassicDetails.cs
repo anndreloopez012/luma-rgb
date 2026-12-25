@@ -368,8 +368,8 @@ internal sealed partial class ClassicDetails {
         var t=Label(text,23,ink,true);t.TextAlignment=TextAlignment.Center;
         return Tag(t,ColorOf(0x0c1826,220),29,ColorOf(0x8dbad8,70));
     }
-    // Both templates are assembled from this repository's detail.cjs at
-    // build time. Game metadata is never parsed as a XAML document.
+    // The three sections use this repository's detail.cjs at build time.
+    // Local metadata is plain text and never parsed as a XAML document.
     [ThreadStatic] static ResourceDictionary shapes;
     static ResourceDictionary Shapes(){
         if(shapes!=null)return shapes;
@@ -446,68 +446,10 @@ internal sealed partial class ClassicDetails {
             ((TextBlock)hero.FindName("title")).Visibility=Visibility.Visible;
         }
         Rise177(headline);
-        var split=new Grid{Margin=new Thickness(88,23,72,42)};
-        split.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.85,GridUnitType.Star)});
-        split.ColumnDefinitions.Add(new ColumnDefinition());
-        var main=new StackPanel{Margin=new Thickness(0,0,75,0)};
-        var stats=new StackPanel();
-        var divider=new Border{Child=stats,BorderBrush=ColorOf(0x3d7493,73),BorderThickness=new Thickness(1,0,0,0),
-            Padding=new Thickness(48,0,0,0),VerticalAlignment=VerticalAlignment.Top};
-        Grid.SetColumn(divider,1);split.Children.Add(main);split.Children.Add(divider);
-        var aura=new RadialGradientBrush{Center=new Point(.25,0),GradientOrigin=new Point(.25,0),RadiusX=.69,RadiusY=1,
-            GradientStops={new GradientStop(Color.FromArgb(41,21,145,183),0),new GradientStop(Color.FromArgb(23,80,137,255),.48),
-                new GradientStop(Color.FromArgb(0,80,137,255),1)}};
-        var summary=new Grid{Name="summary",Children={new Border{Height=562,Margin=new Thickness(0,0,0,-562),
-            VerticalAlignment=VerticalAlignment.Top,Background=aura},split}};
+        var summary=(Grid)((DataTemplate)Shapes()["Summary"]).LoadContent();
         body.Children.Add(summary);
+        PopulateSummary180(summary);
         Rise177(summary);
-        if(meta!=null&&!String.IsNullOrWhiteSpace(meta.description)){
-            main.Children.Add(Label("Acerca del juego",39,Paper,true));
-            var text=Label(meta.description,30,ColorOf(0xd3dfec),false,true);
-            text.LineHeight=41;text.Margin=new Thickness(0,18,0,34);main.Children.Add(text);
-        }else{
-            var heading=Label(ClassicArchive.Info(game)?"Información de la herramienta":"Información del juego",39,Paper,true);
-            heading.Margin=new Thickness(0,0,0,18);main.Children.Add(heading);
-            Fact(main,0xe7bf,"Biblioteca",game.source);
-        }
-        Fact(main,0xe7f4,"Plataforma",game.id.StartsWith("emu_",StringComparison.Ordinal)?game.source:"PC (Windows)");
-        if(meta!=null){
-            Fact(main,0xe821,"Desarrollo",meta.developer);
-            Fact(main,0xe8f1,"Distribución",meta.publisher);
-            Fact(main,0xe787,"Año de lanzamiento",meta.year);
-            Fact(main,0xeeda,"Espacio en disco",meta.size);
-            Fact(main,0xe735,"Crítica en Galaxy",meta.rating);
-        }
-        var activity=Label("Tu actividad",36,ColorOf(0xf5faff),true);
-        activity.Margin=new Thickness(0,2,0,9);stats.Children.Add(activity);
-        Luz.History159 past=null;long played=0;string last="";DateTime date;
-        if(order!=null){
-            order.history.TryGetValue(game.id,out past);
-            order.played160.TryGetValue(game.id,out played);
-            order.last160.TryGetValue(game.id,out last);
-        }
-        bool live=awards!=null&&awards.unlocked>=0&&awards.total>0;
-        int total=live?awards.total:past==null?0:past.total;
-        int wins=live?awards.unlocked:past==null?0:past.wins;
-        if(total>0&&wins>=0&&wins<=total){
-            Fact(stats,0xe7c1,live?"Logros":"Al importar",wins+" de "+total);
-            stats.Children.Add(Meter(wins,total));
-        }else Fact(stats,0xe7c1,"Logros",awards==null&&!Preview?"Consultando…":awards!=null&&awards.total>0?awards.total+" registrados":"Sin datos");
-        if(awards!=null){
-            var sample=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,8,0,10)};
-            foreach(var medal in awards.items.Where(x=>!x.hidden&&x.action==""&&x.image!="").Take(6)){
-                var badge=TileImage(medal,66,false);
-                badge.Margin=new Thickness(0,0,13,0);badge.ToolTip=medal.title;
-                Tap(badge,medal.title,()=>SelectBadge177(medal));sample.Children.Add(badge);
-            }
-            stats.Children.Add(sample);
-        }
-        if(played>0)Fact(stats,0xe916,"En Luma",Duration(played));
-        if(past!=null&&past.seconds>0)Fact(stats,0xe823,"Antes de importar",Duration(past.seconds));
-        if(DateTime.TryParseExact(last,"o",CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out date))
-            Fact(stats,0xe787,"Última partida",date.ToLocalTime().ToString("d MMM yyyy",CultureInfo.GetCultureInfo("es-ES")));
-        else if(played==0&&past==null)Fact(stats,0xe823,"Partidas","Sin registro local");
-        if(notice!="")stats.Children.Add(Label(notice,21,Gold,false,true));
         var fade=At(layer,new Border{Background=Fade(0x060b12,0,235,90),IsHitTestVisible=false},0,838,1920,32);
         var hints=Dock(layer);
         var reader=scroll;

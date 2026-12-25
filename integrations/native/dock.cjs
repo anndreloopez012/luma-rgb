@@ -1,5 +1,5 @@
 'use strict';
-// Build the hero and dock from the original Luma template in this repo.
+// Build the hero, summary and dock from the original Luma template in this repo.
 // Do not consult installed themes, plugins, playlists or user XAML.
 const fs = require('fs');
 let markup;
@@ -53,6 +53,25 @@ if (['DetailsBack','storeIcon','statusLabel','headline','heart','genre','year','
     (hero.match(/<RowDefinition /g)||[]).length!==2||!hero.includes('<RowDefinition Height="106"/>')||
     /ButtonEx|InputHint|FadeImage|Playnite|LibraryPlugin|DynamicResource|StaticResource|\{Binding (?!(?:IsTool|IsInstalled|Store|Brand|Foreground|DisplayName|Genre|ReleaseYear)[,}])/i.test(hero))
   throw Error('Unexpected GameDetails header dependency');
+// The native reader supplies plain text and already formatted fields. Never
+// embed the former HTML component, user markup or a store-specific converter.
+const stop = markup.indexOf('</ScrollViewer>',summary);
+const boundary = markup.lastIndexOf('</StackPanel>',stop);
+if (stop<0||boundary<=summary) throw Error('GameDetails summary boundary changed');
+const fields = ['vendor','platform','release','publisher','playtime','last','sessions','CriticScore','CommunityScore','UserScore'];
+const summaryBody = markup.slice(summary,boundary)
+  .replace(/<HtmlTextView x:Name="PART_HtmlDescription"[^>]+\/>/,
+    '<TextBlock x:Name="PART_HtmlDescription" FontSize="30" FontFamily="Segoe UI" Foreground="#D3DFEC" TextWrapping="Wrap" LineHeight="41"/>')
+  .replace(/(<TextBlock(?: Grid.Column="2")? x:Name="\w+")\s+Text="\{Binding [^"]+\}"/g,'$1')
+  .replace(/<StackPanel>\s+<TextBlock Text="Tu actividad"/,'<StackPanel x:Name="activity180"><TextBlock Text="Tu actividad"')
+  .replace('Text="{DynamicResource LumaAchievementSummary}"','')
+  .replace('Width="{DynamicResource LumaAchievementProgress}"','x:Name="progress180" Width="0"')
+  .replace('<Border Margin="0,15,0,3" Height="9"','<Border x:Name="track180" Margin="0,15,0,3" Height="9"');
+const required = fields.concat(fields.map(f=>f+'Row'),['PART_HtmlDescription','summary','synopsis','facts','activity180','medalsRow','medals','track180','progress180']);
+if (required.some(n=>summaryBody.split('x:Name="'+n+'"').length!==2)||
+    /HtmlTextView|Playnite|LibraryPlugin|\{(?:DynamicResource|StaticResource|Binding)/i.test(summaryBody))
+  throw Error('Unexpected GameDetails summary dependency');
 const template = '<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">'+
-  '<DataTemplate x:Key="Hero">'+hero+'</DataTemplate><DataTemplate x:Key="Dock">'+dock+'</DataTemplate></ResourceDictionary>';
+  '<DataTemplate x:Key="Hero">'+hero+'</DataTemplate><DataTemplate x:Key="Summary">'+summaryBody+'</DataTemplate>'+
+  '<DataTemplate x:Key="Dock">'+dock+'</DataTemplate></ResourceDictionary>';
 fs.writeFileSync(process.argv[2],template,'utf8');
