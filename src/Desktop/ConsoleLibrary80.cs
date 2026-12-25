@@ -33,6 +33,9 @@ internal static class ConsoleLibrary80 {
 #if LUMA_PARITY
         // Rotates on player switch, never a persistent identity or a login.
         internal string profile175=Guid.NewGuid().ToString("N");
+        // A tap issued before a game started must not launch it again after
+        // its exit. This value survives score changes but not session edges.
+        internal string command179=Guid.NewGuid().ToString("N");
 #endif
         internal bool invalid;
         internal Dictionary<string,Entry> items=new Dictionary<string,Entry>();

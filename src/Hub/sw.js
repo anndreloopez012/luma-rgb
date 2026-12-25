@@ -1,5 +1,5 @@
 'use strict';
-const cacheName='luma-shell-1600-hub177';
+const cacheName='luma-shell-1600-hub179';
 const files=['/icon5-180.png','/icon5-192.png','/icon5-512.png','/pad62.js','/pad62.css','/devices.js','/fuse.js','/ux.js','/gestures156.js','/ux.css','/app.webmanifest','/hub.css','/deck.css','/hub.js','/wake120.js','/suite.js','/connect.js'];
 const assets=['/',...files.map(path=>path+'?v=1600'),'/jsQR.js'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{

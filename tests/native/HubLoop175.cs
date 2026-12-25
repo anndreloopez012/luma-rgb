@@ -59,10 +59,21 @@ internal sealed partial class ClassicHost {
             hubFeed.Update(ready,score,player,after);
         };
         progress(1,false);
+        int session=0;
+        Luz.GameData156 overlay=null;
+        Context prepared=null;
+        OverlayPlayer177(player);
         labPlay=game=>{
             Require(game==ready&&active=="","expected installed launch");
             active=ConsoleLibrary80.Key(game.guid);
-            Observed(game.id);PrepareGame(game,90,47);
+            long birth=DateTime.UtcNow.AddMinutes(-1).Ticks;
+            Observed(game.id);PrepareGame(game,90,birth);
+            session=activity;
+            var item=hubFeed.Current.items[active];
+            overlay=Luz.GameData156.FromNative161(game,90,birth,false);
+            overlay.Apply161(game,"Partida temporal",new Badge{unlocked=item.unlocked,total=item.total},90,12);
+            prepared=new Context{id=game.id,guid=game.guid,process=90,birth=birth,sheet=overlay};
+            Require(CommitOverlay179(game,overlay,null,prepared,session),"initial overlay");
         };
         onRunning=(game,pid,born)=>{if(game==null)active="";};
         return delegate(string route,string key){
@@ -73,9 +84,29 @@ internal sealed partial class ClassicHost {
                     case "reviewed":
                         if(!details.Active||target!=available||active!="")return "fail";
                         Input(Keys.Escape);return details.Active?"fail":"ok";
+                    case "in-game":
+                        if(active==""||timed!=ready.id||session!=activity||!observedSession)return "fail";
+                        int prior=player;
+                        SwitchPlayer((player+1)%8);
+                        if(player!=prior||FromHub("Review",available.id)||FromHub("Play",ready.id))return "fail";
+                        if(!FromHub("Library",null)||!grid.Active)return "fail";
+                        Input(Keys.Escape);
+                        var seen=Luz.GameData156.FromNative161(ready,90,overlay.born);
+                        var foreign=Luz.GameData156.FromNative161(ready,90,overlay.born-1);
+                        return !grid.Active&&seen.Revision==12&&seen.unlocked==overlay.unlocked&&seen.total==8&&
+                            foreign.Revision==-1&&foreign.unlocked<0?"ok":"fail";
                     case "ended":
                         if(active==""||timed!=ready.id)return "fail";
-                        EndContext();return active==""&&timed==""?"ok":"fail";
+                        EndContext();
+                        var stale=new Context{id=ready.id,guid=ready.guid,process=90,birth=overlay.born,sheet=overlay};
+                        if(CommitOverlay179(ready,overlay,null,stale,session)||ForProcess(ready,overlay)!=null||
+                           prepared.Matches(ready,overlay)||Luz.GameData156.FromNative161(ready,90,overlay.born).Revision!=-1)return "fail";
+                        if(!FromHub("Library",null)||!grid.Active)return "fail";
+                        Input(Keys.Escape);
+                        return active==""&&timed==""&&!grid.Active?"ok":"fail";
+                    case "guest-return":
+                        SwitchPlayer(1);OverlayPlayer177(player);Select(Array.IndexOf(visible,ready));
+                        return player==1&&Award(ready)=="2 / 8"&&!order.favorites.Contains(ready.id)?"ok":"fail";
                     case "award":
                         if(timed!=""||player!=0)return "fail";
                         progress(3,true);
@@ -141,7 +172,7 @@ static class HubLoop175 {
                 // The harness reads only this anonymous stdout pipe. No secret
                 // goes to a process argument, persistent browser or report.
                 Console.WriteLine(server.Origin+" "+Convert.ToBase64String(server.TestPublic175()));
-                var deadline=new DispatcherTimer{Interval=TimeSpan.FromSeconds(115)};
+                var deadline=new DispatcherTimer{Interval=TimeSpan.FromSeconds(155)};
                 deadline.Tick+=delegate{ui.BeginInvokeShutdown(DispatcherPriority.Normal);};
                 deadline.Start();
                 Task.Run(delegate{

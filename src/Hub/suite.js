@@ -81,7 +81,7 @@ const Suite=(()=>{
       if(!shelf175)await api('events','games',undefined,6500);
       if(paused||session!==generation60||permission175!==feedVersion71||!can(2))
         throw Error('La sesión cambió. Selecciona el juego de nuevo.');
-      if(shelf175?.profile)value=shelf175.profile+'.'+value;
+      if(shelf175?.profile)value=(shelf175.command||shelf175.profile)+'.'+value;
     }
     const activation177=game177?shelf175?.profile:null;
     const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),deadline);
@@ -89,6 +89,8 @@ const Suite=(()=>{
       const r=await fetch('/'+route,{method:'POST',signal:ctrl.signal,body,redirect:'error',
         headers:{'X-Luma':'3','X-Value':encodeURIComponent(value)},credentials:'same-origin',cache:'no-store'});
       if(session!==generation60)throw Error('Cambió la sesión.');
+      if((watch175||game177)&&permission175!==feedVersion71)
+        throw Object.assign(Error('La conexión cambió. Comprueba la biblioteca.'),{superseded175:true});
       if(r.status===401){
         if(!paused)unpaired();
         throw Error('Vuelve a vincular este teléfono.');
@@ -97,7 +99,7 @@ const Suite=(()=>{
       if(game177&&r.status===409){
         // Do not silently retry a launch or an installation for another player.
         lastPoll71=0;pollFeed71();
-        throw Error('Cambió el jugador. Elige el juego de nuevo.');
+        throw Error('Cambió la partida o el jugador. Elige el juego de nuevo.');
       }
       if(r.status===423&&(route==='mouse'||route==='type')){
         const reason=await r.json();
@@ -338,14 +340,17 @@ const Suite=(()=>{
   function receive175(previous,data,request){
     if(data?.profile175==null&&data?.revision175==null)
       return previous?.profile?null:{profile:'',revision:0,request};
-    const profile=data?.profile175,revision=data?.revision175;
+    const profile=data?.profile175,revision=data?.revision175,command=data?.command179;
     if(typeof profile!=='string'||!/^[a-f0-9]{32}$/.test(profile)||
+        command!==undefined&&(typeof command!=='string'||!/^[a-f0-9]{32}$/.test(command))||
         !Number.isSafeInteger(revision)||revision<1)return null;
     if(previous){
       if(profile!==previous.profile&&request<=previous.request)return null;
       if(profile===previous.profile&&revision<previous.revision)return null;
+      if(profile===previous.profile&&previous.command&&(!command||
+          command!==previous.command&&revision===previous.revision&&request<=previous.request))return null;
     }
-    return {profile,revision,request:Math.max(previous?.request||0,request)};
+    return {profile,revision,command,request:Math.max(previous?.request||0,request)};
   }
   function syncShelf175(data,request,route){
     const next=receive175(shelf175,data,request);
@@ -2665,7 +2670,7 @@ const Suite=(()=>{
   // Store, disk, destination and any agreements remain subject to local approval.
   function review127(game){
     if(!can(2)||paused)return;
-    const activation=shelf175?.profile;
+    const activation=shelf175?.profile,session=shelf175?.command;
     const d=consoleSheet100(game.downloading?'Descarga':'Instalación');
     const hero=node(d,'div','','hero100');mark55(hero,9);
     const box=node(hero,'div');node(box,'strong',game.name);node(box,'small',details127(game));
@@ -2674,6 +2679,7 @@ const Suite=(()=>{
     const note=node(d,'small');note.setAttribute('role','status');
     const review=button(d,'',async()=>{
       if(!d.open||!can(2)||paused||activation!==shelf175?.profile)return;
+      if(session!==shelf175?.command){d.close();return toast('Cambió la partida. Revisa el juego de nuevo.');}
       if(game.review127===true){
         const result=await api('review127',game.id);
         note.textContent=result.note||'Revisa el juego en Luma.';
@@ -2802,24 +2808,27 @@ const Suite=(()=>{
       }
       await run('open',x.id);toast('Inicio solicitado · '+x.name);
     }
-    let revision175=0,refreshing175=false;
+    let revision175=0,refreshing175=false,restore179=null;
     function background175(){
       if(refreshing175||sorting||!card.isConnected||paused||!can(2))return;
-      refreshing175=true;
+      const turn={};refreshing175=turn;
       reload(true).catch(e=>{
-        if(!e.superseded175&&card.isConnected&&!apps.length)list.textContent=e.message;
-      }).finally(()=>{refreshing175=false;});
+        if(refreshing175===turn&&!e.superseded175&&card.isConnected&&!apps.length)list.textContent=e.message;
+      }).finally(()=>{if(refreshing175===turn)refreshing175=false;});
     }
     resume.addEventListener('player175',event=>{
       // A different player's recent titles, time and progress must disappear
       // even if the connection drops before the replacement catalogue arrives.
-      const replacing=event.detail==='library';
+      const replacing=event.detail==='library',offline=event.detail==='pause';
+      restore179=offline?{profile:shelf175?.profile,source,limit,platform:platform.value,query:search.value,
+        focus:list.contains(document.activeElement)?document.activeElement?.dataset.game:null}:null;
       if(!replacing)++reading127;
+      refreshing175=false;sessionStamp=transferStamp=from127=to127='';
       sorting=false;apps=[];playing='';queue=[];revision175=0;
       resume.hidden=transfers.hidden=totals.hidden=platformHost.hidden=true;
       for(const area of [bar,filter,totals,list,resume,transfers,windows])area.replaceChildren();
       covers.reset(true);search.value='';platform.replaceChildren();source='Todos';limit=36;
-      node(list,'p','Cargando el perfil activo…');if(!replacing)background175();
+      node(list,'p','Cargando el perfil activo…');if(!replacing&&!offline)background175();
     });
     resume.addEventListener('activity127',e=>{
       const data=e.detail,prev=playing;
@@ -2827,6 +2836,7 @@ const Suite=(()=>{
       const removed=queue127(data.transfers);session127();
       if(prev!==playing||removed||data.revision175>revision175)background175();
     });
+    resume.addEventListener('online179',background175);
     const emulator=x=>x.source==='Aplicaciones'&&/^(RetroArch|Dolphin|PCSX2|RPCS3|Cemu|Ryujinx|PPSSPP.*)$/i.test(x.name);
     platform.onchange=()=>{sorting=false;limit=36;drawGames();};
     function showGame(game){
@@ -2902,7 +2912,10 @@ const Suite=(()=>{
       if(!Array.isArray(data?.apps)||!Array.isArray(data?.windows))throw Error('La biblioteca no está disponible. Pulsa Actualizar para reintentar.');
       if(passive===true&&sorting)return;
       revision175=data.revision175||0;
-      const restore=passive===true&&list.contains(document.activeElement)?document.activeElement?.dataset.game:null;
+      const saved=restore179?.profile===data.profile175?restore179:null;
+      restore179=null;
+      if(saved){source=saved.source;limit=saved.limit;if(!search.value)search.value=saved.query;}
+      const restore=saved?.focus||(passive===true&&list.contains(document.activeElement)?document.activeElement?.dataset.game:null);
       catalogue152(data);fav=layout.favorites.slice();launcher.hidden=!available('console');
       apps=data.apps;filter.replaceChildren();sorting=false;
       from127=data.from127;to127=/^pn[0-9a-f]{32}$/.test(data.to127)?data.to127:'';
@@ -2916,7 +2929,7 @@ const Suite=(()=>{
       const stores=['Todos',...(enhanced?['Instalados']:[]),...(apps.some(x=>Number.isFinite(Date.parse(x.last)))?['Recientes']:[]),'Favoritos',...(apps.some(x=>x.favorite)?['Favoritos de Luma']:[]),...new Set(apps.map(x=>x.source))];
       const games=apps.filter(x=>x.source!=='Aplicaciones');
       const systems=[...new Set(games.map(x=>x.platform).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
-      const previous=platform.value;
+      const previous=saved?.platform||platform.value;
       platform.replaceChildren(new Option('Todas las plataformas',''));
       if(apps.some(emulator))platform.add(new Option('Emuladores detectados','emulators'));
       for(const name of systems)platform.add(new Option(name,'p:'+name));
@@ -3422,7 +3435,18 @@ const Suite=(()=>{
   }
   return {confirmHost71,busy:()=>edit||saving||!!window.pending52?.()||Pad62.busy(),
   pause(){
+    const first=!paused;
     paused=true;stale100=true;updateConsole100();alert71.hidden=true;pauseId++;stop5();cancel59?.();Pad62.pause();
+    if(first&&can(2)){
+      // An outstanding response may outlive the Wi-Fi link. It cannot
+      // authorize a previous game card after the next /state response.
+      ++feedVersion71;lastPoll71=0;polling71=false;
+      if(shelf175?.profile){
+        forgetNotices175();feedLabels71();
+        clearTimeout(tick);el('message').textContent='';
+        view.querySelector('.resume127')?.dispatchEvent(new CustomEvent('player175',{detail:'pause'}));
+      }
+    }
   },reset(){
     eraseArt102();generation60++;clearFeed71();reading=loading=saving=false;
     for(const key of ['draft','apartado','saved','conflict','links152','pulse152'])keep60(key,null);
@@ -3479,6 +3503,7 @@ const Suite=(()=>{
         view.querySelector('.hub52')?.dispatchEvent(new CustomEvent('hardware66',{detail:changes66}));
       if(resumed){
         view.querySelector('.library')?.dispatchEvent(new Event('resume'));
+        view.querySelector('.resume127')?.dispatchEvent(new Event('online179'));
         poll();
       }
     }

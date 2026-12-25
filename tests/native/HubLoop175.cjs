@@ -86,8 +86,9 @@ async function run(){
     const data=(await post('library')).data;
     check(data.apps.length===3&&!JSON.stringify(data).includes('LocalPrivate')&&data.apps.some(x=>x.favorite),'public library');
     check(!JSON.stringify(data).includes('4000000050'),'opaque store IDs');
-    const launchID=data.apps.find(x=>x.installed).id,ownerKey=data.profile175+'.'+launchID;
-    check((await post('open',data.profile175+'.missing')).status===400,'unknown item refused');
+    check(data.command179?.length===32&&data.command179!==data.profile175,'activation distinct from game selection');
+    const launchID=data.apps.find(x=>x.installed).id,ownerKey=data.command179+'.'+launchID;
+    check((await post('open',data.command179+'.missing')).status===400,'unknown item refused');
     check((await post('open',launchID)).status===409,'bare game key refused');
     step='installation review';
     await card('Aurora').click();
@@ -98,10 +99,17 @@ async function run(){
     step='play from phone';
     await card('Nebulosa').click();
     await score('.resume127','EN PARTIDA');
+    await command('in-game');
+    const playing=(await post('events','games')).data;
+    check(playing.profile175===data.profile175&&playing.command179!==data.command179&&playing.game152?.id===launchID,
+      'game notices and overlay share the same active player and game');
     check((await post('open',ownerKey)).status===400,'second launch refused');
     await command('ended');
     step='return to library';
     await score('.resume127','CONTINUAR JUGANDO');
+    check((await post('open',ownerKey)).status===409,'finished session cannot be launched again by an old tap');
+    check((await post('open',playing.command179+'.'+launchID)).status===409,'in-game tap invalid after exit');
+    await command('idle');
     pass('opaque launch request in WPF, in-memory game session, return and recent title');
     const trophies=page.locator('.consoleBar100 [aria-label=Logros]');
     step='open trophy panel';await trophies.click();
@@ -158,7 +166,8 @@ async function run(){
     check(await page.evaluate(ids=>{
       const local=JSON.stringify([localStorage,sessionStorage,location.href,document.documentElement.outerHTML]);
       return ids.every(id=>!local.includes(id));
-    },[data.profile175,guest.profile175,returned.profile175]),'activation ids absent from storage, URL and markup');
+    },[data.profile175,guest.profile175,returned.profile175,data.command179,guest.command179,returned.command179,playing.command179]),
+      'activation ids absent from storage, URL and markup');
     pass('held launch and review denied across player changes, including return to original player');
     await card('Nebulosa').focus();
     await page.setViewportSize({width:852,height:393});
@@ -175,6 +184,59 @@ async function run(){
     await score('.library','★ Luma');
     check(await page.evaluate(()=>document.activeElement?.textContent.includes('Nebulosa')),'live favorite retains focus');
     pass('two simulated pad slots update the real mobile favorite, preserving focus during rotation');
+    // Keep one fully received HTTPS response in transit across the link loss.
+    // While the phone is offline, exit the game and hand the PC to the guest.
+    // The first online /state may arrive before the new catalog and activity.
+    step='restart via continue playing';
+    await page.locator('.play127').click();
+    await score('.resume127','EN PARTIDA');
+    await command('in-game');
+    const inGame=(await post('library')).data;
+    check(inGame.playing127&&inGame.command179!==returned.command179,'delayed in-game response');
+    let capture;
+    const oldResponse=new Promise(resolve=>{capture=resolve;});
+    await page.route(origin+'/library',route=>capture(route),{times:1});
+    step='hold previous library snapshot';
+    await page.locator('.reload42').click();
+    const old=await deadline(oldResponse);
+    await context.setOffline(true);step='offline during game';
+    await page.locator('#net152').waitFor();
+    check(await page.locator('#controls').isHidden(),'offline controls disabled');
+    await command('ended');await command('guest-return');
+    let resumeNetwork;
+    const heldNetwork=new Promise(done=>{resumeNetwork=done;});
+    const delay=async route=>{await heldNetwork;await route.continue();};
+    await page.route(origin+'/library',delay);await page.route(origin+'/events',delay);
+    await context.setOffline(false);
+    step='retry after restoring link';
+    await page.evaluate(()=>{const b=document.getElementById('retry');if(!b.hidden)b.click();});
+    step='paired state restored before fresh player data';
+    await page.waitForFunction(()=>!document.querySelector('#controls').hidden);
+    step='deliver pre-disconnect response';
+    await old.fulfill({json:inGame});
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))));
+    const waiting=await page.evaluate(()=>!document.querySelector('.launch42')&&
+      !/EN PARTIDA|Solsticio|3\/8|★ Luma/.test(document.querySelector('#controls').textContent));
+    resumeNetwork();
+    check(waiting,'no private flash during reconnect or after delayed library response');
+    await page.unroute(origin+'/library',delay);await page.unroute(origin+'/events',delay);
+    step='verified guest after reconnect';
+    await score('.library','2/8');
+    check(await page.locator('.resume127').isHidden()&&await card('Solsticio').count()===0,'offline exit respected');
+    await command('idle');
+    pass('real HTTPS response held across network failure, game exit and guest switch, no replay or stale cards');
+    step='same guest, same query and focus after reconnect';
+    const search=page.locator('.games42 input[type=search]');
+    await search.fill('Nebu');
+    await card('Nebulosa').focus();
+    await context.setOffline(true);
+    await page.locator('#net152').waitFor();
+    await context.setOffline(false);
+    await page.waitForFunction(()=>!document.querySelector('#controls').hidden&&document.querySelector('.launch42'));
+    check(await search.inputValue()==='Nebu'&&await card('Aurora').count()===0&&
+      await page.evaluate(()=>document.activeElement?.textContent.includes('Nebulosa')),'same player search and focus restored');
+    await command('idle');
+    pass('automatic same-player reconnect restores the filtered library and focus');
     await command('revoke');step='permission loss';
     check((await post('library')).status===403&&(await post('events')).status===403,'revoked game access');
     await page.locator('.games42').waitFor({state:'detached'});

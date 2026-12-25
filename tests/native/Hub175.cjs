@@ -47,6 +47,15 @@ function controls(){
   assert.deepEqual(changed,['events','library']);
   const receive=vm.runInNewContext(snippet('  function receive175','  function syncShelf175')+';receive175');
   assert.equal(receive(null,{events:[]},1).revision,0);
+  const idle={...snapshot('a',9),command179:'b'.repeat(32)};
+  const ingame={...idle,command179:'c'.repeat(32)};
+  const live=receive(receive(null,idle,1),ingame,3);
+  assert.equal(live.command,ingame.command179);
+  assert.equal(receive(live,idle,2),null);
+  assert.equal(receive(live,snapshot('a',10),4),null);
+  assert.equal(receive(live,{...idle,command179:'bad'},5),null);
+  assert.equal(receive(live,{...ingame,revision175:10},6).command,ingame.command179);
+  assert.ok(receive(live,{...idle,command179:'d'.repeat(32)},7));
   console.log('PASS paired session rotation, stale responses, mute preservation, legacy Hub');
 }
 async function background(){

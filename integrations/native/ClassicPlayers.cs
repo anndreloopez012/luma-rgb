@@ -77,7 +77,7 @@ internal sealed partial class ClassicHost {
     }
     void SwitchPlayer(int seat){
         if(seat<0||seat>7||player==seat){ClosePanel();return;}
-        if(pending){ClosePanel();Announce("Termina la sesión de juego para cambiar de jugador.");return;}
+        if(pending||timed!=""){ClosePanel();Announce("Termina la sesión de juego para cambiar de jugador.");return;}
         if(MemoryProfiles)sandbox[player]=order;
         var prior=player;var before=order;
         try{

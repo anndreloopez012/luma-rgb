@@ -40,7 +40,7 @@ partial class Luz {
             if(!same){
                 if(!members.TryGetValue(player,out counters))members[player]=counters=new Dictionary<string,Score>();
                 seat=player;pid=0;birth=0;
-            }else{full.events=Current.events;full.profile175=Current.profile175;}
+            }else{full.events=Current.events;full.profile175=Current.profile175;full.command179=Current.command179;}
             foreach(var pair in full.items){
                 Score count;
                 var item=pair.Value;
@@ -70,6 +70,11 @@ partial class Luz {
             Send(new Catalog{profile175=Current.profile175,stamp=Current.stamp,items=Current.items,
                 events=Add(Current.events,"play","En partida · "+entry.name)});
         }
+        internal void Stopped179(int player){
+            if(player!=seat||Current==null||pid==0)return;
+            pid=0;birth=0;
+            Send(new Catalog{profile175=Current.profile175,stamp=Current.stamp,items=Current.items,events=Current.events});
+        }
         internal void Update(Game game,Progress stats,int player,bool afterPlay){
             var old=Find(game,player);
             if(old==null||stats==null||stats.total<1||stats.total>15000||stats.unlocked<0||stats.unlocked>stats.total)return;
@@ -90,20 +95,21 @@ partial class Luz {
                 unlocked=stats.unlocked,total=stats.total,percent127=old.percent127};
             var entries=new Dictionary<string,Entry>(Current.items);
             entries[key]=updated;
-            Send(new Catalog{profile175=Current.profile175,stamp=Interlocked.Increment(ref revision160),events=events,items=entries});
+            Send(new Catalog{profile175=Current.profile175,command179=Current.command179,
+                stamp=Interlocked.Increment(ref revision160),events=events,items=entries});
         }
     }
     static bool Coherent175(Shelf102 batch,Catalog source){
         return batch!=null&&source!=null&&batch.stamp==source.stamp&&!batch.invalid&&!source.invalid;
     }
     // Check on the UI thread, after the network queue. The pairing grants
-    // access. The activation id only binds a tap to the player who saw it.
+    // access. The action generation binds a tap to the player and session.
     // Progress and favorite changes deliberately keep that id unchanged.
     internal static bool HubSelection177(Catalog source,string route,ref string key){
         if(route=="open"&&(NamedApp152(key)||key=="spotify"))return true;
-        if(source==null||source.invalid||String.IsNullOrEmpty(source.profile175)||key==null||
-           !key.StartsWith(source.profile175+".",StringComparison.Ordinal))return false;
-        key=key.Substring(source.profile175.Length+1);
+        if(source==null||source.invalid||String.IsNullOrEmpty(source.command179)||key==null||
+           !key.StartsWith(source.command179+".",StringComparison.Ordinal))return false;
+        key=key.Substring(source.command179.Length+1);
         return key.Length>0&&key.Length<=48&&key.IndexOf('.')<0;
     }
     static string SharedPlaying173(Shelf102 batch,string key){
@@ -120,6 +126,7 @@ partial class Luz {
             .Select(x=>new{x.id,x.session127,x.percent127,x.name,x.source,x.review127}).ToArray();
         return Json4(new{events=source==null?new Notice[0]:source.events,stream,named152=named,
             profile175=source==null?null:source.profile175,revision175=source==null?0:source.stamp,
+            command179=source==null?null:source.command179,
             game152=selected==null?null:new{selected.id,selected.name,selected.source,selected.session127},
             playing127=active,transfers});
     }

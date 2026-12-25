@@ -74,6 +74,7 @@ partial class Luz {
         return "{\"apps\":"+batch.json+",\"aliases152\":"+Json4(batch.Aliases152())+",\"windows\":"+windows+
 #if LUMA_PARITY
             ",\"profile175\":"+Json4(source.profile175)+",\"revision175\":"+Json4(source.stamp)+
+            ",\"command179\":"+Json4(source.command179)+
             ",\"playing127\":"+Json4(SharedPlaying173(batch,playing))+
 #else
             ",\"playing127\":"+Json4(nativeGame159!=""?nativeGame159:Smart115.ConsoleGames(stream115).FirstOrDefault()??"")+

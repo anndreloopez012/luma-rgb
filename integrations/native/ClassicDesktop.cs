@@ -142,7 +142,7 @@ internal sealed partial class ClassicHost {
     internal bool FromHub(string page,string id){
         if(disposed||page==null)return false;
         bool request=page=="Play"||page=="Review"||page=="Stream";
-        if(request&&(pending||String.IsNullOrEmpty(id)))return false;
+        if(request&&(pending||timed!=""||String.IsNullOrEmpty(id)))return false;
         if(!request&&page!="Console"&&page!="Home"&&page!="Library"&&page!="Search"&&page!="Downloads"&&
             page!="Profile"&&page!="Music"&&page!="Orbit"&&page!="Store"&&page!="Friends")return false;
         if(!bound){
@@ -191,13 +191,15 @@ internal sealed partial class ClassicHost {
     }
     sealed class Context {
         internal string id,guid;
+        internal int session179=Volatile.Read(ref activity);
         internal int seat=overlaySeat177;
         internal NativeCommunity160.Result local177;
         internal Luz.GameData156 sheet;
         internal long seconds,birth,updated;
         internal int process,revision;
         internal bool Matches(Game game,Luz.GameData156 data){
-            return seat==overlaySeat177&&game!=null&&data!=null&&id==game.id&&guid==game.guid&&guid==data.id&&
+            return seat==overlaySeat177&&session179==Volatile.Read(ref activity)&&
+                game!=null&&data!=null&&id==game.id&&guid==game.guid&&guid==data.id&&
                 process>4&&process==data.pid&&birth>0&&birth==data.born;
         }
     }
@@ -205,6 +207,7 @@ internal sealed partial class ClassicHost {
     static volatile int overlaySeat177=-1;
     static void OverlayPlayer177(int seat){
         if(overlaySeat177==seat)return;
+        Interlocked.Increment(ref activity);
         overlaySeat177=seat;external=running=null;
     }
     static int activity,overlayRevision;
@@ -223,7 +226,8 @@ internal sealed partial class ClassicHost {
         return data;
     }
     async void PrepareGame(Game game,int pid,long birth){
-        int ticket=++activity;
+        int ticket=Interlocked.Increment(ref activity);
+        external=null;
         if(hubFeed!=null)hubFeed.Started(game,pid,birth,player);
         if(test)return;
         try{
@@ -254,8 +258,15 @@ internal sealed partial class ClassicHost {
     // Refresh from disk only when the overlay is visible. A controller
     // profile lookup alone never starts a background scan.
     static int refreshingOverlay;
+    // Checking only the previous Context is insufficient if a background
+    // refresh began before the first sheet and also finishes with no sheet.
+    static bool CommitOverlay179(Game game,Luz.GameData156 data,Context prior,Context next,int session){
+        if(session!=Volatile.Read(ref activity)||next==null||!next.Matches(game,data)||ForProcess(game,data)!=prior)return false;
+        external=next;return true;
+    }
     internal static void RefreshOverlay(Game game,Luz.GameData156 data){
         if(game==null||data==null||data.id!=game.guid)return;
+        int session=Volatile.Read(ref activity);
         int seat=overlaySeat177;
         var prior=ForProcess(game,data);
         if(prior!=null&&Stopwatch.GetTimestamp()-prior.updated<15L*Stopwatch.Frequency)return;
@@ -266,7 +277,7 @@ internal sealed partial class ClassicHost {
                 if(latest.sheet!=null&&prior!=null&&latest.sheet.SameSheet161(prior.sheet))latest.sheet=prior.sheet;
                 // An asynchronous refresh cannot take ownership of a
                 // session that has just ended or switched to another game.
-                if(seat==overlaySeat177&&ForProcess(game,data)==prior)external=latest;
+                CommitOverlay179(game,data,prior,latest,session);
             }catch{}finally{Interlocked.Exchange(ref refreshingOverlay,0);}
         });
     }
@@ -294,12 +305,14 @@ internal sealed partial class ClassicHost {
         }
     }
     void EndContext(){
-        ++activity;running=null;
+        Interlocked.Increment(ref activity);
+        external=running=null;
         if(observedSession){
             // The tray may have already booked the last second. Presence and
             // the process alias still need to detach exactly once.
             observedSession=false;
             UpdateElapsed(true);
+            if(hubFeed!=null)hubFeed.Stopped179(player);
             if(onRunning!=null)onRunning(null,0,0);
             if(!test)ClassicCommunity.Session("");
         }
