@@ -26,6 +26,26 @@ internal static partial class NativeStores160 {
         }
         return ids.Distinct(Ignore).ToArray();
     }
+    // Independent second pass with public product links and package families.
+    // Use the in-memory review path only. No links are visited or saved.
+    static void CompareListForms179(Review176 reference,Title[] seed,HashSet<string> baseline,Lib178.Entry[] installed){
+        bool steam=reference.Store=="Steam";
+        var lines=seed.Where(t=>t.source==reference.Store&&t.Key!="").Select(t=>
+            steam?"https://store.steampowered.com/app/"+t.token+"/":
+            WindowsId(t.token)?t.token:"https://apps.microsoft.com/detail/"+t.token).ToList();
+        if(lines.Count==0)throw new InvalidDataException("No review input");
+        lines.Add(lines[0]);
+        var input=Ids176(reference.option,String.Join("\n",lines));
+        var prior=baseline.ToDictionary(k=>k,k=>new Title());
+        var result=new Review176{option=reference.option,previous=new string[0],additions=new Title[0]};
+        ReviewInput179(result,input,prior,WithXboxCodes(installed));
+        if(result.duplicates<1||result.read!=lines.Count||result.Unverified<0||
+            result.proposed.Any(s=>s.Contains("/")||WindowsId(s))||result.proposed.Distinct().Count()!=result.proposed.Length||
+            !result.proposed.OrderBy(s=>s,StringComparer.Ordinal).SequenceEqual(reference.proposed.OrderBy(s=>s,StringComparer.Ordinal)))
+            throw new InvalidDataException("ID, link or package recovery mismatch");
+        Console.WriteLine("{0} alternate list: read={1}, new={2}, present={3}, repeated={4}, unverified={5}.",
+            result.Store,result.read,result.additions.Length,result.available,result.duplicates,result.Unverified);
+    }
     internal static int ListLab178(bool restart){
         var root=new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
         var source=Path.Combine(root.FullName,"source.dat");
@@ -68,6 +88,7 @@ internal static partial class NativeStores160 {
                    baseline.Contains(t.Key))||File.Exists(File176(review.owner)))throw new InvalidDataException("Unexpected preview");
                 Console.WriteLine("{0}: supplied IDs={1}, new verified cards={2}, duplicate lines ignored={3}.",
                     review.Store,ids.Length,review.additions.Length,review.duplicates);
+                CompareListForms179(review,seed,baseline,installed);
                 if(review.additions.Length==0||!ConfirmList176(review)||ConfirmList176(review))
                     throw new InvalidDataException("Commit or stale review");
             }

@@ -28,8 +28,26 @@ internal static partial class NativeStores160 {
             check(refused(0,invalid),"reject incomplete list");
         foreach(string invalid in new[]{"0","017","-1","1e3","http://localhost/","17\n..\\test","steam://install/17","4294967296",new string('1',100)})
             check(refused(1,invalid),"reject non-ID");
-        check(refused(2,"file://store")&&refused(2,family)&&refused(2,"123?45678910")&&
+        check(refused(2,"file://store")&&refused(2,family+"!Game")&&refused(2,"123?45678910")&&
             refused(2,String.Join("\n",Enumerable.Repeat(sku,1025))),"strict product codes");
+        check(Ids176(1,"https://store.steampowered.com/app/17/Demo_2/\nhttps://steamcommunity.com/app/20").SequenceEqual(new[]{"17","20"}),"Steam links");
+        check(Ids176(2,"https://apps.microsoft.com/detail/9abcdef12345\nhttps://www.xbox.com/es-GT/games/store/demo/"+sku+"/\n"+family)
+            .SequenceEqual(new[]{sku,sku,family}),"Xbox product links and package family");
+        foreach(var bad in new[]{"https://store.steampowered.com.evil/app/17/","https://store.steampowered.com@evil/app/17/",
+            "https://store.steampowered.com/app/17/..?a=1","https://store.steampowered.com/app/17/?l=spanish",
+            "https://steamcommunity.com/app/17#section","https://steamcommunity.com/app/17/..","https://steamcommunity.com/app/%31",
+            "https://store.steampowered.com/sub/17/","https://s.team/a/17","http://steamcommunity.com/app/17/","https://steamcommunity.com/app/17/launch"})
+            check(refused(1,bad),"reject untrusted Steam URL");
+        foreach(var bad in new[]{"https://www.xbox.com/games/store/../"+sku,"https://apps.microsoft.com/detail/"+sku+"?a=1",
+            "https://apps.microsoft.com:443/detail/"+sku,"https://apps.microsoft.com/detail/"+sku+"#test","https://aka.ms/"+sku,
+            "https://example.test/detail/"+sku,"https://www.xbox.com/games/store/hello/%2e/"+sku})
+            check(refused(2,bad),"reject untrusted Xbox URL");
+        foreach(string input in new[]{family,"https://apps.microsoft.com/detail/"+sku}){
+            bool blocked=false;try{Ids176(2,input,true);}catch(InvalidDataException){blocked=true;}
+            check(blocked,"only canonical IDs in protected storage");
+        }
+        try{Ids176(1,"17\n\nhttps://example.org/");check(false,"invalid row accepted");}
+        catch(InvalidLine179 bad){check(bad.number==3,"report source line only");}
         var product=Json().Serialize(new{data=new{StoreId=sku,title="Demo",productKind="GAME",isDownloadable=true,
             availablePlatforms=new[]{"PC"},alternateIds=new[]{new{idType="PACKAGEFAMILYNAME",id=family}}}});
         foreach(string invalid in new[]{product.Replace("GAME","DLC"),product.Replace("PC","TV"),
@@ -42,7 +60,29 @@ internal static partial class NativeStores160 {
         check(XboxCards176(candidates,aliases,existing,installed).Length==0,"missing reverse map");
         aliases.Add(family,Json().Serialize(new{data=sku}));
         check(XboxCards176(candidates,aliases,existing,installed).Single().Key==KeyOf("Xbox",sku),"verified PC package");
+        var review=new Review176{option=2,read=2,previous=new string[0]};
+        ResolveXbox179(review,new[]{family,sku},aliases,candidates,aliases,existing,installed);
+        check(review.additions.Single().token==sku&&review.duplicates==1&&review.Unverified==0,"family and product collapse");
+        var stale=new Dictionary<string,string>{{"Another.Family_abcdefghijkl3",Json().Serialize(new{data=sku})}};
+        review=new Review176{option=2,read=1,previous=new string[0]};
+        ResolveXbox179(review,stale.Keys.ToArray(),stale,candidates,aliases,existing,installed);
+        check(review.additions.Length==0&&review.Unverified==1,"reject stale family alias");
+        review=new Review176{option=2,read=2,previous=new string[0]};
+        ResolveXbox179(review,new[]{family,sku},new Dictionary<string,string>(),candidates,new Dictionary<string,string>(),existing,installed);
+        check(review.additions.Length==0&&review.Unverified==2&&review.available==0&&review.duplicates==0,"no mapping, no card");
+        review=new Review176{option=2,read=1,previous=new string[0]};
+        ResolveXbox179(review,new[]{family},aliases,new Dictionary<string,XboxCandidate172>(),aliases,existing,installed);
+        check(review.additions.Length==0&&review.Unverified==1,"no product summary, no card");
+        review=new Review176{option=2,read=1,previous=new[]{sku}};
+        ResolveXbox179(review,new[]{family},aliases,candidates,aliases,existing,installed);
+        check(review.additions.Length==0&&review.duplicates==1,"family already supplied by product");
         existing.Add(KeyOf("Xbox",family),new Title("Xbox",family,"Game"));
+        review=new Review176{option=2,read=1,previous=new string[0]};
+        ResolveXbox179(review,new[]{sku},aliases,candidates,aliases,existing,installed);
+        check(review.additions.Length==0&&review.available==1&&review.Unverified==0,"existing migrated family");
+        review=new Review176{option=2,read=2,previous=new string[0]};
+        ResolveXbox179(review,new[]{sku,family},aliases,candidates,aliases,existing,installed);
+        check(review.additions.Length==0&&review.available==1&&review.duplicates==1&&review.Unverified==0,"single existing release");
         check(XboxCards176(candidates,aliases,existing,installed).Length==0,"existing package");
         existing.Clear();installed.Add(KeyOf("Xbox",family));
         check(XboxCards176(candidates,aliases,existing,installed).Length==0,"installed package");

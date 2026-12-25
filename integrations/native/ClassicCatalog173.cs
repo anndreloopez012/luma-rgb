@@ -74,18 +74,20 @@ internal static partial class NativeStores160 {
         }
         ClassicArchive.Load();
         var reference=installed.Concat(ReadCatalog160(installed,false,true,false)).Concat(remote).Concat(ClassicArchive.Tools()).ToArray();
+        ClassicArchive.ReportRetained179(reference);
         var live=new HashSet<string>(direct.Select(x=>x.id),StringComparer.Ordinal);
         var imported=new HashSet<string>(reference.Select(x=>x.id),StringComparer.Ordinal);
         if(live.Count!=direct.Length||imported.Count!=reference.Length)throw new InvalidDataException("Duplicate game IDs");
         var extra=direct.Where(c=>!imported.Contains(c.id)).ToArray();
         var missing=reference.Where(c=>!live.Contains(c.id)).ToArray();
         var aliases=new HashSet<string>(StringComparer.Ordinal);
-        int xboxMap=-1;
+        int xboxMap=-1,unmapped=-1;
         try{
             var families=missing.Where(x=>x.source=="Xbox"&&WindowsId(x.token)).Select(x=>x.token).ToArray();
             if(families.Length>0&&NativeLibrary159.LocalFile(XboxMetadata172,512L<<20)){
                 using(var db=new XboxSnapshot172(XboxMetadata172,Stopwatch.StartNew())){
                     var map=db.Catalog("product_altid_pfn",families);
+                    unmapped=families.Count(id=>CacheProduct172(map,id)=="");
                     var extras=new HashSet<string>(extra.Where(x=>x.source=="Xbox"&&!WindowsId(x.token)).Select(x=>x.token));
                     var requested=families.Select(id=>CacheProduct172(map,id)).Where(id=>id!=""&&!extras.Contains(id));
                     var products=db.Catalog("product_summary",extras.Concat(requested));
@@ -111,6 +113,8 @@ internal static partial class NativeStores160 {
                 direct.Count(x=>x.source==source),reference.Count(x=>x.source==source),
                 missing.Count(x=>x.source==source)-alias,extra.Count(x=>x.source==source)-alias);
         }
+        if(unmapped>=0)Console.WriteLine("Missing Xbox package families without a local product mapping: {0}.",unmapped);
+        NativeCommunity160.Evidence179(extra.Where(x=>x.source=="Steam").Select(x=>x.token));
         var side=EpicShelf178();
         int separate=missing.Count(g=>g.source=="Epic"&&side.Any(e=>e.title.Key==g.id&&e.title.token==g.token&&e.title.name==g.name));
         Console.WriteLine("Separate Epic information sheets for missing IDs={0}/{1}. Excluded from playable totals.",separate,missing.Count(g=>g.source=="Epic"));
@@ -119,7 +123,7 @@ internal static partial class NativeStores160 {
         if(xboxMap>=0)Console.WriteLine("Missing Xbox games with two-way Windows metadata only: {0}/{1}. Not added.",xboxMap,missing.Count(g=>g.source=="Xbox")-aliases.Count);
         if(metadata>=0)Console.WriteLine("Missing Steam games with public Windows metadata only: {0}/{1}. Not added.",metadata,unresolved.Length);
         Console.WriteLine("Non-store installed entries={0}, historical Steam utilities={1}",
-            installed.Count(x=>!new[]{"Steam","Epic","GOG","Xbox"}.Contains(x.source)),missing.Count(ClassicArchive.Info));
+            installed.Count(x=>!new[]{"Steam","Epic","GOG","Xbox"}.Contains(x.source)),missing.Count(g=>g.source=="Steam"&&ClassicArchive.Info(g)));
         if(missing.Length!=aliases.Count||extra.Length!=aliases.Count){
             Console.WriteLine("DIFFERENCES: do not replace the installed launcher.");
             return 4;
@@ -129,6 +133,35 @@ internal static partial class NativeStores160 {
 }
 
 internal static partial class NativeCommunity160 {
+    // Diagnostics only. An achievement summary with no unlocks is weaker
+    // evidence than actual play, but neither can grant a license. Do not dump
+    // account IDs, titles, private counters, paths or per-game details.
+    internal static void Evidence179(IEnumerable<string> ids){
+        var apps=ids.Where(SteamId).Distinct().ToArray();
+        if(apps.Length==0||apps.Length>4096)return;
+        uint account;
+        string root=SteamFolder(out account);
+        if(root==""||account==0)return;
+        var dir=Path.Combine(root,"userdata",account.ToString(CultureInfo.InvariantCulture),"config");
+        var activity=SteamPlayed175(dir);
+        int played=0,progress=0,empty=0;
+        var watch=Stopwatch.StartNew();
+        foreach(string app in apps){
+            if(watch.ElapsedMilliseconds>2000)break;
+            if(activity.Contains(UInt32.Parse(app,CultureInfo.InvariantCulture))){played++;continue;}
+            try{
+                DateTime stamp;
+                var file=Path.Combine(dir,"librarycache",app+".json");
+                var data=SummarySteam(app,SteamRead(file,2097152,out stamp))??SteamAwards(app);
+                if(data==null||data.total<1||data.unlocked<0||data.unlocked>data.total)continue;
+                if(data.unlocked==0)empty++;else progress++;
+            }catch(IOException){}catch(InvalidDataException){}catch(UnauthorizedAccessException){}
+        }
+        uint current;
+        if(SteamFolder(out current)!=root||current!=account)return;
+        Console.WriteLine("Steam extras, local evidence only: played={0}, unlocks={1}, summary only={2}, unknown={3}.",
+            played,progress,empty,apps.Length-played-progress-empty);
+    }
     // Store metadata alone includes recommendations and games from other
     // Windows users. Only consider play history or complete achievement data
     // for Steam's active account. Require a second exact ID and a Windows game

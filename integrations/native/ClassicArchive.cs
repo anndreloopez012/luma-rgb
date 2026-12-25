@@ -48,6 +48,40 @@ internal static class ClassicArchive {
         if(data==null||data.Length>20000)throw new InvalidDataException("Invalid art index");
         records=data.ToDictionary(x=>x.id,StringComparer.Ordinal);
     }
+    // Diagnostic for an upgrade that retains Luma's own migration snapshot.
+    // Exact identity and the old profile GUID must both match. Compare only
+    // local artwork references here; the cold renderer checks pixel decoding.
+    internal static void ReportRetained179(Game[] current){
+        if(records.Count==0){
+            Console.WriteLine("Retained Luma index: unavailable. No reference assumed.");
+            return;
+        }
+        ReportIndex179(current,Directory.EnumerateFiles(Root,"*.image"));
+    }
+    static void ReportIndex179(Game[] current,IEnumerable<string> filesInIndex){
+        var unique=records.Values.GroupBy(r=>r.previous,StringComparer.OrdinalIgnoreCase)
+            .Where(g=>g.Count()==1).Select(g=>g.Single()).Where(r=>{
+                Guid id;
+                return Guid.TryParseExact(r.previous,"D",out id)&&id!=Guid.Empty;
+            }).ToDictionary(r=>r.previous,StringComparer.OrdinalIgnoreCase);
+        var matched=new HashSet<string>(StringComparer.Ordinal);
+        var referenced=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach(var group in current.GroupBy(ProfileId,StringComparer.OrdinalIgnoreCase)){
+            Record row;
+            if(group.Count()!=1||String.IsNullOrEmpty(group.Key)||!unique.TryGetValue(group.Key,out row))continue;
+            var game=group.First();
+            string family=game.source=="Xbox"?NativeStores160.KeyOf("Xbox",(game.token??"").Split('!')[0]):"";
+            if(row.id!=game.id&&row.id!="guid_"+game.guid&&(family==""||row.id!=family))continue;
+            matched.Add(row.id);
+            string path=Art(game);
+            if(path==ArtFile(row.id))referenced.Add(Path.GetFileName(path));
+        }
+        var files=filesInIndex.Take(20001).ToArray();
+        if(files.Length>20000)throw new InvalidDataException("Excess artwork index");
+        int covers=files.Count(p=>referenced.Contains(Path.GetFileName(p))&&Library.LocalFile(p,8<<20));
+        Console.WriteLine("Retained Luma index: exact identities and profile GUIDs={0}/{1}, missing or ambiguous={2}, local artwork references={3}.",
+            matched.Count,records.Count,records.Count-matched.Count,files.Length==0?"unavailable":covers+"/"+files.Length);
+    }
     internal static IEnumerable<Game> Tools(){
         foreach(string app in tools){
             Record row;

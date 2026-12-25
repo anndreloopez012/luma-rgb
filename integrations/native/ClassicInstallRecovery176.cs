@@ -23,6 +23,9 @@ internal sealed partial class ClassicInstall {
         NativeStores160.Review176 result=null;
         string error="";
         try{result=await Task.Run(()=>NativeStores160.ReviewList176(choice));}
+        catch(NativeStores160.InvalidLine179 issue){
+            error="Comprueba la línea "+issue.number+". Usa solo el identificador o un enlace oficial de la tienda, sin parámetros. Ningún juego ha cambiado.";
+        }
         catch(FileNotFoundException){error="Comprueba el nombre del archivo y que esté disponible en Documentos\\Luma de este equipo.";}
         catch(InvalidOperationException){error=choice==2||choice==4?"Comprueba el archivo y el catálogo local de Xbox.":"Comprueba el formato de la lista y que la cuenta de Steam siga abierta.";}
         catch{error="Revisa el formato y los identificadores del archivo. No se añadió ningún título.";}
@@ -51,10 +54,10 @@ internal sealed partial class ClassicInstall {
         title.Text="Recuperar biblioteca";title.ToolTip=title.Text;
         if(page=="catalog-epic"||page=="catalog-epic-detail"){EpicPage178();return;}
         if(page=="catalog"){
-            Summary("ARCHIVOS LOCALES","Tus listas","Guarda la lista en la carpeta Luma de Documentos. Solo se añadirán juegos para Windows que la tienda identifique en este equipo.\n\nNo incluyas claves ni contraseñas.");
+            Summary("ARCHIVOS LOCALES","Tus listas","En Documentos\\Luma, guarda un ID o enlace oficial por línea en el TXT. Omite todo desde «?» o «#».\n\nRevisión local. Solo se guardan los ID que confirmes.");
             Row("Steam   ·   steam.json","Lista de juegos exportada con GetOwnedGames","Revisar",()=>Examine176(0));
-            Row("Steam   ·   steam.txt","Un identificador numérico de juego por línea","Revisar",()=>Examine176(1));
-            Row("Xbox   ·   xbox.txt","Un código de producto de 12 caracteres por línea","Revisar",()=>Examine176(2));
+            Row("Steam   ·   steam.txt","ID de juego o enlace de Steam Store o Comunidad","Revisar",()=>Examine176(1));
+            Row("Xbox   ·   xbox.txt","Código, familia de paquete o enlace de Xbox o Microsoft Store","Revisar",()=>Examine176(2));
             Row("Retirar lista de Steam","Solo la lista añadida para la cuenta de Steam activa","Opciones",()=>Examine176(3));
             Row("Retirar lista de Xbox","Solo la lista añadida para este usuario de Windows","Opciones",()=>Examine176(4));
             Row("Epic   ·   Utilidades y complementos","Fichas locales independientes de tus juegos","Explorar",OpenEpic178);
@@ -87,8 +90,8 @@ internal sealed partial class ClassicInstall {
         }
         int added=result.additions.Length;
         Summary(result.Store.ToUpperInvariant(),added==0?"Sin novedades":added==1?"Una ficha nueva":added+" fichas nuevas",
-            who+"\n\nLeídos   "+result.read+"\nRepetidos   "+result.duplicates+"\nYa disponibles o sin verificar   "+(result.read-result.duplicates-added)+
-            "\n\nLa tienda valida la licencia al instalar.");
+            who+"\nLeídos   "+result.read+"\nRepetidos   "+result.duplicates+"\nEn tu biblioteca   "+result.available+
+            "\nSin verificar   "+result.Unverified+"\n\nLa tienda valida la licencia al instalar.");
         Row("Volver a las listas","Salir sin guardar","Volver",Back);
         if(added==0)return;
         Row("Revisar los juegos","Ver nombres e identificadores",added+" nuevos",()=>Show("catalog-items",0));

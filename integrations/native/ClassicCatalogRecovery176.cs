@@ -15,7 +15,8 @@ using Map176=System.Collections.Generic.Dictionary<string,object>;
 // Neither a file nor a catalog match grants a license or starts a download.
 internal static partial class NativeStores160 {
     internal sealed class Review176 {
-        internal int option,read,duplicates;
+        internal int option,read,duplicates,available;
+        internal int Unverified{get{return read-duplicates-available-additions.Length;}}
         internal string owner;
         internal string[] previous,proposed;
         internal Title[] additions;
@@ -36,7 +37,7 @@ internal static partial class NativeStores160 {
         return "Steam."+Lib176.NativeHash("Catalog176/"+id.ToString(CultureInfo.InvariantCulture));
     }
     static string File176(string owner){return Path.Combine(home,"local-"+owner+".dat");}
-    static string[] Ids176(int option,string text){
+    static string[] Ids176(int option,string text,bool canonicalOnly=false){
         string store=Source176(option);
         var ids=new List<string>();
         if(String.IsNullOrWhiteSpace(text)||text.Length>4<<20)throw new InvalidDataException();
@@ -57,14 +58,18 @@ internal static partial class NativeStores160 {
                 ids.Add(Convert.ToString(id,CultureInfo.InvariantCulture));
             }
         }else{
+            int number=0;
             foreach(var row in text.Split('\n')){
+                ++number;
                 string id=row.Trim();
                 if(id.Length==0)continue;
                 if(ids.Count>=Max176(store))throw new InvalidDataException();
-                ids.Add(store=="Xbox"?id.ToUpperInvariant():id);
+                try{ids.Add(canonicalOnly?id:ProductLine179(store,id));}
+                catch(InvalidDataException){throw new InvalidLine179(number);}
             }
         }
-        if(ids.Count==0||ids.Any(i=>store=="Steam"?!NativeCommunity160.SteamId(i):!Match(i,"[A-Z0-9]{12}")))
+        if(ids.Count==0||ids.Any(i=>store=="Steam"?!NativeCommunity160.SteamId(i):
+            !Match(i,"[A-Z0-9]{12}")&&(canonicalOnly||!WindowsId(i))))
             throw new InvalidDataException();
         return ids.ToArray();
     }
@@ -73,7 +78,7 @@ internal static partial class NativeStores160 {
         if(!File.Exists(path))return new string[0];
         if(!Lib176.LocalFile(path,128<<10))throw new InvalidDataException();
         var data=ProtectedData.Unprotect(File.ReadAllBytes(path),Encoder176.GetBytes("Luma.Local.176/"+owner),DataProtectionScope.CurrentUser);
-        var ids=Ids176(store=="Steam"?1:2,Encoder176.GetString(data));
+        var ids=Ids176(store=="Steam"?1:2,Encoder176.GetString(data),true);
         if(ids.Distinct().Count()!=ids.Length)throw new InvalidDataException();
         return ids;
     }
@@ -152,17 +157,12 @@ internal static partial class NativeStores160 {
             if(file.Length>4<<20)throw new InvalidDataException();
             using(var reader=new StreamReader(file,Encoder176,true))input=Ids176(option,reader.ReadToEnd());
         }
-        review.read=input.Length;
-        var known=new HashSet<string>(old,StringComparer.Ordinal);
         var installed=Lib176.StoreGames172();
         var existing=new Dictionary<string,Title>(StringComparer.Ordinal);
         // This lookup uses only the native catalog, never the old launcher.
         var current=ReadCatalog160(installed,false,true,false,false);
         foreach(var item in current)if(item.source==store)existing[item.id]=new Title(store,item.token,item.name);
-        var proposed=input.Where(id=>known.Add(id)).ToArray();
-        review.duplicates=input.Length-proposed.Length;
-        review.additions=Verify176(store,proposed,existing,WithXboxCodes(installed)).OrderBy(t=>t.name,StringComparer.CurrentCultureIgnoreCase).ToArray();
-        review.proposed=old.Concat(review.additions.Select(t=>t.token)).ToArray();
+        ReviewInput179(review,input,existing,WithXboxCodes(installed));
         if(review.proposed.Length>Max176(store)||Owner176(store)!=owner)throw new InvalidDataException();
         return review;
     }
