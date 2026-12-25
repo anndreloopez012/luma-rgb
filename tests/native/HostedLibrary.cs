@@ -140,8 +140,12 @@ static class HostedLibrary {
             tap(4);
             if(!Above(app,game,"Luma · Cerrar juego"))throw new Exception("X confirmation unavailable");
             tap(32);tap(1);
-            if(!game.WaitForExit(7000)||game.ExitCode!=0&&game.ExitCode!=1)
-                throw new Exception("Controller did not close the fixture");
+            if(!game.WaitForExit(7000)||game.ExitCode!=0&&game.ExitCode!=1){
+                int pid;GetWindowThreadProcessId(GetForegroundWindow(),out pid);
+                throw new Exception("Controller did not close the fixture. Game front="+(pid==game.Id)+
+                    ", sheet front="+(pid==app.Id)+", confirming="+Above(app,game,"Luma · Cerrar juego")+
+                    ", menu="+Above(app,game,"Luma · Menú de juego")+", shown="+visible.WaitOne(0));
+            }
             Console.WriteLine("PASS X, Down, fresh A and confirmed exit from the same player, code="+game.ExitCode);
         }
     }

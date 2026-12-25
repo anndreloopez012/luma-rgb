@@ -35,13 +35,22 @@ internal sealed partial class ClassicHost {
         }
         // This is a normal window-close request. Never escalate it to
         // termination, chase children, or answer a game's own save dialog.
-        internal bool Request(IntPtr panel,bool lab){
+        [DllImport("user32.dll",EntryPoint="GetWindowLongW")] static extern int WindowStyle179(IntPtr handle,int index);
+        // Windows sometimes leaves the game in front of a controller overlay.
+        // Accept a fresh, same-seat confirmation only while that exact game
+        // retains focus and the visible topmost panel still belongs to us.
+        bool Front(IntPtr panel,Func<IntPtr,bool> retained){
+            var actual=GetForegroundWindow();
+            return actual==panel||actual==window&&retained!=null&&(WindowStyle179(panel,-20)&8)!=0&&
+                retained(actual)&&GetForegroundWindow()==actual;
+        }
+        internal bool Request(IntPtr panel,bool lab,Func<IntPtr,bool> retained=null){
             try{
                 if(lab){if(!LabDesktop())return false;}
                 else{
                     int owner;
                     using(var self=Process.GetCurrentProcess()){
-                        if(panel==IntPtr.Zero||GetForegroundWindow()!=panel||!IsWindowVisible(panel)||
+                        if(panel==IntPtr.Zero||!Front(panel,retained)||!IsWindowVisible(panel)||
                             !IsWindowEnabled(panel)||GetWindowThreadProcessId(panel,out owner)==0||owner!=self.Id)return false;
                     }
                 }
@@ -51,7 +60,7 @@ internal sealed partial class ClassicHost {
                 long now=Stopwatch.GetTimestamp();
                 if(requested!=0&&now-requested<2*Stopwatch.Frequency)return false;
                 int current;
-                if(finished||GetWindowThreadProcessId(window,out current)==0||current!=pid||!lab&&GetForegroundWindow()!=panel)return false;
+                if(finished||GetWindowThreadProcessId(window,out current)==0||current!=pid||!lab&&!Front(panel,retained))return false;
                 if(!CloseWindow179(window,0x0010,IntPtr.Zero,IntPtr.Zero))return false;
                 requested=now;return true;
             }catch{return false;}
