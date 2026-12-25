@@ -1,4 +1,9 @@
-﻿#ifdef OnlineWidget
+﻿#ifdef NativeCandidate179
+#if defined(PlaynitePath) || defined(SignedCore) || defined(SplitMedia) || defined(SignedWidget) || defined(DevelopmentWidget)
+#error NativeCandidate179 is a separate, unsigned, native-only test package.
+#endif
+#endif
+#ifdef OnlineWidget
 #define IncludeWidget 1
 #endif
 #ifdef SignedWidget
@@ -23,9 +28,18 @@
 SignTool=LumaPublisher120
 SignedUninstaller=yes
 #endif
+#ifdef NativeCandidate179
+AppId=LumaRGB.NativeCandidate179
+AppName=Luma · Prueba nativa 179
+AppVersion=16.0-preview.179
+UsePreviousAppDir=no
+UsePreviousTasks=no
+CloseApplications=no
+#else
 AppId=LumaRGB.Desktop
 AppName=Luma Hub
 AppVersion=16.0
+#endif
 AppPublisher=Luma RGB
 AppPublisherURL=https://github.com/anndreloopez012/luma-rgb
 DefaultDirName={localappdata}\LumaPC
@@ -38,6 +52,11 @@ WizardStyle=modern
 WizardSizePercent=115
 SetupIconFile=..\src\Desktop\Luma.ico
 UninstallDisplayIcon={app}\Luma.exe
+#ifdef NativeCandidate179
+OutputDir=..\build\candidate-179
+OutputBaseFilename=Luma-Native-Candidate-179
+OutputManifestFile=Luma-Native-Candidate-179.manifest.txt
+#else
 #ifdef SplitMedia
 OutputDir={#SplitMedia}
 DiskSpanning=yes
@@ -51,12 +70,15 @@ OutputBaseFilename=Luma-Bundle-160
 #else
 OutputBaseFilename=Luma-Setup-160
 #endif
+#endif
 Compression=lzma2
 SolidCompression=yes
+#ifndef NativeCandidate179
 CloseApplications=yes
 CloseApplicationsFilter=Luma.exe,ManbaConsola.exe,OpenRGB.exe,LumaPanel.exe
-RestartApplications=no
 UsePreviousTasks=yes
+#endif
+RestartApplications=no
 LicenseFile=..\build\Luma-Notices.txt
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -114,12 +136,16 @@ Source: "Stream110*.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion; Tasks:
 Source: "Lamp110.ps1"; DestDir: "{app}\Modules"; Flags: ignoreversion; Tasks: rgb
 Source: "..\LICENSE"; DestDir: "{app}\Licencias"; DestName: "Luma-MIT.txt"; Flags: ignoreversion
 Source: "{#WakePath}\WakeScan.exe"; Flags: dontcopy
+#ifdef NativeCandidate179
+Source: "..\build\classic\ManbaConsola.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
+#else
 Source: "{#PadPath}\ManbaConsola.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "{#PadPath}\ManbaConsola.exe"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall onlyifdestfileexists; Tasks: mando; Check: ExistingManba
 Source: "{#PadPath}\LumaFilter.exe"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall; Tasks: mando; Check: ExistingManba
 Source: "..\build\Controller\SDL3.dll"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall; Tasks: mando; Check: ExistingManba
 Source: "..\build\Controller\ViGEmClient.dll"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall; Tasks: mando; Check: ExistingManba
 Source: "..\build\Controller\*LICENSE.txt"; DestDir: "{localappdata}\ManbaConsola"; Flags: ignoreversion uninsneveruninstall; Tasks: mando; Check: ExistingManba
+#endif
 Source: "{#PadPath}\LumaFilter.exe"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "..\build\Controller\SDL3.dll"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
 Source: "..\build\Controller\ViGEmClient.dll"; DestDir: "{app}\Controller"; Flags: ignoreversion; Tasks: mando
@@ -184,6 +210,21 @@ Source: "..\build\Widget\*"; DestDir: "{app}\GameBar\6.7\Widget"; Flags: ignorev
 #endif
 #endif
 #endif
+#ifdef NativeCandidate179
+; Deliberately no recursive copy of the workbench (fixtures, covers, local profiles).
+Source: "..\build\classic\Luma.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\classic\Microsoft.Web.WebView2.Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\classic\Microsoft.Web.WebView2.Wpf.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\classic\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\classic\WebView2.LICENSE.txt"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\build\classic\WebView2.NOTICE.txt"; DestDir: "{app}\Licencias"; Flags: ignoreversion
+Source: "..\build\classic\SharpDX.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\classic\SharpDX.DXGI.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\classic\SharpDX.Direct3D11.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\classic\NAudio.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\classic\QRCoder.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\LumaUpdate.exe"; DestDir: "{app}"; Flags: ignoreversion
+#else
 #ifdef SignedCore
 Source: "..\build\signed\Luma.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\signed\LumaUpdate.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -196,6 +237,7 @@ Source: "..\build\SharpDX.DXGI.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\SharpDX.Direct3D11.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\NAudio.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\QRCoder.dll"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 Source: "..\docs\Guia-Luma.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Avisos.txt"; DestDir: "{app}\Licencias"; Flags: ignoreversion
 Source: "*-license.txt"; DestDir: "{app}\Licencias"; Flags: ignoreversion
@@ -213,7 +255,11 @@ Name: "{userprograms}\Luma · Biblioteca nativa"; Filename: "{app}\Luma.exe"; Pa
 Name: "{userprograms}\Luma Hub"; Filename: "{app}\Luma.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Luma-120.ico"
 Name: "{userdesktop}\Luma Hub"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Tasks: desktopicon
 Name: "{userstartup}\Luma Consola"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Parameters: "--biblioteca-luma"; WorkingDir: "{app}"; Tasks: nativeconsole
+#ifdef NativeCandidate179
+Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup; Check: not WizardIsTaskSelected('nativeconsole')
+#else
 Name: "{userstartup}\Luma RGB"; Filename: "{app}\Luma.exe"; IconFilename: "{app}\Luma-120.ico"; Parameters: "--bandeja"; WorkingDir: "{app}"; Tasks: startup
+#endif
 [UninstallRun]
 #ifdef PlaynitePath
 Filename: "{app}\Integraciones\Playnite\LumaInicio.exe"; Parameters: "--uninstall"; WorkingDir: "{app}\Integraciones\Playnite"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "LumaInicio"; Tasks: playnite
@@ -227,11 +273,124 @@ Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile
 #endif
 #endif
 [Run]
+#ifndef NativeCandidate179
 Filename: "{localappdata}\ManbaConsola\ManbaConsola.exe"; WorkingDir: "{localappdata}\ManbaConsola"; Tasks: mando; Flags: nowait skipifsilent; Check: ExistingManba
+#endif
 Filename: "{app}\Controller\ManbaConsola.exe"; WorkingDir: "{app}\Controller"; Tasks: mando; Flags: nowait skipifsilent; Check: not ExistingManba
+#ifdef NativeCandidate179
+Filename: "{app}\Luma.exe"; Parameters: "--biblioteca-luma"; Description: "Abrir la biblioteca nativa de Luma"; Flags: nowait postinstall skipifsilent
+#else
 Filename: "{app}\Luma.exe"; Parameters: "--bienvenida"; Description: "Abrir Luma y configurar el equipo"; Flags: nowait postinstall skipifsilent
+#endif
 Filename: "{app}\Luma.exe"; Parameters: "--emuladores"; Description: "Configurar emuladores, idioma y carpetas"; Tasks: emulators; Flags: nowait postinstall skipifsilent unchecked
 [Code]
+#ifdef NativeCandidate179
+{ A preview can only be tested on a clean Windows profile. Never close apps,
+  replace a startup link, repair an existing installation or adopt its data. }
+function LegacyName179(Value: String): Boolean;
+begin
+  Value := Lowercase(Value);
+  Result := (Pos('luma', Value) <> 0) or (Pos('playnite', Value) <> 0) or
+    (Pos('manba', Value) <> 0);
+end;
+
+function LegacyRun179(Root: Integer; Key: String): Boolean;
+var Names: TArrayOfString; I: Integer; Value: String;
+begin
+  Result := False;
+  if not RegKeyExists(Root, Key) then Exit;
+  Result := True;
+  if not RegGetValueNames(Root, Key, Names) then Exit;
+  for I := 0 to GetArrayLength(Names)-1 do begin
+    if LegacyName179(Names[I]) then Exit;
+    if RegQueryStringValue(Root, Key, Names[I], Value) and LegacyName179(Value) then Exit;
+  end;
+  Result := False;
+end;
+
+function LegacyRegistry179(Root: Integer): Boolean;
+var Key: String; Names: TArrayOfString; I: Integer;
+begin
+  Key := 'Software\Microsoft\Windows\CurrentVersion\';
+  Result := True;
+  if RegKeyExists(Root, 'Software\LumaPC') or RegKeyExists(Root, 'Software\Playnite') or
+     RegKeyExists(Root, 'Software\Classes\playnite') or
+     LegacyRun179(Root, Key + 'Run') or LegacyRun179(Root, Key + 'RunOnce') then Exit;
+  if RegGetSubkeyNames(Root, Key + 'Uninstall', Names) then
+    for I := 0 to GetArrayLength(Names)-1 do
+      if LegacyName179(Names[I]) then Exit;
+  Result := False;
+end;
+
+function LegacyStartup179(Folder: String): Boolean;
+var Entry: TFindRec; Link, Shell: Variant;
+begin
+  Result := False;
+  if not FindFirst(Folder + '\*', Entry) then Exit;
+  try
+    repeat
+      if LegacyName179(Entry.Name) then begin Result := True; Exit; end;
+      if CompareText(ExtractFileExt(Entry.Name), '.lnk') = 0 then begin
+        Shell := CreateOleObject('WScript.Shell');
+        Link := Shell.CreateShortcut(Folder + '\' + Entry.Name);
+        if LegacyName179(Link.TargetPath) or LegacyName179(Link.Arguments) then begin
+          Result := True;
+          Exit;
+        end;
+      end;
+    until not FindNext(Entry);
+  finally
+    FindClose(Entry);
+  end;
+end;
+
+function CandidateBlock179(): String;
+var Home: String;
+begin
+  Result := 'Esta prueba requiere una cuenta de Windows limpia, sin Luma, Playnite ni accesos de inicio anteriores. No se actualizará tu instalación.';
+  try
+    if DirExists(ExpandConstant('{localappdata}\LumaPC')) or
+       FileExists(ExpandConstant('{localappdata}\LumaPC')) or
+       DirExists(ExpandConstant('{localappdata}\LumaConsole')) or
+       DirExists(ExpandConstant('{localappdata}\ManbaConsola')) or
+       DirExists(ExpandConstant('{localappdata}\Playnite')) or
+       DirExists(ExpandConstant('{userappdata}\Playnite')) or
+       DirExists(ExpandConstant('{commonpf64}\Playnite')) or
+       DirExists(ExpandConstant('{commonpf32}\Playnite')) or
+       DirExists(ExpandConstant('{userprograms}\Luma Deck')) or
+       FileExists(ExpandConstant('{userprograms}\Luma Hub.lnk')) or
+       FileExists(ExpandConstant('{userdesktop}\Luma Hub.lnk')) or
+       CheckForMutexes('Local\ManbaConsolaSwitch') or
+       LegacyRegistry179(HKCU) or LegacyRegistry179(HKLM64) or LegacyRegistry179(HKLM32) or
+       LegacyStartup179(ExpandConstant('{userstartup}')) or
+       LegacyStartup179(ExpandConstant('{commonstartup}')) then Exit;
+    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\GamingConfiguration',
+       'GamingHomeApp', Home) and LegacyName179(Home) then Exit;
+    Result := '';
+  except
+    Result := 'No se pudo confirmar un entorno de prueba limpio. Se canceló la instalación.';
+  end;
+end;
+
+<event('InitializeSetup')>
+function CandidateReady179(): Boolean;
+var Reason: String;
+begin
+  Reason := CandidateBlock179();
+  Result := Reason = '';
+  if not Result then begin
+    Log(Reason);
+    if not WizardSilent then MsgBox(Reason, mbError, MB_OK);
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := CandidateBlock179();
+  if CompareText(ExpandConstant('{app}'), ExpandConstant('{localappdata}\LumaPC')) <> 0 then
+    Result := 'Esta prueba solo se instala en la ruta predeterminada de una cuenta limpia.';
+end;
+#endif
 #include "Readiness120.iss"
 #include "Modules110.iss"
 function MissingBus: Boolean;
@@ -414,7 +573,11 @@ begin
   if CompareText(GetSHA256OfFile(Panel), '{#GetSHA256OfFile("..\build\signed\Luma.exe")}') <> 0 then Exit;
   if CompareText(GetSHA256OfFile(Worker), '{#GetSHA256OfFile("..\build\signed\LumaUpdate.exe")}') <> 0 then Exit;
 #else
+#ifdef NativeCandidate179
+  if CompareText(GetSHA256OfFile(Panel), '{#GetSHA256OfFile("..\build\classic\Luma.exe")}') <> 0 then Exit;
+#else
   if CompareText(GetSHA256OfFile(Panel), '{#GetSHA256OfFile("..\build\Luma.exe")}') <> 0 then Exit;
+#endif
   if CompareText(GetSHA256OfFile(Worker), '{#GetSHA256OfFile("..\build\LumaUpdate.exe")}') <> 0 then Exit;
 #endif
   Archived := Folder + '\repair-' + GetDateTimeString('yyyymmdd-hhnnss-zzz', '-', '-') + '.txt';
@@ -479,6 +642,9 @@ begin
   end;
 #endif
   InstallModules110(Note);
+#ifdef NativeCandidate179
+  StringChangeEx(Note, #13#10 + 'Para la biblioteca integrada, abre Playnite 10.67 con Luma Deck en el escritorio. El uso independiente sigue disponible.', '', True);
+#endif
   FinalStatus := Note;
 end;
 
@@ -538,7 +704,11 @@ begin
   Result := 'Luma   /   '+ Role110.CheckListBox.ItemCaption[Role110.SelectedValueIndex] + NewLine + NewLine +
     'Windows x64   ·   .NET Framework 4.8+   ·   PowerShell 5.1 comprobado' + NewLine +
     'Wake-on-LAN   ·   ' + WakeNote + NewLine + NewLine +
+#ifdef NativeCandidate179
+    'Prueba nativa sin firma. Usa una cuenta de prueba sin instalaciones previas.' + NewLine + NewLine + MemoDirInfo + NewLine + MemoTasksInfo;
+#else
     'Se conservan perfiles y teléfonos vinculados. Cierra Luma desde la bandeja antes de actualizar.' + NewLine + NewLine + MemoDirInfo + NewLine + MemoTasksInfo;
+#endif
 #ifdef OnlineWidget
   if WizardIsTaskSelected('widgets') then
     Result := Result + NewLine + 'Game Bar   ·   Widget de prueba. Se conservará una instalación previa o se descargarán dependencias de Microsoft desde NuGet.'
@@ -556,8 +726,10 @@ begin
       Result := Result + NewLine + NewLine + 'Servidor   ·   Se usará el existente o se abrirá el instalador de Sunshine. Windows puede pedir permisos de administrador. Elige en Luma qué juegos compartir.'
     else
       Result := Result + NewLine + NewLine + 'Cliente   ·   Se buscará Moonlight. Si falta, se descargará la versión portátil desde GitHub. Vincula el escritorio en Luma.';
+#ifndef NativeCandidate179
     if not IntegratedLibrary120() then
       Result := Result + NewLine + 'La biblioteca integrada requiere Playnite 10.67 con Luma Deck. Sin él podrás usar el servidor o cliente de forma independiente.';
+#endif
   end;
 #ifdef PlaynitePath
   if WizardIsTaskSelected('playnite') then begin

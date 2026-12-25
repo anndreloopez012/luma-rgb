@@ -7,7 +7,11 @@ permissions:
   contents: read
 jobs:
   clean:
-    name: Windows limpio sin Playnite
+    name: Windows limpio sin Playnite · ${{ matrix.probe }}
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [library, installer]
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -23,5 +27,10 @@ jobs:
           ./scripts/build.ps1
           ./integrations/native/build.ps1 -Integrated
       - name: Probar el paquete en una carpeta vacía
+        if: matrix.probe == 'library'
         shell: pwsh
         run: ./integrations/native/lab.ps1 -CleanMachine
+      - name: Comprobar aislamiento, instalación y desinstalación del candidato
+        if: matrix.probe == 'installer'
+        shell: pwsh
+        run: ./tests/native/Package179.ps1 -NativeCandidate179
