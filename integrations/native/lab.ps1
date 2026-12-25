@@ -118,6 +118,10 @@ try {
         & (Join-Path $repo 'tests\native\EdenPadsLab.ps1')
         & (Join-Path $repo 'tests\native\StoreTransfer177.ps1')
         if($LASTEXITCODE){throw 'Local transfer check failed'}
+        foreach($area in 'Summary','Hero'){
+            & pwsh -NoProfile -File (Join-Path $repo "tests\native\Detail${area}Lab.ps1")
+            if($LASTEXITCODE){throw "Classic detail comparison failed: $area"}
+        }
         foreach($test in 'tests\native\Hub175.cjs','tests\Deck58.cjs'){
             & node (Join-Path $repo $test)
             if($LASTEXITCODE){throw "Failed $test"}

@@ -13,13 +13,13 @@ rama actual. El código de referencia se genera con integrations/playnite/detail
 del repositorio. Nunca arranca Playnite ni llama al punto de entrada de Luma.
 Solo se crean registros ficticios en memoria, sin catálogos ni cuentas reales.
 
-Mide los 844800 píxeles de cada cabecera, incluido el canal alfa. Compara las
+Mide píxeles y canal alfa a 64, 96, 120, 144 y 192 ppp fuera de pantalla. Compara las
 seis curvas de entrada con relojes WPF controlados y captura el título animado
 a los 60, 120 y 180 ms. No cambia las preferencias de movimiento de Windows.
 Ambos lados reciben los mismos textos, la geometría de la tienda y un fondo
 estático. La prueba no cubre el cielo animado, el tiempo real de carga, los FPS,
 imágenes de juegos reales, sombras adaptativas, estilos globales ni otras vistas.
-Guarda los pares reference-*.png y native-*.png en una carpeta de ensayo única.
+Guarda los pares de imágenes con el prefijo de resolución en una carpeta de ensayo única.
 Un solo píxel distinto hace fallar la prueba.
 #>
 [CmdletBinding()]
@@ -87,6 +87,8 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
 static class DetailHeroLab {
+    static int dpi=96;
+    static int Px(int dip){return (int)Math.Ceiling(dip*dpi/96.0);}
     const int Width=1920,Height=440,Header=106;
     const BindingFlags Instance=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
     const BindingFlags Static=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static;
@@ -179,13 +181,14 @@ static class DetailHeroLab {
         frame.UpdateLayout();
         if(frame.ActualHeight!=Height||frame.ActualWidth!=Width||frame.RowDefinitions[0].ActualHeight!=Header)
             throw new InvalidDataException("Header dimensions changed");
-        var bitmap=new RenderTargetBitmap(Width,Height,96,96,PixelFormats.Pbgra32);
+        path=dpi+"-"+path;
+        var bitmap=new RenderTargetBitmap(Px(Width),Px(Height),dpi,dpi,PixelFormats.Pbgra32);
         bitmap.Render(frame);
         var png=new PngBitmapEncoder();
         png.Frames.Add(BitmapFrame.Create(bitmap));
         using(var stream=new FileStream(path,FileMode.CreateNew,FileAccess.Write))png.Save(stream);
-        var buf=new byte[Width*Height*4];
-        bitmap.CopyPixels(buf,Width*4,0);
+        var buf=new byte[Px(Width)*Px(Height)*4];
+        bitmap.CopyPixels(buf,Px(Width)*4,0);
         return buf;
     }
     static byte[] Native(string sample,string name,bool star,ImageSource logo,int ms){
@@ -243,16 +246,16 @@ static class DetailHeroLab {
         int header=0,title=0;
         int motion=0;
         for(int i=0;i<native.Length;i+=4){
-            if(ms>=0&&i>=Width*Header*4&&BitConverter.ToInt32(native,i)!=BitConverter.ToInt32(lastFrame,i))motion++;
+            if(ms>=0&&i>=Px(Width)*Px(Header)*4&&BitConverter.ToInt32(native,i)!=BitConverter.ToInt32(lastFrame,i))motion++;
             if(BitConverter.ToInt32(native,i)==BitConverter.ToInt32(expected,i))continue;
-            if(i<Width*Header*4)header++;else title++;
+            if(i<Px(Width)*Px(Header)*4)header++;else title++;
         }
         if(sample=="favorite"||ms>=0)lastFrame=native;
         if(ms>=0&&motion==0)throw new InvalidDataException("Animated frame did not change");
-        Console.WriteLine("{0} / pixels changed, bar {1}, headline {2}, full {3}/{4}",sample,header,title,header+title,Width*Height);
+        Console.WriteLine("{0} / pixels changed, bar {1}, headline {2}, full {3}/{4}",sample,header,title,header+title,native.Length/4);
         return header+title;
     }
-    [STAThread] static int Main(){
+    [STAThread] static int Main(string[] args){
         try{
             Host.GetType("ClassicDetails",true).GetMethod("Check",Static).Invoke(null,null);
             Console.WriteLine("PASS native details interaction checks");
@@ -261,7 +264,10 @@ static class DetailHeroLab {
                 "La esperanza del último verano Dentro de la bruma y más allá";
             var logo=new DrawingImage(new GeometryDrawing(Brushes.LightBlue,new Pen(Brushes.Yellow,4),
                 new EllipseGeometry(new Point(100,30),100,30)));
-            int diff=Compare("short","Una historia de Luma",false,null);
+            int diff=0;
+            dpi=Int32.Parse(args[0]);
+            Console.WriteLine("Header · target "+dpi+" dpi");
+            diff+=Compare("short","Una historia de Luma",false,null);
             diff+=Compare("favorite",name,true,null);
             diff+=Compare("logo",name,true,logo);
             foreach(int ms in new[]{60,120,180})diff+=Compare("time-"+ms,name,true,null,ms);
@@ -276,6 +282,10 @@ $refs=@("/r:$fw\WPF\WindowsBase.dll","/r:$fw\WPF\PresentationCore.dll","/r:$fw\W
 if($LASTEXITCODE){throw 'Cannot compile the header lab.'}
 Push-Location -LiteralPath $lab
 try{
-    & "$lab\DetailHeroLab.exe"
-    if($LASTEXITCODE){throw 'The header render or its interaction checks failed.'}
+    # WPF shares glyph caches across draws. Keep targets of different
+    # resolutions in independent processes to compare cold rendering.
+    foreach($scale in 64,96,120,144,192){
+        & "$lab\DetailHeroLab.exe" $scale
+        if($LASTEXITCODE){throw "Header comparison failed at $scale dpi."}
+    }
 }finally{Pop-Location}

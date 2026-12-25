@@ -9,7 +9,8 @@ pwsh -NoProfile -File tests/native/DetailSummaryLab.ps1
 Requiere Windows x64, .NET Framework 4.8, Node y Luma.Native.exe compilado
 en build/<BuildName>. No inicia el lanzador, juegos, Playnite ni servicios.
 Extrae la referencia desde integrations/playnite/detail.cjs, sin dock.cjs.
-Usa datos sintéticos y compara todos los píxeles de la ficha bajo la cabecera.
+Usa datos sintéticos y compara el resumen y la barra de acciones a 64, 96,
+120, 144 y 192 ppp. Las imágenes se renderizan fuera de pantalla.
 Al texto de descripción se le aplica el mismo bloque tipográfico en ambos
 lados, ya que la vista HTML antigua y sus conversores no están disponibles.
 La barra se compara en reposo, con el mismo teclado gráfico de mando y sin
@@ -76,6 +77,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 class DetailSummaryLab {
+    static int dpi=96;
+    static int Px(int dip){return (int)Math.Ceiling(dip*dpi/96.0);}
     const int W=1920,H=660;
     const BindingFlags Instance=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
     static readonly Assembly Host=Assembly.LoadFrom("Luma.Native.exe");
@@ -91,11 +94,12 @@ class DetailSummaryLab {
         frame.Children.Add(summary);
         frame.Measure(new Size(W,height));frame.Arrange(new Rect(0,0,W,height));frame.UpdateLayout();
         Check(summary.ActualWidth==W&&summary.ActualHeight>120&&summary.ActualHeight<=height,"Panel outside capture");
-        var bitmap=new RenderTargetBitmap(W,height,96,96,PixelFormats.Pbgra32);
+        path=dpi+"-"+path;
+        var bitmap=new RenderTargetBitmap(Px(W),Px(height),dpi,dpi,PixelFormats.Pbgra32);
         bitmap.Render(frame);
         var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bitmap));
         using(var file=new FileStream(path,FileMode.CreateNew,FileAccess.Write))png.Save(file);
-        var buf=new byte[W*height*4];bitmap.CopyPixels(buf,W*4,0);
+        var buf=new byte[Px(W)*Px(height)*4];bitmap.CopyPixels(buf,Px(W)*4,0);
         return buf;
     }
     sealed class Sample {
@@ -187,30 +191,34 @@ class DetailSummaryLab {
             int diff=0;
             for(int i=0;i<expected.Length;i+=4)
                 if(BitConverter.ToInt32(actual,i)!=BitConverter.ToInt32(expected,i))diff++;
-            Console.WriteLine("{0} / different pixels {1}/{2}",id,diff,W*210);
+            Console.WriteLine("{0} / different pixels {1}/{2}",id,diff,expected.Length/4);
             Check(diff==0,"Dock layout changed");
         }finally{Call(view,"Close");}
     }
+    static void CompareAtScale(){
+        Console.WriteLine("Summary and actions · target "+dpi+" dpi");
+        foreach(var sample in new[]{
+            new Sample{id="partial"},
+            new Sample{id="single",total=1,wins=1,score="",publisher=""},
+            new Sample{id="sparse",description="",studio="",publisher="",year="",score=""},
+            new Sample{id="zero",wins=0,score="100",studio="Asociación de exploradores y artistas de las costas del hemisferio norte",
+                description="Un mundo <Luma> & {Viaje} bajo el sol.\n\nRecorre el océano en equipo. Visita islas y encuentra sus secretos."}
+        }){
+            var expected=Reference(sample);
+            var native=Native(sample);
+            int diff=0;
+            for(int i=0;i<expected.Length;i+=4)
+                if(BitConverter.ToInt32(native,i)!=BitConverter.ToInt32(expected,i))diff++;
+            Console.WriteLine("{0} / different pixels {1}/{2}",sample.id,diff,expected.Length/4);
+            Check(diff==0,"Summary layout changed");
+        }
+        Native(new Sample{id="unknown",wins=-1});
+        Dock(true,"xbox");Dock(false,"ps");Dock(true,"switch");
+    }
     [STAThread] static int Main(){
         try{
-            foreach(var sample in new[]{
-                new Sample{id="partial"},
-                new Sample{id="single",total=1,wins=1,score="",publisher=""},
-                new Sample{id="sparse",description="",studio="",publisher="",year="",score=""},
-                new Sample{id="zero",wins=0,score="100",studio="Asociación de exploradores y artistas de las costas del hemisferio norte",
-                    description="Un mundo <Luma> & {Viaje} bajo el sol.\n\nRecorre el océano en equipo. Visita islas y encuentra sus secretos."}
-            }){
-                var expected=Reference(sample);
-                var native=Native(sample);
-                int diff=0;
-                for(int i=0;i<expected.Length;i+=4)
-                    if(BitConverter.ToInt32(native,i)!=BitConverter.ToInt32(expected,i))diff++;
-                Console.WriteLine("{0} / different pixels {1}/{2}",sample.id,diff,W*H);
-                if(diff!=0)return 1;
-            }
-            Native(new Sample{id="unknown",wins=-1});
-            Dock(true,"xbox");Dock(false,"ps");Dock(true,"switch");
-            Console.WriteLine("PASS unknown unlock count, controls and source template");
+            foreach(int target in new[]{64,96,120,144,192}){dpi=target;CompareAtScale();}
+            Console.WriteLine("PASS unknown unlock count, controls and source template at 5 scales");
             return 0;
         }catch(Exception ex){Console.Error.WriteLine(ex);return 2;}
     }
