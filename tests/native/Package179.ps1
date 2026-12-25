@@ -104,6 +104,7 @@ try{
     [IO.File]::Delete($boot)
 }
 $owned=$false
+$exerciseMigration=$false
 $desktop=$null
 # The GitHub runner can host a non-interactive window station. A hidden WPF
 # window is not necessarily Process.MainWindowHandle. Match the exact test
@@ -170,6 +171,7 @@ try{
     if($desktop.Modules | Where-Object ModuleName -Like 'Playnite*'){throw 'Playnite loaded into the native process'}
     Assert-Optional179
     Write-Host 'PASS installed native library window without Playnite, optional modules or duplicate startup'
+    $exerciseMigration=$true
 }finally{
     if($desktop -and !$desktop.HasExited -and $desktop.Path -ieq "$app\Luma.exe"){
         [void]$desktop.CloseMainWindow()
@@ -178,8 +180,15 @@ try{
         if(!$desktop.WaitForExit(3000)){$desktop.Kill();if(!$desktop.WaitForExit(5000)){throw 'Tray did not exit'}}
     }
     if($owned){
-        if((Get-FileHash -LiteralPath $uninstall.FullName).Hash -ne $uninstallHash){throw 'Uninstaller changed'}
-        Invoke-Inno179 $uninstall.FullName '' 'remove-candidate'
+        try{
+            if($exerciseMigration){
+                & "$repo\tests\native\Migration180.ps1" -Installed179
+                Assert-Optional179
+            }
+        }finally{
+            if((Get-FileHash -LiteralPath $uninstall.FullName).Hash -ne $uninstallHash){throw 'Uninstaller changed'}
+            Invoke-Inno179 $uninstall.FullName '' 'remove-candidate'
+        }
     }
 }
 foreach($path in $installed,$boot,$library,"$app\Luma.exe","$app\WebView2Loader.dll","$app\unins000.exe"){
