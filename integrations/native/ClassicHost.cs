@@ -532,6 +532,7 @@ internal sealed partial class ClassicHost:IDisposable {
             if(args.Length==1&&args[0]=="--check-local-catalog")return NativeStores160.CheckLocalCatalog172();
             if(args.Length==1&&args[0]=="--lab-controllers")return PhysicalLab();
 #if LUMA_OWNED_LAB
+            if(args.Length==1&&args[0]=="--lab-moon-options")return ClassicRemote.Options183();
             if(args.Length==1&&args[0]=="--lab-owned")return OwnedLab();
             if(args.Length==1&&args[0]=="--lab-coop")return OwnedLab(true,false);
             if(args.Length==1&&args[0]=="--lab-canary")return OwnedLab(true,true);

@@ -18,6 +18,9 @@ internal static partial class ClassicRemote {
             try{action();}catch(InvalidDataException){rejected=true;}
             ok(rejected,caseName);
         };
+        ok(Issue183("Computer lab.invalid has not been paired.")==SyncIssue183.Pairing,"client needs pairing");
+        ok(Issue183("No se pudo conectar con el host") == SyncIssue183.Offline,"offline host");
+        ok(SyncHint183(Issue183("unknown client lab.invalid")).IndexOf("lab.invalid",StringComparison.Ordinal)<0,"hide raw client messages");
         var handheld=new Edition110("handheld","stream,emulators");
         var desktop=new Edition110("desktop","stream");
         ok(Handheld(handheld)&&!Handheld(desktop)&&Desktop(desktop)&&!Desktop(handheld),"edition");

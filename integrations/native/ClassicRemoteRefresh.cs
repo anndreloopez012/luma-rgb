@@ -76,6 +76,26 @@ internal static partial class ClassicRemote {
         if(text.Length>maximum)throw new InvalidDataException();
         return text.ToString();
     }
+    // Only fixed, localized hints may enter the overlay. Command output can
+    // include computer names or network addresses and stays in memory.
+    enum SyncIssue183 { Offline,Pairing,Client }
+    sealed class ClientFailure183:Exception {
+        internal readonly SyncIssue183 issue;
+        internal ClientFailure183(SyncIssue183 issue){this.issue=issue;}
+    }
+    static SyncIssue183 Issue183(string error){
+        string detail=(error??"").ToLowerInvariant();
+        if(detail.Contains("not been paired")||detail.Contains("not paired")||detail.Contains("no está emparejado")||
+           detail.Contains("no se ha emparejado")||detail.Contains("no está vinculado"))return SyncIssue183.Pairing;
+        if(detail.Contains("failed to connect")||detail.Contains("no se pudo conectar")||detail.Contains("timed out"))
+            return SyncIssue183.Offline;
+        return SyncIssue183.Client;
+    }
+    static string SyncHint183(SyncIssue183 issue){
+        if(issue==SyncIssue183.Pairing)return "Vincula el escritorio en Moonlight y vuelve a sincronizar. Se conserva la lista.";
+        if(issue==SyncIssue183.Offline)return "El escritorio no responde. Comprueba el servidor y la red. Se conserva la lista.";
+        return "Moonlight no pudo leer los juegos. Revisa el cliente. Se conserva la lista.";
+    }
     static Catalog List(Client app,bool csv){
         if(!Valid(app.profile))throw new InvalidDataException();
         var info=Start(app,"list "+app.profile.address+(csv?" --csv":""));
@@ -86,7 +106,7 @@ internal static partial class ClassicRemote {
             if(!request.WaitForExit(39000)||!Task.WaitAll(new Task[]{output,errors},3000))throw new TimeoutException();
             if(csv&&!output.Result.StartsWith("Name, ID, ",StringComparison.Ordinal)&&
                 Regex.IsMatch(errors.Result,"unknown option|unrecognized option",RegexOptions.IgnoreCase))return List(app,false);
-            if(request.ExitCode!=0)throw new InvalidDataException();
+            if(request.ExitCode!=0)throw new ClientFailure183(Issue183(errors.Result));
             return ParseList(app.profile,output.Result,csv);
         }
     }
@@ -120,7 +140,10 @@ internal static partial class ClassicRemote {
                 !Same(p,Settings()))throw new InvalidDataException();
             Smart115.Atomic(path,data);
             return catalog.games.Length==0?"Sin títulos publicados en este escritorio.":catalog.games.Length+" títulos en streaming.";
-        }catch{return "No se pudo sincronizar. Se conserva la lista anterior. Revisa la vinculación y la red.";}
+        }catch(ClientFailure183 ex){return SyncHint183(ex.issue);}
+        catch(TimeoutException){return SyncHint183(SyncIssue183.Offline);}
+        catch(InvalidDataException){return "La lista de juegos está incompleta o ha cambiado el escritorio. Se conserva la anterior.";}
+        catch{return "No se pudo sincronizar. Se conserva la lista anterior. Revisa la vinculación y la red.";}
         finally{lock(Gate)refresh=false;}
     }
 }

@@ -15,6 +15,19 @@ internal static partial class ClassicRemote {
     static void LoopCheck(bool ok,string reason){
         if(!ok)throw new InvalidOperationException("Moonlight CLI test: "+reason);
     }
+    // Print just option names for a read-only check against the signed
+    // portable client's help. No address, host profile or command is used.
+    internal static int Options183(){
+        var row=ParseLabel(Title("Fixture",Guid.NewGuid()));
+        foreach(var enabled in new[]{true,false}){
+            var p=new Profile{address="10.4.3.2:50489",resolution="1920x1200",fps=120,mbps=35,audio="stereo",codec="AV1",
+                adaptive=true,hdr=enabled,localAudio=enabled,multi=enabled,overlay=enabled};
+            var command=Arguments(p,row,row.id,6,false,100,1000);
+            foreach(string token in command.Split(' ').Where(x=>x.StartsWith("--",StringComparison.Ordinal)))
+                Console.WriteLine(token);
+        }
+        return 0;
+    }
     static void ProbeLoopback(){
         var root=AppDomain.CurrentDomain.BaseDirectory;
         var path=Path.Combine(root,"LoopProbe.exe");
@@ -31,7 +44,7 @@ internal static partial class ClassicRemote {
         File.WriteAllBytes(art,Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
         var csv=Header+"\r\n\"Desktop\",0,false,false,false,false,\"\"\r\n\""+hidden+"\",1,false,false,true,true,\"\"\r\n\""+
             label+"\",2,true,false,false,true,\""+new Uri(art).AbsoluteUri+"\"\r\n";
-        var responses=new[]{csv,csv+"truncated\n","unknown option --csv",label+"\n","",""};
+        var responses=new[]{csv,csv+"truncated\n","unknown option --csv",label+"\n","","","Computer example.invalid has not been paired.","Failed to connect to example.invalid"};
         var seen=new string[responses.Length][];
         var server=new TcpListener(IPAddress.Loopback,0);
         var old=Environment.GetEnvironmentVariable("LUMA_TEST_PORT");
@@ -50,7 +63,7 @@ internal static partial class ClassicRemote {
                             var count=int.Parse(reader.ReadLine());
                             LoopCheck(count>=2&&count<=48,"args");
                             seen[n]=Enumerable.Range(0,count).Select(k=>reader.ReadLine()).ToArray();
-                            writer.WriteLine(n==2?"legacy":"ok");
+                            writer.WriteLine(n==2||n>=6?"error":"ok");
                             writer.WriteLine(Convert.ToBase64String(Encoding.UTF8.GetBytes(responses[n])));
                         }
                     }
@@ -90,6 +103,11 @@ internal static partial class ClassicRemote {
                     LoopCheck(process.WaitForExit(8000)&&process.ExitCode==0,"stream process");
                 }
             }
+            foreach(var issue in new[]{SyncIssue183.Pairing,SyncIssue183.Offline}){
+                bool expectedFailure=false;
+                try{List(app,true);}catch(ClientFailure183 ex){expectedFailure=ex.issue==issue;}
+                LoopCheck(expectedFailure&&Cards(catalog,p).Single().cover==first,"client failure retains last good card");
+            }
             LoopCheck(fixture.Wait(5000),"fixture completion");
             for(int n=0;n<4;n++){
                 var expected=n<3?new[]{"list",p.address,"--csv"}:new[]{"list",p.address};
@@ -103,7 +121,7 @@ internal static partial class ClassicRemote {
                 LoopCheck(args.Contains(normal?"--multi-controller":"--no-multi-controller")&&
                     !args.Contains(normal?"--no-multi-controller":"--multi-controller"),"controller mode");
             }
-            Console.WriteLine("PASS local Moonlight CLI contract: 6 loopback exchanges, private CLI fixture only.");
+            Console.WriteLine("PASS local Moonlight CLI contract: 8 loopback exchanges, private CLI fixture only.");
         }finally{
             server.Stop();Environment.SetEnvironmentVariable("LUMA_TEST_PORT",old);
         }
