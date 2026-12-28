@@ -118,6 +118,10 @@ internal sealed partial class ClassicInstall {
                 var pending=selected;
                 Row("Retomar seguimiento","Consultar el estado sin solicitar otra descarga","Comprobar",()=>TrackAgain(pending));
             }
+            if(selected.requested183>0&&selected.job==null&&(selected.tracked||selected.state==State.Unknown)){
+                var observed=selected;
+                Row("Dejar de seguir","La descarga seguirá en la tienda","Retirar",()=>Forget183(observed));
+            }
             if(!selected.busy)Row("Comprobar instalaciones","Volver a detectar los juegos locales","Actualizar",()=>{Close();refresh();});
         }else if(page=="read"){
             Summary("ALMACENAMIENTO","Comprobando…","Revisando unidades, bibliotecas locales y datos de instalación disponibles.");

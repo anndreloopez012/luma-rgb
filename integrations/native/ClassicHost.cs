@@ -195,6 +195,7 @@ internal sealed partial class ClassicHost:IDisposable {
     void Bind(Game[] games,string tab,Playing179 resume=null){
         queried177.Clear();
         all=games;BindSmart(games);
+        if(!test&&!readOnly)installs.Observe183(player,PlayerHome,games);
         var from=all.Select(g=>g.source).Distinct().ToArray();
         var stores=new[]{"Steam","Epic","GOG","Xbox"};
         groups=new[]{"Instalados","Recientes","Favoritos"}.Concat(stores.Where(from.Contains))

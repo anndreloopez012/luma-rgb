@@ -11,7 +11,7 @@ using Entry=NativeLibrary159.Entry;
 using Library=NativeLibrary159;
 using Keys=System.Windows.Forms.Keys;
 
-// Session-local receipts. Handing control to a client is separate from an
+// Store receipts. Handing control to a client is separate from an
 // observed transfer and from an installed package. Only Luma jobs can be stopped.
 internal sealed partial class ClassicInstall:IDisposable {
     enum State { Request, Pending, Progress, Paused, Checking, Done, Cancelled, Unknown }
@@ -21,6 +21,7 @@ internal sealed partial class ClassicInstall:IDisposable {
         internal string text;
         internal State state;
         internal DateTime seen,changed;
+        internal long requested183;
         internal bool stalled;
         internal Transfer job;
         internal int percent=-1;
@@ -215,6 +216,7 @@ internal sealed partial class ClassicInstall:IDisposable {
         receipt.state=ok?State.Done:receipt.job!=null&&receipt.job.cancelled?State.Cancelled:State.Unknown;
         receipt.text=ok?"Instalación comprobada.":error;
         receipt.percent=ok?100:-1;
+        if(receipt.requested183>0&&ok)SaveWatch183();
         if(ok)refresh();
         notice(receipt.game.name+" · "+(ok?"Instalado":receipt.text));
         if(page=="cancel"&&selected==receipt)Show("receipt",0);
@@ -253,6 +255,7 @@ internal sealed partial class ClassicInstall:IDisposable {
             if(result!=""||windows){Finish(receipt,result=="",result);return;}
             receipt.state=State.Pending;receipt.seen=DateTime.UtcNow;
             receipt.text="Confirma el destino y las opciones en "+item.source+".";
+            Accepted183(receipt);
             next=DateTime.MinValue;
             if(page=="desk")Paint(false);
         }catch{Finish(receipt,false,"La tienda no confirmó la solicitud.");}
@@ -292,10 +295,12 @@ internal sealed partial class ClassicInstall:IDisposable {
             var installed=await Task.Run(()=>Library.Read());
             foreach(var r in waiting){
                 if(disposed)return;
+                if(!receipts.Contains(r)||!r.tracked)continue;
                 var item=r.game;
                 bool found=installed.Any(r.Matches);
                 var change=!found&&item.source=="Steam"?await Task.Run(()=>NativeStores160.SteamStatusSample(item.token)):null;
                 if(disposed)return;
+                if(!receipts.Contains(r)||!r.tracked)continue;
                 if(found)Finish(r,true,"");else r.Update(DateTime.UtcNow,false,change);
             }
         }catch{foreach(var r in waiting)r.Update(DateTime.UtcNow,false,null);}

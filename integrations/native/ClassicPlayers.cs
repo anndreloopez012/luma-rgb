@@ -77,6 +77,7 @@ internal sealed partial class ClassicHost {
     }
     void SwitchPlayer(int seat){
         if(seat<0||seat>7||player==seat){ClosePanel();return;}
+        if(installs.Running||installs.Active){Announce("Termina la solicitud de instalación antes de cambiar de jugador.");return;}
         if(pending||timed!=""){ClosePanel();Announce("Termina la sesión de juego para cambiar de jugador.");return;}
         if(MemoryProfiles)sandbox[player]=order;
         var prior=player;var before=order;
@@ -89,6 +90,7 @@ internal sealed partial class ClassicHost {
             player=prior;prefs.seat=prior;order=before;
             ClosePanel();Announce("No se pudo cambiar el perfil. Se conserva el jugador anterior.");return;
         }
+        if(!test)installs.Observe183(player,PlayerHome,all);
         ++awardTicket;
         queried177.Clear();
         positions.Clear();grid.Close();details.Close();target=null;

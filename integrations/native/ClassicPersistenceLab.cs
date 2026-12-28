@@ -120,6 +120,7 @@ internal sealed partial class ClassicHost {
         labProfileHome=root;
         if(!first){
             using(var receipt=EventWaitHandle.OpenExisting(ready)){
+                ClassicInstall.WatchLab183(root,false,Require);
                 using(var host=new ClassicHost(true))host.ReopenProfiles(ProfileGames(false));
                 VerifyDamagedProfile(false);VerifyDamagedProfile(true);
                 Console.WriteLine("Profiles: cold reload, order, two players, hub, damage protection passed: "+checkedCases);
@@ -128,6 +129,7 @@ internal sealed partial class ClassicHost {
             return 0;
         }
         Luz.TestBackups181(Path.Combine(root,"backup-test"),Require);
+        ClassicInstall.WatchLab183(root,true,Require);
         using(var host=new ClassicHost(true))host.SeedProfiles(ProfileGames(true));
         bool created;
         using(var receipt=new EventWaitHandle(false,EventResetMode.ManualReset,ready,out created)){
