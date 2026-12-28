@@ -43,9 +43,10 @@ $tray="$startup181\Luma RGB.lnk"
 $externalLink="$startup181\Manba Consola.lnk"
 $internalLink="$startup181\Luma Mando.lnk"
 $fixed='Luma.exe LumaUpdate.exe SharpDX.dll SharpDX.Direct3D11.dll SharpDX.DXGI.dll NAudio.dll QRCoder.dll Microsoft.Web.WebView2.Core.dll Microsoft.Web.WebView2.Wpf.dll WebView2Loader.dll Licencias\WebView2.LICENSE.txt Licencias\WebView2.NOTICE.txt'.Split(' ')
+$panels181=@('Modules\Stream110.ps1','Modules\Stream110Panel.ps1','Modules\Saves110.ps1')
 $bridge181='Controller\ManbaConsola.exe'
 $slots=[ordered]@{}
-foreach($file in $fixed){$slots[$file]="$install\$file"}
+foreach($file in $fixed+$panels181){$slots[$file]="$install\$file"}
 $slots[$bridge181]="$install\$bridge181"
 $slots['External']="$external181\ManbaConsola.exe"
 $slots['Tray']=$tray
@@ -92,12 +93,35 @@ function Confirm-Stopped181 {
         $event.Dispose();throw 'Luma is still running.'
     }
 }
+function Select-Bridge181 {
+    $outer=Test-Path -LiteralPath $externalLink
+    $inner=Test-Path -LiteralPath $internalLink
+    if($outer -and $inner){throw 'Multiple controller bridges at startup'}
+    if($outer){Confirm-Link181 $externalLink $slots.External '';return 'External'}
+    if($inner){Confirm-Link181 $internalLink $slots[$bridge181] '';return $bridge181}
+    return ''
+}
+function Start-Bridge181([string]$Selected){
+    if($Selected -cne (Select-Bridge181)){throw 'Controller startup changed during the upgrade'}
+    if(!$Selected){return}
+    $path=$slots[$Selected]
+    $folder=Split-Path -LiteralPath $path
+    foreach($part in 'ManbaConsola.exe','SDL3.dll','ViGEmClient.dll'){
+        if(!$Expected["Controller\$part"] -or (Get-Hash181 "$folder\$part") -ine $Expected["Controller\$part"]){throw "Unexpected controller file: $part"}
+    }
+    # Trials must never open a second bridge, claim devices or change HidHide.
+    if($lab){return}
+    if(Get-Process -Name ManbaConsola -ErrorAction SilentlyContinue){throw 'Another controller instance appeared during migration'}
+    $process=Start-Process -FilePath $path -WorkingDirectory $folder -WindowStyle Hidden -PassThru
+    try{
+        if($process.WaitForExit(1200) -or $process.Path -ine $path){throw 'The controller bridge did not remain active'}
+        return $process
+    }catch{$process.Dispose();throw}
+}
 function Confirm-Startup181 {
     Confirm-Link181 $boot $legacy '--inicio'
     if(Test-Path -LiteralPath $tray){Confirm-Link181 $tray $desktop181 '--bandeja'}
-    if(Test-Path -LiteralPath $externalLink){Confirm-Link181 $externalLink $slots.External ''}
-    if(Test-Path -LiteralPath $internalLink){Confirm-Link181 $internalLink $slots[$bridge181] ''}
-    if((Test-Path -LiteralPath $externalLink) -and (Test-Path -LiteralPath $internalLink)){throw 'Multiple controller bridges at startup'}
+    [void](Select-Bridge181)
     if(!$lab){
         foreach($base in 'HKCU:', 'HKLM:'){
             $key=Get-Item -LiteralPath "$base\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue
@@ -134,7 +158,21 @@ function New-Plan181 {
         if($Expected[$file] -notmatch '\A[0-9a-f]{64}\z' -or (Get-Hash181 "$Payload\$file") -ine $Expected[$file]){throw "Unverified payload file: $file"}
     }
     foreach($file in $desktop181,$legacy){Confirm-Path181 $file}
+    # Embedded panels run from the installation folder. Leaving the old
+    # scripts in place would still publish Playnite commands and list saves
+    # from the previous export even though the launcher had been replaced.
     $payloadSlots=@($fixed)
+    $present=@($panels181 | Where-Object {Test-Path -LiteralPath $slots[$_]})
+    if(($panels181[0] -in $present) -ne ($panels181[1] -in $present)){
+        throw 'Incomplete streaming module. Repair the existing installation before migration.'
+    }
+    foreach($panel in $present){
+        Confirm-Path181 $slots[$panel]
+        if($Expected[$panel] -notmatch '\A[0-9a-f]{64}\z' -or (Get-Hash181 "$Payload\$panel") -ine $Expected[$panel]){
+            throw "Unverified panel: $panel"
+        }
+        $payloadSlots+=$panel
+    }
     if(Test-Path -LiteralPath $slots[$bridge181]){$payloadSlots+=$bridge181}
     if(Test-Path -LiteralPath $externalLink){$payloadSlots+='External'}
     if((Test-Path -LiteralPath $internalLink) -and $bridge181 -notin $payloadSlots){throw 'Controller startup target is missing'}
@@ -169,7 +207,7 @@ function Read-State181 {
             $f.before -isnot [string] -or $f.after -isnot [string] -or
             ($f.before -and $f.before -notmatch '\A[0-9A-F]{64}\z') -or
             ($f.slot -eq 'Tray' -and $f.after) -or ($f.slot -ne 'Tray' -and $f.after -notmatch '\A[0-9A-F]{64}\z') -or
-            ($f.slot -in 'Luma.exe','Console','Tray','External',$bridge181 -and !$f.before)){throw 'Invalid file record'}
+            (($f.slot -in 'Luma.exe','Console','Tray','External',$bridge181 -or $f.slot -in $panels181) -and !$f.before)){throw 'Invalid file record'}
         $seen[$f.slot]=$true
     }
     foreach($file in $fixed+@('Console')){if(!$seen.ContainsKey($file)){throw 'Missing migration input'}}
@@ -247,6 +285,20 @@ function Restore-Files181([bool]$OnlyIncomplete){
     if($ready){
         if($server -and (Invoke-Server181 Inspect $server (Get-Hash181 $desktop181)).Status -ne 'Native'){
             throw 'Streaming entry changed since the upgrade. Preserving user changes.'
+        }
+        if($Action -eq 'Apply'){
+            # A committed journal belongs to exactly one build. Never report
+            # another payload as installed just because this one is healthy.
+            foreach($f in $record.files){
+                if($f.slot -in 'Console','Tray'){continue}
+                $source=if($f.slot -eq 'External'){$bridge181}else{$f.slot}
+                if(!$Expected -or $Expected[$source] -ine $f.after){throw 'Different build already installed'}
+            }
+            foreach($panel in $panels181){
+                if((Test-Path -LiteralPath $slots[$panel]) -and $panel -notin $record.files.slot){
+                    throw 'Installed panel is not part of the verified build'
+                }
+            }
         }
         return 'Verified'
     }
@@ -389,7 +441,7 @@ $shell=New-Object -ComObject WScript.Shell
 if($Action -eq 'Check'){
     $plan=@(New-Plan181)
     $server=Get-Server181
-    return [pscustomobject]@{State='Ready';Stream=[bool]$server;Files=$plan.Count;Bridges=@($plan|Where-Object slot -In @($bridge181,'External')).Count;Tray=(Test-Path -LiteralPath $tray)}
+    return [pscustomobject]@{State='Ready';Controller=Select-Bridge181;Stream=[bool]$server;Files=$plan.Count;Panels=@($plan|Where-Object slot -In $panels181).Count;Bridges=@($plan|Where-Object slot -In @($bridge181,'External')).Count;Tray=(Test-Path -LiteralPath $tray)}
 }
 if(Test-Path -LiteralPath $txn){Confirm-Path181 $txn -Folder}
 $lockPath="$home181\LumaUpgrade181.lock"
@@ -405,6 +457,8 @@ try{
     if($Action -ne 'Apply'){return 'Untouched'}
     Confirm-Stopped181
     $files=@(New-Plan181)
+    $selectedBridge=Select-Bridge181
+    $startedBridge=$null
     $server=Get-Server181
     if(Test-Path -LiteralPath $txn){
         Confirm-Path181 $txn -Folder
@@ -459,11 +513,21 @@ try{
             if((Invoke-Server181 Apply $server $trusted) -notin 'Native','Applied' -or
                (Invoke-Server181 Inspect $server $trusted).Status -ne 'Native'){throw 'Streaming transition was not verified'}
         }
+        $startedBridge=Start-Bridge181 $selectedBridge
         Save-Record181 $verified (Get-Hash181 $journal)
+        if($startedBridge){$startedBridge.Dispose();$startedBridge=$null}
         if($lab){Stop-Checked181 $child}else{$child.Dispose()}
         $child=$null
         return 'Verified'
     }catch{
+        if($startedBridge){
+            try{
+                if(!$startedBridge.HasExited -and $startedBridge.Path -ieq $slots[$selectedBridge]){
+                    $startedBridge.Kill()
+                    if(!$startedBridge.WaitForExit(5000)){throw 'The new controller process has not released its files'}
+                }
+            }finally{$startedBridge.Dispose()}
+        }
         Stop-Checked181 $child
         [void](Restore-Files181 $false)
         throw

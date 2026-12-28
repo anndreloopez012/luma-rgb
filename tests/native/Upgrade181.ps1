@@ -59,14 +59,14 @@ function New-Shortcut181([string]$File,[string]$Target,[string]$Arguments){
     $link.Arguments=$Arguments
     $link.Save()
 }
-function New-UpgradeCase181 {
+function New-UpgradeCase181([switch]$SkipPanels,[switch]$Partial) {
     $id=[guid]::NewGuid().ToString('N')
     $home181="$root\$id"
     $app="$home181\LumaPC"
     $startup="$home181\Startup"
     $pad="$home181\ManbaConsola"
     $payload="$home181\Payload"
-    foreach($dir in $startup,$pad,"$app\Licencias","$app\Integraciones\Playnite","$app\Controller","$app\Hub\Local","$payload\Controller","$payload\Licencias"){
+    foreach($dir in $startup,$pad,"$app\Licencias","$app\Integraciones\Playnite","$app\Controller","$app\Hub\Local","$app\Modules","$payload\Modules","$payload\Controller","$payload\Licencias"){
         [void][IO.Directory]::CreateDirectory($dir)
     }
     [IO.File]::WriteAllText("$home181\owner.txt",$id)
@@ -85,6 +85,15 @@ function New-UpgradeCase181 {
         $hashes[$item]=(Get-FileHash -LiteralPath "$payload\$item").Hash
         if($item.StartsWith('Controller\')){[IO.File]::Copy("$app\$item","$pad\$([IO.Path]::GetFileName($item))")}
     }
+    foreach($module in 'Stream110.ps1','Stream110Panel.ps1','Saves110.ps1'){
+        $item="Modules\$module"
+        [IO.File]::Copy("$repo\installer\$module","$payload\$item")
+        $hashes[$item]=(Get-FileHash -LiteralPath "$repo\installer\$module").Hash
+        if(!$SkipPanels -and !($Partial -and $module -eq 'Stream110Panel.ps1')){
+            [IO.File]::WriteAllText("$app\$item","Legacy $module")
+        }
+    }
+    [IO.File]::WriteAllText("$app\Modules\other.ps1",'Untouched')
     New-Shortcut181 "$startup\Luma Consola.lnk" "$app\Integraciones\Playnite\LumaInicio.exe" '--inicio'
     New-Shortcut181 "$startup\Luma RGB.lnk" "$app\Luma.exe" '--bandeja'
     New-Shortcut181 "$startup\Manba Consola.lnk" "$pad\ManbaConsola.exe" ''
@@ -101,13 +110,25 @@ function Assert-Original181($Case){
     }
     if((Test-Path -LiteralPath "$($Case.app)\Preview") -or (Test-Path -LiteralPath "$($Case.app)\WebView2Loader.dll")){throw 'New files left active'}
 }
+$probe=New-UpgradeCase181
+$trialOptions=$probe.options
+$extLink="$($probe.startup)\Manba Consola.lnk"
+$intLink="$($probe.startup)\Luma Mando.lnk"
+[IO.File]::Move($extLink,"$($probe.home)\outside.lnk")
+Test-Result181 ((& $engine @trialOptions -Action Check).Controller -ceq '') 'no active startup link leaves controllers disabled'
+New-Shortcut181 $intLink "$($probe.app)\Controller\ManbaConsola.exe" ''
+Test-Result181 ((& $engine @trialOptions -Action Check).Controller -ceq 'Controller\ManbaConsola.exe') 'only start the configured internal controller'
+[IO.File]::Move("$($probe.home)\outside.lnk",$extLink)
+$duplicate=$false
+try{[void](& $engine @trialOptions -Action Check)}catch{$duplicate=$_.Exception.Message -like 'Multiple controller*'}
+Test-Result181 $duplicate 'do not start two controller bridges'
 $case=New-UpgradeCase181
 $options=$case.options
 $app=$case.app
 $startup=$case.startup
 $txn="$($case.home)\LumaUpgrade181"
 $plan=& $engine @options -Action Check
-Test-Result181 ($plan.State -eq 'Ready' -and $plan.Bridges -eq 2 -and $plan.Tray -and !(Test-Path -LiteralPath $txn)) 'read-only preflight and both controller bridges'
+Test-Result181 ($plan.State -eq 'Ready' -and $plan.Bridges -eq 2 -and $plan.Controller -ceq 'External' -and $plan.Panels -eq 3 -and $plan.Tray -and !(Test-Path -LiteralPath $txn)) 'read-only preflight and both controller bridges'
 $result=& $engine @options -Action Apply
 $link=$shell.CreateShortcut("$startup\Luma Consola.lnk")
 Test-Result181 ($result -ceq 'Verified' -and $link.TargetPath -ieq "$app\Luma.exe" -and $link.Arguments -ceq '--biblioteca-luma' -and
@@ -117,6 +138,14 @@ Test-Result181 ((Get-FileHash -LiteralPath "$($case.pad)\ManbaConsola.exe").Hash
 Test-Result181 ([IO.File]::ReadAllText("$app\starts.txt") -ceq '1' -and
     (& $engine @options -Action Recover) -ceq 'Verified' -and (& $engine @options -Action Apply) -ceq 'Verified' -and
     [IO.File]::ReadAllText("$app\starts.txt") -ceq '1') 'idempotent recovery without duplicate process'
+foreach($panel in 'Modules\Stream110.ps1','Modules\Stream110Panel.ps1','Modules\Saves110.ps1'){
+    Test-Result181 ((Get-FileHash -LiteralPath "$app\$panel").Hash -ceq $options.Expected[$panel]) "updated installed panel $panel"
+}
+$other=($options.Expected).Clone()
+$other['Luma.exe']='0'*64
+$message=''
+try{[void](& $engine -Trial $options.Trial -Payload $options.Payload -Expected $other -Action Apply)}catch{$message=$_.Exception.Message}
+Test-Result181 ($message.StartsWith('Different build already installed')) 'do not reuse an earlier successful result for another build'
 $prefs=[IO.File]::ReadAllText("$app\Preview\players.json")|ConvertFrom-Json
 Test-Result181 ($prefs.seat -eq 2 -and (Test-Path -LiteralPath "$app\Preview\player-1.json") -and
     !(Test-Path -LiteralPath "$app\Preview\private.txt")) 'preserve player and reject unrelated data'
@@ -129,14 +158,23 @@ Test-Result181 ((& $engine @options -Action Apply) -ceq 'Verified' -and [IO.File
 [IO.File]::Move("$txn\verified.txt","$txn\power-loss")
 Test-Result181 ((& $engine @options -Action Recover) -ceq 'Restored') 'interrupted migration recovery'
 Assert-Original181 $case
-foreach($fault in 'altered','bridge','duplicate','foreign','exit','lock'){
-    $case=New-UpgradeCase181
+$case=New-UpgradeCase181 -SkipPanels
+$options=$case.options
+$plan=& $engine @options -Action Check
+Test-Result181 ($plan.Panels -eq 0 -and (& $engine @options -Action Apply) -ceq 'Verified' -and
+    @(Get-ChildItem -LiteralPath "$($case.app)\Modules" -File).Count -eq 1) 'do not enable absent modules'
+Test-Result181 ((& $engine @options -Action Restore) -ceq 'Restored') 'revert minimal installation'
+Assert-Original181 $case
+foreach($fault in 'altered','panel','partial','bridge','duplicate','foreign','exit','lock'){
+    $case=New-UpgradeCase181 -Partial:($fault -eq 'partial')
     $app=$case.app
     $options=$case.options
     $startup=$case.startup
     $lock=$null
     switch($fault){
         'altered' {[IO.File]::WriteAllText("$($options.Payload)\Luma.exe",'bad');$expected='Unverified payload'}
+        'panel' {[IO.File]::WriteAllText("$($options.Payload)\Modules\Saves110.ps1",'bad');$expected='Unverified panel'}
+        'partial' {$expected='Incomplete streaming module'}
         'bridge' {$options.Expected['Controller\SDL3.dll']='0'*64;$expected='Bridge dependencies'}
         'duplicate' {New-Shortcut181 "$startup\Repeat.lnk" "$app\Luma.exe" '--bandeja';$expected='Found an additional launcher'}
         'foreign' {
@@ -193,8 +231,9 @@ if($Installed179){
         $verified=if($file -eq 'LumaUpdate.exe'){"$repo\build\$file"}
         elseif($file -eq 'Controller\ManbaConsola.exe'){"$repo\build\classic\ManbaConsola.exe"}
         elseif($file.StartsWith('Controller\')){"$repo\build\$file"}
+        elseif($file.StartsWith('Modules\')){"$repo\installer\$([IO.Path]::GetFileName($file))"}
         else{"$repo\build\classic\$([IO.Path]::GetFileName($file))"}
-        $candidate=if($file.StartsWith('Controller\')){$verified}else{"$installedRoot\$file"}
+        $candidate=if($file.StartsWith('Controller\') -or $file.StartsWith('Modules\')){$verified}else{"$installedRoot\$file"}
         $hash=(Get-FileHash -LiteralPath $verified).Hash
         if((Get-FileHash -LiteralPath $candidate).Hash -ne $hash){throw "Unexpected installed bytes for $file"}
         [IO.File]::Copy($candidate,"$($options.Payload)\$file",$true)
@@ -212,6 +251,9 @@ if($Installed179){
         Test-Result181 ($status -ceq 'Verified' -and $link.TargetPath -ieq "$app\Luma.exe" -and $link.Arguments -ceq '--biblioteca-luma' -and
             !(Test-Path -LiteralPath "$startup\Luma RGB.lnk") -and (Test-Path -LiteralPath "$app\Preview\Stores\library.dat") -and
             (Test-Path -LiteralPath "$app\Preview\Art\catalog.dat")) "installed candidate started from migrated catalog, run $attempt"
+        foreach($panel in 'Modules\Stream110.ps1','Modules\Stream110Panel.ps1','Modules\Saves110.ps1'){
+            if((Get-FileHash -LiteralPath "$app\$panel").Hash -cne $options.Expected[$panel]){throw "Missing migrated module: $panel"}
+        }
         $apps=Get-Content -LiteralPath "$cfg\apps.json" -Raw |ConvertFrom-Json
         Test-Result181 ($apps.apps.Count -eq 2 -and $apps.apps[0].cmd -ceq 'keep' -and $apps.apps[1].uuid -ceq $uuid -and
             $apps.apps[1].detached[0] -ceq ('"'+$app+'\Luma.exe" --biblioteca-luma')) "same streaming slot targets native library, run $attempt"
