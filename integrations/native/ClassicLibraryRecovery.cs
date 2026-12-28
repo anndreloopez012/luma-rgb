@@ -113,11 +113,26 @@ internal sealed partial class ClassicHost {
             host.Input(Keys.Escape);Require(host.grid.Active&&host.grid.Current==selected,"restore last page");
             host.Input(Keys.Escape);
             var state=host.order;
-            string proof=Library.NativeHash(ClassicCommunity.AuditClients184(games)+"\n"+String.Join("\n",games.Select(x=>x.id).OrderBy(id=>id,StringComparer.Ordinal))+
-                "\nF\n"+String.Join("\n",state.favorites)+"\nR\n"+String.Join("\n",state.recent)+
-                "\nH\n"+String.Join("\n",state.history.Keys.OrderBy(k=>k,StringComparer.Ordinal))+"\n"+String.Join("\n",covered.OrderBy(k=>k,StringComparer.Ordinal)));
-            if(restart)Require(Library.LocalFile(mark,512)&&File.ReadAllText(mark)==proof,"restart lost catalog, art or player history");
-            else File.WriteAllText(mark,proof);
+            var labels=new[]{"achievements","catalog","favorites","recent","history","covers","profile file"};
+            var proof=new[]{
+                ClassicCommunity.AuditClients184(games),
+                Library.NativeHash(String.Join("\n",games.Select(x=>x.id).OrderBy(id=>id,StringComparer.Ordinal))),
+                Library.NativeHash(String.Join("\n",state.favorites)),
+                Library.NativeHash(String.Join("\n",state.recent)),
+                Library.NativeHash(String.Join("\n",state.history.Keys.OrderBy(k=>k,StringComparer.Ordinal))),
+                Library.NativeHash(String.Join("\n",covered.OrderBy(k=>k,StringComparer.Ordinal))),
+                Library.NativeHash(File.ReadAllText(Path.Combine(Home,"player-1.json")))
+            };
+            // Never expose IDs, paths, hashes or player names in the report.
+            // Compare every part, including play time in the profile itself.
+            if(restart){
+                var expected=Library.LocalFile(mark,512)?File.ReadAllLines(mark):new string[0];
+                var changes=labels.Where((name,i)=>i>=expected.Length||expected[i]!=proof[i]).ToArray();
+                if(changes.Length!=0||expected.Length!=proof.Length)
+                    throw new InvalidDataException("Recovery changed: "+String.Join(", ",changes)+" (decoded "+art+"/"+entries.Length+")");
+            }else File.WriteAllLines(mark,proof);
+            if(Environment.GetEnvironmentVariable("LUMA_LAB_REQUIRE_ART186")=="1")
+                Require(art==entries.Length,"incomplete cover rendering "+art+"/"+entries.Length);
             Console.WriteLine("Recovery {0}: IDs={1} rendered={2} covers={3} pages={4} favorites={5} recent={6} history={7}",
                 restart?"restart":"cold",entries.Length,rendered,art,pages,state.favorites.Count,state.recent.Count,state.history.Count);
         }

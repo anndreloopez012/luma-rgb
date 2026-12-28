@@ -138,8 +138,12 @@ if($LocalSnapshot){
         if($LASTEXITCODE){throw 'Desktop harness failed'}
         & .\Luma.Native.exe --lab-inventory
         if($LASTEXITCODE){throw 'Inventory failed'}
-        & .\DesktopLab.exe recovery
-        if($LASTEXITCODE){throw 'Private recovery failed'}
+        $priorArt=$env:LUMA_LAB_REQUIRE_ART186
+        try{
+            if($RequireAllCovers){$env:LUMA_LAB_REQUIRE_ART186='1'}
+            & .\DesktopLab.exe recovery
+            if($LASTEXITCODE){throw 'Private recovery failed'}
+        }finally{$env:LUMA_LAB_REQUIRE_ART186=$priorArt}
     }finally{Pop-Location}
 }else{
     $guest=Get-Content -LiteralPath "$copy\player-2.json" -Raw|ConvertFrom-Json -AsHashtable

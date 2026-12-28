@@ -84,6 +84,18 @@ internal static partial class ClassicCommunity {
                     new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc).AddSeconds(r.date).Ticks:0};
         }).ToArray();
     }
+    // A serializer may enumerate reflected fields in a different order in
+    // a second process. Compare the ordered values, including null vs empty,
+    // and independently compare the actual bytes of the retained snapshot.
+    static string Canonical186(Snapshot[] medals){
+        var rows=medals.Select(m=>new object[]{m.title,m.detail,m.art,m.client184,m.hidden,m.unlocked,m.ticks}).ToArray();
+        return NativeLibrary159.NativeHash(Json().Serialize(rows));
+    }
+    static string FileEvidence186(string key){
+        var data=NativeCommunity160.LocalData(FileName(key),MaxBytes);
+        if(data==null)throw new InvalidDataException("Missing retained achievement data");
+        using(var hash=System.Security.Cryptography.SHA256.Create())return Convert.ToBase64String(hash.ComputeHash(data));
+    }
     // Read the retained encrypted files in a new process with an empty
     // provider result. Covers and summaries cannot count as a medal list.
     internal static string AuditClients184(NativeLibrary159.Entry[] games){
@@ -103,7 +115,7 @@ internal static partial class ClassicCommunity {
                     (x.title!="Logro secreto"||x.date!=0||x.detail!=""||x.icon!="")))
                 throw new InvalidDataException("Recovered list unavailable or belongs to a different account");
             lists++;rows+=saved.Length;earned+=restored.unlocked;hidden+=saved.Count(x=>x.hidden);
-            evidence.Add(key+"="+NativeLibrary159.NativeHash(Json().Serialize(saved)));
+            evidence.Add(key+"="+Canonical186(saved)+"|"+FileEvidence186(key));
         }
         Console.WriteLine("Recovered without querying achievements: lists={0} rows={1} earned={2} hidden={3}",lists,rows,earned,hidden);
         return NativeLibrary159.NativeHash(String.Join("\n",evidence.OrderBy(x=>x,StringComparer.Ordinal)));
@@ -119,6 +131,17 @@ internal static partial class ClassicCommunity {
             Match184(rows,"steam_123","")||FromClient184(data,"Steam","123","11",3,1)!=null||
             FromClient184(data,"Steam","123","11",2,2)!=null)
             throw new InvalidDataException("Client award account, privacy or counter binding");
+        var expected=Canonical186(rows);
+        if(expected!=Canonical186(Json().Deserialize<Snapshot[]>(Json().Serialize(rows)))||
+            expected==Canonical186(rows.Reverse().ToArray())||
+            typeof(Snapshot).GetFields().Length!=7)throw new InvalidDataException("Achievement field coverage or order");
+        foreach(var field in typeof(Snapshot).GetFields()){
+            var copy=Json().Deserialize<Snapshot[]>(Json().Serialize(rows));
+            if(field.FieldType==typeof(string))field.SetValue(copy[0],null);
+            else if(field.FieldType==typeof(bool))field.SetValue(copy[0],!(bool)field.GetValue(copy[0]));
+            else field.SetValue(copy[0],copy[0].ticks+1);
+            if(expected==Canonical186(copy))throw new InvalidDataException("Lost achievement field "+field.Name);
+        }
         rows[0].client184=null;
         if(Match184(rows,"steam_123","11"))throw new InvalidDataException("Mixed award sources");
         data.unlocked=-1;
