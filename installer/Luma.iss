@@ -30,8 +30,8 @@ SignedUninstaller=yes
 #endif
 #ifdef NativeCandidate179
 AppId=LumaRGB.NativeCandidate179
-AppName=Luma · Prueba nativa 179
-AppVersion=16.0-preview.179
+AppName=Luma · Prueba nativa 181
+AppVersion=16.0-preview.181
 UsePreviousAppDir=no
 UsePreviousTasks=no
 CloseApplications=no
@@ -54,8 +54,8 @@ SetupIconFile=..\src\Desktop\Luma.ico
 UninstallDisplayIcon={app}\Luma.exe
 #ifdef NativeCandidate179
 OutputDir=..\build\candidate-179
-OutputBaseFilename=Luma-Native-Candidate-179
-OutputManifestFile=Luma-Native-Candidate-179.manifest.txt
+OutputBaseFilename=Luma-Native-Candidate-181
+OutputManifestFile=Luma-Native-Candidate-181.manifest.txt
 #else
 #ifdef SplitMedia
 OutputDir={#SplitMedia}
@@ -99,6 +99,9 @@ Name: "mando\hidhide"; Description: "Evitar entradas duplicadas con HidHide (ins
 Name: "startup"; Description: "Iniciar Luma en la bandeja al entrar en Windows"
 Name: "nativeconsole"; Description: "Abrir la biblioteca de Luma en pantalla completa al iniciar sesión"; Flags: unchecked
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
+#ifdef NativeCandidate179
+Name: "epicnative"; GroupDescription: "Tienda Epic Games"; Description: "Elegir carpeta al instalar juegos de Epic con Legendary (18 MB, requiere conexión y tu cuenta)"; Check: not WizardSilent; Flags: unchecked checkedonce
+#endif
 #ifdef PlaynitePath
 Name: "playnite"; GroupDescription: "Modo consola opcional"; Description: "Añadir Luma Deck a Playnite 10.67 en pantalla completa"; Flags: unchecked checkablealone
 Name: "playnite\download"; GroupDescription: "Modo consola opcional"; Description: "Descargar Playnite 10.67 de GitHub y abrir su instalador oficial (159 MB)"; Check: PlayniteMissing; Flags: unchecked
@@ -628,6 +631,16 @@ begin
     Note := Note + #13#10 + ConfigureFilter();
   if (not WizardSilent) and WizardIsTaskSelected('mando') and WizardIsTaskSelected('mando\nintendo') then
     Note := Note + #13#10 + ConfigureNintendo122();
+#ifdef NativeCandidate179
+  if (not WizardSilent) and WizardIsTaskSelected('epicnative') then begin
+    WizardForm.StatusLabel.Caption := 'Comprobando Legendary para Epic Games…';
+    repeat
+      Code := Dependency('Legendary');
+      if Code = 10 then Break;
+    until not Retry120('Epic Games', 'No se pudo verificar Legendary. Puedes continuar sin este complemento.');
+    if Code <> 10 then Note := Note + #13#10 + 'Legendary pendiente. Puedes seguir abriendo los juegos que ya tienes instalados.';
+  end;
+#endif
 #ifdef PlaynitePath
   if WizardIsTaskSelected('playnite') then begin
     if (not WizardSilent) and WizardIsTaskSelected('playnite\legendary') then begin

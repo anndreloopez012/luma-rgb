@@ -18,7 +18,7 @@ begin
 #ifdef PlaynitePath
   Preset122.Add('Completa   ·   Biblioteca nativa, mandos e inicio en pantalla completa');
 #else
-  Preset122.Add('Completa   ·   Todos los módulos de esta edición sin Playnite');
+  Preset122.Add('Completa   ·   Biblioteca de Luma, mandos, Epic e inicio a pantalla completa');
 #endif
   if Upgrading then
     Preset122.Add('Conservar mi selección   ·   Revisar o añadir módulos')
@@ -40,6 +40,9 @@ begin
   if Selected=Applied122 then Exit;
   if Selected=0 then begin
     WizardSelectTasks('mobile,stream,saves,saves\local,emulators,rgb,mando,startup,nativeconsole');
+#ifdef NativeCandidate179
+    WizardSelectTasks('epicnative');
+#endif
 #ifdef PlaynitePath
     WizardSelectTasks('!playnite\extras,!playnite\addons,!playnite\legendary,!playnite\startup,!playnite\frontend,!playnite\download,!playnite');
 #endif
@@ -48,6 +51,9 @@ begin
     WizardSelectTasks('!playnite\extras,!playnite\addons,!playnite\legendary,!playnite\startup,!playnite\frontend,!playnite\download,!playnite');
 #endif
     WizardSelectTasks('!mando\nintendo,!mando\hidhide,!mando\vigembus,!mando,!rgb,!emulators,!saves\local,!saves,!stream,!mobile,!nativeconsole,!startup,!desktopicon');
+#ifdef NativeCandidate179
+    WizardSelectTasks('!epicnative');
+#endif
     if Initial122<>'' then WizardSelectTasks(Initial122);
   end;
   Applied122 := Selected;
