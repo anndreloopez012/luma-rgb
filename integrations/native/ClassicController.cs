@@ -17,6 +17,9 @@ internal sealed partial class ClassicController {
     // A Windows slot can be reassigned immediately after disconnect. Negative
     // identities are local to this reader and valid only for one connection.
     long windowsGeneration183;
+    internal bool Connected185(long owner){
+        return owner!=0&&Array.IndexOf(session,owner)>=0;
+    }
     long WindowsSeat183(int i){
         if(session[i]>=0)session[i]=--windowsGeneration183;
         return session[i];

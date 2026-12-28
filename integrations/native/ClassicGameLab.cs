@@ -182,7 +182,7 @@ internal sealed partial class ClassicHost {
                     j1.mask161=a;j2.mask161=b;frame.sample68=DateTime.UtcNow.Ticks;
                     Forms.Keys key;
                     Require(controller.ReadBridge(frame,frame.sample68,now+=50,out key),"two isolated bridge inputs");
-                    reopened.Input(key,controller.LastSeat,controller.FreshAccept181);
+                    reopened.InputPad185(controller,key);
                 };
                 send(0,0);send(32,0);send(0,0);
                 Require(reopened.menu=="menu"&&reopened.toolOpen,"J1 game menu");
@@ -193,12 +193,21 @@ internal sealed partial class ClassicHost {
                 Array.Reverse(frame.pads);send(0,4096);send(0,0);
                 Require(!child.HasExited&&reopened.toolOpen&&reopened.menu=="finish"&&reopened.focus==1,"J2 cannot confirm J1 choice after reorder");
                 j1.session81=303;
-                send(0,0);send(4096,0);send(0,0);
-                Require(!child.HasExited&&reopened.menu=="finish"&&reopened.focus==1,"replacement in J1 cannot confirm disconnected owner's choice");
-                send(2,0);send(0,0);send(2,0);send(0,0);
+                send(4096,0);send(0,0);
+                Require(!child.HasExited&&reopened.menu=="finish"&&reopened.focus==0&&reopened.confirmSeat181==0,
+                    "replacement in J1 restores Cancel and ignores held A");
+                send(2,0);send(0,0);
+                frame.pads=new[]{j2};send(0,4096);
+                Require(!child.HasExited&&reopened.menu=="finish"&&reopened.focus==0,
+                    "owner unplugged during guest A, only the choice is revoked");
+                frame.pads=new[]{j2,j1};send(4096,0);send(0,0);
+                Require(reopened.focus==0&&reopened.menu=="finish"&&!child.HasExited,"same identifier reconnect needs neutral");
+                send(2,0);send(0,0);now+=600;send(0,0);
+                Require(reopened.confirmSeat181==303&&reopened.focus==1,"reconnected owner can choose again");
                 Array.Reverse(frame.pads);send(4096,8192);send(0,0);
                 Require(!child.HasExited&&reopened.menu=="menu"&&reopened.toolOpen,"J2 cancel wins even when J1 is enumerated first");
-                send(16384,0);send(0,0);send(2,0);send(0,0);send(4096,0);
+                reopened.SharedExit185(child);
+                controller.Reset();send(0,0);send(16384,0);send(0,0);send(2,0);send(0,0);send(4096,0);
                 Require(!reopened.anyPanel,"J1 clean confirmation accepted");
                 await recovery;
                 Require(child.HasExited&&child.ExitCode==0&&stopped==1&&returns==1&&since>=0&&since<=3900,"one real window close and recent return");
@@ -220,12 +229,119 @@ internal sealed partial class ClassicHost {
                 while(!run.IsCompleted&&attached==0)await Task.Delay(90);
                 Require(attached==1&&host.Running179!=null&&host.Running179.pid==hidden.Id&&
                     Minimized181(host.Running179.window)&&!host.launch.Active,"launch observed without foreground");
+                var session=host.Running179;
+                var reader=new ClassicController();
+                var one=new Luz.LivePad62{player132=1,session81=1501,mask161=0};
+                var two=new Luz.LivePad62{player132=2,session81=1502,mask161=0};
+                var frame=new Luz.Pads62{pads=new[]{one,two}};
+                long now=0;
+                Action<int,int> send=(first,second)=>{
+                    one.mask161=first;two.mask161=second;frame.sample68=DateTime.UtcNow.Ticks;
+                    Forms.Keys key;
+                    Require(reader.ReadBridge(frame,frame.sample68,now+=25,out key),"passive session input");
+                    host.InputPad185(reader,key);
+                };
+                send(0,0);send(32,0);send(0,0);send(0,16384);send(0,0);send(0,2);send(0,0);
+                Require(host.toolOpen&&host.menu=="finish"&&host.confirmSeat181==1502&&host.asking179==session,
+                    "J2 owns pending close before independent exit");
                 Require(hidden.CloseMainWindow(),"private child exit");
                 await run;
                 Require(returns==1&&absent<0&&!ShouldRestore(absent,IntPtr.Zero)&&!host.pending,"unused background game cannot steal focus");
+                Require(!host.anyPanel&&host.asking179==null&&host.confirmSeat181==0&&session.finished&&session.SinceClose181<0,
+                    "natural exit invalidates the entire confirmation without requesting a second close");
+                send(4096,0);
+                Require(host.details.Active&&host.target==game&&returns==1,"J1 can navigate immediately after a J2 cancellation by game exit");
                 Console.WriteLine("PASS launch behind library, no focus takeover on spontaneous background exit");
+                Console.WriteLine("PASS spontaneous exit during J2 confirmation, no stale authority, J1 input restored");
             }finally{if(hidden!=null)hidden.Dispose();}
         }
+    }
+
+    // All input is synthetic. Use the actual WPF library, menu and process
+    // tracker with the same disposable, minimized child recovered above.
+    void SharedExit185(Process child){
+        Require(LabDesktop()&&test&&menu=="menu"&&toolOpen&&Running179.pid==child.Id,"private shared exit");
+        var reader=new ClassicController{RepeatUp=true};
+        var pads=Enumerable.Range(1,8).Select(i=>new Luz.LivePad62{
+            player132=i,session81=1000+i,mask161=0,virtualOn=true,route81=30+i}).ToArray();
+        var frame=new Luz.Pads62{pads=pads};
+        long tick=DateTime.UtcNow.Ticks,ms=0;
+        Action<int,int> sample=(first,last)=>{
+            pads[0].mask161=first;pads[7].mask161=last;
+            frame.sample68=tick+=TimeSpan.TicksPerMillisecond*25;
+            Forms.Keys key;
+            Require(reader.ReadBridge(frame,tick,ms+=25,out key),"shared controller ownership");
+            InputPad185(reader,key);
+        };
+        Action armed=()=>{
+            Require(!child.HasExited&&toolOpen&&menu=="finish"&&focus==1&&confirmSeat181==1008,
+                "only the last player selected close");
+        };
+        Action cancelled=()=>{
+            Require(!child.HasExited&&toolOpen&&menu=="finish"&&focus==0&&confirmSeat181==0,
+                "interruption must restore Cancel");
+        };
+        sample(0,0);sample(16384,0);sample(0,0);cancelled();
+        sample(0,2);ms+=900;sample(0,2);sample(0,0);armed();
+        // An unrelated disconnect is not evidence that J8 disappeared.
+        frame.pads=pads.Skip(1).Reverse().ToArray();sample(0,0);armed();
+        frame.pads=pads;sample(0,0);armed();
+        pads[6].route81=pads[7].route81;sample(0,4096);cancelled();
+        pads[6].route81=37;sample(0,4096);sample(0,0);cancelled();
+        sample(0,2);sample(0,0);armed();
+        tick-=TimeSpan.TicksPerMillisecond*50;sample(0,4096);cancelled();
+        tick+=TimeSpan.TicksPerMillisecond*50;sample(0,4096);sample(0,0);cancelled();
+        sample(0,2);sample(0,0);armed();
+        reader.Reset();DropPadChoice185();sample(0,0);cancelled();
+        sample(0,2);sample(0,0);armed();
+        var neutral=new Luz.Pads62{pads=new Luz.LivePad62[0]};
+        Forms.Keys none;
+        Require(!reader.ReadBridge(neutral,tick,ms,out none),"all players disconnected");
+        InputPad185(reader,none);cancelled();
+        sample(0,4096);sample(0,0);cancelled();
+        sample(0,2);sample(0,0);armed();
+        // Exercise the same reader's transition from physical sessions to
+        // XInput, then WinMM, and back while the close dialog stays visible.
+        // The Windows slots are deliberately sparse and shared by both APIs.
+        int xi=9;int[] buttons=new int[8];
+        Func<uint,byte[],int> xbox=(id,data)=>{
+            if((xi&(1<<(int)id))==0)return 1167;
+            Array.Clear(data,0,data.Length);data[4]=(byte)buttons[id];data[5]=(byte)(buttons[id]>>8);
+            return 0;
+        };
+        Func<uint,uint[],int> generic=(id,data)=>{
+            if(id!=0&&id!=3&&id!=7)return 1;
+            data[2]=data[3]=32768;data[8]=(uint)buttons[id]>>12;
+            if(buttons[id]==2)data[10]=18000;
+            return 0;
+        };
+        Action<int,int> windows=(one,four)=>{
+            Forms.Keys key;
+            buttons[0]=one;buttons[3]=four;
+            Require(!reader.ReadBridge(neutral,tick,ms,out key),"Windows fallback only when bridge is empty");
+            if(!reader.ReadX183(xbox,ms+=25,out key))key=reader.ReadGeneric175(generic,ms);
+            InputPad185(reader,key);
+        };
+        windows(0,4096);windows(0,0);cancelled();
+        windows(0,2);windows(0,0);
+        long slot=confirmSeat181;
+        Require(focus==1&&slot<0,"Windows slot 4 owns the selection");
+        windows(4096,0);windows(0,0);
+        Require(focus==1&&confirmSeat181==slot,"slot 1 cannot confirm for slot 4");
+        xi=1;windows(0,0);cancelled();
+        xi=9;windows(0,4096);windows(0,0);cancelled();
+        windows(0,2);windows(0,0);
+        Require(focus==1&&confirmSeat181<0&&confirmSeat181!=slot,"new slot 4 identity after reconnect");
+        slot=confirmSeat181;
+        xi=0;windows(0,4096);windows(0,0);cancelled();
+        windows(0,2);windows(0,0);
+        Require(focus==1&&confirmSeat181<0&&confirmSeat181!=slot,"WinMM cannot inherit XInput slot authority");
+        sample(0,4096);sample(0,0);cancelled();
+        sample(0,2);sample(0,0);armed();
+        Console.WriteLine("PASS simulated bridge to XInput to WinMM to bridge, sparse seats, same-slot reconnect and neutral resets");
+        sample(8192,4096);sample(0,0);
+        Require(menu=="menu"&&toolOpen&&Running179.pid==child.Id,"J1 cancel beats J8 confirm");
+        Console.WriteLine("PASS 8 simulated players: held direction, unrelated dropout, duplicate route, reordered frame, focus transfer, total unplug and simultaneous cancel");
     }
 
     static int GameLab(){

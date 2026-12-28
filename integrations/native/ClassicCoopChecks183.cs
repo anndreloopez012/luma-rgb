@@ -95,6 +95,7 @@ internal sealed partial class ClassicHost {
         Require(scan()==Keys.Enter&&pad.LastSeat==seats[end],"Windows action beats a held direction");
         active&=~1;
         Require(scan()==Keys.None&&pad.xOnline==active,"Windows disconnect");
+        Require(!pad.Connected185(seats[0])&&pad.Connected185(seats[end]),"only the disconnected owner loses authority");
         masks[0]=4096;active|=1;
         Require(scan()==Keys.None,"ignore held button on reassigned slot");
         masks[0]=masks[end]=0;scan();

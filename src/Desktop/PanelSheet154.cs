@@ -169,6 +169,9 @@ partial class Luz {
                     windowsPads183.Reset();
                 }
                 var key=windowsPads183.Read();
+                if(page=="quit"&&choicePad158<0&&!windowsPads183.Connected185(choicePad158)){
+                    ForgetPanel184();return key==Keys.Escape?key:Keys.None;
+                }
                 seat=windowsPads183.LastSeat;
                 action=windowsPads183.PanelAction183(key,page=="quit");
             }

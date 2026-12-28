@@ -106,7 +106,7 @@ internal sealed partial class ClassicHost {
     }
     void Detach179(){
         if(playing179==null)return;
-        playing179.finished=true;playing179=null;asking179=null;ActiveButton179();
+        playing179.finished=true;playing179=null;asking179=null;confirmSeat181=0;ActiveButton179();
         if(!disposed&&toolOpen&&(menu=="finish"||menu=="quick"||menu=="menu"||menu=="game"))HideTools();
     }
     void Back179(){
@@ -114,6 +114,25 @@ internal sealed partial class ClassicHost {
         asking179=null;
         if(Running179==null){ClosePanel();return;}
         Tools(prior);MoveTool(exitIndex179);
+    }
+    // A player must keep one uninterrupted connection through the close
+    // gesture. A reconnect may reuse the bridge identifier or Windows slot.
+    void DropPadChoice185(){
+        if(toolOpen&&menu=="finish"&&focus==1&&confirmSeat181!=0)MoveTool(0);
+    }
+    void InputPad185(ClassicController pad,Keys key){
+        bool choosing=toolOpen&&menu=="finish";
+        if(choosing){
+            if(confirmSeat181!=0&&!pad.Connected185(confirmSeat181)){
+                DropPadChoice185();
+                // Never apply an A or a held direction to a just-reset choice.
+                if(key!=Keys.Escape)return;
+            }
+            key=pad.PanelAction183(key,true);
+        }
+        Input(key,pad.LastSeat,pad.FreshAccept181);
+        // An unrelated held direction cannot move off Cancel upon entry.
+        if(!choosing&&toolOpen&&menu=="finish")pad.PanelAction183(key,true);
     }
     void Ask179(Playing179 session){
         if(session==null||session!=Running179){ClosePanel();Announce("La partida ya terminó.");return;}

@@ -54,8 +54,12 @@ internal sealed partial class ClassicController {
         // Ignore an older sample that arrived after a newer one. A clock
         // correction invalidates the old selection and requires neutral.
         if(frame.sample68<lastFrame183){
-            if(lastFrame183<=utc+TimeSpan.TicksPerMillisecond*200)return true;
+            long latest=lastFrame183;
             Reset();
+            if(latest<=utc+TimeSpan.TicksPerMillisecond*200){
+                // Preserve the watermark, but revoke any pending choice.
+                lastFrame183=latest;return true;
+            }
         }
         lastFrame183=frame.sample68;
         // Invalid and conflicting seats cannot own shortcuts. Keep valid

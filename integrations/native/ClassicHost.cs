@@ -474,7 +474,7 @@ internal sealed partial class ClassicHost:IDisposable {
         var pad=new ClassicController();
         var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(18)};
         window.Activated+=delegate{active=true;RefreshLook();pad.Reset();Motion();timer.Start();};
-        window.Deactivated+=delegate{StopIntro();active=false;pad.Reset();Motion();timer.Stop();};
+        window.Deactivated+=delegate{StopIntro();active=false;pad.Reset();DropPadChoice185();Motion();timer.Stop();};
         window.Closing+=(s,e)=>{
             if(!shuttingDown&&(installs.Running||pending)){
                 e.Cancel=true;
@@ -486,10 +486,10 @@ internal sealed partial class ClassicHost:IDisposable {
         timer.Tick+=delegate{
             if(test||!window.IsActive||disposed)return;
             // A passive panel may leave this window active in Windows.
-            if(overlayOwns179!=null&&overlayOwns179()){pad.Reset();return;}
+            if(overlayOwns179!=null&&overlayOwns179()){pad.Reset();DropPadChoice185();return;}
             pad.Bridge=bridge;pad.RepeatUp=grid.Active||details.Active||anyPanel;
             var key=pad.Read();
-            Input(key,pad.LastSeat,pad.FreshAccept181);
+            InputPad185(pad,key);
             if(toolOpen&&menu=="smartgame"&&seats175!=null)
                 seats175.Draw(pad.shownFrame,pad.xOnline,pad.xMoving,DateTime.UtcNow.Ticks);
         };
