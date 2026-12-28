@@ -146,6 +146,25 @@ partial class Luz {
             check(selected==1&&choicePad158==7&&calls==0,"second pad cannot confirm a first pad selection");
             press(1,2);
             check(page==""&&calls==0,"side panel cancel beats concurrent confirm");
+            Sub("quit");entries[1].run=()=>{calls++;};
+            press(0,0);press(32,0);press(0,0);
+            check(selected==1&&choicePad158==7,"new choice armed");
+            ForgetPanel184(); // focus transfer before the sheet would dismiss
+            check(selected==0&&choicePad158==0&&feeds.Count==0,"focus loss revokes selection");
+            Choose(1); // pointer moved over confirm
+            press(0,0);press(0,1);
+            check(calls==0&&selected==0&&page=="quit","an unowned choice cannot transfer to another pad");
+            press(0,0);press(32,0);press(0,0);a.session81=9;
+            press(0,1);
+            check(calls==0&&selected==0&&choicePad158==0,"bridge replacement revokes the pending command");
+            frame.sample68=DateTime.UtcNow.Ticks;
+            press(0,0);press(0,32);press(0,0);
+            check(selected==1&&choicePad158==8,"guest can initiate a new choice");
+            frame.sample68-=10000;press(0,1);
+            check(calls==0&&selected==0&&choicePad158==0,"older frame cannot replay an accept");
+            frame.sample68=0;
+            press(0,0);press(32,0);press(0,0);press(1,0);
+            check(calls==1,"fresh same-seat confirmation still runs once");
         }
     }
 }

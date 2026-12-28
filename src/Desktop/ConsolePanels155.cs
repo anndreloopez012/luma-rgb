@@ -101,10 +101,22 @@ partial class Luz {
             if(app.Visible)app.Hide();
         }
         long choicePad158,confirmPad158;
+        // Losing the input source also revokes the current selection. Never
+        // leave Confirm highlighted with no controller owning the choice.
+        void ForgetPanel184(){
+            feeds.Clear();choicePad158=confirmPad158=0;
+            if(page=="quit")Choose(0);
+        }
         void NavigatePad158(Keys key,long seat){
             if(page!="quit"){Navigate(key);return;}
             if(key==Keys.Up||key==Keys.Down)choicePad158=selected==0?seat:0;
-            if(key==Keys.Enter&&entries[selected].id=="confirm"){
+            if((key==Keys.Enter||key==Keys.Space)&&entries[selected].id=="confirm"){
+#if LUMA_PARITY
+                if(choicePad158==0||seat==0){
+                    ForgetPanel184();
+                    Notify("Elige la opción con el mando antes de confirmar.");return;
+                }
+#endif
                 if(choicePad158!=0&&choicePad158!=seat){
                     Notify("Confirma con el mismo mando o pulsa B para volver.");return;
                 }

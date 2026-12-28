@@ -82,6 +82,7 @@ partial class Luz {
         static int Buttons(int raw){return ((raw&15)<<12)|((raw&240)>>4)|(raw&768);}
 #if LUMA_PARITY
         readonly ClassicController windowsPads183=new ClassicController{RepeatUp=true};
+        long lastFrame184;
 #endif
         sealed class Feed154 {
             readonly PadGesture153 gesture=new PadGesture153();
@@ -130,9 +131,11 @@ partial class Luz {
             int rank=0;
             if(pads.pads.Length!=0&&pads.sample68!=0){
                 long utc=DateTime.UtcNow.Ticks;
-                if(pads.sample68<utc-TimeSpan.TicksPerSecond||pads.sample68>utc+TimeSpan.TicksPerMillisecond*200){
-                    feeds.Clear();return Keys.None;
+                if(pads.sample68<utc-TimeSpan.TicksPerSecond||pads.sample68>utc+TimeSpan.TicksPerMillisecond*200||
+                    pads.sample68<lastFrame184&&lastFrame184<=utc+TimeSpan.TicksPerMillisecond*200){
+                    ForgetPanel184();return Keys.None;
                 }
+                lastFrame184=pads.sample68;
             }
 #endif
             foreach(var pad in pads.pads){
@@ -155,6 +158,10 @@ partial class Luz {
 #endif
             }
 #if LUMA_PARITY
+            if(page=="quit"&&(choicePad158>0&&!present.Contains("seat:"+choicePad158)||
+                choicePad158<0&&(pads.pads.Length>0||passive))){
+                ForgetPanel184();return Keys.None;
+            }
             if(pads.pads.Length==0&&!passive){
                 present.Add("native");
                 if(!feeds.ContainsKey("native")){
@@ -186,7 +193,7 @@ partial class Luz {
             bool passive=foreground!=Handle;
             if(passive&&(focusedOnce||!app.OriginalPad156(origin,foreground))){
                 // Never read another window's controls during a focus transition.
-                feeds.Clear();choicePad158=0;
+                ForgetPanel184();
                 if(away156==0)away156=now;
                 int wait=!focusedOnce&&foreground==origin.previous?1050:225;
                 if(now-away156>=wait)End(false);
@@ -199,7 +206,7 @@ partial class Luz {
                 long seat;
                 Keys k=Sample(now,passive,out seat);
                 if(k!=Keys.None)NavigatePad158(k,seat);
-            }catch{feeds.Clear();}
+            }catch{ForgetPanel184();}
             if(ending)return;
             if(AudioPage183)AudioTick183(now);
             if(now>lastRead+950){
