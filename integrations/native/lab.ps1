@@ -117,6 +117,7 @@ try {
         & (Join-Path $repo 'tests\native\SaveLab.ps1')
         & (Join-Path $repo 'tests\native\Catalog181.ps1')
         & (Join-Path $repo 'tests\native\Catalog184.ps1')
+        & (Join-Path $repo 'tests\native\Catalog184.ps1') -Portable
         & (Join-Path $repo 'tests\native\AudioMix183.ps1')
         & (Join-Path $repo 'tests\native\AudioPath184.ps1')
         foreach($soundTest in 'AudioProfiles113','MirrorAudio113'){

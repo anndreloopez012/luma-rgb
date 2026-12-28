@@ -79,6 +79,7 @@ internal sealed partial class ClassicHost {
         if(seat<0||seat>7||player==seat){ClosePanel();return;}
         if(installs.Running||installs.Active){Announce("Termina la solicitud de instalación antes de cambiar de jugador.");return;}
         if(pending||timed!=""){ClosePanel();Announce("Termina la sesión de juego para cambiar de jugador.");return;}
+        if(loading){Announce("Termina la actualización de la biblioteca para cambiar de jugador.");return;}
         if(MemoryProfiles)sandbox[player]=order;
         var prior=player;var before=order;
         try{
@@ -90,11 +91,16 @@ internal sealed partial class ClassicHost {
             player=prior;prefs.seat=prior;order=before;
             ClosePanel();Announce("No se pudo cambiar el perfil. Se conserva el jugador anterior.");return;
         }
+        // Imported store cards are private to their player slot. Discard
+        // the prior remote set before the new profile is shown.
+        bool reload=!test&&(NativeStores160.HasPortable185(prior)||NativeStores160.HasPortable185(player));
+        if(reload)all=all.Where(g=>g.start!=null).ToArray();
         if(!test)installs.Observe183(player,PlayerHome,all);
         ++awardTicket;
         queried177.Clear();
         positions.Clear();grid.Close();details.Close();target=null;
         ClosePanel();Category(0);Publish();
+        if(reload)Refresh();
     }
     void PlayerList(bool picking){
         for(int i=0;i<8;i++){

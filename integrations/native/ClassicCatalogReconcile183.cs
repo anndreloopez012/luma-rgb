@@ -56,15 +56,23 @@ internal static partial class NativeStores160 {
     }
     internal static Inventory183 InspectInventory183(){
         bool full=File.Exists(archive);
-        if(!full&&!File.Exists(rescued184))return null;
+        int seat=Seat185();
+        bool portable=HasPortable185(seat);
+        if(!full&&!File.Exists(rescued184)&&!portable)return null;
         uint account=NativeCommunity160.ActiveSteam();
         var installed=NativeLibrary159.StoreGames172();
         var direct=installed.Concat(ReadCatalog160(installed,false,false,false,false)).ToArray();
         var aliases=Families183(direct,WithXboxCodes(installed));
-        var imported=full?Saved():ReadPrevious184(rescued184);
+        var imported=full?Saved():File.Exists(rescued184)?ReadPrevious184(rescued184):new Title[0];
+        if(portable){
+            var transfer=Open185(seat,ReadBytes185(Local185(seat)));
+            var related=Aliases184(imported.Concat(transfer));
+            var seen=new HashSet<string>(imported.Select(t=>t.Key),StringComparer.Ordinal);
+            imported=imported.Concat(transfer.Where(t=>Include184(seen,related,t.Key))).ToArray();
+        }
         if(imported.Length==0)throw new InvalidDataException();
-        var current=installed.Concat(ReadCatalog160(installed,false,true,!full,false)).ToArray();
-        if(account!=NativeCommunity160.ActiveSteam())throw new InvalidOperationException();
+        var current=installed.Concat(ReadCatalog160(installed,false,true,!full||portable,false)).ToArray();
+        if(account!=NativeCommunity160.ActiveSteam()||seat!=Seat185())throw new InvalidOperationException();
         return Reconcile183(imported,direct,current,aliases);
     }
 }

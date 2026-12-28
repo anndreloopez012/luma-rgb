@@ -66,7 +66,7 @@ internal sealed partial class ClassicInstall {
     }
     static void PreviousChecks184(ClassicInstall panel,Action layout,Action<bool,string> check){
         Store184.PreviousChecks184(check);
-        panel.Input(Keys.PageDown);panel.Input(Keys.PageDown);panel.Input(Keys.Enter);layout();
+        panel.Input(Keys.PageDown);panel.Input(Keys.PageDown);panel.Input(Keys.Up);panel.Input(Keys.Enter);layout();
         check(panel.listChoice==PreviousChoice184&&panel.page=="catalog-wait","explicit local Luma rescue");
         int token=panel.version;
         panel.Input(Keys.Escape);

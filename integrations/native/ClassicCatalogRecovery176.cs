@@ -142,6 +142,7 @@ internal static partial class NativeStores160 {
             }catch{/* A missing account or unreadable file must not hide installed games. */}
         }
         AddPrevious184(cards,installed,store);
+        AddPortable185(cards,installed,store);
     }
     internal static Review176 ReviewList176(int option){return ReviewAt178(option,null);}
     static Review176 ReviewAt178(int option,string testFolder){

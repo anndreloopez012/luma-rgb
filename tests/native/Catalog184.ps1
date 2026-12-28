@@ -2,7 +2,7 @@
 # Two independent processes in one new, private lab. With -LocalSnapshot,
 # read real approved Luma indexes and local clients. Print only counts.
 [CmdletBinding()]
-param([ValidatePattern('^[A-Za-z0-9_-]+$')][string]$BuildName='classic',[switch]$LocalSnapshot)
+param([ValidatePattern('^[A-Za-z0-9_-]+$')][string]$BuildName='classic',[switch]$LocalSnapshot,[switch]$Portable)
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 Push-Location -LiteralPath $repo
@@ -27,11 +27,23 @@ try{
         $assets+="/resource:$source\$n.xaml,$n.xaml"
     }
     $files=@('src\Desktop\*.cs','src\Controller\GameExit155.cs','integrations\native\*.cs','integrations\playnite\DeepSpace155.cs','integrations\playnite\Accretion151.cs',"$source\ClassicBoot.cs","$source\ClassicPrompts.cs","$source\ClassicLegacy.cs","$source\ClassicStoreData.cs",'tests\native\Catalog184.cs')
+    if($Portable){$files[-1]='tests\native\Catalog185.cs'}
     $exe=Join-Path $out 'Catalog184.exe'
     & "$framework\csc.exe" /nologo /platform:x64 /target:exe /optimize+ /define:LUMA_PARITY /main:NativeStores160 "/out:$exe" @refs @assets @files
     if($LASTEXITCODE){throw 'Catalogue recovery fixture compilation'}
     $mode=if($LocalSnapshot){'local'}else{'fixture'}
-    foreach($phase in 'fresh','restart'){
+    if($Portable){
+        $receiver=Join-Path $out 'receiver'
+        [void](New-Item -ItemType Directory -Path $receiver)
+        foreach($binary in Get-ChildItem -LiteralPath $out -File){
+            Copy-Item -LiteralPath $binary.FullName -Destination $receiver
+        }
+        & $exe $mode export
+        if($LASTEXITCODE){throw 'Catalogue export failed'}
+        $exe=Join-Path $receiver 'Catalog184.exe'
+        $phases=@('import','restart')
+    }else{$phases=@('fresh','restart')}
+    foreach($phase in $phases){
         & $exe $mode $phase
         if($LASTEXITCODE){throw "Catalogue recovery failed ($phase)"}
     }
