@@ -7,6 +7,17 @@ using System.Text.RegularExpressions;
 // Catalog184.ps1 -Portable [ -LocalSnapshot ]. The receiving application is
 // compiled into a separate fresh root. No access to a real Luma profile
 // except the explicit, read-only snapshot on the sending side.
+internal sealed partial class ClassicInstall {
+    internal static int Locations185(string store,out int known){
+        var entries=Disks(store,0);
+        known=entries.Count(d=>!String.IsNullOrEmpty(d.known));
+        if(entries.Any(d=>String.IsNullOrEmpty(d.root)||d.total<d.free||d.free<0||
+            (!String.IsNullOrEmpty(d.known)&&!d.known.StartsWith(d.root,StringComparison.OrdinalIgnoreCase))))
+            throw new InvalidDataException("Invalid store destination");
+        return entries.Length;
+    }
+}
+
 internal static partial class NativeStores160 {
     static void Check185(bool ok,string what){if(!ok)throw new InvalidDataException(what);}
     static void TestBad185(Action run){
@@ -16,6 +27,41 @@ internal static partial class NativeStores160 {
     static Title[] Fixture185(){
         return new[]{new Title("Steam","123","Faro"),new Title("GOG","123","Faro"),
             new Title("Xbox","Microsoft.Demo_abcdefghijkl3","Océano"),new Title("Epic","Demo185","Sol")};
+    }
+    // Follow the runtime lookup up to, but never including, client dispatch.
+    // One independently re-resolved product per available store is enough to
+    // exercise the real disk and protocol choices without opening storefronts.
+    static void StoreRoutes185(){
+        var installed=NativeLibrary159.StoreGames172();
+        var remote=ReadCatalog160(installed,false,true,true,true);
+        foreach(string store in new[]{"Steam","GOG","Xbox","Epic"}){
+            var entries=remote.Where(g=>g.source==store&&g.start==null).ToArray();
+            var candidates=entries.Where(CanInstall).ToArray();
+            if(store=="Epic"){
+                var unavailable=entries.Where(e=>!CanInstall(e)).ToArray();
+                var extra=unavailable.Where(IsEpicExtra178).ToArray();
+                Check185(extra.All(e=>!CurrentEpic161(e)),"Do not install an Epic supplement");
+                var toReview=unavailable.Where(e=>!IsEpicExtra178(e)).ToArray();
+                int eligible=toReview.Take(5).Count(CurrentEpic161);
+                Check185(eligible==Math.Min(5,toReview.Length),"Portable Epic ID lost before review");
+                Console.WriteLine("Epic without client destination: information only={0} other={1} eligible for Legendary review={2}. No client started.",extra.Length,toReview.Length,eligible);
+            }
+            int known,drives=ClassicInstall.Locations185(store,out known);
+            if(candidates.Length==0){
+                Console.WriteLine("SKIP {0}: {1} cards without a verified destination",store,entries.Length);
+                continue;
+            }
+            var game=candidates.First();
+            var product=Validate(game);
+            Check185(product!=null&&product.Key==game.id&&product.token==game.token&&product.source==game.source,"Revalidate "+store);
+            var destination=Target(product);
+            string scheme=store=="Steam"?"steam://install/":store=="GOG"?"goggalaxy://openGameView/":
+                store=="Xbox"?"ms-windows-store://pdp/?":"com.epicgames.launcher://apps/";
+            Check185(destination.StartsWith(scheme,StringComparison.Ordinal)&&destination.Contains(product.token)&&
+                !destination.Any(Char.IsControl)&&!String.IsNullOrWhiteSpace(Describe(game)), "Destination "+store);
+            Console.WriteLine("PASS {0}: remote={1} with store IDs={2} missing ID={3}, drives={4}, known libraries={5}, rechecked 1 destination, no install.",
+                store,entries.Length,candidates.Length,entries.Length-candidates.Length,drives,known);
+        }
     }
     static void ExportTest185(string docs,bool local){
         Directory.CreateDirectory(docs);
@@ -86,6 +132,7 @@ internal static partial class NativeStores160 {
         Check185(other.Count==0,"Cross-profile disclosure");
         File.WriteAllText(prefs,Json().Serialize(new ClassicHost.Options{seat=0}));
         if(local){
+            StoreRoutes185();
             var audit=InspectInventory183();
             Check185(audit!=null&&audit.Lost==0&&audit.rows.Length==exported.Length,"Portable comparison failed");
             Console.WriteLine("PASS portable audit, retained={0} absent={1}",audit.Retained,audit.Lost);

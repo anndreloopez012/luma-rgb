@@ -21,6 +21,14 @@ internal static partial class NativeStores160 {
             if(Library.Read().Any(g=>g.id==game.id))return false;
             lock(gate){
                 var saved=Saved().SingleOrDefault(t=>t.Key==game.id);
+                // A portable entry may be reviewed by Legendary in exactly the
+                // same way as the original local import. It cannot create an
+                // Epic Launcher URI, provide a session or authorize any install.
+                if(saved==null){
+                    var supplemental=new Dictionary<string,Title>();
+                    AddLists176(supplemental,new HashSet<string>(),"Epic");
+                    supplemental.TryGetValue(game.id,out saved);
+                }
                 return saved!=null&&saved.source==game.source&&saved.token==game.token&&saved.name==game.name&&
                     Card(saved,"","").guid==game.guid;
             }
