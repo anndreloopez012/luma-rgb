@@ -66,6 +66,7 @@ static class DesktopLab {
                 else if(suite=="recovery"){Run("--lab-library");Run("--lab-restart");}
                 else if(suite=="lists"){Run("--lab-lists");Run("--lab-lists-restart");}
                 else if(suite=="hub")Run("--lab-hub");
+                else if(suite=="parallel")Run("--lab-parallel");
                 else if(suite=="community")Run("--lab-community");
                 else if(suite=="owned")return Run("--lab-owned");
                 else{
@@ -89,7 +90,7 @@ static class DesktopLab {
             Environment.SetEnvironmentVariable("LUMA_LAB_COOP",new DirectoryInfo(folder).Name);
             return Run("--lab-"+args[0]);
         }
-        if(args.Length>1||args.Length==1&&Array.IndexOf(new[]{"public","controllers","community","owned","hub","recovery","lists"},args[0])<0||File.Exists("report.log")||Directory.Exists("Preview")&&(args.Length!=1||args[0]!="recovery"))return 2;
+        if(args.Length>1||args.Length==1&&Array.IndexOf(new[]{"public","controllers","community","owned","hub","recovery","lists","parallel"},args[0])<0||File.Exists("report.log")||Directory.Exists("Preview")&&(args.Length!=1||(args[0]!="recovery"&&args[0]!="parallel")))return 2;
         var old=Desktop();var name="LumaLab"+Guid.NewGuid().ToString("N");
         var desk=CreateDesktop(name,null,IntPtr.Zero,0,0x000F01FF,IntPtr.Zero);
         if(desk==IntPtr.Zero)throw new Win32Exception();
@@ -100,6 +101,10 @@ static class DesktopLab {
                 Environment.SetEnvironmentVariable("LUMA_LAB_XBOX_CATALOG_ROOT",Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
             foreach(string v in new[]{"TEMP","TMP","USERPROFILE","APPDATA","LOCALAPPDATA"})
                 Environment.SetEnvironmentVariable(v,Directory.CreateDirectory(Path.Combine(folder,"scratch",v)).FullName);
+            if(args.Length==1&&args[0]=="parallel"){
+                var local=Path.Combine(folder,"scratch","USERPROFILE","AppData","Local");
+                Environment.SetEnvironmentVariable("LOCALAPPDATA",Directory.CreateDirectory(local).FullName);
+            }
             string exe=typeof(DesktopLab).Assembly.Location;
             var start=new Start{size=Marshal.SizeOf(typeof(Start)),desktop=name};
             Child task;
