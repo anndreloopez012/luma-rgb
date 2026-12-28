@@ -32,6 +32,9 @@ partial class Luz {
         return new HubServer.Layout{panels=new List<HubServer.Pad>{p},favorites=new List<string>()};
     }
     internal static void Atomic60(string path,string json){
+#if LUMA_PARITY
+        Smart115.Atomic(path,json);
+#else
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{
@@ -39,6 +42,7 @@ partial class Luz {
             if(File.Exists(path))File.Replace(tmp,path,null);
             else File.Move(tmp,path);
         }finally{if(File.Exists(tmp))File.Delete(tmp);}
+#endif
     }
     internal static int SaveLocal60(string path,HubServer.Layout x){
         if(!HubServer.Valid(x))return 400;

@@ -52,7 +52,19 @@ partial class Luz {
         if((undo??target).library181==null)return;
         ValidateLibrary181(target);
         if(undo!=null)ValidateLibrary181(undo);
-        // Write preferences last, after all of the referenced seats.
+        // Preflight all rollback targets first. A late conflict must not
+        // remove unrelated progress from the preceding player slots.
+        if(undo!=null){
+            for(int slot=0;slot<Slots181;slot++){
+                string after=undo.library181[slot];
+                if(after==null)continue;
+                string before=target.library181==null?null:target.library181[slot];
+                string actual=ReadText119(LibraryPath181(root,slot),Limit181(slot));
+                if(actual!=before&&actual!=after)throw new IOException("El jugador cambió después de la copia.");
+            }
+        }
+        // Write preferences last, after all of the referenced seats. Recheck
+        // each file in case another process modified it since the preflight.
         for(int n=1;n<=Slots181;n++){
             int i=n%Slots181;
             string value=target.library181==null?null:target.library181[i];
@@ -95,8 +107,23 @@ partial class Luz {
         try{RestoreLibrary181(root,empty,restore);}catch(IOException){refused=true;}
         check(refused&&File.ReadAllText(path)==restore.library181[2],"preserve concurrent edits on rollback");
         Atomic60(path,restore.library181[1]);
+        string last=LibraryPath181(root,Slots181-1);
+        Atomic60(last,restore.library181[9]);refused=false;
+        try{RestoreLibrary181(root,empty,restore);}catch(IOException){refused=true;}
+        check(refused&&File.ReadAllText(path)==restore.library181[1]&&File.ReadAllText(last)==restore.library181[9],
+            "late collection conflict preserves the first player");
+        Atomic60(last,restore.library181[Slots181-1]);
         RestoreLibrary181(root,empty,restore);
         check(!Directory.EnumerateFiles(Path.GetDirectoryName(path)).Any(),"return to uninitialized native library");
+        // Exercise actual .NET Framework writes in a deeper installation.
+        string parent=Path.GetDirectoryName(path);
+        if(parent.Length<=234){
+            string deep=Path.Combine(parent,new string('d',235-parent.Length));
+            string leaf=Path.Combine(deep,"collections-8.json");
+            Atomic60(leaf,"initial");Smart115.Atomic(leaf,"replaced");
+            check(File.ReadAllText(leaf)=="replaced"&&Directory.GetFiles(deep).Length==1,
+                "short sibling for create and replace near Windows path limit");
+        }
         Console.WriteLine("PASS 181 native player backups: 17 files, version compatibility, validation, conflict and rollback");
     }
 }

@@ -57,12 +57,20 @@ internal static class Smart115 {
         Atomic(Path.Combine(folder,"smart115.json"),new JavaScriptSerializer().Serialize(b));
     }
     internal static void Atomic(string path,string content){
-        Directory.CreateDirectory(Path.GetDirectoryName(path));
-        string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+        string dir=Path.GetDirectoryName(path);
+        Directory.CreateDirectory(dir);
+        // A valid destination near MAX_PATH may have no space left for a
+        // GUID suffix. Use a short sibling, exclusively created by this call.
+        string tmp=Path.Combine(dir,Path.GetRandomFileName());
+        bool owned=false;
         try{
-            File.WriteAllText(tmp,content,new UTF8Encoding(false));
+            using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                owned=true;
+                using(var writer=new StreamWriter(f,new UTF8Encoding(false)))writer.Write(content);
+            }
             if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);
-        }finally{if(File.Exists(tmp))File.Delete(tmp);}
+            owned=false;
+        }finally{if(owned&&File.Exists(tmp))File.Delete(tmp);}
     }
     internal static string[] ConsoleGames(string name){
         try{
