@@ -17,10 +17,13 @@ internal sealed class AudioProfiles113 : IDisposable {
     internal sealed class Scene {
         public string id="",name="",main="";
         public string[] targets=new string[0];
+        public bool rememberLevels;
+        public Dictionary<string,int> levels=new Dictionary<string,int>();
         public Rule[] rules=new Rule[0];
         public Dsp115.Settings dsp=new Dsp115.Settings();
         public Scene Copy(){
             return new Scene{id=id,name=name,main=main,targets=targets.ToArray(),dsp=dsp.Copy(),
+                rememberLevels=rememberLevels,levels=new Dictionary<string,int>(levels),
                 rules=rules.Select(a=>new Rule{key=a.key,name=a.name,target=a.target,roles=a.roles}).ToArray()};
         }
     }
@@ -50,10 +53,11 @@ internal sealed class AudioProfiles113 : IDisposable {
     internal string LastSelection {get{return manual;}}
     volatile View view=new View();
     Action next;
+    readonly Dictionary<string,Fader183> faders=new Dictionary<string,Fader183>();
     Store store=new Store();
     MirrorAudio113.Endpoint[] outputs=new MirrorAudio113.Endpoint[0];
     AppAudio113.App[] apps=new AppAudio113.App[0];
-    string lastConfig="",lastPayload="",message="",routeWarning="";
+    string lastConfig="",lastPayload="",message="",routeWarning="",levelWarning="";
     long lastRead=DateTime.UtcNow.Ticks,writeAt;
     bool pending,warning;
     string missingMain="";
@@ -113,6 +117,8 @@ internal sealed class AudioProfiles113 : IDisposable {
         return s!=null&&s.dsp!=null&&s.dsp.Valid()&&Custom(s.id)&&!String.IsNullOrWhiteSpace(s.name)&&s.name==Clean(s.name,24)&&
             s.main!=null&&s.main.Length<512&&s.targets!=null&&s.targets.Length<=64&&
             s.targets.All(t=>!String.IsNullOrEmpty(t)&&t!=s.main&&t.Length<512)&&s.targets.Distinct().Count()==s.targets.Length&&
+            s.levels!=null&&(s.rememberLevels||s.levels.Count==0)&&s.levels.Count<=65&&
+            s.levels.All(p=>p.Value>=0&&p.Value<=100&&p.Key!=""&&(p.Key==s.main||s.targets.Contains(p.Key)))&&
             s.rules!=null&&s.rules.Length<=128&&s.rules.All(ValidRule)&&s.rules.Select(r=>r.key).Distinct().Count()==s.rules.Length;
     }
     static void Atomic(string path,string text){
@@ -146,6 +152,40 @@ internal sealed class AudioProfiles113 : IDisposable {
         wake.Set();return true;
     }
     internal void Refresh(){wake.Set();}
+    // Compress a drag into one write per device and worker pass. A succession
+    // of relative steps must still clamp at either boundary before reversing.
+    sealed class Fader183 {
+        int lo,hi=100,shift;
+        bool? silent;
+        bool flip,hasVolume;
+        static int Limit(int n){return Math.Min(100,Math.Max(0,n));}
+        internal void Set(int n){lo=hi=n;shift=0;hasVolume=true;}
+        internal void Step(int n){
+            lo=Limit(lo+n);hi=Limit(hi+n);shift=lo==hi?0:shift+n;hasVolume=true;
+        }
+        internal void Silence(bool value){silent=value;flip=false;}
+        internal void Flip(){flip=!flip;}
+        internal bool Apply(string id){
+            Func<int,int> level=null;
+            Func<bool,bool> mute=null;
+            if(hasVolume)level=n=>Math.Max(lo,Math.Min(hi,n+shift));
+            if(silent.HasValue||flip)mute=m=>(silent??m)^flip;
+            return level==null&&mute==null||MirrorAudio113.ChangeLevel(id,level,mute);
+        }
+    }
+    bool Fader(string id,Action<Fader183> edit){
+        if(String.IsNullOrEmpty(id)||!view.outputs.Any(d=>d.Id==id&&d.Volume>=0))return false;
+        lock(gate){
+            if(stop)return false;
+            Fader183 f;
+            if(!faders.TryGetValue(id,out f))faders.Add(id,f=new Fader183());
+            edit(f);wake.Set();return true;
+        }
+    }
+    internal bool SetVolume(string id,int percent){return percent>=0&&percent<=100&&Fader(id,f=>f.Set(percent));}
+    internal bool AdjustVolume(string id,int delta){return delta>=-100&&delta<=100&&Fader(id,f=>f.Step(delta));}
+    internal bool SetMuted(string id,bool muted){return Fader(id,f=>f.Silence(muted));}
+    internal bool ToggleMuted(string id){return Fader(id,f=>f.Flip());}
     internal void Select(string id){Queue(()=>Activate(id,null));}
     internal bool SelectAutomatic(string id){
         var state=view;
@@ -169,7 +209,7 @@ internal sealed class AudioProfiles113 : IDisposable {
             Notice("Perfil eliminado.",false);
         });
     }
-    void Notice(string msg,bool error){message=msg;warning=error;missingMain="";}
+    void Notice(string msg,bool error){message=msg;warning=error;missingMain="";levelWarning="";}
     bool Known(string endpoint){return endpoint==""||outputs.Any(e=>e.Id==endpoint);}
     void Scan(){
         outputs=MirrorAudio113.Enumerate()??new MirrorAudio113.Endpoint[0];
@@ -227,6 +267,21 @@ internal sealed class AudioProfiles113 : IDisposable {
     void Activate(string id,Scene edited,bool automatic=false){
         var target=edited??Find(id);
         if(target==null){Notice("Ese perfil ya no está disponible.",true);return;}
+        if(edited!=null){
+            // A deliberate save captures only the outputs in this mix.
+            // Retain an unplugged target's existing value until deselected.
+            var prior=store.saved.FirstOrDefault(p=>p.id==id);
+            edited.levels.Clear();
+            if(edited.rememberLevels&&edited.targets!=null){
+                foreach(var channel in edited.targets.Concat(new[]{edited.main})){
+                    if(String.IsNullOrEmpty(channel))continue;
+                    var output=outputs.FirstOrDefault(d=>d.Id==channel);
+                    int saved;
+                    if(output!=null&&output.Volume>=0)edited.levels[channel]=output.Volume;
+                    else if(prior!=null&&prior.levels.TryGetValue(channel,out saved))edited.levels[channel]=saved;
+                }
+            }
+        }
         if(edited!=null&&(!Valid(edited)||store.saved.Length>=24&&!store.saved.Any(p=>p.id==id))){
             Notice("Usa un nombre de hasta 24 caracteres. El límite es de 24 perfiles.",true);return;
         }
@@ -243,7 +298,17 @@ internal sealed class AudioProfiles113 : IDisposable {
         var nextStore=new Store{saved=old.saved,active=id,lastManual=automatic?manual:id,restore=id=="system"?"":old.active=="system"?original:old.restore,restoreConsole=id=="system"?"":old.active=="system"?priorConsole:old.restoreConsole,defaults=baseline};
         if(edited!=null)nextStore.saved=old.saved.Where(p=>p.id!=id).Concat(new[]{edited}).ToArray();
         bool changed=false;
+        var lowered=new Dictionary<string,int>();
         try{
+            // Apply quieter levels before the first sample can be sent to
+            // a newly selected speaker. Automation may only lower volume.
+            if(edited==null&&target.rememberLevels)foreach(var pair in target.levels){
+                if(!Known(pair.Key))continue;
+                if(!MirrorAudio113.ChangeLevel(pair.Key,n=>{
+                    if(pair.Value<n)lowered[pair.Key]=n;
+                    return Math.Min(n,pair.Value);
+                },null))throw new InvalidOperationException("No se pudo ajustar el volumen de una salida.");
+            }
             string right=id=="system"&&old.restoreConsole!=""&&Known(old.restoreConsole)?old.restoreConsole:target.main;
             if(target.main!=""&&(target.main!=original||right!=priorConsole)){
                 ConfigureMirror(null);
@@ -256,6 +321,13 @@ internal sealed class AudioProfiles113 : IDisposable {
             Save();
             if(!automatic){manual=id;Interlocked.Increment(ref revision);}
             Notice(target.name+" activo",false);
+            // Only a direct selection of a saved profile can raise levels.
+            // Reconciliation, startup and hotplug never replay saved gains.
+            if(!automatic&&edited==null&&target.rememberLevels)foreach(var pair in target.levels){
+                if(Known(pair.Key)&&!lowered.ContainsKey(pair.Key)&&
+                   !MirrorAudio113.ChangeLevel(pair.Key,n=>pair.Value,null))
+                    Notice("Perfil activo. No se pudo ajustar el volumen de una salida.",true);
+            }
         }catch(Exception ex){
             store=old;
             try{
@@ -263,6 +335,8 @@ internal sealed class AudioProfiles113 : IDisposable {
                 if(changed&&original!="")MirrorAudio113.RestoreDefault(original,priorConsole);
                 if(baseline.Length>0)AppAudio113.RestoreProfile(Routes(baseline,previous));
                 ConfigureMirror(previous);
+                foreach(var pair in lowered)
+                    MirrorAudio113.ChangeLevel(pair.Key,n=>n==target.levels[pair.Key]?pair.Value:n,null);
             }catch{}
             Notice(ex is InvalidOperationException?Clean(ex.Message,130):"No se pudo activar el perfil. Revisa la configuración de Windows.",true);
         }
@@ -325,9 +399,9 @@ internal sealed class AudioProfiles113 : IDisposable {
         if(scene.targets.Any(id=>!Known(id)))routeWarning="Una salida está desconectada. Se recuperará al volver.";
     }
     void SnapshotNow(){
-        string text=warning?message:routeWarning!=""?routeWarning:lastConfig!=""?mirror.Status:message;
+        string text=warning?message:levelWarning!=""?levelWarning:routeWarning!=""?routeWarning:lastConfig!=""?mirror.Status:message;
         view=new View{outputs=outputs,apps=apps,profiles=Choices(store,outputs),active=store.active,
-            message=text,warning=warning||routeWarning!=""||lastConfig!=""&&!mirror.Running,playing=mirror.ActiveCount,links=mirror.Links};
+            message=text,warning=warning||levelWarning!=""||routeWarning!=""||lastConfig!=""&&!mirror.Running,playing=mirror.ActiveCount,links=mirror.Links};
     }
     void Run(){
         try{
@@ -335,19 +409,27 @@ internal sealed class AudioProfiles113 : IDisposable {
             DateTime refresh=DateTime.MinValue;
             while(!stop){
                 Action job;
-                lock(gate){job=next;next=null;}
+                KeyValuePair<string,Fader183>[] edits=null;
+                lock(gate){
+                    job=next;next=null;
+                    if(faders.Count>0){edits=faders.ToArray();faders.Clear();}
+                }
                 try{
-                    if(job!=null||DateTime.UtcNow>=refresh){
+                    bool failed=false;
+                    if(edits!=null)foreach(var pair in edits)if(!pair.Value.Apply(pair.Key))failed=true;
+                    bool scan=job!=null||DateTime.UtcNow>=refresh;
+                    if(scan){
                         Scan();
                         if(job!=null){job();Scan();}
                         else Reconcile();
                         refresh=DateTime.UtcNow.AddSeconds(visible?2:store.active=="system"&&!pending?12:5);
-                        SnapshotNow();
-                    }else if(lastConfig!="")SnapshotNow();
+                    }else if(edits!=null)outputs=MirrorAudio113.Enumerate()??new MirrorAudio113.Endpoint[0];
+                    if(edits!=null)levelWarning=failed?"No se pudo ajustar el volumen. Revisa la conexión de la salida.":"";
+                    if(scan||edits!=null||lastConfig!="")SnapshotNow();
                     Share();
                 }catch(Exception){Notice("No se pudo consultar el audio de Windows.",true);SnapshotNow();refresh=DateTime.UtcNow.AddSeconds(5);}
                 finally{if(job!=null)busy=false;}
-                if(wake.WaitOne(430))refresh=DateTime.MinValue;
+                if(wake.WaitOne(430)){lock(gate){if(faders.Count==0)refresh=DateTime.MinValue;}}
             }
         }finally{try{mirror.Dispose();}catch{}}
     }

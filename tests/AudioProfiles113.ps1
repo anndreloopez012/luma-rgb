@@ -24,12 +24,25 @@ using Mirror = MirrorAudio113;
 using Mixer = AppAudio113;
 
 internal sealed class MirrorAudio113 : IDisposable {
-    internal sealed class Endpoint { public string Id,Name; public bool Default,Console; }
+    internal sealed class Endpoint { public string Id,Name; public bool Default,Console,Muted; public int Volume; }
+    internal static volatile int SpeakerLevel=55,PhoneLevel=70;
+    internal static volatile bool Silent=false;
+    internal static bool ChangeLevel(string id,Func<int,int> volume,Func<bool,bool> mute){
+        if(id=="speakers"){
+            if(volume!=null)SpeakerLevel=volume(SpeakerLevel);
+            if(mute!=null)Silent=mute(Silent);
+            return true;
+        }
+        if(id!="phones"||!Online)return false;
+        if(volume!=null)PhoneLevel=volume(PhoneLevel);
+        return true;
+    }
     internal static volatile bool Online=true, FailDefault=false, FailMirror=false;
     internal static volatile string Media="speakers", Home="phones", Copies="";
     internal static Endpoint[] Enumerate() {
         return new[]{"speakers","phones","virtual"}.Where(x=>Online||x!="phones")
             .Select(x=>new Endpoint {Id=x,Name=x=="virtual"?"Steam Streaming Speakers":x,
+                Volume=x=="speakers"?SpeakerLevel:x=="phones"?PhoneLevel:-1,Muted=x=="speakers"&&Silent,
                 Default=x==Media,Console=x==Home}).ToArray();
     }
     internal static bool SetDefault(string id) { return RestoreDefault(id,id); }
@@ -174,6 +187,75 @@ internal static class TestProfiles {
             Check(Mirror.Home=="phones"&&Mirror.Media=="speakers","system after direct output");
         }
     }
+    static void Levels(string dir){
+        string path=Path.Combine(dir,"levels.json");
+        var s=NewProfile("Noche");
+        s.rules=new Hub.Rule[0];s.rememberLevels=true;
+        var invalid=s.Copy();
+        invalid.levels.Add("virtual",15);
+        Check(!Hub.Valid(invalid)&&s.levels.Count==0,"reject unrelated output and deep copy");
+        invalid=s.Copy();invalid.levels.Add("speakers",101);
+        Check(!Hub.Valid(invalid),"reject high volume");
+        invalid.levels["speakers"]=-1;
+        Check(!Hub.Valid(invalid),"reject negative volume");
+        invalid.levels["speakers"]=20;invalid.rememberLevels=false;
+        Check(!Hub.Valid(invalid),"levels require opt-in");
+        Mirror.Media="speakers";Mirror.Home="phones";Mirror.Online=true;
+        using(var h=new Hub(path,"")){
+            Wait(()=>h.Snapshot.outputs.Length==3,"level scan");
+            Check(!h.SetVolume("absent",50)&&!h.SetMuted("virtual",true)&&!h.AdjustVolume("phones",101)
+                  &&!h.SetVolume("phones",-1)&&!h.SetVolume("speakers",101),"reject unknown, unavailable and invalid levels");
+            Check(h.SetMuted("speakers",true)&&h.SetVolume("speakers",14),"mute and lower");
+            Wait(()=>h.Snapshot.outputs.Any(x=>x.Id=="speakers"&&x.Volume==14&&x.Muted),"muted speaker");
+            Check(Mirror.PhoneLevel==70&&Mirror.Media=="speakers"&&Mirror.Copies=="","other output and routes unchanged");
+            for(int i=0;i<80;i++)if(!h.AdjustVolume("phones",1))throw new Exception("step rejected");
+            h.AdjustVolume("phones",-24);
+            for(int i=97;i>=12;i--)if(!h.SetVolume("speakers",i))throw new Exception("drag rejected");
+            h.ToggleMuted("speakers");h.ToggleMuted("speakers");
+            Job(h,()=>h.Commit(s),"save post-drag levels");
+            Check(Mirror.Silent&&Mirror.SpeakerLevel==12&&Mirror.PhoneLevel==76,"rapid steps clamp before reverse, mute parity");
+            var saved=Disk(path).saved.Single();
+            Check(saved.rememberLevels&&saved.levels.Count==2&&saved.levels["phones"]==76&&saved.levels["speakers"]==12,
+                "saved selected outputs at last committed levels");
+            Check(Hub.Encode(h.Snapshot).Contains(s.id+"\tNoche\t2 salidas\t1"),"widget selection protocol unchanged");
+            h.SetVolume("speakers",90);h.SetVolume("phones",20);
+            Job(h,()=>h.Select("all"),"all preserves levels");
+            Check(Mirror.SpeakerLevel==90&&Mirror.PhoneLevel==20&&Mirror.Silent,"no built-in gains");
+            long revision=h.ManualRevision;
+            Job(h,()=>Check(h.SelectAutomatic(s.id),"smart activation"),"activate quietly");
+            Check(Mirror.SpeakerLevel==12&&Mirror.PhoneLevel==20&&Mirror.Silent&&revision==h.ManualRevision,
+                "automatic profile cannot raise volume or unmute");
+            Job(h,()=>h.Select(s.id),"explicit profile");
+            Check(Mirror.SpeakerLevel==12&&Mirror.PhoneLevel==76&&Mirror.Silent,"restore exact levels by request");
+            Job(h,()=>h.Select("system"),"restore");
+            Mirror.SpeakerLevel=45;Mirror.PhoneLevel=80;Mirror.FailMirror=true;
+            Job(h,()=>h.Select(s.id),"failed mirror rollback");
+            Check(h.Snapshot.warning&&Mirror.SpeakerLevel==45&&Mirror.PhoneLevel==80&&Mirror.Silent,"restore levels on failed routing");
+            Job(h,()=>h.Select(s.id),"reactivate");
+            h.SetVolume("phones",9);
+            Wait(()=>h.Snapshot.outputs.Any(o=>o.Id=="phones"&&o.Volume==9),"manual trim");
+        }
+        using(var h=new Hub(path,"")){
+            Wait(()=>h.Snapshot.active==s.id&&h.Snapshot.playing==1,"reload levels");
+            Check(Mirror.PhoneLevel==9&&Mirror.Silent,"restart respects externally adjusted levels");
+            Mirror.Online=false;h.Refresh();
+            Wait(()=>h.Snapshot.warning&&h.Snapshot.outputs.Length==2,"unplug main");
+            Check(!h.SetVolume("phones",80),"offline fader rejected");
+            Mirror.PhoneLevel=5;Mirror.Online=true;h.Refresh();
+            Wait(()=>h.Snapshot.playing==1&&!h.Snapshot.warning,"reconnect");
+            Check(Mirror.PhoneLevel==5&&Mirror.Silent,"reconnect never raises or unmutes");
+            s.targets=new string[0];
+            Job(h,()=>h.Commit(s),"remove secondary");
+            Check(Disk(path).saved.Single().levels.Keys.SequenceEqual(new[]{"phones"}),"removed speaker level deleted");
+            s.rememberLevels=false;
+            Job(h,()=>h.Commit(s),"disable");
+            Check(!Disk(path).saved.Single().rememberLevels&&Disk(path).saved.Single().levels.Count==0,"remove opt-in");
+            Mirror.PhoneLevel=33;
+            Job(h,()=>h.Select(s.id),"profile without levels");
+            Check(Mirror.PhoneLevel==33,"no gain after opt-out");
+            Job(h,()=>h.Select("system"),"restore normal");
+        }
+    }
     static void Run(string dir) {
         string path=Path.Combine(dir,"testing.json");
         var p=NewProfile("Salón");
@@ -264,10 +346,12 @@ internal static class TestProfiles {
         }
         LateApps(dir,p,later);
         MultiApp(dir,p,later);
+        Levels(dir);
         File.WriteAllText(path,@"{""active"":""all"",""saved"":[{""id"":""aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"",""name"":""Studio"",""main"":""speakers""}]}");
         using(var h=new Hub(path,"")){
             Wait(()=>h.Snapshot.active=="all"&&h.LastSelection=="all","legacy 11.3 manual id");
             Check(h.Snapshot.profiles.Single(v=>v.name=="Studio").dsp.Selected==0,"legacy profile flat");
+            Check(!h.Snapshot.profiles.Single(v=>v.name=="Studio").rememberLevels,"legacy profile leaves volumes alone");
         }
         File.WriteAllText(path,"{broken");
         using(var h=new Hub(path,"")){

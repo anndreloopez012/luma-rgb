@@ -17,6 +17,10 @@ internal sealed class MirrorAudio113 : IDisposable
         public bool Default { get; set; }
         public bool Console { get; set; }
         public bool Communications { get; set; }
+        // A driver may expose a playback path without a master level control.
+        // Never present that case as zero volume or remove it from the list.
+        public int Volume = -1;
+        public bool Muted;
     }
 
     static readonly StringComparer ById = StringComparer.OrdinalIgnoreCase;
@@ -43,8 +47,16 @@ internal sealed class MirrorAudio113 : IDisposable
                         try
                         {
                             string id = device.ID;
-                            result.Add(new Endpoint { Id = id, Name = device.FriendlyName,
-                                Default = ById.Equals(id, main), Console = ById.Equals(id, console), Communications = ById.Equals(id, call) });
+                            var row = new Endpoint { Id = id, Name = device.FriendlyName,
+                                Default = ById.Equals(id, main), Console = ById.Equals(id, console), Communications = ById.Equals(id, call) };
+                            result.Add(row);
+                            try
+                            {
+                                var level = device.AudioEndpointVolume;
+                                row.Muted = level.Mute;
+                                row.Volume = Percent183(level.MasterVolumeLevelScalar);
+                            }
+                            catch (Exception ex) { Debug.WriteLine(ex.GetType().Name); }
                         }
                         catch (COMException) { } // May be unplugged mid-enumeration.
                     }
@@ -57,6 +69,48 @@ internal sealed class MirrorAudio113 : IDisposable
             return rank != 0 ? rank : StringComparer.CurrentCultureIgnoreCase.Compare(a.Name, b.Name);
         });
         return result.ToArray();
+    }
+
+    static int Percent183(float scalar)
+    {
+        return scalar >= 0 && scalar <= 1 ? (int)Math.Round(scalar * 100) : -1;
+    }
+
+    // Resolve again on the MTA worker. Never fall back to the Windows
+    // default if a headset vanished while the user was dragging its slider.
+    internal static bool ChangeLevel(string id, Func<int,int> volume, Func<bool,bool> mute)
+    {
+        if (String.IsNullOrEmpty(id) || id.Length >= 512 || id.IndexOf('\0') >= 0 ||
+            (volume == null && mute == null)) return false;
+        try
+        {
+            using (var devices = new MMDeviceEnumerator())
+            using (var device = devices.GetDevice(id))
+            {
+                if (device == null || device.State != DeviceState.Active ||
+                    device.DataFlow != DataFlow.Render || !ById.Equals(device.ID, id)) return false;
+                var level = device.AudioEndpointVolume;
+                bool silent = level.Mute;
+                if (volume != null)
+                {
+                    int current = Percent183(level.MasterVolumeLevelScalar);
+                    if (current < 0) return false;
+                    int target = volume(current);
+                    if (target < 0 || target > 100) return false;
+                    if (current != target) level.MasterVolumeLevelScalar = target / 100f;
+                }
+                // Some drivers clear mute as a side effect of a level change.
+                // Only an explicit unmute request may enable a muted output.
+                if (mute != null || silent)
+                {
+                    bool wanted = mute == null || mute(silent);
+                    if (level.Mute != wanted) level.Mute = wanted;
+                    if (level.Mute != wanted) return false;
+                }
+                return true;
+            }
+        }
+        catch (Exception ex) { Debug.WriteLine(ex.GetType().Name); return false; }
     }
 
     // Undocumented shell interface. Limit use to explicitly requested changes.

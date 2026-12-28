@@ -88,7 +88,13 @@ class MirrorCheck
 #if SYNTHETIC
             Graph();
 #else
-            if (args.Length==1) Console.WriteLine("Read-only render endpoints: "+MirrorAudio113.Enumerate().Length);
+            if (args.Length==1&&args[0]=="read-only")
+            {
+                var endpoints=MirrorAudio113.Enumerate();
+                int readable=Array.FindAll(endpoints,o=>o.Volume>=0&&o.Volume<=100).Length;
+                Console.WriteLine("Read-only render endpoints: {0}, level and mute available: {1}, unavailable: {2}",
+                    endpoints.Length,readable,endpoints.Length-readable);
+            }
 #endif
             Console.WriteLine("PASS role selection, rollback and recapture prevention");
             return 0;
@@ -105,6 +111,17 @@ class MirrorCheck
     {
         var all = MirrorAudio113.Enumerate();
         Check(all.Length==3 && all[0].Default && all[0].Console && all[2].Communications,"roles");
+        Check(all[0].Volume==50&&!all[0].Muted&&all[1].Volume==79&&all[1].Muted,"read individual levels");
+        Check(MirrorAudio113.ChangeLevel("B",n=>n-19,null),"set one level");
+        Check(Fake.Levels[1].Mute&&Math.Abs(Fake.Levels[1].MasterVolumeLevelScalar-.60f)<.001f&&
+            Fake.Levels[0].MasterVolumeLevelScalar==.5f,"isolated gain, preserve mute");
+        Check(MirrorAudio113.ChangeLevel("B",null,silent=>!silent)&&!Fake.Levels[1].Mute,"unmute");
+        Check(!MirrorAudio113.ChangeLevel("A",n=>-1,null)&&!MirrorAudio113.ChangeLevel("C",n=>101,null),"bounds");
+        Fake.DeviceB=false;
+        Check(!MirrorAudio113.ChangeLevel("B",n=>95,null)&&Fake.Levels[0].MasterVolumeLevelScalar==.5f,
+            "unplugged output never redirected to primary");
+        Fake.DeviceB=true;
+        Console.WriteLine("PASS endpoint lookup, scalar conversion, mute and hotplug");
         var m = new MirrorAudio113();
         try
         {
@@ -161,6 +178,7 @@ namespace NAudio.CoreAudioApi
     public enum AudioClientBufferFlags { None, Silent }
     public static class Fake
     {
+        public static AudioEndpointVolume[] Levels={new AudioEndpointVolume(.50f),new AudioEndpointVolume(.79f){Mute=true},new AudioEndpointVolume(.30f)};
         public static volatile string Primary="A";
         public static volatile bool DeviceB=true;
         public static int InUse,Failures,PrimeB,PrimeC;
@@ -187,10 +205,18 @@ namespace NAudio.CoreAudioApi
             return new[]{ GetDevice("A"), GetDevice("B"), GetDevice("C") };
         }
     }
+    public class AudioEndpointVolume
+    {
+        public bool Mute;
+        float level;
+        public AudioEndpointVolume(float n){level=n;}
+        public float MasterVolumeLevelScalar {get{return level;}set{level=value;Mute=false;}}
+    }
     public class MMDevice : IDisposable
     {
         public string ID;
         public string FriendlyName {get{return ID;}}
+        public AudioEndpointVolume AudioEndpointVolume {get{return Fake.Levels[ID[0]-'A'];}}
         public DeviceState State {get{return ID=="B"&&!Fake.DeviceB ? DeviceState.Offline : DeviceState.Active;}}
         public DataFlow DataFlow {get{return DataFlow.Render;}}
         public AudioClient AudioClient {get{return new AudioClient(ID);}}
