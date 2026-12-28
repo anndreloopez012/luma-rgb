@@ -79,6 +79,7 @@ partial class Luz {
                 m.Navigate(Keys.Left);m.Navigate(Keys.Right);
                 check(!clicked&&m.entries[m.selected].id=="mic","Las flechas nunca encienden el micro");
                 m.Navigate(Keys.Enter);check(clicked,"Activación del micrófono solo con confirmación");
+                m.TestAudio183(check);
                 foreach(string side in new[]{"audio","lights","pad","hud"}){
                     m.Choose(m.entries.FindIndex(x=>x.id==side));
                     m.Navigate(Keys.Enter);m.Inspect(check,side);
@@ -89,6 +90,73 @@ partial class Luz {
                 m.Navigate(Keys.PageUp);m.Navigate(Keys.Escape);
                 check(!m.RightSide&&m.ending&&m.restore,"LB y B devuelven al juego");
             }
+        }
+        internal void TestAudio183(Action<bool,string> check){
+            var store=new AudioProfiles113.Store{saved=Enumerable.Range(1,11).Select(i=>new AudioProfiles113.Scene{
+                id=i.ToString("x32"),name="Mezcla de salón "+i,main="speakers",targets=new[]{"tv"}}).ToArray()};
+            var outputs=new[]{
+                new MirrorAudio113.Endpoint{Id="tv",Name="Televisor",Volume=22},
+                new MirrorAudio113.Endpoint{Id="phones",Name="Auriculares (Aurora Pro)",Muted=true,Volume=42},
+                new MirrorAudio113.Endpoint{Id="speakers",Name="Altavoces (Realtek Audio)",Default=true,Volume=61},
+                new MirrorAudio113.Endpoint{Id="steam",Name="Steam Streaming Speakers",Volume=95}
+            };
+            audio183=new AudioProfiles113.View{outputs=outputs,profiles=AudioProfiles113.Choices(store,outputs),
+                active="all",links=new[]{new Dsp115.Link("tv",10,20,false),new Dsp115.Link("phones",15,15,false)}};
+            Choose(entries.FindIndex(x=>x.id=="audio"));Navigate(Keys.Enter);
+            check(entries.Count(x=>x.output!=null)==3&&entries.All(x=>x.output!=outputs[3])&&
+                entries.Single(x=>x.id=="audio.all").active,"Audio muestra cada salida física y Todas");
+            check(entries.Single(x=>x.output==outputs[2]).sub=="Principal"&&entries.Single(x=>x.output==outputs[0]).sub=="Copia",
+                "Distinguir salida principal y copia activa");
+            Inspect(check,"mezcla183");
+            Choose(entries.FindIndex(x=>x.output==outputs[0]));
+            int delta=0;
+            entries[selected].adjust=n=>delta=n;
+            Navigate(Keys.Left);
+            check(delta==-1&&entries[selected].output==outputs[0]&&page=="audio","El volumen no cambia el destino");
+            entries[selected].adjust=n=>delta=n;
+            Navigate(Keys.Right);
+            check(delta==1&&entries[selected].output==outputs[0]&&page=="audio","Derecha conserva la salida y el panel");
+            Navigate(Keys.Y);
+            check(entries[selected].output==outputs[0]&&page=="audio","Silencio individual conserva el foco");
+            var at=new PointF(audioX183+audioWidth183/2,First+selected*Pitch+(Pitch-7)/2+12);
+            check(AudioHit183(at,selected)&&entries[selected].output==outputs[0],"La barra ajusta su propia salida");
+            check(AudioHit183(new PointF(54,at.Y),selected)&&entries[selected].output==outputs[0],"El icono controla el silencio sin elegir la salida");
+            bool chosen=false;
+            entries[selected].run=()=>chosen=true;Navigate(Keys.Enter);
+            check(chosen&&entries[selected].output==outputs[0],"A selecciona solo el dispositivo indicado");
+            Choose(entries.FindIndex(x=>x.id=="audio.all"));chosen=false;
+            entries[selected].run=()=>chosen=true;Navigate(Keys.Enter);
+            check(chosen&&entries[selected].id=="audio.all","Confirmar Todas mantiene abiertas las salidas");
+            Choose(entries.FindIndex(x=>x.id=="audioProfiles"));Navigate(Keys.Enter);
+            check(page=="audioProfiles"&&entries.Any(x=>x.id=="audio.system"),"Seguir Windows disponible en Perfiles");
+            Inspect(check,"audio-perfiles183");
+            Choose(entries.FindIndex(x=>x.id=="moreProfiles"));Navigate(Keys.Enter);
+            check(entries[0].title==store.saved[5].name,"Avanzar a los perfiles restantes");
+            Navigate(Keys.Escape);
+            check(page=="audio"&&entries[selected].id=="audioProfiles","B regresa a la selección de salidas");
+            var extra=Enumerable.Range(0,6).Select(i=>new MirrorAudio113.Endpoint{Id="headset"+i,
+                Name="Auriculares (Dispositivo de alta fidelidad)",Volume=i==2?-1:i*20}).ToArray();
+            audio183.outputs=outputs.Concat(extra).ToArray();audio183.profiles=AudioProfiles113.Choices(store,audio183.outputs);
+            audio183.active="system";
+            Populate("");Inspect(check,"audio-varios183");
+            var ids=entries.Where(e=>e.output!=null).Select(e=>e.output.Id).ToList();
+            for(int p=0;p<2;p++){
+                Choose(entries.FindIndex(x=>x.id=="moreOutputs"));Navigate(Keys.Enter);
+                ids.AddRange(entries.Where(e=>e.output!=null).Select(e=>e.output.Id));
+            }
+            check(ids.Count==9&&ids.Distinct().Count()==9,"Paginación sin perder dispositivos homónimos");
+            var removed=entries[0];
+            audio183.outputs=audio183.outputs.Where(d=>d.Id!=removed.output.Id).ToArray();
+            audio183.profiles=AudioProfiles113.Choices(store,audio183.outputs);
+            Populate(removed.id);
+            check(entries[selected].id=="audioFull"&&entries[selected].adjust==null,"Desconexión no ajusta otra salida");
+            audio183.outputs=new[]{extra[2]};
+            audio183.profiles=AudioProfiles113.Choices(store,audio183.outputs);Populate("");
+            check(!entries.Any(x=>x.id=="audio.all")&&entries[0].output.Volume<0,"Sin opción Todas con una salida sin control de volumen");
+            Navigate(Keys.Y);check(note.Length>0,"Control de volumen no disponible");
+            audio183=null;Populate("");
+            check(entries.Any(x=>x.id=="audioFull")&&entries.All(x=>x.output==null),"Sin dispositivo queda disponible el editor");
+            Navigate(Keys.Escape);
         }
         void Inspect(Action<bool,string> check,string file){
             string dir=Environment.GetEnvironmentVariable("LUMA_REVIEW110");

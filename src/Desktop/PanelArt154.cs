@@ -7,7 +7,7 @@ using System.Windows.Forms;
 partial class Luz {
     sealed partial class Sheet154 {
         const float W=426,H=840,X=22;
-        float First{get{return Confirming?412:TrayApps?280:SystemPage159?250:132;}}
+        float First{get{return Confirming?412:TrayApps?280:SystemPage159?250:AudioPage183?164:132;}}
         const int White=0xf3f7ff,Gray=0xabbcd3,Aqua=0x65f5dd,Blue=0x87caff;
         long animateAt,movedAt;
         long appearAt155;
@@ -90,7 +90,8 @@ partial class Luz {
                     case "restart":return "Reiniciar";
                     case "shutdown":return "Apagar equipo";
                     case "quit":return ClosingSession179?"Cerrar juego":"Finalizar juego";
-                    case "audio":return "Perfiles de audio";
+                    case "audio":return "Salidas de audio";
+                    case "audioProfiles":return "Perfiles de audio";
                     case "pad":return "Mandos";
                     case "lights":return "Iluminación";
                     default:return RightSide?"Ajustes rápidos":"Menú de juego";
@@ -128,6 +129,7 @@ partial class Luz {
             }else{
                 Label(g,Title,19,96,370,27,White,true);
                 if(SystemPage159)DrawSummary159(g);
+                if(AudioPage183)AudioSummary183(g);
                 if(Confirming){
                     int ink=page=="quit"||page=="shutdown"?0xffad9d:Blue;
                     Symbol(g,0xe7ba,210,230,31,ink);
@@ -164,7 +166,8 @@ partial class Luz {
             if(!current&&index>0&&index!=selected+1)
                 using(var line=new Pen(Ink(0x213043)))g.DrawLine(line,X+14,y-4,W-X-14,y-4);
             bool warn=item.id=="quit"||item.id=="confirm"||item.id=="matchexit";
-            Symbol(g,item.icon,54,mid,page=="hud"?19:22,warn?0xffab99:current?Aqua:0xafc7e2);
+            Symbol(g,item.icon,54,mid,page=="hud"?19:22,item.output!=null&&item.output.Muted?0xffc88b:warn?0xffab99:current?Aqua:0xafc7e2);
+            if(item.output!=null){AudioCell183(g,item,mid,fg,current);return;}
             if(page=="hud"){HudCell(g,item,mid,fg);return;}
             if(SystemPage159){SystemCell159(g,item,mid,fg,muted);return;}
             if(warn)fg=0xffc0b0;
@@ -243,7 +246,7 @@ partial class Luz {
                 Badge(g,RightSide?"LB":"RB",X,799,Blue);
                 Label(g,RightSide?"Menú":"Ajustes",64,799,94,16,White,true);
                 Badge(g,"A",155,799,Aqua);
-                Label(g,appFocus||systemFocus159?"Abrir":here.id=="level"?silent?"Activar":"Silenciar":here.id=="brightness"?app.enabled?"Apagar":"Encender":here.id=="mic"?"Cambiar":"Elegir",186,799,102,16,White,true);
+                Label(g,appFocus||systemFocus159?"Abrir":here.output!=null?"Solo esta":here.id=="level"?silent?"Activar":"Silenciar":here.id=="brightness"?app.enabled?"Apagar":"Encender":here.id=="mic"?"Cambiar":"Elegir",186,799,102,16,White,true);
                 Badge(g,"B",301,799,0xe5bdc8);
                 Label(g,page==""?"Cerrar":"Volver",332,799,77,16,White,true);
             }
@@ -283,6 +286,7 @@ partial class Luz {
             if(control>=0){PickSystem159(control);OpenSystem159(tileIds159[control]);return;}
             if(TrayApps&&p.Y>71&&p.Y<108&&p.X>301){EditApps();return;}
             if(page=="hud"&&p.Y>78&&p.Y<118&&p.X>301){ToggleHud();return;}
+            if(AudioPage183&&AudioHit183(p,at))return;
             if(at>=0){
                 Choose(at);var item=entries[at];
                 if(SystemPage159&&item.adjust!=null&&p.X>=305)Run(()=>item.adjust(p.X<352?-1:1));

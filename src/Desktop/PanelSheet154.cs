@@ -30,6 +30,7 @@ partial class Luz {
             internal Action run;
             internal Action<int> adjust;
             internal bool active;
+            internal MirrorAudio113.Endpoint output;
         }
         protected override CreateParams CreateParams{
             get{var p=base.CreateParams;p.ExStyle|=0x80;return p;}
@@ -200,6 +201,7 @@ partial class Luz {
                 if(k!=Keys.None)NavigatePad158(k,seat);
             }catch{feeds.Clear();}
             if(ending)return;
+            if(AudioPage183)AudioTick183(now);
             if(now>lastRead+950){
                 if(SystemPage159)TickSystem159();
                 lastRead=now;bool priorPane=Match156;Read();if(priorPane!=Match156)Place();Populate(entries[selected].id);
@@ -257,7 +259,9 @@ partial class Luz {
             if(page=="quit")state="Luma · Cerrar juego · "+(entries[selected].id=="confirm"&&ClosingSession179?"Confirmar":entries[selected].title);
             if(Text!=state)Text=state;
             AccessibleName=state;
-            AccessibleDescription=note!=""?note:entries[selected].title;
+            var item=entries[selected];
+            AccessibleDescription=note!=""?note:item.output==null?item.title:
+                item.output.Name+" · "+(item.output.Volume<0?"Volumen del dispositivo":item.output.Volume+" %"+(item.output.Muted?" · Silencio":""));
 #endif
         }
         void Notify(string message){note=message;expires=clock.ElapsedMilliseconds+2400;Describe179();Invalidate();}
@@ -291,24 +295,8 @@ partial class Luz {
                 SystemRows159();
             }else if(page=="hud"){
                 HudRows();
-            }else if(page=="audio"){
-                if(!preview&&app.audioHub113!=null){
-                    var snap=app.audioHub113.Snapshot;
-                    if(snap!=null&&snap.profiles!=null){
-                        int count=snap.profiles.Length;
-                        audioOffset=Math.Min(audioOffset,Math.Max(0,(count-1)/5*5));
-                        foreach(var prof in snap.profiles.Skip(audioOffset).Take(5)){
-                            string id=prof.id;
-                            Add("audio."+id,0xe767,prof.name,id==snap.active?"En uso":"",()=>{
-                                if(app.audioHub113.Busy){Notify("Espera a que termine el cambio");return;}
-                                app.audioHub113.Select(id);Notify("Aplicando perfil…");
-                            },null,id==snap.active);
-                        }
-                        if(count>5)Add("next",0xe8ab,"Más perfiles",(audioOffset+1)+"–"+Math.Min(count,audioOffset+5)+" de "+count,
-                            ()=>{audioOffset=audioOffset+5<count?audioOffset+5:0;Sub("audio");});
-                    }
-                }
-                Add("audioFull",0xe9e9,"Configurar audio","Salidas, programas y perfiles",()=>Wide(app.OpenAudio113));
+            }else if(AudioPage183){
+                AudioRows183(focus);
             }else if(page=="lights"&&lights){
                 string[] titles={"Color fijo","Seguir la pantalla","Solo en juegos"};
                 for(int j=0;j<3;j++){
@@ -350,7 +338,7 @@ partial class Luz {
                         var active=snap.profiles.FirstOrDefault(p=>p.id==snap.active);if(active!=null)current=active.name;
                     }
                 }
-                Add("audio",0xe7f6,"Audio",current,()=>{audioOffset=0;Sub("audio");});
+                Add("audio",0xe7f6,"Audio",current,OpenAudio183);
                 if(lights){
                     Brightness();
                     Add("lights",0xe793,"Iluminación",!app.enabled?"Apagada":app.mode==0?"Fijo":app.mode==1?"Pantalla":"Solo en juegos",()=>Sub("lights"));
@@ -367,11 +355,12 @@ partial class Luz {
             // Keep a held A or a stale mouse position away from the exit action.
             if(RightSide&&page==""&&inGame&&!entries.Any(x=>x.id==focus))focus="level";
 #endif
+            // A held arrow must never adjust another output after a disconnect.
+            if(AudioPage183&&!String.IsNullOrEmpty(focus)&&focus.StartsWith("audio.",StringComparison.Ordinal)&&!entries.Any(x=>x.id==focus))focus="audioFull";
             selected=Math.Max(0,entries.FindIndex(x=>x.id==focus));
             Describe179();
             Invalidate();
         }
-        int audioOffset;
         void Brightness(){
             Add("brightness",0xe706,"Brillo RGB","",Power,d=>Light(app.brightness+5*d));
         }
@@ -396,6 +385,7 @@ partial class Luz {
             if(MatchKeys156(key)||TileKeys(key))return;
             if(SystemPage159&&SystemNavigate159(key))return;
             var entry=entries[selected];
+            if(AudioPage183&&AudioKey183(key,entry))return;
             if(key==Keys.PageUp)Switch(false);
             else if(key==Keys.PageDown)Switch(true);
             else if(key==Keys.Escape||key==Keys.Back){
