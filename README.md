@@ -1,4 +1,4 @@
-> **Rama de pruebas de Luma 16.0** · [Biblioteca nativa sin Playnite](integrations/native/VALIDACION-186.md) · [Guía de validación](integrations/native/README.md)
+> **Rama de pruebas de Luma 16.0** · [Biblioteca nativa sin Playnite](integrations/native/VALIDACION-187.md) · [Guía de validación](integrations/native/README.md)
 >
 > La descarga pública de abajo corresponde a la versión anterior. El nuevo instalador está en evaluación para Windows x64.
 
