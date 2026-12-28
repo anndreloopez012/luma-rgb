@@ -15,6 +15,8 @@ param(
     [ValidateSet('Check','Apply','Restore','Recover')][string]$Action='Check',
     [string]$Payload,
     [System.Collections.IDictionary]$Expected,
+    [string]$PosterCache,
+    [ValidatePattern('\A[0-9a-f]{64}\z')][string]$OfflineProbe182,
     [ValidatePattern('\A[a-f0-9]{32}\z')][string]$Trial
 )
 $ErrorActionPreference='Stop'

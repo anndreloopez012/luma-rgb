@@ -16,12 +16,15 @@ param(
     [switch]$WithStream,
     [string]$Payload,
     [System.Collections.IDictionary]$Expected,
+    [string]$PosterCache,
+    [ValidatePattern('\A[0-9a-f]{64}\z')][string]$OfflineProbe182,
     [ValidatePattern('\A[a-f0-9]{32}\z')][string]$Trial
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version 3
 if(!$IsWindows){throw 'Use PowerShell 7 on Windows'}
 $lab=$PSBoundParameters.ContainsKey('Trial')
+if($PSBoundParameters.ContainsKey('OfflineProbe182') -and (!$lab -or !$OfflineProbe182)){throw 'Offline validation requires a private trial'}
 if($lab){
     $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
     $home181="$repo\build\upgrade-181\$Trial"
@@ -37,6 +40,9 @@ $txn="$home181\LumaUpgrade181"
 $journal="$txn\state.json"
 $verified="$txn\verified.txt"
 $desktop181="$install\Luma.exe"
+# The optional trial renderer loads this exact assembly in check mode. A normal
+# launcher would signal the live user's tray even from an isolated desktop.
+$validationExe181=if($OfflineProbe182){"$install\Probe182.exe"}else{$desktop181}
 $legacy="$install\Integraciones\Playnite\LumaInicio.exe"
 $boot="$startup181\Luma Consola.lnk"
 $tray="$startup181\Luma RGB.lnk"
@@ -356,7 +362,17 @@ public static class Window181 {
     }
     Confirm-Link181 $boot $desktop181 '--biblioteca-luma'
     $window=if($lab){'Hidden'}else{'Normal'}
-    $child=Start-Process -FilePath $desktop181 -WorkingDirectory $install -ArgumentList '--biblioteca-luma' -WindowStyle $window -PassThru
+    if($OfflineProbe182){
+        if(!$lab -or (Get-Hash181 $validationExe181) -ine $OfflineProbe182 -or
+            (Get-Hash181 $desktop181) -ine $Expected['Luma.exe']){throw 'Trial renderer or launcher changed'}
+        $start=[Diagnostics.ProcessStartInfo]::new($validationExe181,'--biblioteca-luma')
+        $start.WorkingDirectory=$install
+        $start.UseShellExecute=$false
+        $start.CreateNoWindow=$true
+        $child=[Diagnostics.Process]::Start($start)
+    }else{
+        $child=Start-Process -FilePath $desktop181 -WorkingDirectory $install -ArgumentList '--biblioteca-luma' -WindowStyle $window -PassThru
+    }
     try{
         $end=[DateTime]::UtcNow.AddSeconds(40)
         do{
@@ -365,7 +381,7 @@ public static class Window181 {
             $ok=[Window181]::Ready($child.Id)
         }until($ok -or [DateTime]::UtcNow -ge $end)
         Start-Sleep -Milliseconds 600
-        if(!$ok -or $child.HasExited -or $child.Path -ine $desktop181 -or ![Window181]::Ready($child.Id) -or
+        if(!$ok -or $child.HasExited -or $child.Path -ine $validationExe181 -or ![Window181]::Ready($child.Id) -or
             ($child.Modules | Where-Object ModuleName -Like 'Playnite*')){throw 'Candidate failed the library window probe'}
         return $child
     }catch{
@@ -376,11 +392,11 @@ public static class Window181 {
 function Stop-Checked181($Child){
     if(!$Child){return}
     try{
-        if(!$Child.HasExited -and $Child.Path -ieq $desktop181){
+        if(!$Child.HasExited -and $Child.Path -ieq $validationExe181){
             [void]$Child.CloseMainWindow()
             if(!$Child.WaitForExit(3500)){
                 # Never stop a pre-existing instance or a process by name.
-                if(!$Child.HasExited -and $Child.Path -ieq $desktop181){$Child.Kill()}
+                if(!$Child.HasExited -and $Child.Path -ieq $validationExe181){$Child.Kill()}
                 if(!$Child.WaitForExit(5000)){throw 'Candidate did not exit'}
             }
         }
@@ -396,7 +412,7 @@ function New-Profile181([string]$Stage){
         Confirm-Path181 "$install\Console\library.json"
         $catalogScript="$PSScriptRoot\Catalog181.ps1"
         Confirm-Path181 $catalogScript
-        [void](& $catalogScript -SourceRoot $install -StageRoot $Stage)
+        [void](& $catalogScript -SourceRoot $install -StageRoot $Stage -PosterCache $PosterCache)
         [void](& $catalogScript -SourceRoot $install -StageRoot $Stage -VerifyOnly)
         Confirm-Path181 "$Stage\Preview" -Folder
     }else{
