@@ -8,8 +8,8 @@ using System.Text.RegularExpressions;
 using Game=NativeLibrary159.Entry;
 using Library=NativeLibrary159;
 
-// The preview only proposes entries. Do not rewrite the server's apps.json,
-// alter a service or publish anything to paired clients in the background.
+// Staging and previews never rewrite apps.json. Only the interactive
+// publication panel (ClassicStreamPanel181) may commit an explicit selection.
 internal static partial class ClassicRemote {
     static string Selection{get{return Path.Combine(Preview,"stream-selected.json");}}
     static string Proposed{get{return Path.Combine(Preview,"stream-proposed.json");}}
@@ -194,8 +194,7 @@ internal static partial class ClassicRemote {
     internal static bool Published(Guid id){
         if(id==Guid.Empty)return false;
         try{
-            return Desktop(Edition110.Read())&&Library.LocalFile(Integrated,512L<<20)&&Staged().Contains(id.ToString("D"))&&
-                Authorized(id,Integrated,Load<HostList>(Proposed,MaxCatalog))&&Authorized(id,Integrated,Load<HostList>(Server(),MaxCatalog));
+            return Desktop(Edition110.Read())&&Library.LocalFile(Integrated,512L<<20)&&Published181(id,Integrated,Server());
         }catch{return false;}
     }
 }

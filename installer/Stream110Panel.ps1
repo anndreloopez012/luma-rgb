@@ -5,6 +5,8 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
     Add-Type -AssemblyName PresentationCore
     $entryPoint=Join-Path $PSScriptRoot 'Stream110.ps1'
     $isServer=$Kind -eq 'desktop'
+    $native181=Get-Variable LumaNativeStream181 -ValueOnly -ErrorAction SilentlyContinue
+    $panel181=Get-Variable LumaStreamPanel181 -ValueOnly -ErrorAction SilentlyContinue
     [xml]$markup=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Luma · Moonlight" WindowStartupLocation="CenterScreen" Width="950" Height="655" MinWidth="810" MinHeight="435"
@@ -363,18 +365,28 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
                 }
             }
             $ui.Endpoint.Text=if($ips){$ips -join '    ·    '}else{'Conecta el escritorio a tu red local'}
-            if(![IO.File]::Exists($srv.file) -or ![IO.File]::Exists($LumaShelf) -or $srv.custom){
-                Set-StreamNote110 'Completa la configuración del servidor con apps.json predeterminado y abre Playnite con Luma Deck.' -Warn
+            if(![IO.File]::Exists($srv.file) -or $srv.custom){
+                Set-StreamNote110 'Completa la configuración del servidor con apps.json predeterminado.' -Warn
                 return
             }
             try{
-                $state.stamp=(Get-FileHash -LiteralPath $srv.file).Hash
-                $catalog=Read-StreamJson110 $srv.file
                 $selected=@{}
-                foreach($entry in $catalog.apps){if(Test-StreamOwned110 $entry){$selected[$entry.uuid]=$true}}
+                if($native181){
+                    if(!$panel181 -or !$srv.active){throw 'Inicia el servicio y vuelve a abrir Streaming.'}
+                    $model=ConvertFrom-Json -InputObject $panel181.Invoke($srv.file,'',$null)
+                    $state.stamp=$model.stamp
+                    $items=$model.games
+                    foreach($game in $items){if($game.picked){$selected[$game.id]=$true}}
+                }else{
+                    if(![IO.File]::Exists($LumaShelf)){throw 'Completa la configuración de Luma Deck en Playnite.'}
+                    $state.stamp=(Get-FileHash -LiteralPath $srv.file).Hash
+                    $catalog=Read-StreamJson110 $srv.file
+                    foreach($entry in $catalog.apps){if(Test-StreamOwned110 $entry){$selected[$entry.uuid]=$true}}
+                    $items=Get-StreamLocal110 $LumaShelf
+                }
                 $ui.Games.Items.Clear()
                 $ui.All.IsEnabled=$ui.None.IsEnabled=$false
-                $state.rows=@(foreach($g in (Get-StreamLocal110 $LumaShelf|Sort-Object name)){
+                $state.rows=@(foreach($g in ($items|Sort-Object name)){
                     $row=[Windows.Controls.CheckBox]::new()
                     $row.Tag=$g
                     $row.ToolTip=$g.name+'    ·    '+$g.source
@@ -382,7 +394,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
                     $label.Text=$g.name
                     $entry=[Windows.Controls.DockPanel]::new()
                     $shop=[Windows.Controls.TextBlock]::new()
-                    $shop.Text=$g.source
+                    $shop.Text=if($native181 -and $g.shared){"En servidor · "+$g.source}else{$g.source}
                     $shop.FontSize=12.5
                     $shop.MaxWidth=125
                     $shop.TextWrapping='Wrap'
@@ -396,6 +408,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
                     $label.TextWrapping='Wrap'
                     $row.Content=$entry
                     $row.IsChecked=!!$selected[$g.id]
+                    if($native181 -and $g.missing){$row.IsEnabled=$false}
                     $row.add_Click({Set-StreamFilter110})
                     [void]$ui.Games.Items.Add($row)
                     $row
@@ -452,7 +465,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
             if([IO.File]::Exists($file152)){
                 try{if((Read-StreamJson110 $file152).address -ceq $p.address){$ui.LinkQuality.Text='Último cambio del catálogo · '+[IO.File]::GetLastWriteTime($file152).ToString('dd/MM HH:mm')}}catch{}
             }
-            Set-StreamNote110 'Vincula Moonlight y sincroniza para ver los títulos en Playnite.'
+            Set-StreamNote110 'Vincula Moonlight y sincroniza para ver los títulos en la biblioteca.'
         }
     }
     function Open-StreamPortal110([string]$Page){
@@ -482,7 +495,7 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
                 $ui.UsePreset.Visibility=if($ui.UsePreset.Tag){'Visible'}else{'Collapsed'}
                 Set-StreamNote110 'Prueba local de latencia. La calidad de vídeo también depende del ancho de banda.'
             }elseif($state.step -eq 'Refresh'){
-                if([int]$result[0] -gt 0){Set-StreamNote110 "$($result[0]) juegos sincronizados. Actualiza la biblioteca en Playnite."}
+                if([int]$result[0] -gt 0){Set-StreamNote110 "$($result[0]) juegos sincronizados. Actualiza la biblioteca."}
                 else{Set-StreamNote110 'No se encontraron títulos publicados por Luma. Revisa el escritorio.'}
             }else{Initialize-StreamView110}
         }catch{Set-StreamNote110 $_.Exception.GetBaseException().Message -Warn}
@@ -492,17 +505,28 @@ function Show-StreamPanel110([string]$Kind,[switch]$Probe){
     $ui.Web.add_Click({Open-StreamPortal110 'pin'})
     $ui.Params.add_Click({Open-StreamPortal110 'config'})
     $ui.Search.add_TextChanged({Set-StreamFilter110})
-    $ui.All.add_Click({foreach($row in $state.rows){if($row.Visibility -eq 'Visible'){$row.IsChecked=$true}};Set-StreamFilter110})
+    $ui.All.add_Click({foreach($row in $state.rows){if($row.Visibility -eq 'Visible' -and $row.IsEnabled){$row.IsChecked=$true}};Set-StreamFilter110})
     $ui.None.add_Click({foreach($row in $state.rows){if($row.Visibility -eq 'Visible'){$row.IsChecked=$false}};Set-StreamFilter110})
     $ui.Install.add_Click({try{Start-StreamWork110 'Install'}catch{Set-StreamNote110 $_.Exception.Message -Warn}})
     $ui.Apply.add_Click({
         try{
             if($isServer){
                 $games=@($state.rows|Where-Object IsChecked|ForEach-Object {$_.Tag})
-                $chosen=[Windows.MessageBox]::Show("Tu lista de Luma tendrá $($games.Count) juegos. Todos los clientes vinculados al servidor podrán verlos. Las entradas de otras aplicaciones se conservarán. ¿Guardar y crear una copia local?",'Publicar selección','YesNo','Question')
+                $changes=if($native181){
+                    $removed=@($state.rows|Where-Object {$_.Tag.shared -and !$_.IsChecked}).Count
+                    "Se retirarán $removed accesos sin marcar, incluidos los que ya no estén instalados."
+                }else{'Se retirarán los juegos de Luma que desmarques.'}
+                $chosen=[Windows.MessageBox]::Show("Tu lista de Luma tendrá $($games.Count) juegos. $changes Todos los clientes vinculados verán la selección. La biblioteca y las demás aplicaciones se conservarán. ¿Guardar los cambios?",'Publicar selección','YesNo','Question','No')
                 if($chosen -ne 'Yes'){return}
-                Set-StreamLibrary110 $state.server $games $state.stamp $LumaPlaynite
-                $state.stamp=(Get-FileHash -LiteralPath $state.server.file).Hash
+                if($native181){
+                    $ids=[string[]]@($games|ForEach-Object {$_.id})
+                    $result=ConvertFrom-Json -InputObject $panel181.Invoke($state.server.file,$state.stamp,$ids)
+                    Initialize-StreamView110
+                    if(!$result.draftSaved){Set-StreamNote110 'Servidor actualizado. No se pudo actualizar la selección local.' -Warn;return}
+                }else{
+                    Set-StreamLibrary110 $state.server $games $state.stamp $LumaPlaynite
+                    $state.stamp=(Get-FileHash -LiteralPath $state.server.file).Hash
+                }
                 Set-StreamNote110 'Guardado. Recarga el servidor fuera de una partida y sincroniza la portátil.'
             }else{
                 Save-StreamProfile110

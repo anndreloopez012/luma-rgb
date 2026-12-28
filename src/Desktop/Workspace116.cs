@@ -97,6 +97,9 @@ partial class Luz {
                 // Preserve an empty native catalog as an explicit empty result.
                 // Never expose launchers, tokens, file paths or the hub object.
                 if(index==2)run.SessionStateProxy.SetVariable("LumaNativeGames161",ClassicSaves.PanelRows(nativeList159));
+                if(index==0&&!edition110.handheld)run.SessionStateProxy.SetVariable("LumaStreamPanel181",
+                    new Func<string,string,string[],string>((fileName,stamp,selected)=>ClassicRemote.Panel181(nativeList159,fileName,stamp,selected)));
+                if(index==0)run.SessionStateProxy.SetVariable("LumaNativeStream181",true);
 #endif
                 run.SessionStateProxy.SetVariable("LumaPage116",new Action<object>(item=>{
                     if(opened)throw new InvalidOperationException();

@@ -129,8 +129,7 @@ internal sealed partial class ClassicHost {
                 bool picked=!test&&ClassicRemote.Selected(game);
                 Row(picked?"Quitar de mi selección":"Elegir para transmitir",()=>StageRemote(game,picked));
             }
-            Row("Preparar catálogo del servidor",ExportRemote);
-            Row("Vista previa   ·   Playnite a Luma",PreviewLibrary);
+            Row("Revisar y publicar selección",()=>RemotePage(0));
         }else Row("Streaming   ·   Ver configuración",()=>RemotePage(0));
         if(edition.Has("emulators")){
             foreach(var ids in emulated.GroupBy(x=>x.source).OrderBy(x=>x.Key)){
