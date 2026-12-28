@@ -183,6 +183,7 @@ try{
         try{
             if($exerciseMigration){
                 & "$repo\tests\native\Migration180.ps1" -Installed179
+                & "$repo\tests\native\Upgrade181.ps1" -Installed179
                 Assert-Optional179
             }
         }finally{

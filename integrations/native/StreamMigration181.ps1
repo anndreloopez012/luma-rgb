@@ -35,6 +35,8 @@ param(
     [Parameter(Mandatory)][string]$Binary,
     [ValidatePattern('\A[0-9A-Fa-f]{64}\z')][string]$CatalogSHA256,
     [ValidatePattern('\A[0-9A-Fa-f]{64}\z')][string]$BinarySHA256,
+    [string]$InspectBuild,
+    [switch]$UpgradeTrial,
     [ValidatePattern('\A[a-f0-9]{32}\z')][string]$Trial
 )
 $ErrorActionPreference='Stop'
@@ -42,6 +44,8 @@ Set-StrictMode -Version Latest
 if(!$IsWindows -or ![Environment]::Is64BitProcess){throw 'Usa PowerShell de 64 bits para Windows.'}
 if($Action -ne 'Inspect' -and !$CatalogSHA256){throw 'Falta la huella del catálogo original.'}
 if($Action -eq 'Apply' -and !$BinarySHA256){throw 'Falta la huella de la compilación verificada.'}
+if($UpgradeTrial -and !$Trial){throw 'Se requiere un ensayo de actualización.'}
+if($InspectBuild -and ($Action -ne 'Inspect' -or [IO.Path]::GetFileName($InspectBuild) -ine 'Luma.exe')){throw 'El paquete se comprueba únicamente al inspeccionar.'}
 $utf8=[Text.UTF8Encoding]::new($false,$true)
 $maxCatalog=4MB
 
@@ -58,6 +62,13 @@ function Assert-Local181([string]$Path,[long]$MaxBytes){
 function Get-Host181 {
     if($Trial){
         $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+        if($UpgradeTrial){
+            $base=Join-Path $repo "build\upgrade-181\$Trial"
+            Assert-Local181 "$base\owner.txt" 32
+            if([IO.File]::ReadAllText("$base\owner.txt") -cne $Trial -or $Binary -cne "$base\LumaPC\Luma.exe"){throw 'Ensayo de actualización no reconocido.'}
+            if(!(Test-Path -LiteralPath "$base\Stream\config")){return}
+            return "$base\Stream\config"
+        }
         $base=Join-Path $repo "build\stream-181\$Trial"
         Assert-Local181 "$base\owner.txt" 32
         if([IO.File]::ReadAllText("$base\owner.txt") -cne $Trial -or $Binary -cne "$base\Native trial\Luma.exe"){throw 'Ensayo no reconocido.'}
@@ -229,6 +240,9 @@ function Switch-Catalog181([string]$Before,[byte[]]$After){
     }finally{if([IO.File]::Exists($temp)){[IO.File]::Delete($temp)}}
 }
 function Confirm-Binary181 {
+    # During preflight the real target may still be the previous launcher.
+    # Apply and recovery never use the staged executable as a launch target.
+    if($Action -eq 'Inspect' -and $InspectBuild){$Binary=$InspectBuild}
     Assert-Local181 $Binary 512MB
     # Inspect the manifest without loading or starting the executable. The
     # older desktop application also used the assembly name Luma.
