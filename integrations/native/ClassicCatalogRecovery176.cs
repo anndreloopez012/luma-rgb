@@ -141,6 +141,7 @@ internal static partial class NativeStores160 {
                 if(Owner176(source)==owner)foreach(var item in add)Add(cards,item);
             }catch{/* A missing account or unreadable file must not hide installed games. */}
         }
+        AddPrevious184(cards,installed,store);
     }
     internal static Review176 ReviewList176(int option){return ReviewAt178(option,null);}
     static Review176 ReviewAt178(int option,string testFolder){

@@ -55,14 +55,15 @@ internal static partial class NativeStores160 {
         return new Inventory183{rows=rows.ToArray()};
     }
     internal static Inventory183 InspectInventory183(){
-        if(!File.Exists(archive))return null;
+        bool full=File.Exists(archive);
+        if(!full&&!File.Exists(rescued184))return null;
         uint account=NativeCommunity160.ActiveSteam();
         var installed=NativeLibrary159.StoreGames172();
         var direct=installed.Concat(ReadCatalog160(installed,false,false,false,false)).ToArray();
         var aliases=Families183(direct,WithXboxCodes(installed));
-        var imported=Saved();
+        var imported=full?Saved():ReadPrevious184(rescued184);
         if(imported.Length==0)throw new InvalidDataException();
-        var current=installed.Concat(ReadCatalog160(installed,false,true,false,false)).ToArray();
+        var current=installed.Concat(ReadCatalog160(installed,false,true,!full,false)).ToArray();
         if(account!=NativeCommunity160.ActiveSteam())throw new InvalidOperationException();
         return Reconcile183(imported,direct,current,aliases);
     }

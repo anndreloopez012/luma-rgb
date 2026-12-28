@@ -22,7 +22,7 @@ internal sealed partial class ClassicInstall {
         bool refused=false;
         try{Store183.Reconcile183(saved.Concat(saved).ToArray(),local,merged,known);}catch(InvalidDataException){refused=true;}
         check(refused,"ambiguous migration is not an intact recovery");
-        panel.Input(Keys.PageDown);panel.Input(Keys.PageDown);panel.Input(Keys.Enter);layout();
+        panel.Input(Keys.PageDown);panel.Input(Keys.PageDown);panel.Input(Keys.Up);panel.Input(Keys.Enter);layout();
         check(panel.listChoice==7&&panel.page=="catalog-wait","read-only inventory runs only on request");
         int request=panel.version;
         panel.Input(Keys.Escape);

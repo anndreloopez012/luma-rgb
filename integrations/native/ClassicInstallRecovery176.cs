@@ -12,7 +12,7 @@ internal sealed partial class ClassicInstall {
     string listIssue="";
     void Lists176(int at){
         if(disposed||savingList)return;
-        version++;listReview=null;listIssue="";inventory183=null;Show("catalog",at);
+        version++;listReview=null;listIssue="";inventory183=null;previous184=null;Show("catalog",at);
     }
     async void Examine176(int choice){
         if(disposed||page!="catalog"||savingList)return;
@@ -92,9 +92,11 @@ internal sealed partial class ClassicInstall {
             Row("Epic   ·   Utilidades y complementos","Fichas locales independientes de tus juegos","Explorar",OpenEpic178);
             Row("Catálogo local de Steam","Juegos de Windows · Sin comprobar licencia","Explorar",()=>Examine176(6));
             Row("Comparar biblioteca","Qué fichas conservas gracias a la importación","Revisar",OpenReconcile183);
+            Row("Recuperar fichas de Luma","Revisar el catálogo de este usuario de Windows","Revisar",OpenPrevious184);
             return;
         }
         if(listChoice==ReconcileOption183&&page!="catalog-save"){ReconcileScreen183();return;}
+        if(listChoice==PreviousChoice184&&page!="catalog-save"){PreviousScreen184();return;}
         if(page=="catalog-wait"||page=="catalog-save"){
             Summary("BIBLIOTECA",savingList?"Guardando…":"Verificando…","Solo se procesan los identificadores. La tienda comprobará la licencia al instalar.");
             if(savingList)Row("Guardando cambios","Espera un momento","En curso",()=>{});

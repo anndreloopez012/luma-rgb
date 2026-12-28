@@ -186,7 +186,10 @@ internal sealed partial class ClassicInstall {
             (rows.Count>1?"↑ ↓   Seleccionar          ":"")+(choice?"← →   Unidad          ":"")+
             Skin62.Button("A")+"   Elegir          "+Skin62.Button("B")+"   Volver"+
             (rows.Count>5?"          "+Skin62.Button("LB")+" / "+Skin62.Button("RB")+"   Página":"");
-        if(page=="catalog-items"&&listReview!=null&&cursor>0){
+        if(page=="catalog-items"&&previous184!=null&&cursor>0){
+            var chosen=previous184.cards[cursor-1];
+            Summary(chosen.source.ToUpperInvariant(),"Ficha de Luma",chosen.name+"\n\nLa tienda comprobará la licencia al instalar.");
+        }else if(page=="catalog-items"&&listReview!=null&&cursor>0){
             var chosen=listReview.additions[cursor-1];
             Summary(listReview.Store.ToUpperInvariant()+"   ·   "+chosen.token,"Ficha verificada",chosen.name+"\n\nSe confirmó el título en el catálogo para Windows.");
         }else if(page=="catalog-items")Summary("LISTA LOCAL","Nuevas fichas","Recorre la lista para ver cada título. Vuelve al resumen para confirmar o cancelar.");

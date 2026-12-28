@@ -85,6 +85,7 @@ internal static partial class NativeStores160 {
         var inventory=Reconcile183(Saved(),direct,reference,Families183(direct,WithXboxCodes(installed)));
         Console.WriteLine("Imported store cards only: total={0} local={1} (including Xbox aliases={2}) archive-only={3} absent={4}",
             inventory.rows.Length,inventory.rows.Count(x=>x.local&&!x.missing),inventory.Alias,inventory.Retained,inventory.Lost);
+        ReportPrevious184(inventory);
         var live=new HashSet<string>(direct.Select(x=>x.id),StringComparer.Ordinal);
         var imported=new HashSet<string>(reference.Select(x=>x.id),StringComparer.Ordinal);
         if(live.Count!=direct.Length||imported.Count!=reference.Length)throw new InvalidDataException("Duplicate game IDs");

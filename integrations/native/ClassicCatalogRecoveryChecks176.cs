@@ -102,7 +102,8 @@ internal sealed partial class ClassicInstall {
                 check(panel.list.Children.Count<=5&&panel.list.Children.Count>0,"visible command count");
             };
             panel.Downloads();panel.Input(Keys.Down);panel.Input(Keys.Enter);
-            check(panel.page=="catalog"&&panel.rows.Count==8,"recover from downloads");layout();
+            check(panel.page=="catalog"&&panel.rows.Count==9,"recover from downloads");layout();
+            PreviousChecks184(panel,layout,check);
             ReconcileFlow183(panel,layout,check);
             panel.Input(Keys.PageDown);layout();panel.Input(Keys.Enter);layout();
             check(panel.page=="catalog-epic"&&panel.rows.Count==1,"optional Epic catalog");
