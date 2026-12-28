@@ -10,7 +10,42 @@ using Keys=System.Windows.Forms.Keys;
 // and the view receives only synthetic entries. No requests, browser, Shell
 // activation, WebView runtime or game launch are needed for these checks.
 internal static partial class ClassicStoreData {
+    static void CheckPoster181(Action<bool,string> verify){
+        const string family="Demo.Family_8wekyb3d8bbwe",image="apps.12345.99999.demo-123";
+        const string url="//store-images.s-microsoft.com/image/"+image;
+        string data=@"{'BigIds':['9TESTA123456'],'Products':[{'ProductKind':'Game','ProductId':'9TESTA123456',
+            'Properties':{'PackageFamilyName':'Demo.Family_8wekyb3d8bbwe'},'MarketProperties':[{'Markets':['GT']}],
+            'LocalizedProperties':[{'Images':[{'ImagePurpose':'Poster','Uri':'//store-images.s-microsoft.com/image/apps.12345.99999.demo-123'}]}]}]}".Replace('\'','"');
+        string key=NativeStores160.KeyOf("Xbox",family);
+        var game=new Entry(key,"Juego","Xbox","luma-store:cover:"+key,"",null){token=family};
+        var offer=StoreFor(game,"GT");
+        var doc=ShopJson(data);
+        XboxData(offer,doc,DateTimeOffset.UtcNow);
+        offer.XboxPoster181=PosterFromProduct181(offer,doc);offer.Expires=DateTime.UtcNow.AddMinutes(1);
+        verify(offer.XboxPoster181==image&&PosterRequest181(game,offer)=="https:"+url+"?w=600&h=900","imagen exacta de Xbox");
+        foreach(string malformed in new[]{data.Replace("Demo.Family","Wrong.Family"),data.Replace("9TESTA123456","9TESTA123457"),
+            data.Replace("Poster","Screenshot"),data.Replace("GT","US"),data.Replace("Game","App")})
+            verify(PosterFromProduct181(offer,ShopJson(malformed))=="","no usar otra edición, mercado o imagen");
+        foreach(string bad in new[]{"http:"+url,url+"?q=1",url+"#test",url+"/../img",url.Replace(".com/",".com.example/"),
+            url.Replace(".com/",".com:9443/"),url.Replace(".com/",".com@example.invalid/"),url.Replace(".com/",".com\\")})
+            verify(PosterId181(bad)=="","host y recurso de Microsoft");
+        game.token="9TESTA123457";
+        verify(PosterRequest181(game,offer)=="","cambio de identidad");
+        game.token=family;offer.Expires=DateTime.UtcNow.AddSeconds(-1);
+        verify(PosterRequest181(game,offer)==""&&PosterType181("image/png")&&PosterType181("image/jpeg; binary")&&
+            !PosterType181("image/svg+xml")&&!PosterType181("text/html"),"caducidad y formatos");
+        var bitmap=System.Windows.Media.Imaging.BitmapSource.Create(200,300,96,96,System.Windows.Media.PixelFormats.Bgr24,null,new byte[180000],600);
+        var png=new System.Windows.Media.Imaging.PngBitmapEncoder();
+        png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using(var buffer=new System.IO.MemoryStream()){
+            png.Save(buffer);
+            var jpeg=PosterJpeg181(buffer.ToArray());
+            verify(jpeg!=null&&jpeg[0]==255&&jpeg[1]==216&&PosterJpeg181(jpeg)!=null,"decodificar y guardar el retrato");
+            verify(PosterJpeg181(new byte[256])==null&&PosterJpeg181(jpeg.Take(60).ToArray())==null,"rechazar datos truncados");
+        }
+    }
     internal static List<StoreInfo> CheckCatalog(Action<bool,string> verify){
+        CheckPoster181(verify);
         var now=DateTimeOffset.FromUnixTimeSeconds(1800000000L);
         var steam=ShopJson(@"{
             'specials':{'items':[{'type':0,'id':5,'name':'Juego de prueba','discounted':true,
@@ -101,6 +136,16 @@ internal sealed partial class ClassicStore {
         verify(store.options.Count==13&&store.first==10&&store.cursor==12,"página parcial de instalaciones");
         store.Input(Keys.Enter);store.Input(Keys.Escape);
         verify(!store.Active&&calls==0&&exits==1&&surface.Visibility==Visibility.Collapsed,"salida sin iniciar clientes");
+        string family="Demo.Family_8wekyb3d8bbwe",key=NativeStores160.KeyOf("Xbox",family);
+        store.Open(new Entry(key,"Juego","Xbox","luma-store:cover:"+key,"",null){token=family},library);
+        verify(!store.options.Any(o=>o.title.Contains("portada")),"no solicitar arte al entrar");
+        store.posterAvailable181=true;store.Overview();store.Input(Keys.End);layout();
+        verify(store.options[store.cursor].title=="Guardar portada de Xbox","acción aparte con el mando");
+        store.Input(Keys.Enter);
+        verify(!store.posterBusy181&&!store.posterSaved181&&calls==0,"la prueba jamás usa la red");
+        store.posterSaved181=true;store.Overview();store.Input(Keys.End);layout();
+        verify(store.options[store.cursor].invoke==null,"la segunda pulsación no inicia una instalación");
+        store.Close();
         return true;
     }
 }

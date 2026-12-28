@@ -15,7 +15,8 @@ function build(){
   const shop=read('StoreData.cs');
   const deals=read('Deals.cs');
   const pages=read('Pages62.cs');
-  const head=section(shop,'    public sealed class StoreInfo','    public static StoreInfo StoreFor');
+  const head=section(shop,'    public sealed class StoreInfo','    public static StoreInfo StoreFor')
+    .replace('internal string Key="";','internal string Key="",XboxPoster181="";');
   const connector=section(shop,'    public static StoreInfo StoreFor','    static class StoreWire')
     .replace('StoreFor(Game game','StoreFor(NativeLibrary159.Entry game')
     .replace('string id=game.GameId??"", plugin=game.PluginId.ToString("D");',
@@ -37,9 +38,11 @@ function build(){
       // the first store call. Opening a guide first must never be necessary.
       .replace('ServicePointManager.SecurityProtocol=protocols|SecurityProtocolType.Tls12;',
                'ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;')
+      .replace('res.ContentLength>limit)return null;','res.ContentLength>limit)return null;\n                    if(mime==PosterMime181&&!PosterType181(res.ContentType))return null;')
       .replace('LumaDeck/1.14','LumaNative/16.0');
   const validate=section(shop,'    static decimal ShopNum')+section(deals,'    static class DealsCache');
   const parse=validate
+    .replace('XboxData(r,product,DateTimeOffset.UtcNow);','XboxData(r,product,DateTimeOffset.UtcNow);\n                    r.XboxPoster181=PosterFromProduct181(r,product);')
     // Explicit refresh in the native view must retry even when the previous
     // response was temporarily unavailable. Automatic visits keep the cache.
     .replace(/(Fetch(?:EpicPromos|Deals)Async\(string market,CancellationToken token)\)/g,'$1,bool force=false)')
@@ -83,6 +86,7 @@ function build(){
   if(/Newtonsoft|JToken|JArray|Playnite\.SDK|ServerCertificateValidationCallback|game\.(?:GameId|PluginId|Name|Links)/.test(result) ||
       !result.includes('ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;') ||
       !result.includes('if(force||PromoCache.Market!=region') || !result.includes('if(force||region!=DealsCache.Market') ||
+      !result.includes('r.XboxPoster181=PosterFromProduct181(r,product);') || !result.includes('!PosterType181(res.ContentType)') ||
       !['FetchDealsAsync','FetchStoreAsync','FetchEpicPromosAsync','Source[] Sites','Humble Bundle',
         'case "GOG"','case "Xbox"','case "Steam"','case "Epic"'].every(s=>result.includes(s)))
     throw Error('Update the native adapter for the current store model');

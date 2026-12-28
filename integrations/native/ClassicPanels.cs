@@ -26,6 +26,12 @@ internal sealed partial class ClassicHost {
         overlay=Part<Grid>("Tools");
         music=new ClassicMusic(Part<Grid>("Music"),Return,s=>surface.Resources["LumaMusicLabel"]=s??"",Home,test);
         store=new ClassicStore(Part<Grid>("Store"),(entry,action)=>{store.Close();Pick(entry,action);},Return,test);
+        store.PosterSaved181=(entry,image)=>{
+            if(disposed)return;
+            covers[entry.id]=image;
+            if(grid.Active)grid.Refresh();
+            if(visible.Take(10).Contains(entry))Cards();
+        };
         overlay.PreviewMouseWheel+=delegate(object s,System.Windows.Input.MouseWheelEventArgs e){if(seats175==null||!seats175.testing)MoveTool(focus-Math.Sign(e.Delta));e.Handled=true;};
     }
     static SolidColorBrush Ink(string value){return (SolidColorBrush)new BrushConverter().ConvertFromString(value);}

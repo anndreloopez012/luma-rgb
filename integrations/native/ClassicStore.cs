@@ -281,11 +281,18 @@ internal sealed partial class ClassicStore {
             if(tab==3){Pages();return;}
             if(tab==4){PendingGames();return;}
             if(tab==0){
+                posterAvailable181=posterBusy181=posterSaved181=false;
                 current=ClassicStoreData.StoreFor(game,Market);
                 Overview();
                 if(current==null||test||String.IsNullOrEmpty(current.Key))return;
                 var data=await ClassicStoreData.FetchStoreAsync(current,token,force);
                 if(token.IsCancellationRequested||!Active||data==null)return;
+                var entry=game;
+                if(ClassicStoreData.PosterRequest181(entry,data)!=""){
+                    bool missing=await System.Threading.Tasks.Task.Run(()=>ClassicArt.Thumbnail(entry)==null,token);
+                    if(token.IsCancellationRequested||!Active)return;
+                    posterAvailable181=missing;
+                }
                 int selected=cursor;current=data;Overview();Select(selected);return;
             }
             Clear("Consultando catálogo");
@@ -341,6 +348,10 @@ internal sealed partial class ClassicStore {
         if(game!=null){
             bool install=game.start==null&&current!=null;
             Add(install?Symbols[4]:"\uE8A5",install?"Revisar instalación":"Ver ficha",game.name,"Luma",()=>Send(game,install?"install":"details"),null,Mint);
+        }
+        if(posterAvailable181){
+            if(posterSaved181)Add("\uE73E","Portada guardada","Disponible en tu biblioteca sin conexión.","En esta PC",null,null,Mint);
+            else Add("\uEB9F","Guardar portada de Xbox","Microsoft recibirá tu IP y el código de imagen.","Descargar",SavePoster181,null,Mint);
         }
         Select(0);
     }
