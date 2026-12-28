@@ -282,8 +282,8 @@ partial class Luz {
                 linkHint=Caption(left,"",13,449,198,25,12,true,Lilac);
                 Info57(link,()=>link.AccessibleDescription);
             }else{
-                Caption(left,"También en Game Bar",20,487,184,25,13,true,Lilac);
-                Caption(left,"Abre Luma y elige Audio.",20,510,187,20,12,false,Dim);
+                Caption(left,"Control rápido",20,487,184,25,13,true,Lilac);
+                Caption(left,"Casa  ›  Audio",20,510,187,20,12,false,Dim);
             }
             hero=MixView117.Tile(this,234,4,646,104,Lilac);
             hero.Paint+=(sender,args)=>{
@@ -296,7 +296,7 @@ partial class Luz {
                 using(var font=new Font("Segoe MDL2 Assets",24,GraphicsUnit.Pixel))
                     TextRenderer.DrawText(g,((char)(draft!=null&&draft.targets.Length>0?0xe9d9:0xe7f5)).ToString(),font,new Rectangle(558,27,52,50),Sea,TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine);
             };
-            Caption(hero,linked==null?"SONIDO   /   PERFIL":"PERFILES INTELIGENTES    /    AUDIO",18,9,365,21,11,true,Sea);
+            Caption(hero,linked==null?"MEZCLADOR    /    PERFIL":"PERFILES INTELIGENTES    /    AUDIO",18,9,365,21,11,true,Sea);
             headline=Caption(hero,"Buscando salidas…",17,28,395,38,23,true,Color.White);
             name=new TextBox{Bounds=new Rectangle(18,33,381,30),BorderStyle=BorderStyle.None,BackColor=C(Mix62(Background62,Accent62,14)),ForeColor=Color.White,
                 Font=new Font("Segoe UI Semibold",21,GraphicsUnit.Pixel),Visible=false,MaxLength=24,AccessibleName="Nombre del perfil"};
@@ -315,9 +315,18 @@ partial class Luz {
             programs=Key(this,"Por programa",342,120,130,35,()=>Tab115(1));
             equalizer=Key(this,"Ecualizador",479,120,127,35,()=>Tab115(2));
             timing=Key(this,"Sincronía",613,120,108,35,()=>Tab115(3));
-            all=Key(this,"Todas las físicas",729,120,151,35,AllOutputs);
+            all=Key(this,"Todas las físicas",729,120,151,35,AllOutputs,0xe9e9);
             action115=Key(this,"Ayuda",729,120,151,35,Action115);action115.Visible=false;
             hint=Caption(this,"",235,160,641,30,13,false,Dim);
+            remember183=Key(this,"Recordar niveles",708,162,172,30,()=>{
+                if(draft==null||submitted)return;
+                Edit();draft.rememberLevels=!draft.rememberLevels;
+                if(!draft.rememberLevels)draft.levels.Clear();
+                Rebuild();
+            });
+            remember183.Visible=false;
+            Info57(remember183,()=>"Guarda los volúmenes al guardar el perfil y los recupera al volver a elegirlo. El silencio se controla por separado.");
+            Info57(all,()=>"Reproducir en todas las salidas físicas. Se excluyen mezcladores y dispositivos virtuales.");
             rows.Bounds=new Rectangle(234,197,648,268);rows.AutoScroll=true;Controls.Add(rows);
             status=Caption(this,"",235,469,645,26,13,true,Sea);
             remove=Key(this,"Eliminar",234,498,102,38,Remove);
@@ -362,10 +371,11 @@ partial class Luz {
             var state=hub.Snapshot;
             bool changed=state.active!=snapshot.active;
             snapshot=state;
+            RefreshLevels183();
             if(hub.Busy){if(link!=null)link.Enabled=false;status.Text="Aplicando cambios…";save.Enabled=false;return;}
             if(submitted){
                 submitted=false;
-                if(state.active==switching&&(!state.warning||state.profiles.Any(p=>p.id==switching&&p.name==draft.name&&p.main==draft.main&&p.targets.SequenceEqual(draft.targets)&&p.dsp.Signature(p.targets)==draft.dsp.Signature(draft.targets)&&p.rules.Select(r=>r.key+r.target).SequenceEqual(draft.rules.Select(r=>r.key+r.target))))){dirty=false;draft=null;}
+                if(state.active==switching&&(!state.warning||state.profiles.Any(p=>p.id==switching&&p.name==draft.name&&p.main==draft.main&&p.rememberLevels==draft.rememberLevels&&p.targets.SequenceEqual(draft.targets)&&p.dsp.Signature(p.targets)==draft.dsp.Signature(draft.targets)&&p.rules.Select(r=>r.key+r.target).SequenceEqual(draft.rules.Select(r=>r.key+r.target))))){dirty=false;draft=null;}
                 switching="";
             }
             if(snapshot.profiles.Length==0){status.Text=state.message;return;}
@@ -383,8 +393,8 @@ partial class Luz {
             }
             save.Enabled=!editing||!String.IsNullOrWhiteSpace(name.Text);
             string live=state.message;
-            if(String.IsNullOrEmpty(live))live="Activo · "+(state.profiles.FirstOrDefault(p=>p.id==state.active)??state.profiles[0]).name;
-            status.Text=removeId!=""?"Pulsa Confirmar para eliminar el perfil.":dirty&&!state.warning?"Cambios sin aplicar. Guarda para escucharlos.":live;
+            if(String.IsNullOrEmpty(live))live="Activo · "+(state.active=="system"?"Windows":(state.profiles.FirstOrDefault(p=>p.id==state.active)??state.profiles[0]).name);
+            status.Text=removeId!=""?"Pulsa Confirmar para eliminar el perfil.":dirty&&!state.warning?"Guarda para aplicar la mezcla. El volumen y el silencio cambian al instante.":live;
             status.ForeColor=state.warning?C(0xffc28e):Sea;
             RefreshLink115();
             if(view115==2&&previewError115!=""){
@@ -421,7 +431,7 @@ partial class Luz {
             removeId="";draft.name=draft.name.Trim();
             if(editing&&draft.name==""){name.Focus();return;}
             submitted=true;switching=draft.id;
-            if(editing){
+            if(editing&&dirty){
                 foreach(var key in draft.dsp.trim.Keys.Where(t=>!draft.targets.Contains(t)).ToArray())draft.dsp.trim.Remove(key);
                 hub.Commit(draft);
             }else hub.Select(draft.id);
@@ -433,13 +443,6 @@ partial class Luz {
                 hub.Delete(removeId);removeId="";Choose(snapshot.active,true);
             }else{removeId=draft.id;remove.Text="Confirmar";}
         }
-        void AllOutputs(){
-            if(draft==null)return;
-            var ids=snapshot.outputs.Where(o=>AudioProfiles113.Physical(o.Name)).Select(o=>o.Id).ToArray();
-            if(ids.Length<2)return;
-            Edit();if(!ids.Contains(draft.main))draft.main=ids[0];
-            draft.targets=ids.Where(t=>t!=draft.main).ToArray();Rebuild();
-        }
         void Rebuild(){
             if(draft==null)return;
             titleRefresh();
@@ -447,10 +450,11 @@ partial class Luz {
             var offset=shelf.AutoScrollPosition;
             shelf.SuspendLayout();shelf.AutoScrollPosition=Point.Empty;Clear(shelf);
             int y=0;
-            foreach(var p in snapshot.profiles){
+            var shown=snapshot.profiles.Where(p=>link!=null||p.id=="system"||AudioProfiles113.Custom(p.id)).ToArray();
+            foreach(var p in shown){
                 var pick=p;
                 bool active=p.id==snapshot.active,selected=p.id==draft.id;
-                var b=Key(shelf,p.name,1,y,snapshot.profiles.Length*52-6>shelf.Height?185:198,46,()=>Choose(pick.id));
+                var b=Key(shelf,p.id=="system"?"Predeterminado":p.name,1,y,shown.Length*52-6>shelf.Height?Math.Max(136,shelf.Width-SystemInformation.VerticalScrollBarWidth-5):198,46,()=>Choose(pick.id));
 
                 b.AccessibleName=p.name+(active?" · activo":"");
                 b.TextAlign=ContentAlignment.MiddleLeft;b.Padding=new Padding(32,0,14,0);
@@ -466,16 +470,27 @@ partial class Luz {
                 };
                 y+=52;
             }
+            if(shown.Length==1&&link==null){
+                var guide=MixView117.Tile(shelf,1,y+8,198,151,Lilac);
+                Caption(guide,"Tu primera mezcla",12,9,175,27,15,true,Sea);
+                Caption(guide,"Pulsa Nuevo y dale un nombre. Elige las salidas y activa Recordar niveles si quieres guardar sus volúmenes.",12,39,174,102,14,false,MixView117.Ink);
+            }
             shelf.ResumeLayout();shelf.AutoScrollPosition=new Point(0,-offset.Y);
             outputs.BackColor=view115==0?SelectTone:Card;programs.BackColor=showApps?SelectTone:Card;
             equalizer.BackColor=view115==2?SelectTone:Card;timing.BackColor=view115==3?SelectTone:Card;
             all.Visible=view115==0&&snapshot.outputs.Count(o=>AudioProfiles113.Physical(o.Name))>1;
+            all.BackColor=draft.id=="all"&&!dirty?MixView117.Active:MixView117.Main;
+            remember183.Visible=view115==0&&snapshot.outputs.Length>0;
+            remember183.Text=draft.rememberLevels?"✓  Recordar niveles":"Recordar niveles";
+            remember183.AccessibleName=draft.rememberLevels?"Dejar de guardar los volúmenes":"Guardar volúmenes en el perfil";
+            remember183.BackColor=draft.rememberLevels?MixView117.Active:Card;
+            hint.Width=remember183.Visible?465:641;
             hint.Text=showApps?"Inicia el audio de una aplicación para verla aquí. Elige su salida o sigue la principal.":
-                "Elige una principal y marca Duplicar en las demás. Los dispositivos pueden tener distinto retardo.";
+                "El volumen cambia al instante. Usa Añadir para combinar salidas.";
             action115.Visible=view115>=2;
             if(view115==2){
                 action115.Text="Cómo funciona";action115.BackColor=Card;
-                hint.Text=draft.targets.Length==0?"Marca Duplicar en Salidas para aplicar el EQ. Puedes oír una muestra aquí.":
+                hint.Text=draft.targets.Length==0?"En Salidas, pulsa Añadir para aplicar el EQ a una segunda salida.":
                     "El EQ se aplica a las copias. La principal conserva el sonido de Windows.";
             }else if(view115==3){
                 action115.Text=draft.dsp.automatic?"✓  Automática":"Manual";action115.BackColor=draft.dsp.automatic?SelectTone:Card;
@@ -484,69 +499,34 @@ partial class Luz {
             }
             remove.Visible=editing&&snapshot.profiles.Any(p=>p.id==draft.id)&&draft.id!=snapshot.active;
             remove.Text=removeId==draft.id?"Confirmar":"Eliminar";
-            save.Text=editing?"Guardar y usar":draft.id=="system"?"Volver a Normal":"Usar este perfil";
+            save.Text=editing&&dirty?"Guardar y usar":draft.id=="system"?"Seguir Windows":"Usar este perfil";
             offset=rows.AutoScrollPosition;
             rows.SuspendLayout();rows.AutoScrollPosition=Point.Empty;Clear(rows);
+            levels183.Clear();
             if(showApps)ApplicationRows();else if(view115==2)Bands115();else if(view115==3)AlignRows115();else OutputRows();
             rows.ResumeLayout();rows.AutoScrollPosition=new Point(0,-offset.Y);
         }
         void titleRefresh(){
-            headline.Text=draft.name;headline.Visible=!editing;name.Visible=editing;
+            headline.Text=draft.id=="system"?"Audio de Windows":draft.name;headline.Visible=!editing;name.Visible=editing;
             int count=(draft.main!=""||snapshot.outputs.Length>0?1:0)+draft.targets.Length;
             summary.Text=(count==1?"1 salida":count+" salidas")+"   ·   "+
                 (draft.rules.Length==0?"Sin reglas por programa":draft.rules.Length==1?"1 regla por programa":draft.rules.Length+" reglas por programa");
             if(draft.dsp.Selected!=0)summary.Text+=draft.targets.Length>0?"   ·   EQ "+draft.dsp.Title:"   ·   EQ en espera";
             hero.Invalidate();
         }
-        void OutputRows(){
-            int y=0;
-            string main=draft.main==""?AudioProfiles113.Default(snapshot.outputs):draft.main;
-            int count=snapshot.outputs.Length+draft.targets.Count(t=>!snapshot.outputs.Any(o=>o.Id==t));
-            if(main!=""&&!snapshot.outputs.Any(o=>o.Id==main))count++;
-            int extra=count<=4?22:0;
-            foreach(var o in snapshot.outputs.OrderByDescending(d=>d.Id==main).ThenBy(d=>!AudioProfiles113.Physical(d.Name)).ThenBy(d=>d.Name)){
-                string id=o.Id;
-                bool primary=id==main,copy=draft.targets.Contains(id),physical=AudioProfiles113.Physical(o.Name);
-                var card=Region113(rows,0,y,624+extra,60,primary?C(0x24364a):Card);y+=65;
-                Icon113(card,physical?0xe7f5:0xe968,7,13,primary||copy?Sea:Lilac);
-                Caption(card,o.Name,48,1,299+extra,35,14,true,Color.White);
-                Caption(card,(physical?"Conectada":"Virtual")+"   ·   "+(o.Default?"En uso por Windows":primary?"Principal del perfil":copy?"Recibe la mezcla":"Disponible"),48,35,302,20,12,false,Dim);
-                var mainKey=Key(card,primary?"Principal":"Hacer principal",353+extra,12,137,36,()=>{
-                    if(primary)return;Edit();draft.main=id;draft.targets=draft.targets.Where(t=>t!=id).ToArray();Rebuild();
-                });
-                mainKey.AccessibleName="Principal · "+o.Name;
-                if(primary){mainKey.BackColor=MixView117.Active;mainKey.TabStop=false;}
-                else{
-                    var copyKey=Key(card,copy?"✓  Duplicar":"Duplicar",498+extra,12,115,36,()=>{
-                        Edit();draft.targets=copy?draft.targets.Where(t=>t!=id).ToArray():draft.targets.Concat(new[]{id}).ToArray();Rebuild();
-                    });
-                    copyKey.AccessibleName=(copy?"Dejar de duplicar en ":"Duplicar en ")+o.Name;
-                    if(copy)copyKey.BackColor=SelectTone;
-                }
-            }
-            foreach(string id in draft.targets.Where(t=>!snapshot.outputs.Any(o=>o.Id==t))){
-                string missing=id;
-                var card=Region113(rows,0,y,624+extra,60,Card);y+=65;
-                Caption(card,"Salida desconectada · se recuperará al volver",15,10,450,40,14,false,Dim);
-                Key(card,"Quitar",498+extra,12,115,36,()=>{Edit();draft.targets=draft.targets.Where(t=>t!=missing).ToArray();Rebuild();});
-            }
-            if(y==0)Caption(rows,"Conecta una salida de audio. Luma la detectará automáticamente.",12,32,600,48,15,false,Dim);
-            else if(main!=""&&!snapshot.outputs.Any(o=>o.Id==main))
-                Caption(rows,"La principal del perfil está desconectada. Puedes elegir otra.",12,y,600,48,15,false,Dim);
-        }
         void ApplicationRows(){
             int y=0;
             var apps=snapshot.apps.Where(a=>a.supported).OrderByDescending(a=>a.active).ThenBy(a=>a.name).ToList();
             foreach(var rule in draft.rules.Where(r=>!apps.Any(a=>a.key==r.key)))
                 apps.Add(new AppAudio113.App{key=rule.key,name=rule.name});
-            int extra=apps.Count<=4?22:0;
+            int extra=apps.Count<=4?22:Math.Min(0,rows.Width-SystemInformation.VerticalScrollBarWidth-628);
             foreach(var a in apps){
                 string key=a.key,title=a.name;
                 var selected=draft.rules.FirstOrDefault(r=>r.key==key);
                 var card=Region113(rows,0,y,624+extra,60,Card);y+=65;
                 Icon113(card,0xe71d,7,13,a.active?Sea:Lilac);
                 Caption(card,title,48,1,231+extra,35,14,true,Color.White);
-                Caption(card,!a.supported?"Se aplicará cuando vuelva":a.active?"Reproduciendo":"En espera",48,35,231,20,12,false,Dim);
+                Caption(card,!a.supported?"Se aplicará cuando vuelva":a.active?"Reproduciendo":"En espera",48,35,212+extra,20,12,false,Dim);
                 var combo=new ComboBox{Bounds=new Rectangle(282+extra,15,330,30),DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName="Salida de "+title};
                 card.Controls.Add(combo);
                 var ids=new List<string>{null,""};

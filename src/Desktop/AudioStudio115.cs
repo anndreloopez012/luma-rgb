@@ -33,7 +33,7 @@ partial class Luz {
                 string[] titles={"Elige la principal","Duplica la mezcla","Compara el sonido"};
                 string[] copy={
                     "En Salidas elige dónde se escucha el sonido original de Windows. El audio de esa salida permanece intacto.",
-                    "Pulsa Duplicar en las demás salidas. Solo esas copias reciben el ecualizador y el ajuste de sincronía de Luma.",
+                    "Pulsa Añadir en las demás salidas. Solo esas copias reciben el ecualizador y el ajuste de sincronía de Luma.",
                     "Oír antes y después reproduce una muestra de dos segundos. Luma ajusta la ganancia para reducir la distorsión."
                 };
                 int[] glyphs={0xe767,0xe8ab,0xe9d9};
@@ -204,18 +204,18 @@ partial class Luz {
                 var card=Region113(rows,0,2,644,167,Card);
                 Icon113(card,0xe767,19,20,Sea);
                 Caption(card,"Elige otra salida para sincronizar",67,18,550,36,19,true,Color.White);
-                Caption(card,"En Salidas, marca Duplicar en el dispositivo que recibirá el audio.",67,58,557,28,14,false,Dim);
+                Caption(card,"En Salidas, pulsa Añadir en el dispositivo que recibirá el audio.",67,58,557,28,14,false,Dim);
                 Key(card,"Elegir salidas",67,105,169,38,()=>Tab115(0));
                 return;
             }
-            int y=0,extra=draft.targets.Length<=2?22:0;
+            int y=0,extra=draft.targets.Length<=2?22:Math.Min(0,rows.Width-SystemInformation.VerticalScrollBarWidth-628);
             foreach(string id in draft.targets){
                 string current=id;
                 var device=snapshot.outputs.FirstOrDefault(o=>o.Id==current);
                 var info=snapshot.active==draft.id?snapshot.links.FirstOrDefault(p=>p.id==current):null;
                 var card=MixView117.Tile(rows,0,y,624+extra,79,C(hues55[2]));y+=86;
                 string label=device==null?"Salida desconectada":device.Name;
-                Caption(card,label,14,2,364+extra,35,14,true,Color.White);
+                Caption(card,label,14,2,364+extra,30,14,true,Color.White);
                 string live=device==null?"Se recupera al conectar":info==null?"Guarda para ver la estimación":
                     (info.driver<0?"Sin estimación":"Windows "+info.driver+" ms")+"   ·   "+(info.limited?"Límite ":"Retardo ")+info.delay+" ms";
                 Caption(card,live,14,38,280+extra,24,12,false,info==null?Dim:info.limited?C(0xffc28e):Sea);
@@ -238,7 +238,7 @@ partial class Luz {
                     paint();titleRefresh();
                 };
                 paint();
-                Caption(card,"AJUSTE MANUAL",389+extra,3,164,25,11,true,Dim);
+                Caption(card,"AJUSTE MANUAL",389+extra,3,151,25,11,true,Dim);
                 Key(card,"−10",296+extra,33,49,34,()=>move(-10)).AccessibleName="Restar 10 ms en "+label;
                 Key(card,"−1",350+extra,33,44,34,()=>move(-1)).AccessibleName="Restar 1 ms en "+label;
                 Key(card,"+1",488+extra,33,44,34,()=>move(1)).AccessibleName="Añadir 1 ms en "+label;
