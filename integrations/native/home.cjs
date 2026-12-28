@@ -42,7 +42,7 @@ function icon(id,label){
 }
 function command(id,name,lead){
  const filter=id==='Filters';
- return '<Button x:Name="'+id+'" Cursor="Hand" Focusable="False" Margin="16,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="plate" Background="Transparent" CornerRadius="9"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="plate" Property="Background" Value="#45355A76"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal">'+lead+'<TextBlock Foreground="#F2F8FC" FontSize="23" Text="'+name+'" VerticalAlignment="Center" Margin="'+(filter?'11,0,0,0':'10,0,-1,0')+'"/></StackPanel></Button>';
+ return '<Button x:Name="'+id+'" Cursor="Hand" Focusable="False" AutomationProperties.Name="'+name+'" Margin="16,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="plate" Background="Transparent" CornerRadius="9"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="plate" Property="Background" Value="#45355A76"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal">'+lead+'<TextBlock Foreground="#F2F8FC" FontSize="23" Text="'+name+'" VerticalAlignment="Center" Margin="'+(filter?'11,0,0,0':'10,0,-1,0')+'"/></StackPanel></Button>';
 }
 one(/@sky[\s\S]*?<\/Grid>\s*<\/Grid>\s*<Border Grid.RowSpan="3" IsHitTestVisible="False">/,'<Grid x:Name="NativeSky" Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True"/>\n<Border Grid.RowSpan="3" IsHitTestVisible="False">');
 // The classic status strip places system power before the clock. Collapse
@@ -61,7 +61,7 @@ one('@status','<StackPanel Grid.Column="2" Grid.ColumnSpan="6" Orientation="Hori
 one('@progress','<TextBlock x:Name="PART_ElemProgressIndicator" FontSize="21" Foreground="#85FFE3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Visibility="Collapsed"/>');
 one('@filter','<Grid x:Name="Filter" Visibility="Collapsed"/>');
 one('@activity','');
-one('@actions',command('GameOptions','Opciones del juego','<Grid Width="29" Height="29" Margin="-.5,0,.5,0"><Ellipse Width="27" Height="26.5" Stroke="#F2F8FC" StrokeThickness="1.4"/><Path Stroke="#F2F8FC" StrokeThickness="2.1" Data="M6.5,10 H22.5 M6.5,14.5 H22.5 M6.5,19 H22.5"/></Grid>')+command('Filters','Filtro','<Border Margin="1,0,-1,0">'+hint('RS',30)+'</Border>'));
+one('@actions',command('GameOptions','Opciones del juego','<Grid Width="29" Height="29" Margin="-.5,-.125,.5,.125"><Ellipse Width="26.75" Height="26.75" Stroke="#F2F8FC" StrokeThickness="1.25"/><Path Stroke="#F2F8FC" StrokeThickness="2.1" Data="M6.75,9.75 H22.25 M6.75,14.5 H22.25 M6.75,19.25 H22.25"/></Grid>')+command('Filters','Filtro','<Border Margin="1,0,-1,0">'+hint('RS',30)+'</Border>'));
 // In the 1920 × 1080 viewport this outline sits on a half-pixel. Round
 // its position without shifting the label or progress indicator inside it.
 one('CornerRadius="16" Padding="20,9"','CornerRadius="16" Margin="0,.5,0,-.5" Padding="20,8.5,20,9.5"');
