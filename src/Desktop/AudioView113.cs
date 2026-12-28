@@ -396,6 +396,7 @@ partial class Luz {
             if(String.IsNullOrEmpty(live))live="Activo · "+(state.active=="system"?"Windows":(state.profiles.FirstOrDefault(p=>p.id==state.active)??state.profiles[0]).name);
             status.Text=removeId!=""?"Pulsa Confirmar para eliminar el perfil.":dirty&&!state.warning?"Guarda para aplicar la mezcla. El volumen y el silencio cambian al instante.":live;
             status.ForeColor=state.warning?C(0xffc28e):Sea;
+            if(view115==0&&!state.warning&&removeId==""&&DateTime.UtcNow<noticeUntil184)status.Text=notice184;
             RefreshLink115();
             if(view115==2&&previewError115!=""){
                 status.Text=previewError115;status.ForeColor=C(0xffc28e);

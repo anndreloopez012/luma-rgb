@@ -63,6 +63,12 @@ static class AudioMix183 {
         var queued=(IDictionary)Get(hub,"faders");
         Check(controls.Count==count&&queued.Count==0,"One fader per output and no volume writes on opening");
         Check(((Button)Get(form,"all")).Visible==(count>1),"Group action visibility");
+        foreach(DictionaryEntry pair in controls){
+            var fader=(Control)pair.Value;
+            var probe=Get(fader,"probe") as Button;
+            if(pair.Key.ToString()=="e3"){Check(probe==null,"No playback preview on a virtual output");continue;}
+            Check(probe!=null&&probe.Enabled==((int)Get(fader,"level")>0&&!(bool)Get(fader,"muted")),"Preview respects level and mute");
+        }
         if(count==9){
             var fixedVolume=(Control)controls["e8"];
             Check(!fixedVolume.Enabled&&!((Button)fixedVolume.Tag).Enabled,"Fixed endpoint disabled");
@@ -88,6 +94,14 @@ static class AudioMix183 {
                   Get(hub,"next")!=null&&queued.Count==0,"Single output selected without adjusting levels");
             return;
         }
+        var outputs=(Array)Get(Get(form,"snapshot"),"outputs");
+        Set(outputs.GetValue(1),"Muted",true);
+        var refresh=form.GetType().GetMethod("RefreshLevels183",Flags);
+        refresh.Invoke(form,null);
+        Check(!((Button)Get(second,"probe")).Enabled&&((Label)Get(second,"route")).Text=="En silencio","Live mute disables playback preview");
+        Set(outputs.GetValue(1),"Muted",false);
+        refresh.Invoke(form,null);
+        Check(((Button)Get(second,"probe")).Enabled&&((Label)Get(second,"route")).Text!="En silencio","Live mute state restored without a layout rebuild");
         var arrow=second.GetType().GetMethod("OnKeyDown",Flags);
         var left=new KeyEventArgs(Keys.Left);
         arrow.Invoke(second,new object[]{left});

@@ -8,6 +8,28 @@ using System.Collections.Generic;
 partial class Luz {
     internal sealed partial class AudioPage113 {
         Button remember183;
+        string testing184="",notice184="";
+        DateTime noticeUntil184;
+        // A probe only exercises the selected playback path. A duplicated
+        // Windows mix still follows that route when its primary is tested.
+        async void Listen184(string id){
+            if(testing184!=""||listening115||submitted||hub==null||hub.Busy)return;
+            var current=hub.Snapshot.outputs.FirstOrDefault(o=>o.Id==id);
+            if(current==null||current.Volume<=0||current.Muted||!AudioProfiles113.Physical(current.Name))return;
+            testing184=id;notice184="";RefreshLevels183();
+            string result="";
+            try{
+                await System.Threading.Tasks.Task.Run(()=>AudioProbe184.Play(id,false,null));
+                result="Prueba enviada a "+AudioProfiles113.ShortName(current.Name)+".";
+            }catch{result="No se pudo enviar la prueba. Revisa la conexión y el volumen de esta salida.";}
+            finally{
+                testing184="";
+                if(!IsDisposed&&!Disposing){
+                    notice184=result;noticeUntil184=DateTime.UtcNow.AddSeconds(3);
+                    if(view115==0){RefreshLevels183();status.Text=result;}
+                }
+            }
+        }
         readonly Dictionary<string,Level183> levels183=new Dictionary<string,Level183>();
         // Endpoint controls live outside the profile editor's draft. Changing an
         // endpoint is immediate, changing the route never implies a volume write.
@@ -15,6 +37,9 @@ partial class Luz {
             internal Func<int,bool> Send;
             internal int level=-1;
             internal bool muted;
+            internal Label route;
+            internal string label,deviceName;
+            internal Button probe;
             bool dragging;
             DateTime hold;
             internal Level183(){
@@ -127,7 +152,14 @@ partial class Luz {
                 mute.Text=o.Muted?"Activar":"Silenciar";
                 mute.BackColor=o.Muted?SelectTone:Card;
                 mute.Enabled=o.Volume>=0;
-                mute.AccessibleName=mute.Text+" · "+o.Name;
+                mute.AccessibleName=mute.Text+" · "+bar.deviceName;
+                bar.route.Text=o.Muted?"En silencio":bar.label;
+                if(bar.probe!=null){
+                    bool group=o.Default&&snapshot.playing>0;
+                    bar.probe.Text=testing184==o.Id?"Sonando…":group?"Probar grupo":"Probar";
+                    bar.probe.AccessibleName=bar.probe.Text+" · "+bar.deviceName;
+                    bar.probe.Enabled=!listening115&&!submitted&&testing184==""&&o.Volume>0&&!o.Muted;
+                }
             }
         }
         void OutputRows(){
@@ -152,13 +184,19 @@ partial class Luz {
                 var title=twins.Length>1?(Array.IndexOf(twins,o)+1)+" · "+o.Name:o.Name;
                 var label=Caption(card,title,52,4,width-306,34,15,true,Color.White,o.Name);
                 label.AccessibleName=title;
-                var state=o.Muted?"En silencio":primary?"Principal":copy?"En la mezcla":physical?"Disponible":"Virtual";
-                Caption(card,state,width-248,5,106,31,13,true,primary||copy?Sea:Dim);
+                var state=primary?"Principal":copy?"En la mezcla":physical?"Disponible":"Virtual";
+                var route=Caption(card,state,width-248,5,106,31,13,true,primary||copy?Sea:Dim);
                 var solo=Key(card,only?"✓  Solo aquí":"Solo aquí",width-133,7,122,32,()=>Solo183(id));
                 solo.AccessibleName="Solo aquí · "+title;
                 if(only)solo.BackColor=MixView117.Active;
                 Info57(solo,()=>physical&&!dirty&&link==null?"Escuchar solo aquí y salir de la mezcla actual":"Usar solo esta salida en el perfil");
-                var level=new Level183{Bounds=new Rectangle(107,42,width-250,33),AccessibleName="Volumen · "+title};
+                int shift=physical?101:0;
+                var level=new Level183{Bounds=new Rectangle(107+shift,42,width-250-shift,33),AccessibleName="Volumen · "+title,
+                    route=route,label=state,deviceName=title};
+                if(physical){
+                    level.probe=Key(card,"Probar",105,42,94,32,()=>Listen184(id));
+                    Info57(level.probe,()=>"Señal breve en esta salida. Si es la principal de una mezcla, también sonará en las copias.");
+                }
                 level.Send=v=>{
                     if(hub==null||submitted||!hub.SetVolume(id,v))return false;
                     if(draft.rememberLevels&&(primary||copy)){dirty=true;RefreshLink115();save.Text="Guardar y usar";}
@@ -172,7 +210,7 @@ partial class Luz {
                 if(!only){
                     bool included=primary||copy;
                     var add=Key(card,included?"Quitar":"Añadir",width-133,42,122,32,()=>Toggle183(id),included?0xe738:0xe710);
-                    add.AccessibleName=(included?"Quitar de la mezcla · ":"Añadir a la mezcla · ")+o.Name;
+                    add.AccessibleName=(included?"Quitar de la mezcla · ":"Añadir a la mezcla · ")+title;
                     if(included)add.BackColor=SelectTone;
                 }else Caption(card,physical?"Salida física":"Virtual",width-117,42,104,32,12,false,Dim);
             }

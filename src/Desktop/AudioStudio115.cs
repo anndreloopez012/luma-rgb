@@ -174,7 +174,7 @@ partial class Luz {
         }
 
         async void Preview115(string id){
-            if(listening115||draft==null)return;
+            if(listening115||testing184!=""||draft==null)return;
             previewError115="";listening115=true;var settings=draft.dsp.Copy();Rebuild();
             try{
                 await System.Threading.Tasks.Task.Run(()=>{
