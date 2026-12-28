@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Linq;
 using System.Windows.Media;
+using Charge183=System.Windows.Forms.BatteryChargeStatus;
+using Line183=System.Windows.Forms.PowerLineStatus;
 
 internal sealed partial class ClassicHost {
     static Rect Position(FrameworkElement element,FrameworkElement view){
@@ -74,6 +76,38 @@ internal sealed partial class ClassicHost {
         Input(System.Windows.Forms.Keys.Escape);Input(System.Windows.Forms.Keys.Escape);
         Require(!grid.Active&&more,"layout returns to all games");
     }
+    void VerifyBattery183(FrameworkElement view,Size[] sizes){
+        var group=Part<StackPanel>("Battery183");
+        var level=Part<TextBlock>("BatteryText183");
+        var bolt=Part<FrameworkElement>("BatteryCharge183");
+        var bar=Part<Border>("BatteryFill183");
+        Require(group.Visibility==Visibility.Collapsed,"desktop battery hidden initially");
+        ShowBattery183(Charge183.Critical,0,Line183.Offline);
+        Require(group.Visibility==Visibility.Visible&&level.Text=="0 %"&&bar.Width==0&&
+            bolt.Visibility==Visibility.Collapsed,"empty battery is not an absent battery");
+        ShowBattery183(Charge183.Low|Charge183.Charging,21,Line183.Online);
+        Require(level.Text=="21 %"&&bolt.Visibility==Visibility.Visible&&
+            System.Windows.Automation.AutomationProperties.GetName(group).Contains("Cargando"),"charging status");
+        ShowBattery183(Charge183.High,100,Line183.Online);
+        Require(level.Text=="100 %"&&bar.Width==26&&bolt.Visibility==Visibility.Collapsed,"full battery");
+        foreach(var size in sizes){
+            view.Measure(size);view.Arrange(new Rect(size));view.UpdateLayout();
+            var icon=Position(group,view);
+            var search=Position(Part<Button>("PART_ButtonSearch"),view);
+            var time=Position(Part<TextBlock>("Clock"),view);
+            var menu=Position(Part<Button>("Menu"),view);
+            Require(search.Right<=icon.Left&&icon.Width>40&&icon.Height>12&&icon.Right<=time.Left&&
+                menu.Right<=size.Width+1&&level.ActualWidth>=level.DesiredSize.Width-.01,"battery strip "+size);
+        }
+        ShowBattery183(Charge183.Unknown,50,Line183.Unknown);
+        Require(group.Visibility==Visibility.Collapsed,"unknown status");
+        ShowBattery183(Charge183.High,255,Line183.Online);
+        Require(group.Visibility==Visibility.Collapsed,"unknown level");
+        ShowBattery183(Charge183.High,101,Line183.Offline);
+        Require(group.Visibility==Visibility.Collapsed,"out-of-range level");
+        ShowBattery183(Charge183.NoSystemBattery,100,Line183.Online);
+        Require(group.Visibility==Visibility.Collapsed,"battery detached");
+    }
     void VerifyLayout(FrameworkElement view){
         if(!test)throw new InvalidOperationException();
         positions.Clear();Category(0);Select(0);
@@ -99,6 +133,7 @@ internal sealed partial class ClassicHost {
                 Require(area.Width>10&&area.Height>10&&bounds.Contains(area)&&control.IsEnabled&&control.IsHitTestVisible,"header/footer "+name+" "+size);
             }
         }
+        VerifyBattery183(view,sizes);
         GalleryLayout(view,sizes);
         Console.WriteLine("Window layout: 7 sizes, 1024x768 to 3440x1440, shelf, grid, details and keyboard");
     }

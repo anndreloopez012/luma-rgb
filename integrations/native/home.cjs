@@ -32,8 +32,8 @@ function hint(name,h=31){
 }
 function icon(id,label){
  const glyph={
-  Downloads:'<Path Width="27" Height="25" Margin="0,-.5,0,.5" Stretch="Fill" Fill="#D4F5FF" Data="M11.75,0 H16.25 V12 L21.5,6.75 L24.5,10 L14,20.5 L3.5,10 L6.5,6.75 L11.75,12 Z M0,15.5 H4.25 V21.75 H23.75 V15.5 H28 V24 Q28,26 26,26 H2 Q0,26 0,24 Z"/>',
-  Notifications:'<Grid Width="28" Height="28"><Path Fill="White" Data="M11.5,2.5 A2.5,2.5 0 1 1 16.5,2.5 C26,6 19,15 26,21 Q27,23.25 24,23.25 H4 Q1,23.25 2,21 C9,15 2,6 11.5,2.5 M10,24.25 H18 Q18,27 14,27 Q10,27 10,24.25"/><Ellipse x:Name="Unread" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,.5,1" Width="10" Height="10" Fill="#4ACAFF"/></Grid>',
+  Downloads:'<Path Width="27" Height="25" Margin="0,-.5,0,.5" Stretch="Fill" Fill="#D4F5FF" Data="M11.75,0 H16.5 V12.4 L21.3,7.3 L24.4,10.4 L14,20.5 L3.6,10.4 L6.7,7.3 L11.75,12.4 Z M0,15.7 H4.4 V21.85 H23.6 V15.7 H28 V23.6 Q28,26 25.6,26 H2.4 Q0,26 0,23.6 Z"/>',
+  Notifications:'<Grid Width="28" Height="28"><Path Fill="White" Data="M11.8,2.5 A2.2,2.5 0 1 1 16.2,2.5 C23,5.5 21.5,9.3 22,15 Q22.4,18.8 25.5,20.5 Q27,23.25 24.5,23.25 H3.5 Q1,23.25 2.5,20.5 Q5.6,18.8 6,15 C6.5,9.3 5,5.5 11.8,2.5 M10,24 H18 Q18,27 16,27 H12 Q10,27 10,24"/><Ellipse x:Name="Unread" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,.4,1" Width="10" Height="10" Fill="#4ACAFF"/></Grid>',
   Menu:'<TextBlock FontFamily="Segoe MDL2 Assets" FontSize="28" Text="&#xE700;" Foreground="#F3F8FF" VerticalAlignment="Center" HorizontalAlignment="Center"/>'
  };
  // ClassicSession updates the button's Tag when activity changes.
@@ -45,7 +45,19 @@ function command(id,name,lead){
  return '<Button x:Name="'+id+'" Cursor="Hand" Focusable="False" Margin="16,0"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="plate" Background="Transparent" CornerRadius="9"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="plate" Property="Background" Value="#45355A76"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template><StackPanel Orientation="Horizontal">'+lead+'<TextBlock Foreground="#F2F8FC" FontSize="23" Text="'+name+'" VerticalAlignment="Center" Margin="'+(filter?'11,0,0,0':'10,0,-1,0')+'"/></StackPanel></Button>';
 }
 one(/@sky[\s\S]*?<\/Grid>\s*<\/Grid>\s*<Border Grid.RowSpan="3" IsHitTestVisible="False">/,'<Grid x:Name="NativeSky" Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True"/>\n<Border Grid.RowSpan="3" IsHitTestVisible="False">');
-one('@status','<StackPanel Grid.Column="2" Grid.ColumnSpan="6" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0"><TextBlock x:Name="Clock" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="26" Foreground="White" Margin="4,0,20,0"/>'+icon("Downloads","Descargas")+icon("Notifications","Notificaciones")+icon("Menu","Menú")+'</StackPanel></Grid>');
+// The classic status strip places system power before the clock. Collapse
+// the entire cluster when Windows lacks a battery or a reliable level.
+const power=`<StackPanel x:Name="Battery183" Visibility="Collapsed" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+ <Grid Width="39" Height="24" Margin="0,0,9,0">
+  <Border Width="34" Height="20" CornerRadius="4" BorderBrush="#EFF8FF" BorderThickness="2" HorizontalAlignment="Left">
+   <Border x:Name="BatteryFill183" Width="0" Height="12" Margin="2,0" HorizontalAlignment="Left" CornerRadius="1.5" Background="{DynamicResource LumaSecondary62}"/>
+  </Border>
+  <Border Width="3" Height="8" HorizontalAlignment="Right" Background="#EFF8FF" CornerRadius="1"/>
+  <Path x:Name="BatteryCharge183" Fill="#FFFFFF" Stroke="#091421" StrokeThickness="1.2" StrokeLineJoin="Round" Visibility="Collapsed" Data="M19,0 L10,13 H16 L14,24 24,10 H18 Z"/>
+ </Grid>
+ <TextBlock x:Name="BatteryText183" VerticalAlignment="Center" FontSize="24" Foreground="#EFF8FF" FontWeight="SemiBold"/>
+</StackPanel>`;
+one('@status','<StackPanel Grid.Column="2" Grid.ColumnSpan="6" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">'+power+'<TextBlock x:Name="Clock" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="26" Foreground="White" Margin="4,0,20,0"/>'+icon("Downloads","Descargas")+icon("Notifications","Notificaciones")+icon("Menu","Menú")+'</StackPanel></Grid>');
 one('@progress','<TextBlock x:Name="PART_ElemProgressIndicator" FontSize="21" Foreground="#85FFE3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Visibility="Collapsed"/>');
 one('@filter','<Grid x:Name="Filter" Visibility="Collapsed"/>');
 one('@activity','');

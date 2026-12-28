@@ -118,7 +118,7 @@ internal sealed partial class ClassicHost:IDisposable {
             lastSkin=value;Skin62.Apply(surface.Resources);
         }catch(IOException){}catch(UnauthorizedAccessException){}
     }
-    void Time(){Part<TextBlock>("Clock").Text=DateTime.Now.ToString("HH:mm");if(active)RefreshLook();}
+    void Time(){Part<TextBlock>("Clock").Text=DateTime.Now.ToString("HH:mm");if(active)RefreshLook();UpdateBattery183();}
     void Announce(string text){
         var t=Part<TextBlock>("PART_ElemProgressIndicator");
         t.Text=text;t.Visibility=Visibility.Visible;
