@@ -52,10 +52,11 @@ internal static partial class ClassicRemote {
                 !Regex.IsMatch(file,@"\.(jpe?g|png)\z",RegexOptions.CultureInvariant|RegexOptions.IgnoreCase))return "";
             string copy=CoverCache(app.profile.address,row);
             bool present=Library.LocalFile(copy,8<<20);
-            if(present&&File.GetLastWriteTimeUtc(copy)>=File.GetLastWriteTimeUtc(file))return copy;
+            if(present&&File.GetLastWriteTimeUtc(copy)>=File.GetLastWriteTimeUtc(file)&&
+                Readable186(File.ReadAllBytes(copy)))return copy;
             if(!Library.LocalFolder(Preview)||!present&&File.Exists(copy))return "";
             var data=File.ReadAllBytes(file);
-            if(data.Length<32||data.Length>8<<20||!(data[0]==255&&data[1]==216&&data[2]==255)&&!NativeStores160.EmbeddedPng160(data))return "";
+            if(!Readable186(data))return "";
             string temp=copy+"."+Guid.NewGuid().ToString("N")+".tmp";
             bool own=false;
             try{
@@ -86,7 +87,8 @@ internal static partial class ClassicRemote {
     static SyncIssue183 Issue183(string error){
         string detail=(error??"").ToLowerInvariant();
         if(detail.Contains("not been paired")||detail.Contains("not paired")||detail.Contains("no está emparejado")||
-           detail.Contains("no se ha emparejado")||detail.Contains("no está vinculado"))return SyncIssue183.Pairing;
+           detail.Contains("no se ha emparejado")||detail.Contains("no está vinculado")||detail.Contains("no está enlazado")||
+           detail.Contains("no se ha vinculado")||detail.Contains("no se ha enlazado"))return SyncIssue183.Pairing;
         if(detail.Contains("failed to connect")||detail.Contains("no se pudo conectar")||detail.Contains("timed out"))
             return SyncIssue183.Offline;
         return SyncIssue183.Client;

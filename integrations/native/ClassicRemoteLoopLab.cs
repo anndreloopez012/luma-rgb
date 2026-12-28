@@ -85,6 +85,12 @@ internal static partial class ClassicRemote {
             File.WriteAllText(art,"truncated");
             File.SetLastWriteTimeUtc(first,DateTime.UtcNow.AddHours(-1));
             LoopCheck(CopyArt(app,row)==""&&File.ReadAllBytes(first).SequenceEqual(original),"invalid cover preserves cache");
+            File.WriteAllBytes(art,original.Take(35).Concat(original.Skip(original.Length-12)).ToArray());
+            LoopCheck(CopyArt(app,row)==""&&File.ReadAllBytes(first).SequenceEqual(original),"broken pixels with intact PNG header and trailer");
+            File.WriteAllBytes(art,original);
+            File.WriteAllText(first,"bad cache");
+            File.SetLastWriteTimeUtc(first,DateTime.UtcNow.AddSeconds(10));
+            LoopCheck(CopyArt(app,row)==first&&File.ReadAllBytes(first).SequenceEqual(original),"repair corrupt newer cached file");
             row.cover=first;
             LoopCheck(!String.IsNullOrEmpty(row.cover)&&Cards(catalog,p)[0].cover==row.cover,"scoped box art");
             var other=Json().Deserialize<Profile>(Json().Serialize(p));

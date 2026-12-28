@@ -68,7 +68,7 @@ internal static partial class ClassicRemote {
         try{
             var edition=Edition110.Read();
             bool local=Desktop(edition);
-            string brand,address,target="";int port;
+            string brand,address;int port;Client requested=null;
             if(local){
                 var catalog=Server();
                 if(String.IsNullOrEmpty(catalog))return "Revisa el servicio de streaming y su configuración.";
@@ -82,21 +82,19 @@ internal static partial class ClassicRemote {
             }else if(Handheld(edition)){
                 var settings=Settings();
                 if(settings==null)return "Configura el escritorio en Moonlight.";
-                if(Resolve(settings)==null)return "Selecciona el cliente Moonlight.";
-                target=settings.address;var parts=target.Split(':');address=parts[0];
+                requested=Resolve(settings);
+                if(requested==null)return "Selecciona el cliente Moonlight.";
+                var parts=settings.address.Split(':');address=parts[0];
                 port=parts.Length==1?47989:Int32.Parse(parts[1]);
                 brand="Escritorio";
             }else return "Activa Streaming en los módulos de Luma.";
             if(port==0)return "Revisa el puerto del servidor.";
             var result=Read185(address,port);
-            if(!local){
-                var current=Settings();
-                if(current==null||current.address!=target)
-                    return "Cambió el escritorio. Vuelve a comprobarlo.";
-            }
+            if(!local&&result==Live185.Available)return Verify186(requested,out live);
+            if(!local&&!Matches186(requested,Resolve(Settings())))return "Cambió el escritorio. Vuelve a comprobarlo.";
             live=result!=Live185.Unknown;
             if(result==Live185.Occupied)return brand+"   ·   Sesión en curso";
-            if(result==Live185.Available)return brand+(local?"   ·   Disponible en esta PC":"   ·   Responde en la red");
+            if(result==Live185.Available)return brand+"   ·   Disponible en esta PC";
             return brand+(local?"   ·   Sin respuesta. Revisa el servicio.":"   ·   Revisa la red y el puerto.");
         }catch{return "Revisa la configuración de streaming.";}
     }

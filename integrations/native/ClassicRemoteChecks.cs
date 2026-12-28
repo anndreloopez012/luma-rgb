@@ -38,6 +38,18 @@ internal static partial class ClassicRemote {
         var csv=Header+"\r\n\"Desktop\",0,false,false,false,false,\"\"\r\n\""+label+"\",8,true,false,false,true,\"\"\r\n";
         var source=ParseList(p,csv,true);
         var games=Cards(source,p);
+        var empty=ParseList(p,Header,true);
+        ok(Summary186(source,null,p).Contains("Sincroniza"),"initial stream list");
+        ok(Summary186(source,source,p).Contains("lista actual"),"verified cached labels");
+        ok(Summary186(empty,source,p).Contains("Sincroniza"),"last published title removed");
+        ok(Summary186(empty,empty,p).Contains("Sin juegos"),"empty paired catalog");
+        var revised=ParseList(p,csv.Replace(label,Title("New name",id)),true);
+        ok(Summary186(revised,source,p).Contains("Sincroniza"),"shared title renamed");
+        var selected=new Client{path="test",major=6,profile=p};
+        ok(Matches186(selected,selected)&&!Matches186(selected,new Client{path="other",major=6,profile=p})
+            &&!Matches186(selected,null),"client selection changed during check");
+        ok(Issue183("Este equipo no se ha enlazado")==SyncIssue183.Pairing,"localized unpaired hint");
+        ok(!Readable186(new byte[33]),"invalid stream artwork");
         ok(games.Length==1&&Streamed(games[0])&&games[0].start!=null&&games[0].name==primary.name,"visible entry");
         ok(Cards(ParseList(p,csv.Replace(",false,true,\"\"",",true,true,\"\""),true),p).Length==0,"hidden entry");
         ok(Cards(ParseList(p,label,false),p)[0].guid==games[0].guid,"plain fallback");
