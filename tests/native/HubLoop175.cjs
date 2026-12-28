@@ -83,6 +83,29 @@ async function run(){
     },[part,points]);
     step='load real mobile cards';
     await card('Nebulosa').waitFor();await card('Aurora').waitFor();
+    step='searchable mobile library and reachable filters';
+    const trigger=page.locator('.collection182 .pick52');
+    await trigger.waitFor();
+    for(const [width,height] of [[320,568],[568,320],[852,393],[1024,768],[393,852]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+      const safe=await page.evaluate(()=>{
+        const nav=document.querySelector('#nav'),button=document.querySelector('.collection182 .pick52');
+        const n=nav.getBoundingClientRect(),b=button.getBoundingClientRect(),r=document.querySelector('.filters42').getBoundingClientRect();
+        return b.width>=42&&b.height>=42&&b.left>=r.right&&Math.abs(b.top-r.top)<5&&
+          (innerWidth>innerHeight? n.height>n.width&&b.right<=n.left:n.width>n.height&&b.bottom<=n.top)&&
+          document.documentElement.scrollWidth<=innerWidth+1;
+      });
+      check(safe,'filter layout '+width);
+    }
+    await trigger.click();
+    const pick=page.getByRole('dialog',{name:'Filtrar biblioteca'});
+    await pick.getByRole('searchbox').fill('perfil');
+    await pick.getByRole('button',{name:'Favoritos del perfil'}).click();
+    await page.locator('.filters42 button[data-collection="Favoritos de Luma"][aria-pressed=true]').waitFor();
+    await page.locator('.filters42 button[data-collection="Todos"]').click();
+    await card('Aurora').waitFor();
+    pass('phone portrait and landscape, filter lookup and return to full shelf');
     const data=(await post('library')).data;
     check(data.apps.length===3&&!JSON.stringify(data).includes('LocalPrivate')&&data.apps.some(x=>x.favorite),'public library');
     check(!JSON.stringify(data).includes('4000000050'),'opaque store IDs');

@@ -2715,7 +2715,27 @@ const Suite=(()=>{
     const search=node(row,'input');search.type='search';search.placeholder='Buscar juego o aplicación';search.setAttribute('aria-label',search.placeholder);
     const platformHost=node(card,'div','','platform100');
     const platform=select(platformHost,{},'Plataforma');platformHost.hidden=true;
-    const filter=node(card,'div','','filters42');
+    const rail=node(card,'div','','collection182');
+    const filter=node(rail,'div','','filters42');
+    const picker=node(rail,'div','','all182');
+    const directory=select(picker,{},'Filtrar biblioteca');
+    rail.hidden=true;
+    const markCollection=()=>{
+      directory.value=source;
+      for(const pill of filter.children){
+        const on=pill.dataset.collection===source;
+        pill.setAttribute('aria-pressed',on);
+        if(on){
+          const a=filter.getBoundingClientRect(),b=pill.getBoundingClientRect();
+          if(b.left<a.left||b.right>a.right)filter.scrollLeft+=b.left-a.left-(a.width-b.width)/2;
+        }
+      }
+    };
+    function chooseCollection(next){
+      if(!apps.length||![...directory.options].some(o=>o.value===next))return;
+      source=next;sorting=false;limit=36;markCollection();drawGames();
+    }
+    directory.onchange=()=>chooseCollection(directory.value);
     const totals=node(card,'div','','libStats71');totals.hidden=true;
     const list=node(card,'div','','library');
     const covers=covers71(list);
@@ -2826,7 +2846,9 @@ const Suite=(()=>{
       refreshing175=false;sessionStamp=transferStamp=from127=to127='';
       sorting=false;apps=[];playing='';queue=[];revision175=0;
       resume.hidden=transfers.hidden=totals.hidden=platformHost.hidden=true;
-      for(const area of [bar,filter,totals,list,resume,transfers,windows])area.replaceChildren();
+      rail.hidden=true;
+      for(const area of [bar,filter,directory,totals,list,resume,transfers,windows])area.replaceChildren();
+      picker.querySelector('button')?.setAttribute('aria-label','Filtrar biblioteca');
       covers.reset(true);search.value='';platform.replaceChildren();source='Todos';limit=36;
       node(list,'p','Cargando el perfil activo…');if(!replacing&&!offline)background175();
     });
@@ -2841,7 +2863,7 @@ const Suite=(()=>{
     platform.onchange=()=>{sorting=false;limit=36;drawGames();};
     function showGame(game){
       source='Todos';sorting=false;limit=36;
-      for(const b of filter.children)b.setAttribute('aria-pressed',b.textContent===source);
+      markCollection();
       platform.value='';search.value=game.name;drawGames();
       const target=[...list.querySelectorAll('.launch42')].find(b=>b.dataset.game===String(game.id));
       const selected=target||search;
@@ -2945,13 +2967,15 @@ const Suite=(()=>{
         }
       }
       if(!stores.includes(source))source='Todos';
-      for(const store of stores){
-        const b=button(filter,store,()=>{
-          source=store;sorting=false;limit=36;
-          [...filter.children].forEach(c=>c.setAttribute('aria-pressed',c.textContent===store));
-          b.scrollIntoView({block:'nearest',inline:'nearest'});drawGames();
-        });b.setAttribute('aria-pressed',store===source);
+      directory.replaceChildren();
+      for(const store of new Set(stores)){
+        const label=store==='Favoritos'?'Favoritos del móvil':store==='Favoritos de Luma'?'Favoritos del perfil':store;
+        directory.add(new Option(label,store));
+        const b=button(filter,store,()=>chooseCollection(store));
+        b.dataset.collection=store;b.setAttribute('aria-label',label);
       }
+      rail.hidden=!apps.length;
+      markCollection();
       search.oninput=()=>{limit=36;sorting=false;drawGames();};drawGames();windows.replaceChildren();
       session127();
       if(restore)[...list.querySelectorAll('.launch42')].find(b=>b.dataset.game===restore)?.focus({preventScroll:true});

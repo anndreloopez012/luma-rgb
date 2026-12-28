@@ -1557,3 +1557,48 @@ dialog.pickDialog52>.row:first-child{touch-action:pan-x pinch-zoom;user-select:n
   body[data-page]:has(#controls:not([hidden])) main #nav button{border-radius:9px}
   body[data-page]:has(#controls:not([hidden])) main #nav svg{height:min(17px,10dvh)}
 }
+/* Keep swiping collections, and let a single tap reach any off-screen store. */
+#suite .games42 .collection182{
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-column:1/-1;align-items:center;
+  margin:8px 0 0;gap:5px;min-width:0
+}
+#suite .games42 .collection182[hidden]{display:none}
+#suite .games42 .collection182 .filters42{
+  grid-column:1;margin:0;padding-inline-end:14px;min-width:0;mask-image:linear-gradient(to right,#000 calc(100% - 14px),transparent)
+}
+#suite .games42 .all182{position:relative;min-width:0;grid-column:2;grid-row:1}
+#suite .games42 .all182 :is(select:not(.source52),button.pick52){
+  display:grid;place-items:center;width:44px;height:44px;min-height:44px;min-width:0;overflow:hidden;
+  padding:0;font-size:0;color:var(--light);border:1px solid #8b84da55;border-radius:15px;background:#7366ce24
+}
+#suite .games42 .all182 button.pick52:after{display:none}
+#suite .all182 .pick52:before{
+  content:'';position:absolute;inset:0;margin:auto;width:22px;height:22px;
+  background:linear-gradient(currentColor 0 0) center 4px/20px 2px no-repeat,
+   linear-gradient(currentColor 0 0) center 10px/14px 2px no-repeat,
+   linear-gradient(currentColor 0 0) center 16px/7px 2px no-repeat
+}
+#suite .games42 .all182 button.pick52{position:relative}
+#suite .games42 .all182 button.pick52:focus-visible{outline:2px solid var(--light);outline-offset:1px}
+@media (max-width:430px){
+  #suite .consoleBar100 button{padding:7px 3px;gap:2px}
+  #suite .games42 .collection182 .filters42 button{padding-inline:11px}
+}
+@media (orientation:landscape) and (min-width:480px) and (max-height:440px){
+  body[data-page="3"] #suite{row-gap:6px}
+  @media(max-width:739px){body[data-page="3"] #suite .library55:has(.primary[hidden]):has(~.consoleBar100:not(:empty)){
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+  }}
+  body[data-page="3"] #suite .consoleBar100 button{padding:5px;column-gap:6px;min-height:42px}
+  #suite .games42 .collection182{margin-top:4px}
+  #suite .games42 .library .row{margin:5px 2px}
+  #suite .games42 .library .keys:not(.sortFav){grid-template-columns:repeat(auto-fit,minmax(min(252px,100%),1fr))}
+  #suite .games42 .library .pair[data-brand] .launch42{padding:5px}
+  #suite .games42 .library .pair[data-brand] .launch42 .case120{width:52px;height:72px;--band:14px}
+}
+@media (orientation:landscape) and (min-width:480px) and (max-height:360px){
+  #suite .games42:has(.platform100:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(136px,38%);column-gap:6px}
+  #suite .games42 .platform100{margin:0}
+  #suite .games42 .platform100 .pick52{min-height:45px}
+  #suite .games42 :is(.library,.libStats71){grid-column:1/-1}
+}
