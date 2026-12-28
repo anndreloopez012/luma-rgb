@@ -64,9 +64,26 @@ static class HostedLibrary {
     [DllImport("user32")] static extern IntPtr GetForegroundWindow();
     // Exercise the same input ABI as the controller bridge in this fresh
     // hosted VM. CreateNew must fail if a real bridge owns the channel.
+    // Room152 publishes the last edge even on neutral frames. Without these
+    // counters a UI stall covering the down frames can drop a whole tap.
+    internal sealed class PadEdges {
+        int last,press,accept;
+        bool armed;
+        internal int Sequence {get;private set;}
+        internal string Sample(int current){
+            if(current==0)armed=true;
+            else if(armed&&(current&1)!=0){armed=false;accept++;}
+            int edge=current&~last&2046;
+            if(edge!=0&&(edge&(edge-1))==0){press=edge;Sequence++;}
+            last=current;
+            return @",""menu152"":"+current+@",""press152"":"+press+
+                @",""sequence152"":"+Sequence+@",""accept152"":"+accept;
+        }
+    }
+    static readonly PadEdges labPad=new PadEdges(),guestPad=new PadEdges();
     static void Frame(System.IO.MemoryMappedFiles.MemoryMappedViewAccessor bus,int button,int guest=0){
-        byte[] data=Encoding.UTF8.GetBytes(@"{""pads"":[{""id"":""00112233445566778899aabb"",""name"":""Lab"",""player132"":1,""session81"":81,""mask161"":0,""menu152"":"+button+
-            @"},{""id"":""112233445566778899aabbcc"",""name"":""Guest"",""player132"":2,""session81"":82,""mask161"":0,""menu152"":"+guest+"}]}");
+        byte[] data=Encoding.UTF8.GetBytes(@"{""pads"":[{""id"":""00112233445566778899aabb"",""name"":""Lab"",""player132"":1,""session81"":81,""mask161"":0"+labPad.Sample(button)+
+            @"},{""id"":""112233445566778899aabbcc"",""name"":""Guest"",""player132"":2,""session81"":82,""mask161"":0"+guestPad.Sample(guest)+"}]}");
         bus.Write(0,0L);bus.Write(8,data.Length);bus.WriteArray(12,data,0,data.Length);
         bus.Write(0,DateTime.UtcNow.Ticks);
     }
@@ -140,7 +157,7 @@ static class HostedLibrary {
                     try{state+=" ["+AutomationElement.FromHandle(h).Current.HelpText+"]";}catch{}
                     return false;
                 },IntPtr.Zero);
-                Console.WriteLine("Guest input "+button+" panel="+state+" game front="+(fg==game.Id)+" app front="+(fg==app.Id));
+                Console.WriteLine("J1 input "+button+" sequence="+labPad.Sequence+" panel="+state+" game front="+(fg==game.Id)+" app front="+(fg==app.Id));
             };
             Frame(bus,0);
             if(visible.WaitOne(0)||!signal.Set()||!visible.WaitOne(4000))throw new Exception("Exit sheet missing");
@@ -151,8 +168,26 @@ static class HostedLibrary {
             tap(1);
             if(game.HasExited||!Above(app,game,"Luma · Menú de juego"))throw new Exception("Safe cancel failed");
             Console.WriteLine("PASS exit at top of Quick and A defaults to Cancel, game remains open");
+            // A on Cancel resets the gesture. Let the panel sample neutral
+            // before pressing X, then wait for the actual sheet, never retry X.
+            for(int n=0;n<6;n++){Frame(bus,0);Thread.Sleep(65);}
+            if(game.HasExited||!visible.WaitOne(0)||!Above(app,game,"Luma · Menú de juego"))
+                throw new Exception("Game menu lost before X");
+            int prior=labPad.Sequence;
             tap(4);
-            if(!Above(app,game,"Luma · Cerrar juego"))throw new Exception("X confirmation unavailable");
+            var watch=Stopwatch.StartNew();
+            int stable=0;
+            while(watch.ElapsedMilliseconds<2000&&stable<5){
+                Frame(bus,0);
+                if(game.HasExited||!visible.WaitOne(0))throw new Exception("Game or panel closed on X");
+                if(Above(app,game,"Luma · Cerrar juego · Cancelar"))stable++;
+                else if(stable>0)
+                    throw new Exception("Unexpected selection after X");
+                Thread.Sleep(60);
+            }
+            if(labPad.Sequence!=prior+1||stable<5||!Above(app,game,"Luma · Cerrar juego · Cancelar"))
+                throw new Exception("X confirmation unavailable");
+            Console.WriteLine("PASS one J1 X edge, confirmation stable on Cancel");
             tap(32);
             if(!Above(app,game,"Luma · Cerrar juego · Confirmar")&&!Above(app,game,"Luma · Cerrar juego · Finalizar ahora"))throw new Exception("No confirmed selection");
             // J1 chose the action. A separate controller cannot accept it.
