@@ -7,6 +7,13 @@ using Game179=NativeLibrary159.Entry;
 
 partial class Luz {
     internal static void VerifyHealth179(Action<bool,string> check){
+        var release=new Releases80.Release{version="16.0",branch="dist/luma-16.0-native-181",
+            files=new[]{new Releases80.Part{name="Luma-Bundle-160.exe",sha256=new string('A',64),size=4}}};
+        check(Releases80.Valid(release),"accept native update branch and version");
+        foreach(string path in new[]{"dist/luma-16.0-playnite-1.2.3","dist/luma-17.0-native-181","dist/luma-16.0-native-181/next"}){
+            release.branch=path;
+            check(!Releases80.Valid(release),"reject foreign or malformed update "+path);
+        }
         int opened=0;
         Action open=()=>opened++;
         var a=new Game179("steam_181","Luna","Steam","","",()=>{throw new InvalidOperationException();}){token="181"};

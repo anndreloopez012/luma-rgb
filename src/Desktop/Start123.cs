@@ -143,11 +143,14 @@ partial class Luz {
             try{
                 Snapshot80();
                 string exe=await Task.Run(()=>{
-                    var release=Releases80.Query().current;
+                    var channel=Releases80.Query();
+                    if(channel==null)return (string)null;
+                    var release=channel.current;
                     if(new Version(release.version)<new Version(Releases80.Current))throw new InvalidDataException();
                     return Path.Combine(Releases80.Stage(release),release.files.First().name);
                 });
                 if(!page.IsDisposed&&page.Visible&&!stop){
+                    if(exe==null){info.Text="Aún no hay instalador nativo publicado. Conservas tus módulos actuales.";return;}
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe,"/MERGETASKS=\""+tasks+"\""){UseShellExecute=true});
                     info.Text="Comprueba los módulos del asistente antes de instalar.";
                 }

@@ -31,7 +31,11 @@ internal static class Releases80 {
     const string Repo="https://raw.githubusercontent.com/anndreloopez012/luma-rgb/";
     internal static bool Valid(Release r){
         if(r==null||!LumaSetup115.Registration.ValidLabel152(r.version)||
+#if LUMA_PARITY
+           !Regex.IsMatch(r.branch??"",@"\Adist/luma-"+Regex.Escape(r.version)+@"-native-[0-9]+\z")||
+#else
            !Regex.IsMatch(r.branch??"",@"\Adist/luma-"+Regex.Escape(r.version)+@"-playnite-[0-9]+\.[0-9]+\.[0-9]+\z")||
+#endif
            r.files==null||r.files.Length<1||r.files.Length>12)return false;
         if(r.core!=null&&(r.core.name!="Luma.exe"||r.core.size<1||r.core.size>32000000||
            !Regex.IsMatch(r.core.sha256??"",@"\A[0-9A-Fa-f]{64}\z")))return false;
@@ -61,7 +65,17 @@ internal static class Releases80 {
     }
     internal static Channel Query(){
         using(var s=new MemoryStream()){
+#if LUMA_PARITY
+            try{Download(Repo+"main/updates/windows-native.json",s,16000);}
+            catch(WebException ex){
+                var reply=ex.Response as HttpWebResponse;
+                if(reply==null||reply.StatusCode!=HttpStatusCode.NotFound)throw;
+                reply.Dispose();
+                return null; // No native channel yet. Never fall back to the classic installer.
+            }
+#else
             Download(Repo+"main/updates/windows.json",s,16000);
+#endif
             var ch=new JavaScriptSerializer().Deserialize<Channel>(System.Text.Encoding.UTF8.GetString(s.ToArray()));
             if(ch==null||!Valid(ch.current)||(ch.channel!=null&&ch.channel!="trial"&&ch.channel!="stable")||
                 (ch.stable!=null&&!Valid(ch.stable))||(ch.channel=="trial"&&ch.current.core!=null)||
@@ -136,7 +150,11 @@ partial class Luz {
     }
     bool CanApply100(){
         return !stop&&!IsDisposed&&auto80&&automatic100&&!Visible&&!playing&&
+#if LUMA_PARITY
+            !HasNative159&&
+#else
             !Running80("Playnite.FullscreenApp")&&!Running80("Playnite.DesktopApp")&&
+#endif
             String.Equals(Application.ExecutablePath,Core100.App,StringComparison.OrdinalIgnoreCase);
     }
     void ToggleUpdates80(){
@@ -150,6 +168,10 @@ partial class Luz {
             if(background){await Task.Delay(30000);if(stop||!auto80)return;}
             var ch=await Task.Run(()=>Releases80.Query());
             if(stop||IsDisposed)return;
+            if(ch==null){
+                if(!background)MessageBox.Show("Todavía no hay paquetes publicados para la biblioteca nativa.","Luma · Actualizaciones");
+                return;
+            }
             var release=previous?ch.previous:ch.current;
             // A signed installation only follows verified stable releases.
             if(!previous&&ch.channel=="trial"&&await Task.Run(()=>Core100.SignedInstallation119())){

@@ -117,6 +117,7 @@ try {
         & (Join-Path $repo 'tests\native\SaveLab.ps1')
         & (Join-Path $repo 'tests\native\Catalog181.ps1')
         & (Join-Path $repo 'tests\native\StreamMigration181.ps1')
+        & (Join-Path $repo 'tests\native\StreamPanel181.ps1')
         & (Join-Path $repo 'tests\native\EdenPadsLab.ps1')
         & (Join-Path $repo 'tests\native\StoreTransfer177.ps1')
         if($LASTEXITCODE){throw 'Local transfer check failed'}
