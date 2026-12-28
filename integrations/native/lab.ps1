@@ -116,6 +116,11 @@ try {
         Test-LumaCleanMachine
         & (Join-Path $repo 'tests\native\SaveLab.ps1')
         & (Join-Path $repo 'tests\native\Catalog181.ps1')
+        & (Join-Path $repo 'tests\native\AudioMix183.ps1')
+        foreach($soundTest in 'AudioProfiles113','MirrorAudio113'){
+            & pwsh -NoProfile -File (Join-Path $repo "tests\$soundTest.ps1")
+            if($LASTEXITCODE){throw "Isolated sound check failed ($soundTest)."}
+        }
         & (Join-Path $repo 'tests\native\StreamMigration181.ps1')
         & (Join-Path $repo 'tests\native\StreamPanel181.ps1')
         & (Join-Path $repo 'tests\native\XboxArt181.ps1')
