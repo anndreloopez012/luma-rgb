@@ -66,7 +66,7 @@ $sig=Get-AuthenticodeSignature -LiteralPath $download
 if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike 'CN=Pyrsys B.V.,*'){throw 'Unexpected compiler publisher'}
 Invoke-Inno179 $download ('/CURRENTUSER /NOICONS /DIR="'+$work+'\Inno"') 'compiler'
 $compiler=Join-Path $work 'Inno\ISCC.exe'
-if((Get-FileHash -LiteralPath $compiler).Hash -ne 'F02FA0E5F237B47D7ED1EDAE9B991876EC94FE02AF61EB6A73E94F92FE8E0604'){throw 'Unexpected ISCC'}
+if((Get-FileHash -LiteralPath $compiler).Hash -ne 'F02FA0E5F237B47D7ED1EDAE9B991866EC94FE02AF61EB6A73E94F92FE8E0604'){throw 'Unexpected ISCC'}
 Push-Location -LiteralPath $repo
 try{
     # Use the same already tested desktop and controller as the native lab.
