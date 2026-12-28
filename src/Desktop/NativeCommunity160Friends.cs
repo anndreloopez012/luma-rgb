@@ -124,9 +124,11 @@ internal static partial class NativeCommunity160 {
         var flags=RegexOptions.CultureInvariant|RegexOptions.IgnoreCase;
         var head=new Regex(@"<div\b[^>]{0,2200}\bdata-steamid\s*=\s*""([0-9]{17})""[^>]{0,2200}>",flags,timeout);
         var marker=new Regex(@"\bclass\s*=\s*""([^""]{0,480})""",flags,timeout);
-        var game=new Regex(@"<span[^>]{0,260}class=""[^""]*\bfriend_game_link\b[^""]*""[^>]{0,260}>([^<>]{1,180})</span>",flags,timeout);
+        var game=new Regex(@"<(span|a)\b[^>]{0,600}\bclass\s*=\s*""[^""]{0,180}\bfriend_game_link\b[^""]{0,180}""[^>]{0,600}>\s*(?:<(?:a|span)\b[^>]{0,500}>\s*)?([^<>]{1,180})\s*</(?:a|span)>",flags,timeout);
         var map=friends.ToDictionary(x=>x.id);
-        int hits=0;
+        var known=new HashSet<string>();
+        var invalid=new HashSet<string>();
+        foreach(var f in friends){f.state="";f.online=f.ingame=false;}
         foreach(Match row in head.Matches(html)){
             Friend friend;
             if(!map.TryGetValue(row.Groups[1].Value,out friend))continue;
@@ -136,16 +138,28 @@ internal static partial class NativeCommunity160 {
             string body=html.Substring(start,Math.Min(2400,html.Length-start));
             var next=head.Match(body);
             if(next.Success)body=body.Substring(0,next.Index);
-            friend.online=false;friend.ingame=false;friend.state="";
-            if(tags.Contains("in-game")||tags.Contains("in_game")||tags.Contains("ingame")){
-                var label=Plain(WebUtility.HtmlDecode(game.Match(body).Groups[1].Value),80);
-                friend.state=label==""?"En partida":"Jugando a "+label;friend.ingame=friend.online=true;
-            }else if(tags.Contains("online")){friend.state="En línea";friend.online=true;}
-            else if(tags.Contains("offline"))friend.state="Sin conexión";
-            else continue;
-            hits++;
+            bool ingame=tags.Contains("in-game")||tags.Contains("in_game")||tags.Contains("ingame");
+            bool online=ingame||tags.Contains("online");
+            bool offline=tags.Contains("offline");
+            if((offline&&online)||invalid.Contains(friend.id)){
+                friend.state="";friend.online=friend.ingame=false;
+                invalid.Add(friend.id);continue;
+            }
+            if(!online&&!offline)continue;
+            string status=online?"En línea":"Sin conexión";
+            if(ingame){
+                var label=Plain(WebUtility.HtmlDecode(game.Match(body).Groups[2].Value),80);
+                status=label==""?"En partida":"Jugando a "+label;
+            }
+            // Duplicated rows sometimes belong to different update cycles.
+            // Conflicting states are unknown, never an offline/online edge.
+            if(!known.Add(friend.id)&&friend.state!=status){
+                friend.state="";friend.online=friend.ingame=false;
+                invalid.Add(friend.id);continue;
+            }
+            friend.online=online;friend.ingame=ingame;friend.state=status;
         }
-        return hits>0;
+        return known.Any(id=>!invalid.Contains(id));
     }
     internal static string MissingPresence177(string html){
         if(String.IsNullOrWhiteSpace(html))return "Steam no respondió con una lista de amigos. Inténtalo más tarde.";

@@ -147,6 +147,9 @@ internal sealed partial class ClassicHost {
         using(var host=new ClassicHost(true)){
             if(Environment.GetEnvironmentVariable("LUMA_LAB_PUBLIC_FRIENDS")=="1")
                 NativeCommunity160.LabFriends177(Require);
+            if(Environment.GetEnvironmentVariable("LUMA_LAB_PUBLIC_FRIENDS")=="1"&&
+                Environment.GetEnvironmentVariable("LUMA_LAB_SOCIAL_TIMER185")=="1")
+                ClassicActivity.Watch185(Require);
             int verified=NativeCommunity160.LabSteamAwards(Require,host.CheckGameProgress);
             if(verified==0)Console.WriteLine("Local Steam: SKIP, no active profile with verified awards.");
             if(NativeCommunity160.LabGalaxyAwards(Require,host.CheckGameProgress)==0)

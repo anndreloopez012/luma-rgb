@@ -53,7 +53,7 @@ internal sealed class ClassicActivity {
             string[] changes=Compare(previous,state);
             update(social);
             if(changes.Length>0)alert(changes.Length==1?changes[0]:changes[0]+"   ·   +"+(changes.Length-1)+" cambios en Steam");
-        }catch{}finally{busy=false;}
+        }catch{if(current==generation)previous.Clear();}finally{busy=false;}
     }
     static string[] Compare(Dictionary<string,Friend> seen,Friend[] now){
         var list=new List<string>();
@@ -71,6 +71,34 @@ internal sealed class ClassicActivity {
         foreach(var id in seen.Keys.Where(k=>!known.Contains(k)).ToArray())seen.Remove(id);
         return list.ToArray();
     }
+    // An opt-in second snapshot runs via the production DispatcherTimer. Never
+    // opens the chat, publishes a presence or logs an identifier or a friend.
+    internal static void Watch185(Action<bool,string> check){
+        var owner=NativeCommunity160.ActiveSteam();
+        if(owner==0)return;
+        var frame=new DispatcherFrame();
+        var until=new DispatcherTimer{Interval=TimeSpan.FromSeconds(98)};
+        int samples=0,alerts=0,valid=0,contacts=0,connected=0;
+        bool consistent=true;
+        var monitor=new ClassicActivity(_=>alerts++,data=>{
+            samples++;
+            var rows=data.items.Where(x=>x.action=="steam.chat").ToArray();
+            if(data.socialOwner==owner&&data.validUntil>DateTime.UtcNow&&rows.Length>0){
+                valid++;contacts=rows.Length;connected=rows.Count(x=>x.online);
+                consistent&=rows.Where(x=>x.ingame).All(x=>x.online);
+            }
+            if(samples>=2||data.socialOwner!=owner)frame.Continue=false;
+        });
+        until.Tick+=delegate{frame.Continue=false;};
+        try{
+            if(!monitor.Start())return;
+            until.Start();Dispatcher.PushFrame(frame);
+        }finally{until.Stop();monitor.Stop();}
+        check(consistent,"playing implies online");
+        check(!monitor.On,"timer stopped");
+        Console.WriteLine("Steam activity: intervals={0}, fresh={1}, contacts={2}, online={3}, transitions reported={4}. No messages sent.",samples,valid,contacts,connected,alerts);
+        if(valid<2||owner!=NativeCommunity160.ActiveSteam())Console.WriteLine("PENDING two valid presence snapshots for this account.");
+    }
     internal static void Check(){
         var modern=System.Net.SecurityProtocolType.Tls12;
         if(NativeCommunity160.SocialProtocols180(0)!=0||
@@ -84,6 +112,21 @@ internal sealed class ClassicActivity {
            !ClassicDetails.OldSocial180(presence,2,now)||!ClassicDetails.OldSocial180(presence,1,now.AddSeconds(30))||
            ClassicDetails.OldSocial180(new Result{socialOwner=1},1,now))
             throw new InvalidOperationException("Stale social card");
+        var first=new Friend{id="76561197960265750",name="Uno"};
+        var second=new Friend{id="76561197960265751",name="Dos"};
+        var friends=new[]{first,second};
+        string block="<div class=\"friend_block_v2 in-game\" data-steamid=\""+first.id+"\">";
+        string offline="<div class=\"friend_block_v2 offline\" data-steamid=\""+second.id+"\"></div>";
+        string nested=block+"<span class=\"friend_game_link\"><a href=\"#\">Juego &amp; demo</a></span></div>";
+        if(!NativeCommunity160.ParseStates(friends,nested+offline)||first.state!="Jugando a Juego & demo"||
+            !first.ingame||second.online||second.state!="Sin conexión")throw new InvalidOperationException("Social game text");
+        if(!NativeCommunity160.ParseStates(friends,block+"</div>"+nested.Replace(first.id,second.id))||
+            first.state!="En partida"||second.state!="Jugando a Juego & demo")throw new InvalidOperationException("Bounded social cards");
+        if(!NativeCommunity160.ParseStates(friends,nested+offline.Replace(second.id,first.id)+offline)||
+            first.online||first.ingame||first.state!=""||second.state!="Sin conexión")throw new InvalidOperationException("Conflicting social cards");
+        if(NativeCommunity160.ParseStates(friends,offline.Replace("offline","online offline"))||second.state!="")
+            throw new InvalidOperationException("Contradictory status");
+        Console.WriteLine("PASS contact activity: duplicate, missing, contradictory and nested labels without mixing contacts");
         var contact=new Friend{id="1",name="J1",online=true,state="En línea"};
         var playing=new Friend{id="1",name="J1",online=true,ingame=true,state="Jugando a Demo"};
         var state=new Dictionary<string,Friend>();
