@@ -1972,6 +1972,9 @@ partial class Luz : Form
     [STAThread]
     static void Main(string[] args)
     {
+#if LUMA_PARITY
+        if(CatalogTransfer181.Dispatch(args))return;
+#endif
         SetProcessDPIAware();
         bool recovering80=Wait80(args);
         if(args.Length>0&&args[0]=="--seguro"){

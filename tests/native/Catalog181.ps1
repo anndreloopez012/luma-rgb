@@ -1,0 +1,140 @@
+#requires -Version 7.0
+# Test in fresh private directories. The optional real-data pass takes one
+# read-only snapshot of the user's explicit Luma export and approved artwork.
+[CmdletBinding()]
+param(
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$BuildName='classic',
+    [switch]$LocalSnapshot
+)
+$ErrorActionPreference='Stop'
+$repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$engine=Join-Path $repo 'integrations\native\Catalog181.ps1'
+$built=Join-Path $repo "build\$BuildName"
+$parent=Join-Path $repo 'build\laboratorio'
+function Test-Plain181([string]$Path){
+    $item=Get-Item -LiteralPath $Path -Force
+    while($null -ne $item){
+        if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked test path refused'}
+        if($item.PSIsContainer){$item=$item.Parent}else{$item=$item.Directory}
+    }
+}
+function Assert-Catalog181($Value,[string]$Name){
+    if(!$Value){throw "Failed $Name"}
+    Write-Host "PASS $Name"
+}
+$owned=[Collections.Generic.List[string]]::new()
+function New-Stage181 {
+    $target=Join-Path $parent ('luma-test-'+[guid]::NewGuid().ToString('N'))
+    [void](New-Item -ItemType Directory -Path $target)
+    Test-Plain181 $target
+    $owned.Add($target)
+    foreach($name in 'Luma.exe','Luma.Native.exe','NAudio.dll','QRCoder.dll','SharpDX.dll','SharpDX.Direct3D11.dll','SharpDX.DXGI.dll',
+        'Microsoft.Web.WebView2.Wpf.dll','Microsoft.Web.WebView2.Core.dll','WebView2Loader.dll'){
+        Test-Plain181 "$built\$name"
+        [IO.File]::Copy("$built\$name","$target\$name")
+    }
+    return $target
+}
+Test-Plain181 $built
+if(!(Test-Path -LiteralPath $parent)){[void][IO.Directory]::CreateDirectory($parent)}
+Test-Plain181 $parent
+try {
+$stage=New-Stage181
+$src=Join-Path $stage 'Snapshot'
+foreach($part in 'Console','Hub\Local','Modules'){[void][IO.Directory]::CreateDirectory("$src\$part")}
+if($LocalSnapshot){
+    $old=Join-Path $env:LOCALAPPDATA 'LumaPC'
+    foreach($file in 'Console\library.json','Console\players120.json','Modules\emulators.json','Hub\Local\biblioteca-local159.json',
+        'Hub\Local\jugador-activo160.txt','Hub\Local\jugador-2-160.json','Hub\Local\jugador-3-160.json','Hub\Local\jugador-4-160.json'){
+        if(!(Test-Path -LiteralPath "$old\$file")){continue}
+        Test-Plain181 "$old\$file"
+        if((Get-Item -LiteralPath "$old\$file").Length -gt 16MB){throw 'Oversized source'}
+        [IO.File]::Copy("$old\$file","$src\$file")
+    }
+}else{
+    $first='11111111-1111-1111-1111-111111111111'
+    $other='22222222-2222-2222-2222-222222222222'
+    $private='Test-Credential-Not-Copied'
+    $games=@(
+        @{id=$first;name='Faro';source='Steam';storeId='42';favorite=$true;installed=$true;seconds=600;last='2020-01-01T00:00:00Z';command=$private},
+        @{id=$other;name='Ruta';source='GOG';storeId='43';installed=$false;seconds=480;last='2021-01-01T00:00:00Z';total=8;unlocked=-1}
+    )
+    $team=@{version=1;active=1;players=@(@{avatar=2;pending145=@($other)},@{avatar=3;favorites=@($first);sessions=@{$other=@{seconds=150;last='2022-01-01T00:00:00Z'}}})}
+    $hub=@{favorites=@('steam_42');recent=@();history=@{steam_42=@{seconds=900}};last160=@{};played160=@{}}
+    $team|ConvertTo-Json -Depth 12|Set-Content -LiteralPath "$src\Console\players120.json" -Encoding utf8
+    $hub|ConvertTo-Json -Depth 12|Set-Content -LiteralPath "$src\Hub\Local\biblioteca-local159.json" -Encoding utf8
+    $private|Set-Content -LiteralPath "$src\Hub\Local\not-a-profile.txt"
+    @{version=1;games=$games}|ConvertTo-Json -Depth 12|Set-Content -LiteralPath "$src\Console\library.json" -Encoding utf8
+}
+$before=(Get-FileHash -LiteralPath "$src\Console\library.json").Hash
+$staged=& $engine -SourceRoot $src -StageRoot $stage
+Write-Host $staged
+Assert-Catalog181 ((Get-FileHash -LiteralPath "$src\Console\library.json").Hash -eq $before) 'unchanged source catalogue'
+$denied=$false
+try{[void](& $engine -SourceRoot $src -StageRoot $stage)}catch{$denied=$true}
+Assert-Catalog181 $denied 'no overwrite of an existing profile'
+$destination=New-Stage181
+$copy=Join-Path $destination 'Preview'
+Copy-Item -LiteralPath "$stage\Preview" -Destination $copy -Recurse
+$verified=& $engine -StageRoot $destination -VerifyOnly
+Assert-Catalog181 ($verified -ceq $staged) 'moved native copy verified without export or previous media directory'
+$order=Get-Content -LiteralPath "$copy\player-1.json" -Raw|ConvertFrom-Json -AsHashtable
+$legacy=(Get-Content -LiteralPath "$src\Console\library.json" -Raw|ConvertFrom-Json -AsHashtable).games
+$oldTime=($legacy|Measure-Object -Property seconds -Sum).Sum
+$newTime=($order.history.Values|Measure-Object -Property seconds -Sum).Sum
+Assert-Catalog181 ($newTime -ge $oldTime) 'retained play time, including uninstalled titles'
+if($LocalSnapshot){
+    Write-Host "Elapsed seconds at source=$oldTime staged=$newTime"
+    Push-Location -LiteralPath $destination
+    try{
+        $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+        & $csc /nologo /target:exe /platform:x64 /out:DesktopLab.exe (Join-Path $repo 'tests\native\DesktopLab.cs')
+        if($LASTEXITCODE){throw 'Desktop harness failed'}
+        & .\Luma.Native.exe --lab-inventory
+        if($LASTEXITCODE){throw 'Inventory failed'}
+        & .\DesktopLab.exe recovery
+        if($LASTEXITCODE){throw 'Private recovery failed'}
+    }finally{Pop-Location}
+}else{
+    $guest=Get-Content -LiteralPath "$copy\player-2.json" -Raw|ConvertFrom-Json -AsHashtable
+    $players=Get-Content -LiteralPath "$copy\players.json" -Raw|ConvertFrom-Json -AsHashtable
+    $marks=Get-Content -LiteralPath "$copy\collections-1.json" -Raw|ConvertFrom-Json -AsHashtable
+    Assert-Catalog181 ($order.history.steam_42.seconds -eq 900 -and $order.history.gog_43.seconds -eq 480 -and
+        $order.favorites.Count -eq 1 -and $order.recent[0] -eq 'gog_43') 'overlap, dates, favorites and recent order'
+    Assert-Catalog181 ($players.seat -eq 1 -and $guest.history.gog_43.seconds -eq 150 -and $guest.favorites[0] -eq 'steam_42' -and
+        $marks.progress.gog_43 -eq 1) 'separate histories and collection identity'
+    Assert-Catalog181 (!(Test-Path -LiteralPath "$copy\not-a-profile.txt") -and
+        !((Get-Content -Raw -LiteralPath "$copy\player-1.json").Contains($private))) 'unrelated values excluded'
+    $otherStage=New-Stage181
+    $games[1].id=$first
+    @{version=1;games=$games}|ConvertTo-Json -Depth 12|Set-Content -LiteralPath "$src\Console\library.json" -Encoding utf8
+    $rejected=$false
+    try{[void](& $engine -SourceRoot $src -StageRoot $otherStage)}catch{$rejected=$true}
+    Assert-Catalog181 ($rejected -and !(Test-Path -LiteralPath "$otherStage\Preview")) 'duplicate identities never published'
+}
+# Only alter a disposable test copy. Restore it before the next check.
+foreach($part in 'player-1.json','Stores\library.dat','Art\catalog.dat','catalog-proof181.dat'){
+    $file=Join-Path $copy $part
+    $bytes=[IO.File]::ReadAllBytes($file)
+    try{
+        [IO.File]::WriteAllBytes($file,[byte[]](1,2,3))
+        $rejected=$false
+        try{[void](& $engine -StageRoot $destination -VerifyOnly)}catch{$rejected=$true}
+        Assert-Catalog181 $rejected "tamper refused for $part"
+    }finally{[IO.File]::WriteAllBytes($file,$bytes)}
+}
+Assert-Catalog181 ((& $engine -StageRoot $destination -VerifyOnly) -ceq $staged) 'restored test copy verified'
+}finally{
+    # Delete only the GUID directories this invocation created. No backup,
+    # library, account snapshot or test image is retained in the lab.
+    $root=(Resolve-Path -LiteralPath $parent).ProviderPath
+    foreach($path in $owned){
+        Test-Plain181 $path
+        $resolved=(Resolve-Path -LiteralPath $path).ProviderPath
+        if((Split-Path -Parent $resolved) -ine $root -or (Split-Path -Leaf $resolved) -notmatch '^luma-test-[a-f0-9]{32}$' -or
+            (Get-ChildItem -LiteralPath $resolved -Force -Recurse -Attributes ReparsePoint | Select-Object -First 1)){
+            throw 'Unexpected catalogue lab path. Preserved for review.'
+        }
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
+}
