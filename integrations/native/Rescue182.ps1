@@ -15,12 +15,14 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{64}$')][string]$ManifestSHA256,
     [Parameter(Mandatory)][string]$File,
     [string]$PosterCache,
+    [switch]$ClientAwards,
     [ValidatePattern('^[a-f0-9]{64}$')][string]$CompareSHA256,
     [string]$Destination
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 if(!$IsWindows -or ![Environment]::Is64BitProcess){throw 'Use Windows x64 and PowerShell 7.'}
+if($ClientAwards -and $Action -ne 'Save'){throw 'Local store progress can only be added during Save.'}
 if($CompareSHA256 -and $Action -ne 'Verify'){throw 'A temporary catalogue comparison requires Verify.'}
 if(($Action -eq 'Extract') -ne [bool]$Destination -or ($Action -ne 'Save' -and $PosterCache)){throw 'Invalid action arguments.'}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -139,7 +141,7 @@ try{
     $inputFile=$File
     if($Action -eq 'Save'){
         $source=New-Lab182
-        $summary=& $catalog -SourceRoot $live -StageRoot $source -PosterCache $PosterCache
+        $summary=& $catalog -SourceRoot $live -StageRoot $source -PosterCache $PosterCache -ClientAwards:$ClientAwards
         $inputFile="$source\pending.lumacatalog"
         Save-Catalog182 "$source\Preview" $inputFile
     }

@@ -6,6 +6,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$BuildName='classic',
     [string]$PosterCache,
     [switch]$LocalSnapshot,
+    [switch]$ClientAwards,
     [switch]$RequireAllCovers
 )
 $ErrorActionPreference='Stop'
@@ -89,7 +90,8 @@ if($LocalSnapshot){
     @{version=1;games=$games}|ConvertTo-Json -Depth 12|Set-Content -LiteralPath "$src\Console\library.json" -Encoding utf8
 }
 $before=(Get-FileHash -LiteralPath "$src\Console\library.json").Hash
-$staged=& $engine -SourceRoot $src -StageRoot $stage -PosterCache $PosterCache
+if($ClientAwards -and !$LocalSnapshot){throw 'Local progress needs an explicit local snapshot.'}
+$staged=& $engine -SourceRoot $src -StageRoot $stage -PosterCache $PosterCache -ClientAwards:$ClientAwards
 Write-Host $staged
 if(!$LocalSnapshot){
     Assert-Catalog181 ($staged -match 'emulators=1 covers=1 missing-at-source=2') 'canonical emulator image preserved in the archive'

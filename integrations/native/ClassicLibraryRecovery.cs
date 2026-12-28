@@ -113,7 +113,7 @@ internal sealed partial class ClassicHost {
             host.Input(Keys.Escape);Require(host.grid.Active&&host.grid.Current==selected,"restore last page");
             host.Input(Keys.Escape);
             var state=host.order;
-            string proof=Library.NativeHash(String.Join("\n",games.Select(x=>x.id).OrderBy(id=>id,StringComparer.Ordinal))+
+            string proof=Library.NativeHash(ClassicCommunity.AuditClients184(games)+"\n"+String.Join("\n",games.Select(x=>x.id).OrderBy(id=>id,StringComparer.Ordinal))+
                 "\nF\n"+String.Join("\n",state.favorites)+"\nR\n"+String.Join("\n",state.recent)+
                 "\nH\n"+String.Join("\n",state.history.Keys.OrderBy(k=>k,StringComparer.Ordinal))+"\n"+String.Join("\n",covered.OrderBy(k=>k,StringComparer.Ordinal)));
             if(restart)Require(Library.LocalFile(mark,512)&&File.ReadAllText(mark)==proof,"restart lost catalog, art or player history");

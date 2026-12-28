@@ -16,7 +16,7 @@ using Result=NativeCommunity160.Result;
 // Offline, explicit conversion of a SuccessStory 3.7.1 snapshot. Mirrors Luma
 // Deck's Achievements.cs and AwardArt.cs. Do not load the extension, retain its
 // profile paths or expose credentials or hidden objectives in the portable UI.
-internal static class ClassicCommunity {
+internal static partial class ClassicCommunity {
     internal const string Extension=@"Playnite\ExtensionsData\cebe6d32-8c46-4459-b993-5a5189d60788\SuccessStory";
     static readonly string Folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview","Community");
     const int MaxBytes=8<<20;
@@ -38,7 +38,7 @@ internal static class ClassicCommunity {
         public string UrlUnlocked{get;set;}
     }
     public sealed class Snapshot {
-        public string title,detail,art;
+        public string title,detail,art,client184;
         public bool hidden,unlocked;
         public long ticks;
     }
@@ -138,7 +138,9 @@ internal static class ClassicCommunity {
     }
     static Snapshot[] Read(Game g){
         string key=NativeStores160.KeyOf(g.source,g.source=="Xbox"?(g.token??"").Split('!')[0]:g.token);
-        return ReadKey179(key);
+        var data=ReadKey179(key);
+        if(data==null||data.All(x=>String.IsNullOrEmpty(x.client184)))return data;
+        return Match184(data,key,NativeCommunity160.Owner184(g.source))?data:null;
     }
     static Snapshot[] ReadKey179(string key){
         if(String.IsNullOrEmpty(key))return null;
@@ -207,6 +209,7 @@ internal static class ClassicCommunity {
         Task.Run(()=>{try{lock(presenceGate)if(epoch==presence)NativeCommunity160.Session(title);}catch{}});
     }
     internal static void Check(){
+        CheckClients184();
         Guid gid=Guid.NewGuid();
         string remote="https://cdn1.epicgames.com/game/badge.png";
         var serialized=Json().Serialize(new{Id=gid.ToString(),Items=new object[]{

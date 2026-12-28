@@ -71,7 +71,7 @@ public static class CatalogTransfer181 {
     sealed class Manifest {
         public int version=1;
         public Dictionary<string,string> hashes=new Dictionary<string,string>();
-        public int rows,stores,history,recent,favorites,images,seats,missing,emulators,awardFiles,objectives,skipped;
+        public int rows,stores,history,recent,favorites,images,seats,missing,emulators,awardFiles,objectives,skipped,clientLists184;
     }
     static void Need(bool valid,string message){
         if(!valid)throw new InvalidDataException(message);
@@ -277,6 +277,8 @@ public static class CatalogTransfer181 {
         if(!String.IsNullOrEmpty(posters))
             Need(Path.IsPathRooted(posters)&&Lib181.LocalFolder(posters),"Unexpected poster cache.");
         var localPosters=new NativeStores160.OfflinePosters183();
+        var clients=Environment.GetEnvironmentVariable("LUMA_CLIENT_AWARDS184")=="1"?
+            new ClassicCommunity.ClientImport184():null;
         long awardBudget=256L*MB;
         long remaining=1024L*MB;
         foreach(var row in rows){
@@ -293,6 +295,16 @@ public static class CatalogTransfer181 {
             covers.Add(new ClassicArchive.Record{id=key,previous=row.id,name=row.name,total=known,unlocked=row.unlocked});
             if(NativeStores160.KeyOf(row.source,row.storeId)!="")
                 Awards181(awards,target,key,row.id,row.source,row.storeId,known,row.unlocked,manifest,ref awardBudget);
+            if(clients!=null&&!manifest.hashes.ContainsKey(BadgePath(key))){
+                var current=clients.Lookup(row.source,row.storeId,key,known,row.unlocked);
+                if(current!=null){
+                    var bytes=Seal(current,"Luma.Awards.161/"+key);
+                    Need(bytes.Length<=awardBudget,"Client award budget exceeded.");
+                    Write(target,BadgePath(key),bytes,manifest,8*MB);
+                    awardBudget-=bytes.Length;
+                    manifest.clientLists184++;manifest.awardFiles++;manifest.objectives+=current.Length;
+                }
+            }
             byte[] image=null;
             if(!String.IsNullOrWhiteSpace(row.cover)){
                 Need(ConsoleLibrary80.Allowed(row.cover,allowed),"Artwork outside the previous media library or unavailable.");
@@ -317,6 +329,7 @@ public static class CatalogTransfer181 {
             Need(ClassicArt.Read(Path.Combine(target,relative),"thumbnail")!=null,"Native renderer could not decode retained art.");
             remaining-=image.Length;manifest.images++;
         }
+        if(clients!=null)clients.CheckCurrent();
         manifest.stores=games.Count;
         Write(target,Art,Seal(covers,"Luma.Classic.Art.1"),manifest,8*MB);
         // Keep IDs for installed titles too. The live scanner removes already
@@ -341,7 +354,7 @@ public static class CatalogTransfer181 {
         var games=Open<NativeStores160.Title[]>(Path.Combine(dir,Stores),"Luma.Stores.160",16*MB);
         var ids=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var guids=new HashSet<Guid>();
-        int images=0,awardFiles=0,objectives=0;
+        int images=0,awardFiles=0,objectives=0,clientLists=0;
         foreach(var row in rows){
             Guid previous;
             Need(!String.IsNullOrEmpty(row.id)&&!HasPath(row.id)&&!HasPath(row.name)&&ids.Add(row.id)&&
@@ -353,10 +366,15 @@ public static class CatalogTransfer181 {
                     (!x.hidden||!x.unlocked&&x.title=="Logro secreto"&&x.detail==""&&x.art==""))&&
                     (row.total<1||row.total==saved.Length&&(row.unlocked<0||row.unlocked==saved.Count(x=>x.unlocked))),
                     "Invalid or conflicting achievement snapshot.");
+                if(saved.Any(x=>!String.IsNullOrEmpty(x.client184))){
+                    Need(Regex.IsMatch(saved[0].client184??"",@"\A[a-f0-9]{32}\z")&&saved.All(x=>x.client184==saved[0].client184),
+                        "Mixed client accounts.");
+                    clientLists++;
+                }
                 awardFiles++;objectives+=saved.Length;
             }
         }
-        Need(awardFiles==manifest.awardFiles&&objectives==manifest.objectives&&
+        Need(clientLists==manifest.clientLists184&&awardFiles==manifest.awardFiles&&objectives==manifest.objectives&&
             awardFiles==names.Count(x=>x.StartsWith(@"Community\",StringComparison.Ordinal)),"Missing achievements.");
         Need(rows.Length==manifest.rows&&games.Length==manifest.stores&&images==manifest.images&&
             images+manifest.missing==rows.Length&&games.All(g=>ids.Contains(g.Key)&&!HasPath(g.name))&&
@@ -375,8 +393,8 @@ public static class CatalogTransfer181 {
         }
         Need(history==manifest.history&&recent==manifest.recent&&favorites==manifest.favorites&&seats==manifest.seats,"Incomplete history.");
         return String.Format(CultureInfo.InvariantCulture,
-            "PASS catalog-only | identities={0} products={1} emulators={2} covers={3} missing-at-source={4} profiles={5} history={6} recent={7} favorites={8} awards={9} objectives={10} ignored-or-empty={11}",
-            rows.Length,games.Length,manifest.emulators,images,manifest.missing,seats,history,recent,favorites,awardFiles,objectives,manifest.skipped);
+            "PASS catalog-only | identities={0} products={1} emulators={2} covers={3} missing-at-source={4} profiles={5} history={6} recent={7} favorites={8} awards={9} objectives={10} ignored-or-empty={11} client-lists={12}",
+            rows.Length,games.Length,manifest.emulators,images,manifest.missing,seats,history,recent,favorites,awardFiles,objectives,manifest.skipped,clientLists);
     }
     internal static bool Dispatch(string[] args){
         if(args.Length==0||args[0]!="--stage-catalog181")return false;

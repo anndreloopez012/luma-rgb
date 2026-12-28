@@ -17,6 +17,7 @@ param(
     [string]$Payload,
     [System.Collections.IDictionary]$Expected,
     [string]$PosterCache,
+    [switch]$ClientAwards,
     [ValidatePattern('\A[0-9a-f]{64}\z')][string]$OfflineProbe182,
     [ValidatePattern('\A[a-f0-9]{32}\z')][string]$Trial
 )
@@ -412,7 +413,7 @@ function New-Profile181([string]$Stage){
         Confirm-Path181 "$install\Console\library.json"
         $catalogScript="$PSScriptRoot\Catalog181.ps1"
         Confirm-Path181 $catalogScript
-        [void](& $catalogScript -SourceRoot $install -StageRoot $Stage -PosterCache $PosterCache)
+        [void](& $catalogScript -SourceRoot $install -StageRoot $Stage -PosterCache $PosterCache -ClientAwards:$ClientAwards)
         [void](& $catalogScript -SourceRoot $install -StageRoot $Stage -VerifyOnly)
         Confirm-Path181 "$Stage\Preview" -Folder
     }else{
