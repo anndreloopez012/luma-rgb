@@ -2,7 +2,7 @@
 
 **Rama de investigación.** Esta versión usa el motor de catálogo y lanzamiento de Luma, con la composición WPF de la biblioteca clásica. Sigue pendiente la aceptación completa de [los recorridos de uso](PARIDAD.md). El [instalador de ensayo](VALIDACION-179.md) admite únicamente una cuenta limpia de prueba. El cambio de la versión en uso y de su arranque sigue pendiente.
 
-Consulta el [estado de los cinco frentes de la migración](VALIDACION-180.md) para ver los controles, los límites de las pruebas y cómo repetirlas.
+Consulta [Luma 16.0 · Prueba nativa 181](VALIDACION-181.md) para ver los controles, el instalador, el traspaso de la biblioteca, la recuperación y el estado de los cinco frentes de la migración. La [comparación visual](VALIDACION-180.md) detalla cómo reproducir las pruebas de la ficha.
 
 ## Qué se conserva
 

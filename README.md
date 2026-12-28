@@ -1,3 +1,7 @@
+> **Rama de pruebas de Luma 16.0** · [Biblioteca nativa sin Playnite](integrations/native/VALIDACION-181.md) · [Guía de validación](integrations/native/README.md)
+>
+> La descarga pública de abajo corresponde a la versión anterior. El nuevo instalador está en evaluación para Windows x64.
+
 <p align="center">
   <img src="docs/visual/luma.svg" width="100%" alt="Luma Hub 15.2 para Windows x64">
 </p>
