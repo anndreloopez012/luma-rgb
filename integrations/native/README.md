@@ -2,7 +2,7 @@
 
 **Rama de investigación.** Esta versión usa el motor de catálogo y lanzamiento de Luma, con la composición WPF de la biblioteca clásica. Sigue pendiente la aceptación completa de [los recorridos de uso](PARIDAD.md). El [instalador de ensayo](VALIDACION-179.md) admite únicamente una cuenta limpia de prueba. El cambio de la versión en uso y de su arranque sigue pendiente.
 
-Consulta [Luma 16.0 · Prueba nativa 184](VALIDACION-184.md) para ver los controles, el instalador, el traspaso de la biblioteca, la recuperación y el estado de los cinco frentes de la migración. La [comparación visual](VALIDACION-180.md) detalla cómo reproducir las pruebas de la ficha.
+Consulta [Luma 16.0 · Prueba nativa 185](VALIDACION-185.md) para ver los controles, el instalador, el traspaso de la biblioteca, la recuperación y el estado de los cinco frentes de la migración. La [comparación visual](VALIDACION-180.md) detalla cómo reproducir las pruebas de la ficha.
 
 ## Qué se conserva
 
@@ -184,7 +184,7 @@ Para una migración voluntaria con datos locales, usa primero `--import-library`
 
 ## Validación
 
-En el equipo de desarrollo se completaron 753 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 16 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 83 comprobaciones de sesión, 120 de integración con Hub y 60 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. El laboratorio de recuperación comprueba el contenido visual en todas las páginas del catálogo de prueba.
+En el equipo de desarrollo se completaron 757 comprobaciones nativas con datos de prueba, 7 de ventana WPF, 16 de los binarios integrados y 199 del recorrido de catálogo. El ensayo privado añadió 179 comprobaciones de sesión, 120 de integración con Hub y 60 de perfiles entre procesos. La geometría se comprobó en siete tamaños de ventana, desde 1024 × 768 hasta 3440 × 1440. La batería de escritorio habitual completó 3.267 comprobaciones. Los recuentos pertenecen a recorridos distintos y algunos incluyen comprobaciones anidadas. Los recuentos del catálogo varían con el número de juegos. También se comprobaron las fichas y escenarios de tienda con datos de prueba. El recorrido por páginas comprueba las identidades y el orden de los elementos. El laboratorio de recuperación comprueba el contenido visual en todas las páginas del catálogo de prueba.
 
 Para repetir la comparación en el equipo con la referencia local, usa `build.ps1 -Validate -Reference <archivo.png>`. La comparación guarda una copia privada de la referencia y genera `build/classic/revisar.html` con un deslizador y una galería local. El comparador fija la hora y la escena para reducir variaciones. Dibuja los elementos desde el catálogo y los recursos de la aplicación. La imagen suministrada solo interviene al medir el resultado. Se compara el rectángulo común, sin escalar ni enmascarar. El informe indica el error absoluto medio por canal RGB, de 0 a 255, y cuántos píxeles coinciden en los tres canales. La ejecución satisfactoria del comparador no certifica igualdad visual.
 
