@@ -63,7 +63,7 @@ internal static partial class NativeStores160 {
 // An explicit, one-time conversion. The upgrade invokes this library from a
 // verified payload in a fresh directory. Never start Luma, a client or a game.
 // The read-back only depends on the staged files and the current Windows user.
-public static class CatalogTransfer181 {
+public static partial class CatalogTransfer181 {
     const int MB=1<<20;
     const string Proof="catalog-proof181.dat",Art=@"Art\catalog.dat",Stores=@"Stores\library.dat";
     static readonly string[] Tools={"431960","1628350","228980","1391110","1070560"};
@@ -71,6 +71,7 @@ public static class CatalogTransfer181 {
     sealed class Manifest {
         public int version=1;
         public Dictionary<string,string> hashes=new Dictionary<string,string>();
+        public int facts187,walls187;
         public int rows,stores,history,recent,favorites,images,seats,missing,emulators,awardFiles,objectives,skipped,clientLists184;
     }
     static void Need(bool valid,string message){
@@ -335,6 +336,7 @@ public static class CatalogTransfer181 {
         // Keep IDs for installed titles too. The live scanner removes already
         // installed products before showing the remaining installation cards.
         Write(target,Stores,Seal(games,"Luma.Stores.160"),manifest,16*MB);
+        Capture187(target,keys,manifest);
         Profiles(source,target,manifest,keys,rows);
         Need(Hash(snapshot)==Hash(Read(input,16*MB)),"Source catalogue changed during transfer.");
         Write(target,Proof,Seal(manifest,"Luma.CatalogProof.181"),null,8*MB);
@@ -346,7 +348,7 @@ public static class CatalogTransfer181 {
         foreach(var pair in manifest.hashes){
             string key=pair.Key;
             Need(key==Art||key==Stores||key=="players.json"||
-                Regex.IsMatch(key,@"\A(Art\\[a-f0-9]{32}\.image|Community\\awards-[a-f0-9]{32}\.dat|(player|collections)-[1-8]\.json)\z"),"Unexpected file.");
+                Regex.IsMatch(key,@"\A(Art\\(?:facts187\.dat|[a-f0-9]{32}\.(?:image|wall))|Community\\awards-[a-f0-9]{32}\.dat|(player|collections)-[1-8]\.json)\z"),"Unexpected file.");
             Need(names.Add(key)&&Hash(Read(Path.Combine(dir,key),16*MB))==pair.Value,"Incomplete or altered transfer.");
         }
         Need(names.Contains(Art)&&names.Contains(Stores)&&names.Contains("players.json")&&names.Contains("player-1.json"),"Missing index.");
@@ -394,7 +396,7 @@ public static class CatalogTransfer181 {
         Need(history==manifest.history&&recent==manifest.recent&&favorites==manifest.favorites&&seats==manifest.seats,"Incomplete history.");
         return String.Format(CultureInfo.InvariantCulture,
             "PASS catalog-only | identities={0} products={1} emulators={2} covers={3} missing-at-source={4} profiles={5} history={6} recent={7} favorites={8} awards={9} objectives={10} ignored-or-empty={11} client-lists={12}",
-            rows.Length,games.Length,manifest.emulators,images,manifest.missing,seats,history,recent,favorites,awardFiles,objectives,manifest.skipped,clientLists);
+            rows.Length,games.Length,manifest.emulators,images,manifest.missing,seats,history,recent,favorites,awardFiles,objectives,manifest.skipped,clientLists)+VerifyDetails187(dir,names,ids,manifest);
     }
     internal static bool Dispatch(string[] args){
         if(args.Length==0||args[0]!="--stage-catalog181")return false;

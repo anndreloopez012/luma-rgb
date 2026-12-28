@@ -45,6 +45,7 @@ internal sealed class ClassicMetadata {
         if(game.source=="Epic"){
             try{NativeStores160.ClassicEpic(game.token,data);}catch{}
         }
+        CatalogTransfer181.Supplement187(game,data);
         lock(gate){
             if(cache.Count>=80)cache.Clear();
             cache[key]=data;

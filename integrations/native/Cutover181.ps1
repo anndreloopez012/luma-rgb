@@ -16,6 +16,7 @@ param(
     [string]$Payload,
     [System.Collections.IDictionary]$Expected,
     [string]$PosterCache,
+    [switch]$LibraryDetails,
     [switch]$ClientAwards,
     [ValidatePattern('\A[0-9a-f]{64}\z')][string]$OfflineProbe182,
     [ValidatePattern('\A[a-f0-9]{32}\z')][string]$Trial

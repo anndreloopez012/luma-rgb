@@ -17,6 +17,7 @@ param(
     [Parameter(Mandatory)][ValidatePattern('\A[0-9a-f]{12}\z')][string]$Candidate,
     [Parameter(Mandatory)][ValidatePattern('\A[0-9a-f]{64}\z')][string]$ManifestSHA256,
     [ValidatePattern('\A[a-z0-9_-]+(?:\\[a-z0-9_-]+)*\z')][string]$PosterCache,
+    [switch]$LibraryDetails,
     [switch]$ClientAwards,
     [ValidatePattern('\A[0-9a-f]{32}\z')][string]$Trial
 )
@@ -113,6 +114,7 @@ if(!$worker){
     [void](New-Item -ItemType Directory -Path $base)
     [IO.File]::WriteAllText("$base\owner.txt",$Trial)
     $cmd='-NoLogo -NoProfile -NonInteractive -File "'+$PSCommandPath+'" -Trial '+$Trial+' -Candidate '+$Candidate+' -ManifestSHA256 '+$ManifestSHA256
+    if($LibraryDetails){$cmd+=' -LibraryDetails'}
     if($ClientAwards){$cmd+=' -ClientAwards'}
     if($PosterCache){$cmd+=' -PosterCache '+$PosterCache}
     $exitCode=[Desktop182]::Run($desktop,"$PSHOME\pwsh.exe",$cmd,$base)
@@ -301,6 +303,7 @@ public static class Probe182 {
     foreach($file in Get-ChildItem -LiteralPath $app,$external,$startup,$cfg -File -Recurse){
         $before[$file.FullName]=Hash182 $file.FullName
     }
+    if($LibraryDetails){$args182.LibraryDetails=$true}
     if($ClientAwards){$args182.ClientAwards=$true}
     $plan=& $cutover @args182 -Action Check
     if($plan.State -cne 'Ready' -or $plan.Panels -ne 3 -or $plan.Bridges -ne 2 -or

@@ -15,6 +15,7 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{64}$')][string]$ManifestSHA256,
     [Parameter(Mandatory)][string]$File,
     [string]$PosterCache,
+    [switch]$LibraryDetails,
     [switch]$ClientAwards,
     [ValidatePattern('^[a-f0-9]{64}$')][string]$CompareSHA256,
     [string]$Destination
@@ -24,7 +25,7 @@ Set-StrictMode -Version Latest
 if(!$IsWindows -or ![Environment]::Is64BitProcess){throw 'Use Windows x64 and PowerShell 7.'}
 if($ClientAwards -and $Action -ne 'Save'){throw 'Local store progress can only be added during Save.'}
 if($CompareSHA256 -and $Action -ne 'Verify'){throw 'A temporary catalogue comparison requires Verify.'}
-if(($Action -eq 'Extract') -ne [bool]$Destination -or ($Action -ne 'Save' -and $PosterCache)){throw 'Invalid action arguments.'}
+if(($Action -eq 'Extract') -ne [bool]$Destination -or ($Action -ne 'Save' -and ($PosterCache -or $LibraryDetails))){throw 'Invalid action arguments.'}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $build="$repo\build"
 $dir="$build\candidate-179\$Candidate"
@@ -60,7 +61,7 @@ if((Get-FileHash -LiteralPath $manifest).Hash -ine $ManifestSHA256){throw 'Untru
 $expected=Get-Content -LiteralPath $manifest -Raw|ConvertFrom-Json -AsHashtable
 $entropy=[Text.Encoding]::UTF8.GetBytes('Luma.Catalog.Recovery.182')
 $scope=[Security.Cryptography.DataProtectionScope]::CurrentUser
-$pattern='\A(?:catalog-proof181\.dat|Art\\(?:catalog\.dat|[a-f0-9]{32}\.image)|Community\\awards-[a-f0-9]{32}\.dat|Stores\\library\.dat|players\.json|(?:player|collections)-[1-8]\.json)\z'
+$pattern='\A(?:catalog-proof181\.dat|Art\\(?:catalog\.dat|facts187\.dat|[a-f0-9]{32}\.(?:image|wall))|Community\\awards-[a-f0-9]{32}\.dat|Stores\\library\.dat|players\.json|(?:player|collections)-[1-8]\.json)\z'
 $owned=[Collections.Generic.List[string]]::new()
 function New-Lab182 {
     $base=Join-Path $build ('rescue-'+[guid]::NewGuid().ToString('N'))
@@ -141,7 +142,7 @@ try{
     $inputFile=$File
     if($Action -eq 'Save'){
         $source=New-Lab182
-        $summary=& $catalog -SourceRoot $live -StageRoot $source -PosterCache $PosterCache -ClientAwards:$ClientAwards
+        $summary=& $catalog -SourceRoot $live -StageRoot $source -PosterCache $PosterCache -ClientAwards:$ClientAwards -LibraryDetails:$LibraryDetails
         $inputFile="$source\pending.lumacatalog"
         Save-Catalog182 "$source\Preview" $inputFile
     }

@@ -6,6 +6,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$BuildName='classic',
     [string]$PosterCache,
     [switch]$LocalSnapshot,
+    [switch]$LibraryDetails,
     [switch]$ClientAwards,
     [switch]$RequireAllCovers
 )
@@ -90,8 +91,8 @@ if($LocalSnapshot){
     @{version=1;games=$games}|ConvertTo-Json -Depth 12|Set-Content -LiteralPath "$src\Console\library.json" -Encoding utf8
 }
 $before=(Get-FileHash -LiteralPath "$src\Console\library.json").Hash
-if($ClientAwards -and !$LocalSnapshot){throw 'Local progress needs an explicit local snapshot.'}
-$staged=& $engine -SourceRoot $src -StageRoot $stage -PosterCache $PosterCache -ClientAwards:$ClientAwards
+if(($LibraryDetails -or $ClientAwards) -and !$LocalSnapshot){throw 'Local progress needs an explicit local snapshot.'}
+$staged=& $engine -SourceRoot $src -StageRoot $stage -PosterCache $PosterCache -ClientAwards:$ClientAwards -LibraryDetails:$LibraryDetails
 Write-Host $staged
 if(!$LocalSnapshot){
     Assert-Catalog181 ($staged -match 'emulators=1 covers=1 missing-at-source=2') 'canonical emulator image preserved in the archive'
@@ -164,6 +165,12 @@ if($LocalSnapshot){
 }
 # Only alter a disposable test copy. Restore it before the next check.
 $checks181=@('player-1.json','Stores\library.dat','Art\catalog.dat','catalog-proof181.dat')
+if($LibraryDetails){
+    Assert-Catalog181 ($staged -match 'details=[1-9][0-9]* backgrounds=') 'native details present'
+    $checks181+='Art\facts187.dat'
+    $wall=Get-ChildItem -LiteralPath "$copy\Art" -Filter '*.wall' -File|Select-Object -First 1
+    if($wall){$checks181+=('Art\'+$wall.Name)}
+}
 $award181=Get-ChildItem -LiteralPath "$copy\Community" -Filter 'awards-*.dat' -File|Select-Object -First 1
 $image183=Get-ChildItem -LiteralPath "$copy\Art" -Filter '*.image' -File|Select-Object -First 1
 if($image183){$checks181+=('Art\'+$image183.Name)}

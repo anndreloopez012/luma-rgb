@@ -97,6 +97,10 @@ internal static class ClassicArt {
             var archived=ClassicArchive.Art(game);
             if(!String.IsNullOrEmpty(archived))yield return archived;
         }
+        if(kind=="background"){
+            var background=CatalogTransfer181.Background187(game);
+            if(background!="")yield return background;
+        }
         string root=game.root;
         if(game.source=="Local"&&Catalog.LocalFile(game.file,4L<<30))root=Path.GetDirectoryName(game.file);
         if(kind=="logo"){

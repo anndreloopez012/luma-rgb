@@ -64,6 +64,7 @@ internal sealed partial class ClassicHost {
             Library.LocalFile(Path.Combine(Home,"Art","catalog.dat"),8<<20),"local seed");
         ClassicArchive.Load();
         var entries=Recover();
+        CatalogTransfer181.TestRuntime187(entries);
         Require(entries.Length>0&&entries.All(x=>!String.IsNullOrEmpty(x.id))&&
             entries.Select(x=>x.id).Distinct(StringComparer.Ordinal).Count()==entries.Length,"unique game IDs");
         using(var host=new ClassicHost(true)){

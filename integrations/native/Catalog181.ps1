@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory)][string]$StageRoot,
     [string]$SourceRoot,
     [string]$PosterCache,
+    [switch]$LibraryDetails,
     [switch]$ClientAwards,
     [switch]$VerifyOnly
 )
@@ -47,8 +48,16 @@ if(!$VerifyOnly -and $PosterCache){
 }
 $child.RedirectStandardError=$true
 $child.RedirectStandardOutput=$true
-$proc=[Diagnostics.Process]::Start($child)
+[void]$child.Environment.Remove('LUMA_STAGE_DETAILS187')
+$ephemeral=$null
+$proc=$null
 try{
+    if($LibraryDetails -and !$VerifyOnly){
+        & "$PSScriptRoot\ReadDetails187.ps1" -StageRoot $stage
+        $ephemeral=Join-Path $stage 'details187.bin'
+        $child.Environment['LUMA_STAGE_DETAILS187']='1'
+    }
+    $proc=[Diagnostics.Process]::Start($child)
     $summary=$proc.StandardOutput.ReadToEndAsync()
     $message=$proc.StandardError.ReadToEndAsync()
     if(!$proc.WaitForExit(180000)){throw 'Catalogue transfer timeout. Leave the staging folder untouched.'}
@@ -56,4 +65,7 @@ try{
         throw ('Catalogue staging verification failed. '+$message.Result.Trim())
     }
     $summary.Result.Trim()
-}finally{$proc.Dispose()}
+}finally{
+    if($proc){$proc.Dispose()}
+    if($ephemeral -and (Test-Path -LiteralPath $ephemeral)){Remove-Item -LiteralPath $ephemeral}
+}

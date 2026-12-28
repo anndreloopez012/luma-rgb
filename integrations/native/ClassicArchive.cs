@@ -47,6 +47,7 @@ internal static class ClassicArchive {
         var data=new JavaScriptSerializer{MaxJsonLength=8<<20}.Deserialize<Record[]>(Encoding.UTF8.GetString(blob));
         if(data==null||data.Length>20000)throw new InvalidDataException("Invalid art index");
         records=data.ToDictionary(x=>x.id,StringComparer.Ordinal);
+        CatalogTransfer181.Attach187();
     }
     // Diagnostic for an upgrade that retains Luma's own migration snapshot.
     // Exact identity and the old profile GUID must both match. Compare only
