@@ -187,7 +187,7 @@ internal sealed partial class ClassicInstall:IDisposable {
             xboxFamily=item.source=="Xbox"?NativeStores160.XboxFamily(item.token,null):"",
             text=job!=null?"Verificando edición y destino…":"Consultando "+item.source+"…"};
         receipts.Insert(0,receipt);
-        if(!test)timer.Start();
+        Timer183();
         return receipt;
     }
     // Adopt a live Steam transfer when the user reopens a game after a
@@ -208,7 +208,7 @@ internal sealed partial class ClassicInstall:IDisposable {
         r.state=State.Pending;r.seen=DateTime.UtcNow;r.percent=-1;r.stalled=false;
         r.text="Buscando la instalación en "+r.game.source+"…";
         next=DateTime.MinValue;
-        if(!test)timer.Start();
+        Timer183();
         Show("receipt",0);
     }
     void Finish(Receipt receipt,bool ok,string error){
@@ -228,7 +228,7 @@ internal sealed partial class ClassicInstall:IDisposable {
         Downloads();
         if(receipt==null){notice("Comprueba las solicitudes y la edición del juego.");return;}
         try{
-            bool remembered=true;
+            bool remembered=true,accepted=false;
             string productId=item.token;
             string result=await Task.Run(()=>{
                 Action<NativeStores160.Product> bind=product=>{
@@ -237,7 +237,7 @@ internal sealed partial class ClassicInstall:IDisposable {
                     receipt.xboxFamily=family;
                     remembered=NativeStores160.RememberXbox(productId,product);
                 };
-                if(windows)return NativeStores160.DownloadXbox(item,bind);
+                if(windows)return NativeStores160.DownloadXbox(item,bind,()=>accepted=true);
                 string error=NativeStores160.Install(item);
                 // Opening Microsoft Store only initiates the request. Resolve
                 // a commercial code to its PFN for this receipt, not by title.
@@ -252,6 +252,7 @@ internal sealed partial class ClassicInstall:IDisposable {
                 var progress=await Task.Run(()=>NativeStores160.SteamStatusSample(item.token));
                 if(disposed||AttachSteam(item,progress,receipt))return;
             }
+            if(windows&&AwaitPackage183(receipt,accepted,result))return;
             if(result!=""||windows){Finish(receipt,result=="",result);return;}
             receipt.state=State.Pending;receipt.seen=DateTime.UtcNow;
             receipt.text="Confirma el destino y las opciones en "+item.source+".";
@@ -278,7 +279,7 @@ internal sealed partial class ClassicInstall:IDisposable {
             if(r.job.CanCancel)r.text="Descargando el juego base · "+(r.percent>=0?r.percent+" %":"Preparando archivos");
             else if(r.job.cancelled)r.text="Cancelando…";
         }
-        if(!receipts.Any(r=>r.busy))timer.Stop();
+        Timer183();
         if(page=="desk"||page=="receipt"){
             string stamp=String.Join("|",receipts.Select(x=>x.Status+x.text+(x.job!=null&&x.job.CanCancel)));
             if(stamp!=lastStamp){lastStamp=stamp;Paint(false);}
@@ -288,19 +289,19 @@ internal sealed partial class ClassicInstall:IDisposable {
         if(test||disposed)return;
         DisplayProgress();
         if(polling||DateTime.UtcNow<next)return;
-        var waiting=receipts.Where(x=>x.tracked).ToArray();
+        var waiting=receipts.Where(x=>x.tracked||Passive183(x,DateTime.UtcNow)).ToArray();
         if(waiting.Length==0)return;
         polling=true;next=DateTime.UtcNow.AddSeconds(12);
         try{
             var installed=await Task.Run(()=>Library.Read());
             foreach(var r in waiting){
                 if(disposed)return;
-                if(!receipts.Contains(r)||!r.tracked)continue;
+                if(!receipts.Contains(r)||!r.tracked&&!Passive183(r,DateTime.UtcNow))continue;
                 var item=r.game;
                 bool found=installed.Any(r.Matches);
                 var change=!found&&item.source=="Steam"?await Task.Run(()=>NativeStores160.SteamStatusSample(item.token)):null;
                 if(disposed)return;
-                if(!receipts.Contains(r)||!r.tracked)continue;
+                if(!receipts.Contains(r)||!r.tracked&&!Passive183(r,DateTime.UtcNow))continue;
                 if(found)Finish(r,true,"");else r.Update(DateTime.UtcNow,false,change);
             }
         }catch{foreach(var r in waiting)r.Update(DateTime.UtcNow,false,null);}

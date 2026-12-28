@@ -175,7 +175,7 @@ internal static partial class NativeStores160 {
         }
     }
     static int pending;
-    internal static string DownloadXbox(Game160 card,Action<Product> requested=null){
+    internal static string DownloadXbox(Game160 card,Action<Product> requested=null,Action accepted=null){
         if(Interlocked.CompareExchange(ref pending,1,0)!=0)return "Ya hay una descarga en curso.";
         try{
             var item=Validate(card);
@@ -194,6 +194,7 @@ internal static partial class NativeStores160 {
                 if(!Winget(exe,null))return "Origen de Microsoft Store no confirmado. Usa la ficha de la tienda.";
                 if(!Winget(exe,product.id))return "Windows no confirmó la descarga. Revisa la licencia y las condiciones en la tienda.";
             }
+            if(accepted!=null)accepted();
             for(int n=0;n<8;n++){
                 if(Package(product.family)!="")return "";
                 Thread.Sleep(800);
