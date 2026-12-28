@@ -39,7 +39,10 @@ partial class Luz {
         internal static NativeOrder159 Read(string path){
             if(!File.Exists(path))return new NativeOrder159();
             if(new FileInfo(path).Length>1048576)throw new InvalidDataException();
-            var data=new JavaScriptSerializer().Deserialize<NativeOrder159>(File.ReadAllText(path));
+            return Decode181(File.ReadAllText(path));
+        }
+        internal static NativeOrder159 Decode181(string json){
+            var data=new JavaScriptSerializer().Deserialize<NativeOrder159>(json);
             if(data==null||data.last160==null||data.last160.Count>20000||data.last160.Any(p=>p.Value==null||p.Value.Length>36)||data.favorites==null||data.recent==null||data.recent.Count>256||
                 data.played160==null||data.played160.Count>20000||data.played160.Any(p=>p.Key.Length>144||p.Value<0||p.Value>3155760000L)||
                 data.history==null||data.history.Count>20000||data.history.Any(p=>p.Value==null||p.Key.Length>144)||

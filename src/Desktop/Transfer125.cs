@@ -158,6 +158,9 @@ partial class Luz {
                         var snap=Capture80();
                         // A portable import must never roll back subsequent local player activity.
                         snap.players=snap.previews=null;snap.panorama=null;
+#if LUMA_PARITY
+                        snap.library181=null;
+#endif
                         string summary=Merge125(p,snap,ConsoleLibrary80.Read());
                         if(MessageBox.Show(view,summary+"\n\nSe guardará una copia local. ¿Importar al reiniciar Luma?","Luma · Vista previa",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){hint.Text="Cancelado. No se aplicó ningún cambio.";return;}
                         Snapshot80();

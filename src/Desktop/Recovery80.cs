@@ -19,6 +19,9 @@ partial class Luz {
         public string desktop;
         // v2 contains two optional JSON documents. Neither can specify a path.
         public string audio,games,players,previews;
+#if LUMA_PARITY
+        public string[] library181;
+#endif
         public int? panorama;
         public List<Saved80> values=new List<Saved80>();
     }
@@ -54,6 +57,9 @@ partial class Luz {
     }
     static void Validate119(Backup80 snap){
         ValidateConsole140(snap);
+#if LUMA_PARITY
+        ValidateLibrary181(snap);
+#endif
         if(snap.version==1&&snap.audio==null&&snap.games==null)return;
         if(snap.version!=2&&snap.version!=3)throw new InvalidDataException();
         if(snap.audio!=null){
@@ -87,6 +93,9 @@ partial class Luz {
             panorama=0;
         }
         CaptureConsole140(PadFolder61,snap,(int)panorama);
+#if LUMA_PARITY
+        CaptureLibrary181(PadFolder61,snap);
+#endif
         using(var reg=Registry.CurrentUser.OpenSubKey(key)){
             if(reg!=null)foreach(string n in reg.GetValueNames().Where(Setting80)){
                 var v=reg.GetValue(n);
@@ -154,6 +163,9 @@ partial class Luz {
     static void Profiles119(string root,Backup80 target,Backup80 undo){
         Validate119(target);
         ConsoleFiles140(root,target,undo);
+#if LUMA_PARITY
+        RestoreLibrary181(root,target,undo);
+#endif
         foreach(bool audio in new[]{true,false}){
             string path=ProfilePath119(root,audio);
             string value=audio?target.audio:target.games;

@@ -127,6 +127,7 @@ internal sealed partial class ClassicHost {
             }
             return 0;
         }
+        Luz.TestBackups181(Path.Combine(root,"backup-test"),Require);
         using(var host=new ClassicHost(true))host.SeedProfiles(ProfileGames(true));
         bool created;
         using(var receipt=new EventWaitHandle(false,EventResetMode.ManualReset,ready,out created)){

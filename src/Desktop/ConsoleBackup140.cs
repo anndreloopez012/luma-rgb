@@ -57,8 +57,14 @@ partial class Luz {
     // Destination paths are derived from the account, never supplied by the archive.
     static string ConsolePath140(string root,bool players){
         if(players)return Path.Combine(root,"Console","players120.json");
+#if LUMA_PARITY
+        // Quarantine a legacy preference in Luma on restore. Do not create
+        // the previous launcher's extension directory on a clean machine.
+        return Path.Combine(root,"Console","previews120.txt");
+#else
         var data=String.Equals(root,PadFolder61,StringComparison.OrdinalIgnoreCase)?ConsoleRoot80:Path.Combine(root,"Playnite");
         return Path.Combine(data,"ExtensionsData",Plugin140,"previews120.txt");
+#endif
     }
     static void CaptureConsole140(string root,Backup80 snap,int? panorama){
         snap.version=3;
@@ -72,7 +78,11 @@ partial class Luz {
         return s.version==3&&(s.players!=null||s.previews!=null||s.panorama.HasValue);
     }
     static bool DeckRunning140(){
+#if LUMA_PARITY
+        return false; // RestorePending80 runs in the single instance before opening the library.
+#else
         return Running80("Playnite.FullscreenApp")||Running80("Playnite.DesktopApp");
+#endif
     }
     // Never discard a damaged original to manufacture a valid "before" snapshot.
     // Only files with a validated replacement enter the current user's vault.
@@ -106,6 +116,12 @@ partial class Luz {
             if(desktop!=null)Check(desktop,2097152,s=>{if(Decode60(s)==null)throw new InvalidDataException();});
             if(replacement.audio!=null)Check(ProfilePath119(root,true),1048576,s=>Validate119(new Backup80{version=2,audio=s}));
             if(replacement.games!=null)Check(ProfilePath119(root,false),1500000,s=>Validate119(new Backup80{version=2,games=s}));
+#if LUMA_PARITY
+            if(replacement.library181!=null)for(int i=0;i<Slots181;i++){
+                int slot=i;
+                if(replacement.library181[i]!=null)Check(LibraryPath181(root,i),Limit181(i),s=>ValidateSlot181(slot,s));
+            }
+#endif
             if(replacement.players!=null)Check(ConsolePath140(root,true),RosterLimit140,s=>ValidateConsole140(new Backup80{version=3,players=s}));
             if(replacement.previews!=null)Check(ConsolePath140(root,false),32,s=>ValidateConsole140(new Backup80{version=3,previews=s.Trim()}));
         }
