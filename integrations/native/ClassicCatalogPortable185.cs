@@ -13,6 +13,7 @@ internal static partial class NativeStores160 {
     internal enum Move185 { Export, Import, Remove }
     internal sealed class Exchange185 {
         internal int seat,known;
+        internal External186 external;
         internal Move185 mode;
         internal Title[] cards,next;
         internal string path,before,accepted,proof;
@@ -128,6 +129,7 @@ internal static partial class NativeStores160 {
     internal static bool Commit185(Exchange185 plan){
         lock(gate){
             if(plan==null||plan.cards.Length==0||plan.seat!=Seat185())return false;
+            if(plan.external!=null)return CommitExport186(plan);
             int seat=plan.seat;
             bool exporting=plan.mode==Move185.Export;
             string target=exporting?plan.path:Local185(seat);

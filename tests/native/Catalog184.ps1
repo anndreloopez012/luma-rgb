@@ -2,7 +2,8 @@
 # Two independent processes in one new, private lab. With -LocalSnapshot,
 # read real approved Luma indexes and local clients. Print only counts.
 [CmdletBinding()]
-param([ValidatePattern('^[A-Za-z0-9_-]+$')][string]$BuildName='classic',[switch]$LocalSnapshot,[switch]$Portable)
+param([ValidatePattern('^[A-Za-z0-9_-]+$')][string]$BuildName='classic',[switch]$LocalSnapshot,[switch]$Portable,[switch]$StoreExports)
+if($Portable -and $StoreExports){throw 'Choose one catalog test at a time'}
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 Push-Location -LiteralPath $repo
@@ -28,6 +29,7 @@ try{
     }
     $files=@('src\Desktop\*.cs','src\Controller\GameExit155.cs','integrations\native\*.cs','integrations\playnite\DeepSpace155.cs','integrations\playnite\Accretion151.cs',"$source\ClassicBoot.cs","$source\ClassicPrompts.cs","$source\ClassicLegacy.cs","$source\ClassicStoreData.cs",'tests\native\Catalog184.cs')
     if($Portable){$files[-1]='tests\native\Catalog185.cs'}
+    if($StoreExports){$files[-1]='tests\native\Catalog186.cs'}
     $exe=Join-Path $out 'Catalog184.exe'
     & "$framework\csc.exe" /nologo /platform:x64 /target:exe /optimize+ /define:LUMA_PARITY /main:NativeStores160 "/out:$exe" @refs @assets @files
     if($LASTEXITCODE){throw 'Catalogue recovery fixture compilation'}

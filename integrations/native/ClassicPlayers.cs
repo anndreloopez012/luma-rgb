@@ -93,7 +93,8 @@ internal sealed partial class ClassicHost {
         }
         // Imported store cards are private to their player slot. Discard
         // the prior remote set before the new profile is shown.
-        bool reload=!test&&(NativeStores160.HasPortable185(prior)||NativeStores160.HasPortable185(player));
+        bool reload=!test&&(NativeStores160.HasPortable185(prior)||NativeStores160.HasPortable185(player)||
+            NativeStores160.HasExports186(prior)||NativeStores160.HasExports186(player));
         if(reload)all=all.Where(g=>g.start!=null).ToArray();
         if(!test)installs.Observe183(player,PlayerHome,all);
         ++awardTicket;

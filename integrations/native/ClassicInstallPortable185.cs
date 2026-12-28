@@ -10,18 +10,21 @@ internal sealed partial class ClassicInstall {
     Store185.Exchange185 exchange185;
     int PortablePlayer185{get{return test?0:watchSeat;}}
     void PortableMenu185(){
-        listChoice=PortableChoice185;exchange185=null;listIssue="";listReview=null;
+        listChoice=PortableChoice185;exchange185=null;listIssue="";listReview=null;exports186=false;
         Show("catalog-review",0);
     }
-    async void ReviewPortable185(Move185 mode){
+    async void ReviewPortable185(Move185 mode,string store=null){
         if(disposed||savingList||page!="catalog-review"||listChoice!=PortableChoice185)return;
         int ticket=++version,seat=PortablePlayer185;
         Show("catalog-wait",0);
         if(test)return;
         Store185.Exchange185 result=null;
         string error="";
-        try{result=await Task.Run(()=>Store185.ReviewMove185(seat,mode));}
-        catch{error=mode==Move185.Export?"Revisa Documentos. Si ya existe una copia, muévela antes de exportar.":
+        try{result=await Task.Run(()=>store==null?Store185.ReviewMove185(seat,mode):
+            Store185.ReviewExport186(seat,store,mode==Move185.Remove));}
+        catch{error=store=="Steam"?"Comprueba la cuenta activa y Documentos\\Luma\\steam.xml. Usa GetOwnedGames con include_appinfo.":
+            store=="Epic"?"Revisa Documentos\\Luma\\epic.csv. Usa la lista de juegos en UTF-8 exportada por Legendary.":
+            mode==Move185.Export?"Revisa Documentos. Si ya existe una copia, muévela antes de exportar.":
             mode==Move185.Remove?"No se pudo verificar el índice de este jugador. Se conserva sin cambios.":
             "Revisa el archivo, su integridad y el número de jugador. Usa la misma ranura en ambos equipos.";}
         if(disposed||ticket!=version||page!="catalog-wait")return;
@@ -40,6 +43,7 @@ internal sealed partial class ClassicInstall {
         if(!saved){listIssue="La copia o el jugador cambiaron. Comprueba el archivo y los permisos.";Show("catalog-review",0);return;}
         Close();
         if(review.mode!=Move185.Export)refresh();
+        if(review.external!=null&&review.mode==Move185.Remove){notice("Última importación de "+review.external.store+" deshecha.");return;}
         notice(review.mode==Move185.Export?"Copia creada en Documentos\\Luma\\"+Store185.File185(review.seat):
             review.mode==Move185.Remove?"Índice portátil retirado. Se conservan los juegos y la copia.":"Fichas añadidas a J"+(review.seat+1)+". La tienda comprueba las licencias.");
     }
@@ -55,6 +59,7 @@ internal sealed partial class ClassicInstall {
             Summary("PERFIL","Sin acceso","Comprueba que puedas guardar los ajustes del jugador.");
             Row("Volver","No se modificó la biblioteca","Volver",Back);return;
         }
+        if(exports186&&page!="catalog-items"){ExportScreen186(who);return;}
         string file=Store185.File185(slot);
         var plan=exchange185;
         if(plan==null){
@@ -63,6 +68,7 @@ internal sealed partial class ClassicInstall {
             Row("Volver a las listas","Conservar la biblioteca actual","Volver",Back);
             Row("Exportar fichas","Steam, Epic, GOG y Xbox   ·   "+file,"Revisar",()=>ReviewPortable185(Move185.Export));
             Row("Importar fichas","Solo de una copia de confianza   ·   "+file,"Revisar",()=>ReviewPortable185(Move185.Import));
+            Row("Exportaciones de tiendas","Leer tus listas de Steam o Epic y deshacer la importación","Abrir",ExportMenu186);
             if(!test&&Store185.HasPortable185(slot))Row("Retirar índice portátil","Conservar la copia y los juegos instalados","Revisar",()=>ReviewPortable185(Move185.Remove));
             return;
         }
@@ -86,7 +92,8 @@ internal sealed partial class ClassicInstall {
     }
     static void PortableChecks185(ClassicInstall panel,Action layout,Action<bool,string> check){
         panel.Input(Keys.PageDown);panel.Input(Keys.PageDown);panel.Input(Keys.Enter);layout();
-        check(panel.listChoice==9&&panel.cursor==0&&panel.rows.Count==3,"portable catalog opens in review, closed by default");
+        check(panel.listChoice==9&&panel.cursor==0&&panel.rows.Count==4,"portable catalog opens in review, closed by default");
+        ExportChecks186(panel,layout,check);
         panel.Input(Keys.Down);panel.Input(Keys.Enter);layout();
         check(panel.page=="catalog-wait","no automatic export");
         panel.exchange185=new Store185.Exchange185{mode=Move185.Import,known=10,
