@@ -5,6 +5,7 @@ using Pad=Luz.LivePad62;
 internal sealed partial class ClassicHost {
     // Exercise the same diagnostic used by the sidebar and private observer.
     static void CheckCoop184(){
+        Luz.CheckPair186(Require);
         int checks=0;
         Action<bool,string> check=(ok,text)=>{Require(ok,"cooperative diagnostic: "+text);checks++;};
         var a=new Pad{player132=2,session81=17,route81=1,outputStatus="ready",activeOutput="xbox",virtualOn=true,hidden=true,mask161=0};

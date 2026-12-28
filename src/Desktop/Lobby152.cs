@@ -97,6 +97,9 @@ partial class Luz {
         public Lobby152(Luz host){
             owner=host;Text="Luma · Sala de jugadores";
             Chip("‹  Volver",3,11,99,43,Close);
+#if LUMA_PARITY
+            Chip("↑   Prueba en pareja",465,10,195,45,PairTest186);
+#endif
             for(int n=0;n<8;n++){
                 int k=n;
                 seats[n]=Key("Jugador "+(n+1),3+(n%4)*221,77+(n/4)*139,213,131,
@@ -134,6 +137,13 @@ partial class Luz {
             if(!connected||pending>0||count>8||!lobby.Stable||!lobby.Shift(delta))return;
             SelectSeat(lobby.index);
         }
+#if LUMA_PARITY
+        async void PairTest186(){
+            if(!Visible||pending!=0)return;
+            using(var view=new PairPanel186(owner))await Detail57(view,this);
+            if(!IsDisposed)RefreshRoom(false);
+        }
+#endif
         async void Inspect(){
             if(!test.Enabled)return;
             using(var p=new PadCheck81(owner,Active==null?"":Active.id))await Detail57(p,this);
@@ -201,7 +211,11 @@ partial class Luz {
                     case 2:Close();return;
                     case 4:Vibrate();break;
                     case 8:Inspect();return;
-                    case 16:SelectSeat(lobby.index-4);break;
+                    case 16:
+#if LUMA_PARITY
+                        if(lobby.index<4){PairTest186();return;}
+#endif
+                        SelectSeat(lobby.index-4);break;
                     case 32:SelectSeat(Math.Min(lobby.index+4,lobby.rows.Count-1));break;
                     case 64:SelectSeat(lobby.index-1);break;
                     case 128:SelectSeat(lobby.index+1);break;
@@ -215,7 +229,7 @@ partial class Luz {
                 count+"|"+connected+"|"+steam+"|"+(now<feedbackUntil)+"|"+(now<glowUntil);
             if(key!=latest||now<glowUntil){latest=key;Invalidate(true);}
         }
-        static void Device(Graphics g,int color,int face,bool active){
+        internal static void Device(Graphics g,int color,int face,bool active){
             // A vector gamepad keeps button feedback crisp even on the small
             // cards. The four lamps correspond to A, B, X and Y after mapping.
             using(var pad=new GraphicsPath()){
@@ -279,7 +293,11 @@ partial class Luz {
             base.OnPaint(e);var g=e.Graphics;
             g.SmoothingMode=SmoothingMode.AntiAlias;
             Label62(g,"Sala de jugadores",120,1,497,37,25,White);
+#if LUMA_PARITY
+            Label62(g,"Pulsa A en cada mando para identificarlo.",121,35,335,25,14,Muted);
+#else
             Label62(g,"Pulsa A en cada mando para identificarlo. Usa la cruceta para elegir.",121,35,564,25,14,Muted);
+#endif
             Box62(g,676,10,203,45,13,Surface,Edge);
             Dot62(g,694,32,4,count==0?Muted:Sea);
             Label62(g,count==0?"Sin mandos":lobby.joined.Count+" de "+count+" identificados",706,11,163,42,15,White,true);

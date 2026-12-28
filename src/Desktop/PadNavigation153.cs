@@ -14,6 +14,9 @@ partial class Luz {
     static bool OwnPad153(Form view){
         return view is Sofa60||view is Centro145||view is StoragePage125||
             view is Lobby152||view is PadCheck81||view is Gallery152||
+#if LUMA_PARITY
+            view is PairPanel186||
+#endif
             (view!=null&&view.Name=="PadCalibration61");
     }
     static int PadMask153(int buttons,int x,int y,int left,int right){
