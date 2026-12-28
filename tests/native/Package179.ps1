@@ -66,7 +66,7 @@ $sig=Get-AuthenticodeSignature -LiteralPath $download
 if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike 'CN=Pyrsys B.V.,*'){throw 'Unexpected compiler publisher'}
 Invoke-Inno179 $download ('/CURRENTUSER /NOICONS /DIR="'+$work+'\Inno"') 'compiler'
 $compiler=Join-Path $work 'Inno\ISCC.exe'
-if((Get-FileHash -LiteralPath $compiler).Hash -ne 'F02FA0E5F237B47D7ED1EDAE9B991866EC94FE02AF61EB6A73E94F92FE8E0604'){throw 'Unexpected ISCC'}
+if((Get-FileHash -LiteralPath $compiler).Hash -ne 'F02FA0E5F237B47D7ED1EDAE9B991876EC94FE02AF61EB6A73E94F92FE8E0604'){throw 'Unexpected ISCC'}
 Push-Location -LiteralPath $repo
 try{
     # Use the same already tested desktop and controller as the native lab.
@@ -80,7 +80,7 @@ try{
 }finally{Pop-Location}
 if($verified.Count -ne 1){throw 'Expected one verified native candidate'}
 $setup=Get-Item -LiteralPath $verified[0].Path
-if($setup.Name -cne 'Luma-Native-Candidate-186.exe' -or $setup.Directory.Name -notmatch '^[a-f0-9]{12}$' -or
+if($setup.Name -cne 'Luma-Native-Candidate-187.exe' -or $setup.Directory.Name -notmatch '^[a-f0-9]{12}$' -or
     $setup.Directory.Parent.FullName -ine "$repo\build\candidate-179" -or
     $setup.Attributes -band [IO.FileAttributes]::ReparsePoint -or (Get-FileHash -LiteralPath $setup.FullName).Hash -ne $verified[0].Hash){
     throw 'Not the candidate built and verified in this job'
@@ -138,7 +138,7 @@ public static class LibraryProbe179 {
 try{
     Invoke-Inno179 $setup.FullName $tasks 'install-native-only'
     $entry=Get-ItemProperty -LiteralPath $installed
-    if($entry.DisplayVersion -cne '16.0-preview.186' -or $entry.InstallLocation.TrimEnd('\') -ine $app){throw 'Unexpected registration'}
+    if($entry.DisplayVersion -cne '16.0-preview.187' -or $entry.InstallLocation.TrimEnd('\') -ine $app){throw 'Unexpected registration'}
     $uninstall=Get-Item -LiteralPath "$app\unins000.exe"
     if($uninstall.Attributes -band [IO.FileAttributes]::ReparsePoint -or $entry.UninstallString.Trim('"') -ine $uninstall.FullName){throw 'Unexpected uninstaller'}
     $uninstallHash=(Get-FileHash -LiteralPath $uninstall.FullName).Hash

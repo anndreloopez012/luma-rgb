@@ -18,7 +18,7 @@ if($Installed179){
        !('LibraryProbe179' -as [type])){throw 'CI installer job only'}
     $installedRoot=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'LumaPC'
     $registration=Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LumaRGB.NativeCandidate179_is1'
-    if($registration.DisplayVersion -cne '16.0-preview.186' -or $registration.InstallLocation.TrimEnd('\') -ine $installedRoot -or
+    if($registration.DisplayVersion -cne '16.0-preview.187' -or $registration.InstallLocation.TrimEnd('\') -ine $installedRoot -or
        (Get-Process -Name 'Playnite*',Luma,ManbaConsola -ErrorAction SilentlyContinue)){throw 'Expected the stopped VM candidate'}
 }
 $root="$repo\build\upgrade-181"

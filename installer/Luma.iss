@@ -30,8 +30,8 @@ SignedUninstaller=yes
 #endif
 #ifdef NativeCandidate179
 AppId=LumaRGB.NativeCandidate179
-AppName=Luma · Prueba nativa 186
-AppVersion=16.0-preview.186
+AppName=Luma · Prueba nativa 187
+AppVersion=16.0-preview.187
 UsePreviousAppDir=no
 UsePreviousTasks=no
 CloseApplications=no
@@ -54,8 +54,8 @@ SetupIconFile=..\src\Desktop\Luma.ico
 UninstallDisplayIcon={app}\Luma.exe
 #ifdef NativeCandidate179
 OutputDir=..\build\candidate-179
-OutputBaseFilename=Luma-Native-Candidate-186
-OutputManifestFile=Luma-Native-Candidate-186.manifest.txt
+OutputBaseFilename=Luma-Native-Candidate-187
+OutputManifestFile=Luma-Native-Candidate-187.manifest.txt
 #else
 #ifdef SplitMedia
 OutputDir={#SplitMedia}
