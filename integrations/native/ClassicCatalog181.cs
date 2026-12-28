@@ -213,6 +213,11 @@ public static class CatalogTransfer181 {
         }
         if(!Lib181.LocalFolder(awards))awards=null;
         Directory.CreateDirectory(Path.Combine(target,"Community"));
+        // The operator can supply an offline cache populated by Luma's explicit
+        // Microsoft poster action. No network requests and no lookups by title.
+        string posters=Environment.GetEnvironmentVariable("LUMA_STAGE_POSTERS182");
+        if(!String.IsNullOrEmpty(posters))
+            Need(Path.IsPathRooted(posters)&&Lib181.LocalFolder(posters),"Unexpected poster cache.");
         long awardBudget=256L*MB;
         long remaining=1024L*MB;
         foreach(var row in rows){
@@ -229,9 +234,19 @@ public static class CatalogTransfer181 {
             covers.Add(new ClassicArchive.Record{id=key,previous=row.id,name=row.name,total=known,unlocked=row.unlocked});
             if(NativeStores160.KeyOf(row.source,row.storeId)!="")
                 Awards181(awards,target,key,row.id,row.source,row.storeId,known,row.unlocked,manifest,ref awardBudget);
-            if(String.IsNullOrWhiteSpace(row.cover)){manifest.missing++;continue;}
-            Need(ConsoleLibrary80.Allowed(row.cover,allowed),"Artwork outside the previous media library or unavailable.");
-            byte[] image=Read(row.cover,8*MB);
+            byte[] image=null;
+            if(!String.IsNullOrWhiteSpace(row.cover)){
+                Need(ConsoleLibrary80.Allowed(row.cover,allowed),"Artwork outside the previous media library or unavailable.");
+                image=Read(row.cover,8*MB);
+            }else if(!String.IsNullOrEmpty(posters)&&row.source=="Xbox"&&Regex.IsMatch(key,@"\Axbox_[a-f0-9]{32}\z")){
+                var path=Path.Combine(posters,key+".jpg");
+                if(File.Exists(path)){
+                    var local=Read(path,4*MB);
+                    Need(ClassicStoreData.PosterJpeg181(local)!=null,"Invalid Xbox poster in optional cache.");
+                    image=local;
+                }
+            }
+            if(image==null){manifest.missing++;continue;}
             Need(image.Length>=32&&image.Length<=remaining&&
                 (image[0]==255&&image[1]==216&&image[2]==255||NativeStores160.EmbeddedPng160(image)),"Unsupported or oversized artwork.");
             string relative=@"Art\"+Lib181.NativeHash(key)+".image";

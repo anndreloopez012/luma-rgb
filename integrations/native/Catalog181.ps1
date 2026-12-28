@@ -5,6 +5,7 @@
 param(
     [Parameter(Mandatory)][string]$StageRoot,
     [string]$SourceRoot,
+    [string]$PosterCache,
     [switch]$VerifyOnly
 )
 $ErrorActionPreference='Stop'
@@ -36,6 +37,11 @@ $child.WorkingDirectory=$stage
 $child.ArgumentList.Add('--stage-catalog181')
 if($VerifyOnly){$child.ArgumentList.Add('--verify')}else{$child.ArgumentList.Add($source)}
 $child.Environment['LUMA_STAGE_CATALOG181']=$stage
+[void]$child.Environment.Remove('LUMA_STAGE_POSTERS182')
+if(!$VerifyOnly -and $PosterCache){
+    if(![IO.Path]::IsPathFullyQualified($PosterCache)){throw 'Absolute poster cache path required'}
+    $child.Environment['LUMA_STAGE_POSTERS182']=Resolve-Catalog181 $PosterCache
+}
 $child.RedirectStandardError=$true
 $child.RedirectStandardOutput=$true
 $proc=[Diagnostics.Process]::Start($child)

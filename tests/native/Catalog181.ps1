@@ -4,6 +4,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$BuildName='classic',
+    [string]$PosterCache,
     [switch]$LocalSnapshot
 )
 $ErrorActionPreference='Stop'
@@ -72,7 +73,7 @@ if($LocalSnapshot){
     @{version=1;games=$games}|ConvertTo-Json -Depth 12|Set-Content -LiteralPath "$src\Console\library.json" -Encoding utf8
 }
 $before=(Get-FileHash -LiteralPath "$src\Console\library.json").Hash
-$staged=& $engine -SourceRoot $src -StageRoot $stage
+$staged=& $engine -SourceRoot $src -StageRoot $stage -PosterCache $PosterCache
 Write-Host $staged
 if(!$LocalSnapshot){
     Assert-Catalog181 ($staged -match 'awards=1 objectives=2 ignored-or-empty=1') 'only matched achievement records survive migration'
