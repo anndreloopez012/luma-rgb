@@ -344,8 +344,36 @@ internal sealed partial class ClassicHost {
         Console.WriteLine("PASS 8 simulated players: held direction, unrelated dropout, duplicate route, reordered frame, focus transfer, total unplug and simultaneous cancel");
     }
 
+    void HeadingLab185(){
+        // Count the actual binding events used to trigger the storyboard.
+        // Unlike frame timing these invariants also hold on a busy CI runner.
+        var games=new[]{new Game("steam_17","Faro","Steam","","",null){token="17"},
+            new Game("steam_18","Faro","Steam","","",null){token="18"}};
+        Bind(games,"Steam");
+        var cue=Part<W.Controls.TextBlock>("HeadlineCue");
+        Action settle=()=>cue.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));
+        settle();
+        int events=0;
+        W.Data.Binding.AddTargetUpdatedHandler(cue,(s,e)=>{if(e.Property==W.Controls.TextBlock.TextProperty)events++;});
+        for(int i=0;i<2;i++){
+            if(i>0){Input(Forms.Keys.Right);settle();}
+            Require(cue.Text==chosen.id&&events==i,"title transition tracks distinct IDs, including equal names");
+            int original=revision;
+            ShowIdentity(chosen,sky.Cosmos,null,new[]{"Demo","2026"});
+            for(int j=0;j<5;j++){
+                Input(i==0?Forms.Keys.Left:Forms.Keys.Right);
+                Input(i==0?Forms.Keys.BrowserBack:Forms.Keys.BrowserForward);
+            }
+            settle();
+            Require(revision==original&&events==i&&surface.Resources.Contains("LumaLogo"),
+                "late identity or repeated edge restarted the title");
+        }
+        Console.WriteLine("PASS real title binding, equal display names, asynchronous identity and both navigation edges");
+    }
+
     static int GameLab(){
         Require(LabDesktop(),"isolated desktop required");
+        using(var preview=new ClassicHost(true))preview.HeadingLab185();
         string name="Session"+Guid.NewGuid().ToString("N");
         string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,name+".exe");
         bool created;
