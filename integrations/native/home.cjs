@@ -31,9 +31,11 @@ function hint(name,h=31){
  return '<ContentControl Focusable="False" VerticalAlignment="Center" Height="'+h+'" Margin="0,4" ContentTemplate="{DynamicResource ButtonPrompt'+name+'}"/>';
 }
 function icon(id,label){
+ // The classic unread indicator uses the status palette's GlyphBrush
+ // (#FF4ACAFF), independent of the player's button accent.
  const glyph={
   Downloads:'<Path Width="27" Height="25" Margin="0,-.5,0,.5" Stretch="Fill" Fill="#D4F5FF" Data="M11.75,0 H16.5 V12.4 L21.3,7.3 L24.4,10.4 L14,20.5 L3.6,10.4 L6.7,7.3 L11.75,12.4 Z M0,15.7 H4.4 V21.85 H23.6 V15.7 H28 V23.6 Q28,26 25.6,26 H2.4 Q0,26 0,23.6 Z"/>',
-  Notifications:'<Grid Width="28" Height="28"><Path Fill="White" Data="M11.8,2.5 A2.2,2.5 0 1 1 16.2,2.5 C23,5.5 21.5,9.3 22,15 Q22.4,18.8 25.5,20.5 Q27,23.25 24.5,23.25 H3.5 Q1,23.25 2.5,20.5 Q5.6,18.8 6,15 C6.5,9.3 5,5.5 11.8,2.5 M10,24 H18 Q18,27 16,27 H12 Q10,27 10,24"/><Ellipse x:Name="Unread" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,.4,1" Width="10" Height="10" Fill="#4ACAFF"/></Grid>',
+  Notifications:'<Grid Width="28" Height="28"><Path Fill="White" Data="M11.8,2.5 A2.2,2.5 0 1 1 16.2,2.5 C23,5.5 21.5,9.3 22,15 Q22.4,18.8 25.5,20.5 Q27,23.25 24.5,23.25 H3.5 Q1,23.25 2.5,20.5 Q5.6,18.8 6,15 C6.5,9.3 5,5.5 11.8,2.5 M10,24 H18 Q18,27 16,27 H12 Q10,27 10,24"/><Ellipse x:Name="Unread" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,.125,1" Width="10" Height="10" Fill="#FF4ACAFF"/></Grid>',
   Menu:'<TextBlock FontFamily="Segoe MDL2 Assets" FontSize="28" Text="&#xE700;" Foreground="#F3F8FF" VerticalAlignment="Center" HorizontalAlignment="Center"/>'
  };
  // ClassicSession updates the button's Tag when activity changes.
@@ -65,6 +67,13 @@ one('@actions',command('GameOptions','Opciones del juego','<Grid Width="29" Heig
 // In the 1920 × 1080 viewport this outline sits on a half-pixel. Round
 // its position without shifting the label or progress indicator inside it.
 one('CornerRadius="16" Padding="20,9"','CornerRadius="16" Margin="0,.5,0,-.5" Padding="20,8.5,20,9.5"');
+// The native Viewbox retains fractional layout coordinates. Align the
+// circular tile and its two strokes independently, preserving the button's
+// full 60 × 60 target and the spacing of its neighbours.
+one('<Border x:Name="quickTile"', '<Border x:Name="quickTile" Margin="-.375,0,.375,0"');
+one('<Path Stroke="#91F6DF" StrokeThickness="2.6"', '<Path Margin=".5,0,-.5,0" Stroke="#91F6DF" StrokeThickness="2.6"');
+one('M0,19 H14 M22,19 H26 M18,15 A4,4 0 1 1 17.99,15',
+ 'M0,18.625 H14 M22,18.625 H26 M18,14.625 A4,4 0 1 1 17.99,14.625');
 one(/<Grid Grid.Row="1" Margin="72,0,72,0">[\s\S]*?<Grid x:Name="LumaShelf131"[^>]*\/>/,'<Grid x:Name="NativeCategories" Grid.Row="1"/><Grid x:Name="LumaShelf131" Grid.Row="2"/>');
 one('@gallery','');
 
