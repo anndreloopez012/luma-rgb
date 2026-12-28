@@ -113,11 +113,11 @@ try{
     $flags=@('/DNativeCandidate179=1','/DOnlineWidget=1',"/O$out")
     & $iscc.FullName /Q @flags 'installer\Luma.iss'
     if($LASTEXITCODE){throw 'ISCC failed'}
-    $result=Join-Path $out 'Luma-Native-Candidate-181.exe'
+    $result=Join-Path $out 'Luma-Native-Candidate-182.exe'
     Assert-CandidateFile $result
     # Compare every input, including optional modules, to ISCC's own indexed
     # list and checksums. Keep only relative names in the retained manifest.
-    $manifest=Join-Path $out 'Luma-Native-Candidate-181.manifest.txt'
+    $manifest=Join-Path $out 'Luma-Native-Candidate-182.manifest.txt'
     $rows=@(Import-Csv -LiteralPath $manifest -Delimiter ([char]9) -Encoding UTF8)
     $lines=foreach($row in $rows){
         $source=[IO.Path]::GetFullPath($row.SourceFilename)

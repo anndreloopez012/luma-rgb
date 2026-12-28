@@ -18,7 +18,7 @@ if($Installed179){
        !('LibraryProbe179' -as [type])){throw 'CI installer job only'}
     $installedRoot=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'LumaPC'
     $registration=Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LumaRGB.NativeCandidate179_is1'
-    if($registration.DisplayVersion -cne '16.0-preview.181' -or $registration.InstallLocation.TrimEnd('\') -ine $installedRoot -or
+    if($registration.DisplayVersion -cne '16.0-preview.182' -or $registration.InstallLocation.TrimEnd('\') -ine $installedRoot -or
        (Get-Process -Name 'Playnite*',Luma,ManbaConsola -ErrorAction SilentlyContinue)){throw 'Expected the stopped VM candidate'}
 }
 $root="$repo\build\upgrade-181"
@@ -110,6 +110,9 @@ function Assert-Original181($Case){
     }
     if((Test-Path -LiteralPath "$($Case.app)\Preview") -or (Test-Path -LiteralPath "$($Case.app)\WebView2Loader.dll")){throw 'New files left active'}
 }
+$message=''
+try{[void](& $engine -Action Check -OfflineProbe182 ('0'*64))}catch{$message=$_.Exception.Message}
+Test-Result181 ($message.StartsWith('Offline validation requires a private trial')) 'never accept a test renderer outside trial mode'
 $probe=New-UpgradeCase181
 $trialOptions=$probe.options
 $extLink="$($probe.startup)\Manba Consola.lnk"
@@ -165,7 +168,7 @@ Test-Result181 ($plan.Panels -eq 0 -and (& $engine @options -Action Apply) -ceq 
     @(Get-ChildItem -LiteralPath "$($case.app)\Modules" -File).Count -eq 1) 'do not enable absent modules'
 Test-Result181 ((& $engine @options -Action Restore) -ceq 'Restored') 'revert minimal installation'
 Assert-Original181 $case
-foreach($fault in 'altered','panel','partial','bridge','duplicate','foreign','exit','lock'){
+foreach($fault in 'altered','panel','partial','bridge','duplicate','foreign','offline','exit','lock'){
     $case=New-UpgradeCase181 -Partial:($fault -eq 'partial')
     $app=$case.app
     $options=$case.options
@@ -182,6 +185,12 @@ foreach($fault in 'altered','panel','partial','bridge','duplicate','foreign','ex
             New-Shortcut181 $file "$app\other.exe" '--bandeja'
             $case.backup[$file]=(Get-FileHash -LiteralPath $file).Hash
             $expected='Unexpected startup shortcut'
+        }
+        'offline' {
+            [IO.File]::WriteAllText("$app\Probe182.exe",'untrusted')
+            $case.backup["$app\Probe182.exe"]=(Get-FileHash -LiteralPath "$app\Probe182.exe").Hash
+            $options.OfflineProbe182='0'*64
+            $expected='Trial renderer or launcher changed'
         }
         'exit' {[IO.File]::WriteAllText("$app\fail.txt",'x');$expected='Candidate exited'}
         'lock' {$lock=[IO.File]::Open("$($case.home)\LumaUpgrade181.lock",'CreateNew','Write','None');$expected='Exception calling "Open"'}
