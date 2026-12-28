@@ -49,7 +49,9 @@ internal sealed partial class ClassicHost {
         if(!LabDesktop()||!name.StartsWith("Session",StringComparison.Ordinal)||
             !Guid.TryParseExact(name.Substring(7),"N",out id))return 2;
         using(var done=EventWaitHandle.OpenExisting(@"Local\Luma."+name)){
-            using(var window=new Forms.Form{Text=name,Width=360,Height=240,ShowInTaskbar=false})
+            bool minimized=Environment.GetEnvironmentVariable("LUMA_LAB_BACKGROUND")==name;
+            using(var window=new Forms.Form{Text=name,Width=360,Height=240,ShowInTaskbar=minimized,
+                WindowState=minimized?Forms.FormWindowState.Minimized:Forms.FormWindowState.Normal})
             using(var timeout=new Forms.Timer{Interval=100}){
                 var clock=Stopwatch.StartNew();int result=0;
                 timeout.Tick+=delegate{
@@ -139,6 +141,86 @@ internal sealed partial class ClassicHost {
         Console.WriteLine("PASS game attached, three exit entries, neutral default, back and explicit close with the original HWND");
     }
 
+    [DllImport("user32.dll",EntryPoint="IsIconic")] static extern bool Minimized181(IntPtr h);
+    static async Task WaitChild181(Process child){
+        for(int n=0;n<80;n++){
+            child.Refresh();
+            if(!child.HasExited&&child.MainWindowHandle!=IntPtr.Zero&&Minimized181(child.MainWindowHandle))return;
+            await Task.Delay(75);
+        }
+        throw new InvalidOperationException("Minimized child missing");
+    }
+    static async Task BackgroundLab181(Game game,IntPtr library){
+        Require(LabDesktop()&&library!=IntPtr.Zero,"private desktop only");
+        var info=new ProcessStartInfo(game.file,"--lab-game"){UseShellExecute=false,CreateNoWindow=true};
+        info.EnvironmentVariables["LUMA_LAB_BACKGROUND"]=Path.GetFileNameWithoutExtension(game.file);
+        using(var child=Process.Start(info)){
+            Require(child.Handle!=IntPtr.Zero,"pinned background game");
+            await WaitChild181(child);
+            using(var other=Process.Start(info)){
+                await WaitChild181(other);
+                Require(FindSession181(new[]{game})==null,"two instances must not auto-attach");
+                Require(other.CloseMainWindow()&&other.WaitForExit(3000)&&other.ExitCode==0,"other fixture stopped");
+            }
+            using(var reopened=new ClassicHost(true)){
+                var found=await Task.Run(()=>FindSession181(new[]{game}));
+                Require(found!=null&&found.pid==child.Id&&found.window==child.MainWindowHandle&&found.Matches(),"reopen with game minimized");
+                reopened.Bind(new[]{game},"Instalados");
+                int started=0,stopped=0,launches=0,returns=0;
+                long since=-1;
+                reopened.onRunning=(item,pid,born)=>{if(item==null)stopped++;else started++;};
+                reopened.labPlay=entry=>launches++;
+                var recovery=reopened.Recover181(found,()=>library,ms=>{returns++;since=ms;});
+                Require(reopened.Running179==found&&started==1&&reopened.pending,"background match owned once");
+                reopened.Input(Forms.Keys.X);
+                Require(launches==0&&reopened.Part<System.Windows.Controls.Button>("PART_ButtonPlay").Content as string=="Reanudar","X does not relaunch");
+                var j1=new Luz.LivePad62{session81=101,player132=1,mask161=0};
+                var j2=new Luz.LivePad62{session81=202,player132=2,mask161=0};
+                var frame=new Luz.Pads62{pads=new[]{j1,j2}};
+                var controller=new ClassicController();long now=0;
+                Action<int,int> send=(a,b)=>{
+                    j1.mask161=a;j2.mask161=b;frame.sample68=DateTime.UtcNow.Ticks;
+                    Forms.Keys key;
+                    Require(controller.ReadBridge(frame,frame.sample68,now+=50,out key),"two isolated bridge inputs");
+                    reopened.Input(key,controller.LastSeat,controller.FreshAccept181);
+                };
+                send(0,0);send(32,0);send(0,0);
+                Require(reopened.menu=="menu"&&reopened.toolOpen,"J1 game menu");
+                send(0,16384);send(0,0);
+                Require(reopened.menu=="finish"&&reopened.focus==0,"J2 shortcut starts at Cancel");
+                send(2,0);send(4098,0);send(0,0);
+                Require(reopened.menu=="finish"&&reopened.focus==1&&reopened.toolOpen,"held direction plus A rejected");
+                Array.Reverse(frame.pads);send(0,4096);send(0,0);
+                Require(!child.HasExited&&reopened.toolOpen&&reopened.menu=="finish"&&reopened.focus==1,"J2 cannot confirm J1 choice after reorder");
+                send(4096,0);
+                Require(!reopened.anyPanel,"J1 clean confirmation accepted");
+                await recovery;
+                Require(child.HasExited&&child.ExitCode==0&&stopped==1&&returns==1&&since>=0&&since<=3900,"one real window close and recent return");
+                Require(!reopened.pending&&reopened.Running179==null&&!found.Matches()&&FindSession181(new[]{game})==null,"no stale match");
+                send(0,0);send(0,4096);
+                Require(reopened.details.Active&&reopened.target==game,"second pad navigation after return");
+                Console.WriteLine("PASS minimized window on reopen, ambiguous processes rejected, J1/J2 independent, fresh same-player close and return");
+            }
+        }
+        using(var host=new ClassicHost(true)){
+            host.Bind(new[]{game},"Instalados");
+            Process hidden=null;
+            int attached=0,returns=0;
+            long absent=0;
+            host.onRunning=(entry,pid,birth)=>{if(entry==game)attached++;};
+            try{
+                var run=host.RunSession(game,()=>{hidden=Process.Start(info);return "";},()=>library,ms=>{returns++;absent=ms;});
+                while(!run.IsCompleted&&attached==0)await Task.Delay(90);
+                Require(attached==1&&host.Running179!=null&&host.Running179.pid==hidden.Id&&
+                    Minimized181(host.Running179.window)&&!host.launch.Active,"launch observed without foreground");
+                Require(hidden.CloseMainWindow(),"private child exit");
+                await run;
+                Require(returns==1&&absent<0&&!ShouldRestore(absent,IntPtr.Zero)&&!host.pending,"unused background game cannot steal focus");
+                Console.WriteLine("PASS launch behind library, no focus takeover on spontaneous background exit");
+            }finally{if(hidden!=null)hidden.Dispose();}
+        }
+    }
+
     static int GameLab(){
         Require(LabDesktop(),"isolated desktop required");
         string name="Session"+Guid.NewGuid().ToString("N");
@@ -160,7 +242,11 @@ internal sealed partial class ClassicHost {
                     try{
                         window.Show();
                         window.Dispatcher.BeginInvoke(new Action(async ()=>{
-                            try{await host.ExerciseSession(game,done,new WindowInteropHelper(window).Handle);}
+                            try{
+                                var handle=new WindowInteropHelper(window).Handle;
+                                await host.ExerciseSession(game,done,handle);
+                                await BackgroundLab181(game,handle);
+                            }
                             catch(Exception ex){error=ex;}
                             finally{loop.Continue=false;}
                         }));

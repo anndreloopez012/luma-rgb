@@ -12,10 +12,11 @@ internal sealed partial class ClassicController {
     readonly byte[] data=new byte[16];
     readonly Stopwatch clock=Stopwatch.StartNew();
     bool fallback;
+    internal bool FreshAccept181{get;private set;}
     internal void Reset(){for(int i=0;i<8;i++)Drop(i);}
     internal Keys Read(){
         Keys result=Keys.None;bool found=false;
-        shownFrame=null;xOnline=xMoving=0;
+        shownFrame=null;xOnline=xMoving=0;LastSeat=0;FreshAccept181=false;
         if(Bridge!=null){
             var frame=Bridge();
             if(ReadBridge(frame,DateTime.UtcNow.Ticks,clock.ElapsedMilliseconds,out result)){
@@ -32,10 +33,13 @@ internal sealed partial class ClassicController {
                     Math.Abs((int)BitConverter.ToInt16(data,10))>9800||Math.Abs((int)BitConverter.ToInt16(data,12))>9800||
                     Math.Abs((int)BitConverter.ToInt16(data,14))>9800)xMoving|=1<<i;
                 found=true;
+                bool neutral=last[i]==0;
                 var next=Step(i,BitConverter.ToUInt16(data,4),BitConverter.ToInt16(data,8),
                     BitConverter.ToInt16(data,10),BitConverter.ToInt16(data,12),BitConverter.ToInt16(data,14),
                     data[6],data[7],clock.ElapsedMilliseconds);
-                if(result==Keys.None)result=next;
+                if(result==Keys.None&&next!=Keys.None){
+                    result=next;LastSeat=-(i+1);FreshAccept181=neutral&&last[i]==4096;
+                }
             }
         }catch(DllNotFoundException){}
         if(found){fallback=false;return result;}
@@ -47,7 +51,7 @@ internal sealed partial class ClassicController {
     static readonly Func<uint,uint[],int> readWinMM=Luz.GenericClassic;
     internal Keys ReadGeneric175(Func<uint,uint[],int> read,long now){
         if(!fallback){Reset();fallback=true;}
-        xOnline=xMoving=0;
+        xOnline=xMoving=0;LastSeat=0;FreshAccept181=false;
         var result=Keys.None;
         for(int i=0;i<8;i++){
             Array.Clear(generic,0,generic.Length);
@@ -61,8 +65,11 @@ internal sealed partial class ClassicController {
             int y=32767-(int)Math.Min(65535U,generic[3]);
             xOnline|=1<<i;
             if(buttons!=0||mask!=0||Math.Abs(x)>9800||Math.Abs(y)>9800)xMoving|=1<<i;
+            bool neutral=last[i]==0;
             var key=Step(i,mask,x,y,0,0,0,0,now);
-            if(result==Keys.None)result=key;
+            if(result==Keys.None&&key!=Keys.None){
+                result=key;LastSeat=-(i+5);FreshAccept181=neutral&&last[i]==4096;
+            }
         }
         return result;
     }

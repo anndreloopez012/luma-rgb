@@ -34,7 +34,7 @@ internal sealed partial class ClassicController {
     // The bridge reports physical sessions, including DS4 and Switch modes.
     // While it owns input, do not poll another copy of the same controller.
     internal bool ReadBridge(Frame frame,long utc,long now,out Keys result){
-        result=Keys.None;LastSeat=0;
+        result=Keys.None;LastSeat=0;FreshAccept181=false;
         if(frame==null||frame.pads==null||frame.pads.Length==0||frame.pads.Length>8||
            !Array.Exists(frame.pads,p=>p!=null&&p.session81>0&&(p.mask161>=0&&p.mask161<=65535||Legacy(p)))){
             if(bridged){Reset();bridged=false;}
@@ -79,8 +79,11 @@ internal sealed partial class ClassicController {
                    (p.edge161&(p.edge161-1))==0&&last[slot]==0)mask=p.edge161;
                 seen[slot]=p.stamp161;
             }
+            bool neutral=last[slot]==0;
             var pressed=Step(slot,mask,Axis(p.tx),-Axis(p.ty),Axis(p.ux),-Axis(p.uy),0,0,now);
-            if(result==Keys.None&&pressed!=Keys.None){result=pressed;LastSeat=p.session81;}
+            if(result==Keys.None&&pressed!=Keys.None){
+                result=pressed;LastSeat=p.session81;FreshAccept181=neutral&&last[slot]==4096;
+            }
         }
         return true;
     }

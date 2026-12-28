@@ -18,6 +18,7 @@ internal sealed partial class ClassicHost {
         internal readonly long born;
         internal bool finished;
         long requested;
+        internal long SinceClose181{get{return requested==0?-1:(Stopwatch.GetTimestamp()-requested)*1000/Stopwatch.Frequency;}}
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
         [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr window);
         [DllImport("user32.dll")] static extern IntPtr GetLastActivePopup(IntPtr window);

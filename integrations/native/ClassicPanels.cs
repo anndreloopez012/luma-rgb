@@ -52,9 +52,11 @@ internal sealed partial class ClassicHost {
         btn.MouseMove+=delegate{if(index!=focus)MoveTool(index);};
         tools.Add(btn);commands.Add(run);choices.Children.Add(btn);
     }
-    void MoveTool(int n){
+    long confirmSeat181;
+    void MoveTool(int n,long seat=0){
         if(!toolOpen||tools.Count==0)return;
         focus=(n+tools.Count)%tools.Count;
+        confirmSeat181=menu=="finish"&&focus==1?seat:0;
         for(int i=0;i<tools.Count;i++){
             tools[i].Background=Ink(i==focus?"#5AF2ED":"#00172738");
             tools[i].Foreground=Ink(i==focus?"#071423":"#EDF5FC");
@@ -186,11 +188,17 @@ internal sealed partial class ClassicHost {
         }catch(Exception){}
         Announce("Abre Luma Hub para acceder a los dispositivos.");
     }
-    void ToolInput(Keys key){
+    void ToolInput(Keys key,long seat,bool clean){
         if(menu=="finish"){
             if(key==Keys.Escape||key==Keys.Back||key==Keys.Left)Back179();
-            else if(key==Keys.Up||key==Keys.Down)MoveTool(focus+1);
-            else if(key==Keys.Enter&&focus<commands.Count)commands[focus]();
+            else if(key==Keys.Up||key==Keys.Down)MoveTool(focus+1,seat);
+            else if(key==Keys.Enter&&focus<commands.Count){
+                if(focus==1&&(seat!=confirmSeat181||!clean)){
+                    Announce("Suelta la cruceta y confirma con el mismo mando.");
+                    return;
+                }
+                commands[focus]();
+            }
             return;
         }
         if(key==Keys.X&&(menu=="menu"||menu=="quick")&&playing179!=null){Ask179(playing179);return;}

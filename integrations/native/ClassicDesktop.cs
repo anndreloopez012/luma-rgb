@@ -134,8 +134,10 @@ internal sealed partial class ClassicHost {
         if(disposed||!bound||onShelf==null)return;
         onShelf(all,order);
     }
-    void Ready(){
+    void Ready(Playing179 resume=null){
         bound=true;Publish();
+        // Claim a verified match before dispatching a queued mobile launch.
+        if(resume!=null)Follow181(resume);
         if(nextPage=="")return;
         var page=nextPage;var id=nextId;
         nextPage="";nextId=null;FromHub(page,id);

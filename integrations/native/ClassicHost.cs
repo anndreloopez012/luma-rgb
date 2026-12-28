@@ -175,10 +175,12 @@ internal sealed partial class ClassicHost:IDisposable {
         try{
             var games=await Task.Run(()=>Read());
             if(disposed)return;
+            var resume=pending?null:await Task.Run(()=>FindSession181(games));
+            if(disposed)return;
             string keep=groups.Length==0?"Instalados":groups[group];
             string keepId=chosen!=null?chosen.id:null;
             string gridId=grid.Current!=null?grid.Current.id:null;
-            Bind(games,keep);
+            Bind(games,keep,resume);
             int n=Array.FindIndex(visible,v=>v.id==keepId);
             if(n>=0&&n<10)Select(n);
             if(grid.Active){
@@ -186,11 +188,11 @@ internal sealed partial class ClassicHost:IDisposable {
                 grid.ReplaceEntries(gridSet,gridId);
             }
             CatalogStatus("Juegos disponibles: "+games.Length);
-            Announce(games.Length+" juegos en la biblioteca");
+            if(resume==null||playing179!=resume)Announce(games.Length+" juegos en la biblioteca");
         }catch{if(!disposed)CatalogStatus("Error al leer el catálogo");Announce("No se pudo completar la lectura de las tiendas.");}
         finally{loading=false;}
     }
-    void Bind(Game[] games,string tab){
+    void Bind(Game[] games,string tab,Playing179 resume=null){
         queried177.Clear();
         all=games;BindSmart(games);
         var from=all.Select(g=>g.source).Distinct().ToArray();
@@ -198,7 +200,7 @@ internal sealed partial class ClassicHost:IDisposable {
         groups=new[]{"Instalados","Recientes","Favoritos"}.Concat(stores.Where(from.Contains))
             .Concat(all.Any(Pc)?new[]{"PC (Windows)"}:new string[0])
             .Concat(from.Except(stores).Where(n=>n!="Local"&&n!="PC (Windows)").OrderBy(n=>n).Select(n=>n=="Moonlight"?ClassicRemote.Platform:n)).ToArray();
-        Category(Math.Max(0,Array.IndexOf(groups,tab)));Ready();
+        Category(Math.Max(0,Array.IndexOf(groups,tab)));Ready(resume);
     }
     Game[] Sort(IEnumerable<Game> games){
         return games.OrderBy(x=>System.Text.RegularExpressions.Regex.Replace(x.name.TrimStart(' ','-'),@"^(?:the|a|an)\s+","",System.Text.RegularExpressions.RegexOptions.IgnoreCase),StringComparer.CurrentCultureIgnoreCase).ThenBy(x=>x.id,StringComparer.Ordinal).ToArray();
@@ -407,7 +409,7 @@ internal sealed partial class ClassicHost:IDisposable {
         if(home||gallery)music.Select(gallery?grid.Current:chosen);
         music.SetActive(home||gallery||active&&music.Active);
     }
-    void Input(Keys key){
+    void Input(Keys key,long seat=0,bool clean=true){
         if(key==Keys.None||disposed||SkipIntro())return;
         if(launch.Active){launch.Input(key);return;}
         // The left stick opens the side menu only on the shelf. In any
@@ -420,7 +422,7 @@ internal sealed partial class ClassicHost:IDisposable {
             if(key==Keys.F9){Pick(grid.Current,"friends");return;}
             if(key==Keys.F10||key==Keys.F11){Tools(key==Keys.F10?"store":"music");return;}
         }
-        if(toolOpen){ToolInput(key);return;}
+        if(toolOpen){ToolInput(key,seat,clean);return;}
         if(music.Active){music.Input(key);return;}
         if(store.Active){store.Input(key);return;}
         if(details.Active){details.Input(key);return;}
@@ -480,7 +482,8 @@ internal sealed partial class ClassicHost:IDisposable {
             // A passive panel may leave this window active in Windows.
             if(overlayOwns179!=null&&overlayOwns179()){pad.Reset();return;}
             pad.Bridge=bridge;pad.RepeatUp=grid.Active||details.Active||anyPanel;
-            Input(pad.Read());
+            var key=pad.Read();
+            Input(key,pad.LastSeat,pad.FreshAccept181);
             if(toolOpen&&menu=="smartgame"&&seats175!=null)
                 seats175.Draw(pad.shownFrame,pad.xOnline,pad.xMoving,DateTime.UtcNow.Ticks);
         };

@@ -92,7 +92,7 @@ internal sealed class GameExit155 {
         string dir=Regex.Match(manifest,"(?im)^\\s*\"installdir\"\\s+\"([^\"\\\\/]+)\"").Groups[1].Value;
         return id==appid&&String.Equals(folder,dir,StringComparison.OrdinalIgnoreCase);
     }
-    static bool Steam(string image){
+    internal static bool Steam(string image){
         if(SteamFolder(image)=="")return false;
         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")){
             if(key==null)return false;
