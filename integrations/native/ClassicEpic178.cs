@@ -21,6 +21,13 @@ internal static partial class NativeStores160 {
     internal static bool IsEpicExtra178(Library178.Entry game){
         return IsRemote(game)&&game.source=="Epic"&&game.id!=null&&extras178.ContainsKey(game.id);
     }
+    static Extra178 ArtworkExtra181(Title row,Library178.EpicArt159 art,Dictionary<string,Extra178> extras){
+        Extra178 extra;
+        if(art==null||row==null||row.source!="Epic"||row.ns!=""||row.catalog!=""||
+            !extras.TryGetValue(row.Key,out extra)||extra.art!=art||extra.title.token!=row.token||
+            !Library178.SafeProduct(extra.ns)||!Match(extra.catalog,"[a-fA-F0-9]{32}"))return null;
+        return extra;
+    }
     internal static Extra178[] EpicShelf178(){
         return extras178.Values.OrderBy(x=>x.parent!="").ThenBy(x=>x.title.name,StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
@@ -56,6 +63,13 @@ internal static partial class NativeStores160 {
         };
         var found=scan();
         check(found.Values.All(x=>Target(x.title)==""),"no extra installer URI");
+        var media=new Library178.EpicArt159("");
+        var kit=new Title("Epic","Kit","Demo Kit");
+        var selected=found[kit.Key];selected.art=media;
+        check(ArtworkExtra181(kit,media,found)==selected&&Target(kit)==""&&kit.ns==""&&kit.catalog=="","art only for imported utility");
+        check(ArtworkExtra181(kit,new Library178.EpicArt159(""),found)==null&&
+              ArtworkExtra181(new Title("Epic","Extra","Demo Kit"),media,found)==null&&
+              ArtworkExtra181(new Title("Epic","Kit","Demo Kit"){ns="other"},media,found)==null,"foreign or stale artwork index");
         check(found.Count==2&&found[KeyOf("Epic","Extra")].parent=="Demo Base"&&found[KeyOf("Epic","Kit")].parent=="","verified Epic extras");
         entries[other]=item(other,"Different","studio","applications,addons,addons/launchable",first);
         check(scan().Count==2,"unconfirmed parent relationship");

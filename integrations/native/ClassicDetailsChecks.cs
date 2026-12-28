@@ -221,6 +221,16 @@ internal sealed partial class ClassicDetails {
         verify(view.current.filter==3,"acceso a invitaciones");
         view.Input(Keys.Escape);
         var tool=new Game("utility_431960","Herramienta","Steam","","",null){token="431960"};
+        var strip181=Enumerable.Range(0,40*20*4).Select(i=>(byte)(i%4==3?255:i%251)).ToArray();
+        var banner181=System.Windows.Media.Imaging.BitmapSource.Create(40,20,96,96,System.Windows.Media.PixelFormats.Bgra32,null,strip181,160);
+        banner181.Freeze();
+        var poster181=ClassicArt.UtilityPoster181(banner181);
+        var same181=new byte[strip181.Length];
+        poster181.CopyPixels(new System.Windows.Int32Rect(0,16,40,20),same181,160,0);
+        verify(new ClassicRail.Card(tool).InformationOnly&&!new ClassicRail.Card(game).InformationOnly,"distintivos solo en tarjetas de juego");
+        verify(poster181.IsFrozen&&poster181.PixelHeight==52&&same181.SequenceEqual(strip181)&&
+            poster181==ClassicArt.UtilityPoster181(banner181)&&poster181==ClassicArt.UtilityPoster181(poster181)&&
+            ClassicArchive.UtilityCover181("../otro")=="","cabecera de utilidad completa y sin recorte");
         view.Open(tool,"install",order);view.Input(Keys.Enter);layout();
         verify(view.current.page=="options"&&calls==3,"herramienta sin instalación");
         view.Input(Keys.Escape);view.Input(Keys.Escape);

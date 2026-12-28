@@ -125,6 +125,7 @@ internal static class ClassicRail {
         public string Library{get{return item.source;}}
         public string DisplayName{get{return item.name;}}
         public bool IsInstalled{get{return item.start!=null;}}
+        public bool InformationOnly{get{return ClassicArchive.Info(item);}}
         public bool Favorite{get;private set;}
         public ImageSource CoverImage{get;private set;}
         public string Awards{get;private set;}

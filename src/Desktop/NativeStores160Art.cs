@@ -52,6 +52,16 @@ internal static partial class NativeStores160 {
                             if(epic!=null&&row.ns!=""){
                                 string title;epic.Find(row.ns,row.catalog,row.token,out title,out cover,out bg);
                             }
+#if LUMA_PARITY
+                            else if(epic!=null){
+                                // A verified utility can supply art without ever
+                                // adding an installer target to the library row.
+                                var extra=ArtworkExtra181(row,epic,extras178);
+                                if(extra!=null){
+                                    string title;epic.Find(extra.ns,extra.catalog,row.token,out title,out cover,out bg);
+                                }
+                            }
+#endif
                             break;
                     }
                 }catch{}

@@ -86,8 +86,18 @@ internal static class ClassicArchive {
         foreach(string app in tools){
             Record row;
             if(records.TryGetValue("utility_"+app,out row))
-                yield return new Game(row.id,row.name,"Steam","","",null){token=app};
+                yield return new Game(row.id,row.name,"Steam",UtilityCover181(app),"",null){token=app};
         }
+    }
+    internal static string UtilityCover181(string app){
+        if(!tools.Contains(app))return "";
+        try{
+            string root=NativeStores160.SteamRoot();
+            if(root=="")return "";
+            string poster,background;
+            Library.SteamImages160(root,app,out poster,out background);
+            return poster;
+        }catch{return "";}
     }
     static string Key(ConsoleLibrary80.Entry row){
         if(row.source=="Steam"&&tools.Contains(row.storeId))return "utility_"+row.storeId;

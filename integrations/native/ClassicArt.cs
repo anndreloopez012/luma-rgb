@@ -43,13 +43,46 @@ internal static class ClassicArt {
             foreach(var candidate in Files(game,kind)){
                 try{
                     var image=Read(candidate,small?"thumbnail":kind);
-                    if(image!=null)return image;
+                    if(image!=null){
+                        if(kind=="cover"&&game.source=="Steam"&&game.id=="utility_"+game.token&&candidate==game.cover)
+                            return UtilityPoster181(image);
+                        return image;
+                    }
                 }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
                 catch(NotSupportedException){}catch(InvalidOperationException){}catch(System.Runtime.InteropServices.COMException){}
                 catch(FormatException){}catch(OverflowException){}
             }
         }catch{}
         return null;
+    }
+
+    // Keep the complete, branded landscape header inside a portrait card.
+    // The cache belongs to the source surface. No extra files or UI thread.
+    static readonly ConditionalWeakTable<BitmapSource,BitmapSource> utility181=new ConditionalWeakTable<BitmapSource,BitmapSource>();
+    internal static BitmapSource UtilityPoster181(BitmapSource image){
+        if(image==null||image.PixelWidth<=image.PixelHeight||image.PixelWidth>480)return image;
+        return utility181.GetValue(image,src=>{
+            int w=src.PixelWidth,h=src.PixelHeight,canvas=w*13/10,top=(canvas-h)/2,stride=4*w;
+            var pixels=new byte[stride*canvas];
+            var rgb=new FormatConvertedBitmap(src,PixelFormats.Bgra32,null,0);
+            rgb.CopyPixels(pixels,stride,stride*top);
+            for(int y=0;y<canvas;y++){
+                if(y>=top&&y<top+h)continue;
+                int edge=y<top?top:top+h-1;
+                double t=Math.Abs(y-edge)/(double)Math.Max(1,y<top?top:canvas-top-h);
+                t=t*t*(3-2*t);
+                for(int x=0;x<w;x++){
+                    int from=edge*stride+x*4,to=y*stride+x*4;
+                    pixels[to]=(byte)(pixels[from]*(1-t)+35*t);
+                    pixels[to+1]=(byte)(pixels[from+1]*(1-t)+21*t);
+                    pixels[to+2]=(byte)(pixels[from+2]*(1-t)+11*t);
+                    pixels[to+3]=255;
+                }
+            }
+            var result=BitmapSource.Create(w,canvas,96,96,PixelFormats.Bgra32,null,pixels,stride);
+            result.Freeze();
+            return result;
+        });
     }
 
     static IEnumerable<string> Files(Game game,string kind){

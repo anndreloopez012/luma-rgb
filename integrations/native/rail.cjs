@@ -64,6 +64,8 @@ function build() {
     .replace(/(<Grid x:Name="origin"[^>]*?) ClipToBounds="True"/, '$1')
     .replace('<MultiDataTrigger><!--native--></MultiDataTrigger>', '<DataTrigger Binding="{Binding IsInstalled}" Value="False"><Setter Property="Visibility" Value="Visible" TargetName="BorderDarken"/></DataTrigger>')
     .replace('Visibility="{Settings Fullscreen.ShowGameTitles}"', 'Visibility="Collapsed"')
+    // Supplementary tools are visible for reference but cannot be installed.
+    .replace('</ControlTemplate.Triggers>', '<DataTrigger Binding="{Binding InformationOnly}" Value="True"><Setter TargetName="download" Property="Visibility" Value="Collapsed"/><Setter TargetName="cup" Property="Visibility" Value="Collapsed"/></DataTrigger></ControlTemplate.Triggers>')
     .replace('Text="—" Tag="{Binding Game,NotifyOnTargetUpdated=True,Mode=OneWay}"', 'Text="{Binding Awards}"')
     // Native cards have one verified source name, with no SDK plugin object.
     .replace(/<DataTrigger Binding="\{Binding Game\.(?:PluginId|Source\.Name)\}"[^>]*>[\s\S]*?<\/DataTrigger>/g, '');
