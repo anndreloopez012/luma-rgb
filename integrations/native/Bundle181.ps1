@@ -16,7 +16,7 @@ if($verified.Count -ne 1){throw 'Expected one verified build'}
 Set-StrictMode -Version Latest
 $exe=Get-Item -LiteralPath $verified[0].Path
 $dir=$exe.Directory.FullName
-if($exe.Name -cne 'Luma-Native-Candidate-183.exe' -or $exe.Directory.Name -notmatch '^[a-f0-9]{12}$' -or
+if($exe.Name -cne 'Luma-Native-Candidate-184.exe' -or $exe.Directory.Name -notmatch '^[a-f0-9]{12}$' -or
     $exe.Directory.Parent.FullName -ine "$repo\build\candidate-179" -or
     (Get-FileHash -LiteralPath $exe.FullName).Hash -ne $verified[0].Hash){throw 'Unexpected build result'}
 $manifest="$($exe.BaseName).manifest.txt"
@@ -26,7 +26,7 @@ foreach($line in [IO.File]::ReadAllLines("$dir\$manifest")){
     $trusted.Add($Matches[2],$Matches[1])
 }
 $payload="$dir\Payload"
-$export="$dir\Luma-16.0-preview.183"
+$export="$dir\Luma-16.0-preview.184"
 foreach($tree in $payload,$export){[void](New-Item -Path $tree -ItemType Directory)}
 function Copy-Verified181([string]$Relative,[string]$Target){
     $source="$dir\input\$Relative"
@@ -57,7 +57,7 @@ Copy-Verified181 'build\Luma-Notices.txt' "$export\AVISOS.txt"
 [IO.File]::Copy($exe.FullName,"$export\$($exe.Name)")
 [IO.File]::Copy("$dir\$manifest","$export\$manifest")
 [IO.File]::WriteAllText("$export\LEEME.txt",@"
-Luma nativa 16.0 · Prueba 183 para Windows x64
+Luma nativa 16.0 · Prueba 184 para Windows x64
 Extrae el ZIP antes de iniciar el asistente. Solo para una cuenta de prueba limpia.
 Esta compilación de prueba carece de firma de editor. No reemplaza una instalación en uso.
 Elige Escritorio o Portátil y los módulos que quieras. La biblioteca viene integrada.
