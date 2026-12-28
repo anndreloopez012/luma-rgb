@@ -4,7 +4,9 @@ Usa la duplicación cuando quieres escuchar el mismo sonido, por ejemplo en el t
 
 ## Mezclador nativo de prueba
 
-En [Luma 16.0 de prueba](../integrations/native/VALIDACION-183.md#audio-al-jugar) puedes elegir **Solo aquí** o **Todas las físicas**. Para una combinación concreta utiliza **Añadir** o **Quitar** y **Guardar y usar**. En el menú derecho abre **Audio**, pulsa A en una salida para usarla sola, izquierda o derecha para ajustar su nivel y Y para silenciarla.
+En [Luma 16.0 de prueba](../integrations/native/VALIDACION-184.md#audio-al-jugar) puedes elegir **Solo aquí** o **Todas las físicas**. Para una combinación concreta utiliza **Añadir** o **Quitar** y **Guardar y usar**. En el menú derecho abre **Audio**, pulsa A en una salida para usarla sola, izquierda o derecha para ajustar su nivel y Y para silenciarla.
+
+Pulsa **Probar** para identificar una salida física con un pulso breve. Si la mezcla ya duplica la principal, verás **Probar grupo** en esa salida. Las salidas silenciadas o a volumen cero permanecen en silencio.
 
 El volumen se aplica inmediatamente a la salida de Windows. **Recordar niveles** permite guardarlos al guardar un perfil. Una selección manual puede aumentar el volumen. Una automatización solo puede reducirlo. Los perfiles creados antes de esta opción conservan el comportamiento anterior.
 
