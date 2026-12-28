@@ -5,7 +5,8 @@
 param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$BuildName='classic',
     [string]$PosterCache,
-    [switch]$LocalSnapshot
+    [switch]$LocalSnapshot,
+    [switch]$RequireAllCovers
 )
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -56,9 +57,24 @@ if($LocalSnapshot){
     $first='11111111-1111-1111-1111-111111111111'
     $other='22222222-2222-2222-2222-222222222222'
     $private='Test-Credential-Not-Copied'
+    # Only a label and a tiny local image. No game file or console material.
+    $consoleId='switch_0123456789abcdef01234567'
+    $digest=[Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes('LumaCollections.60.Luma110.emulators.'+$consoleId))
+    $consoleGuid=[guid]::new([byte[]]$digest[0..15]).ToString('D')
+    $folder="$src\Modules\EmuData\Covers"
+    [void][IO.Directory]::CreateDirectory($folder)
+    Add-Type -AssemblyName System.Drawing
+    $lamp=[System.Drawing.Bitmap]::new(64,96)
+    try{
+        $lamp.SetPixel(2,2,[System.Drawing.Color]::Aqua)
+        $lamp.Save("$folder\$consoleId.catalog.png",[System.Drawing.Imaging.ImageFormat]::Png)
+    }finally{$lamp.Dispose()}
+    $label=@{id=$consoleId;cover="$env:LOCALAPPDATA\LumaPC\Modules\EmuData\Covers\$consoleId.catalog.png"}
+    @{games=@($label)}|ConvertTo-Json -Depth 6|Set-Content -LiteralPath "$src\Modules\emulators.json" -Encoding utf8
     $games=@(
         @{id=$first;name='Faro';source='Steam';storeId='42';favorite=$true;installed=$true;seconds=600;last='2020-01-01T00:00:00Z';command=$private},
-        @{id=$other;name='Ruta';source='GOG';storeId='43';installed=$false;seconds=480;last='2021-01-01T00:00:00Z';total=8;unlocked=-1}
+        @{id=$other;name='Ruta';source='GOG';storeId='43';installed=$false;seconds=480;last='2021-01-01T00:00:00Z';total=8;unlocked=-1},
+        @{id=$consoleGuid;name='Nube';source='Nintendo Switch';storeId=$consoleId;favorite=$false;installed=$true;seconds=0}
     )
     [void][IO.Directory]::CreateDirectory("$src\Console\Achievements")
     @{Id=$first;Items=@(@{Name='Victoria';DateUnlocked='2021-01-01'},@{Name='Spoiler';IsHidden=$true})}|
@@ -76,6 +92,7 @@ $before=(Get-FileHash -LiteralPath "$src\Console\library.json").Hash
 $staged=& $engine -SourceRoot $src -StageRoot $stage -PosterCache $PosterCache
 Write-Host $staged
 if(!$LocalSnapshot){
+    Assert-Catalog181 ($staged -match 'emulators=1 covers=1 missing-at-source=2') 'canonical emulator image preserved in the archive'
     Assert-Catalog181 ($staged -match 'awards=1 objectives=2 ignored-or-empty=1') 'only matched achievement records survive migration'
 }
 Assert-Catalog181 ((Get-FileHash -LiteralPath "$src\Console\library.json").Hash -eq $before) 'unchanged source catalogue'
@@ -89,6 +106,24 @@ $verified=& $engine -StageRoot $destination -VerifyOnly
 Assert-Catalog181 ($verified -ceq $staged) 'moved native copy verified without export or previous media directory'
 $order=Get-Content -LiteralPath "$copy\player-1.json" -Raw|ConvertFrom-Json -AsHashtable
 $legacy=(Get-Content -LiteralPath "$src\Console\library.json" -Raw|ConvertFrom-Json -AsHashtable).games
+if($RequireAllCovers){
+    # Validate the moved files directly. A store cache could otherwise mask
+    # a missing image while the cold and restart UI tests were both passing.
+    $images=@(Get-ChildItem -LiteralPath "$copy\Art" -File -Filter '*.image')
+    Assert-Catalog181 ($images.Count -eq $legacy.Count -and $staged -match 'missing-at-source=0 ') 'each product has an archived poster'
+    Add-Type -AssemblyName System.Drawing
+    foreach($file in $images){
+        Test-Plain181 $file.FullName
+        $stream=[IO.File]::OpenRead($file.FullName)
+        try{
+            $frame=[Drawing.Image]::FromStream($stream,$false,$true)
+            try{
+                if($frame.Width -lt 16 -or $frame.Height -lt 16){throw 'Invalid image size'}
+            }finally{$frame.Dispose()}
+        }finally{$stream.Dispose()}
+    }
+    Write-Host "PASS $($images.Count) archived posters decoded without external files"
+}
 $oldTime=($legacy|Measure-Object -Property seconds -Sum).Sum
 $newTime=($order.history.Values|Measure-Object -Property seconds -Sum).Sum
 Assert-Catalog181 ($newTime -ge $oldTime) 'retained play time, including uninstalled titles'
@@ -124,6 +159,8 @@ if($LocalSnapshot){
 # Only alter a disposable test copy. Restore it before the next check.
 $checks181=@('player-1.json','Stores\library.dat','Art\catalog.dat','catalog-proof181.dat')
 $award181=Get-ChildItem -LiteralPath "$copy\Community" -Filter 'awards-*.dat' -File|Select-Object -First 1
+$image183=Get-ChildItem -LiteralPath "$copy\Art" -Filter '*.image' -File|Select-Object -First 1
+if($image183){$checks181+=('Art\'+$image183.Name)}
 if($award181){$checks181+=('Community\'+$award181.Name)}
 foreach($part in $checks181){
     $file=Join-Path $copy $part

@@ -32,6 +32,9 @@ internal static partial class NativeLibrary159 {
     static readonly object sync=new object();
     static volatile Entry[] catalog=new Entry[0];
 #if LUMA_PARITY
+    // The one-time converter decodes WebP and AVIF directly through WPF.
+    // It must never create Preview before the staged catalog is committed.
+    [ThreadStatic] internal static bool decodeInMemory183;
     static readonly string data=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview","Library");
 #else
     static readonly string data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"LumaPC\Native159");
@@ -111,6 +114,9 @@ internal static partial class NativeLibrary159 {
                 if(frame.PixelWidth<=0||frame.PixelHeight<=0||frame.PixelWidth>8192||frame.PixelHeight>8192||
                     (long)frame.PixelWidth*frame.PixelHeight>24000000)return "";
                 if(!convert)return path;
+#if LUMA_PARITY
+                if(decodeInMemory183)return path;
+#endif
                 // WinForms does not decode WebP or AVIF. Convert only known local artwork
                 // through Windows' image codecs, never fetch external assets.
                 if(!PrepareData())return "";

@@ -11,6 +11,55 @@ using Row181=ConsoleLibrary80.Entry;
 using Lib181=NativeLibrary159;
 using Order181=Luz.NativeOrder159;
 
+internal static partial class NativeStores160 {
+    // Called only by the short-lived staging process, with no store session.
+    // Match the exact product in a client cache. The title, folders in the
+    // imported row and any previously migrated images are never lookup keys.
+    internal sealed class OfflinePosters183 {
+        ImageIndex index;
+        Dictionary<string,Title> epic;
+        void Prepare(){
+            string egl=EpicDir();
+            try{epic=ReadEpic178(egl,true);}catch{epic=new Dictionary<string,Title>();}
+            Lib181.EpicArt159 art=null;
+            try{art=new Lib181.EpicArt159(egl);}catch{}
+            foreach(var extra in extras178.Values)extra.art=art;
+            index=new ImageIndex(SteamRoot(),Lib181.GalaxyCaches160(),egl,art,false);
+        }
+        internal byte[] Find(Row181 item,string key,long limit){
+            if(item.source!="Epic"&&item.source!="Steam"&&item.source!="GOG")return null;
+            bool old=Lib181.decodeInMemory183;
+            try{
+                Lib181.decodeInMemory183=true;
+                string path;
+                if(item.source=="Steam"&&key=="utility_"+item.storeId)
+                    path=ClassicArchive.UtilityCover181(item.storeId);
+                else{
+                    var exact=new Title(item.source,item.storeId,"");
+                    if(key==""||key!=exact.Key)return null;
+                    if(index==null)Prepare();
+                    Title known;
+                    if(item.source=="Epic"&&epic.TryGetValue(key,out known)&&known.token==item.storeId)exact=known;
+                    index.entries[key]=exact;
+                    path=index.Get(Poster+key);
+                }
+                if(!Lib181.LocalFile(path,8<<20))return null;
+                var art=ClassicArt.Read(path,"cover");
+                if(art==null)return null;
+                if(key.StartsWith("utility_",StringComparison.Ordinal))art=ClassicArt.UtilityPoster181(art);
+                // Encode only the approved pixels, without the original file's metadata.
+                using(var stream=new MemoryStream()){
+                    var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
+                    encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(art,null,null,null));
+                    encoder.Save(stream);
+                    return stream.Length>limit?null:stream.ToArray();
+                }
+            }catch(OutOfMemoryException){throw;}catch{return null;}
+            finally{Lib181.decodeInMemory183=old;}
+        }
+    }
+}
+
 // An explicit, one-time conversion. The upgrade invokes this library from a
 // verified payload in a fresh directory. Never start Luma, a client or a game.
 // The read-back only depends on the staged files and the current Windows user.
@@ -57,7 +106,7 @@ public static class CatalogTransfer181 {
         }
         if(manifest!=null)manifest.hashes.Add(relative,Hash(data));
     }
-    static Dictionary<string,string> Consoles(string source){
+    static Dictionary<string,string> Consoles(string source,Dictionary<string,string> art){
         var ids=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         string path=Path.Combine(source,@"Modules\emulators.json");
         if(!File.Exists(path))return ids;
@@ -67,6 +116,14 @@ public static class CatalogTransfer181 {
             Need(row!=null&&Lib181.Emu.Token(row.id),"Invalid emulator token.");
             string key="emu_"+row.id;
             ids.Add(Lib181.EmulatorGuid159(key).ToString("D"),key);
+            // The label may refer to the installation that created a snapshot.
+            // Accept only the canonical ID-specific cover under its module.
+            // Prefer the offline copy in a staged migration when present.
+            string approved=Lib181.Emu.CoverPath(row);
+            if(String.IsNullOrEmpty(approved))continue;
+            string staged=Path.Combine(source,@"Modules\EmuData\Covers",Path.GetFileName(approved));
+            string file=File.Exists(staged)?staged:approved;
+            if(Lib181.LocalFile(file,8*MB))art.Add(key,file);
         }
         return ids;
     }
@@ -194,7 +251,8 @@ public static class CatalogTransfer181 {
         Need(rows.Length>0&&rows.Length==exported.games.Count,"Missing or duplicate identity in source.");
         var totals=exported.games.Where(g=>g!=null&&g.total>0&&g.total<=100000)
             .ToDictionary(g=>g.id,g=>g.total,StringComparer.OrdinalIgnoreCase);
-        var consoles=Consoles(source);
+        var consoleArt=new Dictionary<string,string>(StringComparer.Ordinal);
+        var consoles=Consoles(source,consoleArt);
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var keys=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         var covers=new List<ClassicArchive.Record>();
@@ -218,6 +276,7 @@ public static class CatalogTransfer181 {
         string posters=Environment.GetEnvironmentVariable("LUMA_STAGE_POSTERS182");
         if(!String.IsNullOrEmpty(posters))
             Need(Path.IsPathRooted(posters)&&Lib181.LocalFolder(posters),"Unexpected poster cache.");
+        var localPosters=new NativeStores160.OfflinePosters183();
         long awardBudget=256L*MB;
         long remaining=1024L*MB;
         foreach(var row in rows){
@@ -246,6 +305,9 @@ public static class CatalogTransfer181 {
                     image=local;
                 }
             }
+            string moduleImage;
+            if(image==null&&consoleArt.TryGetValue(key,out moduleImage))image=Read(moduleImage,8*MB);
+            if(image==null&&remaining>0)image=localPosters.Find(row,key,Math.Min(remaining,8*MB));
             if(image==null){manifest.missing++;continue;}
             Need(image.Length>=32&&image.Length<=remaining&&
                 (image[0]==255&&image[1]==216&&image[2]==255||NativeStores160.EmbeddedPng160(image)),"Unsupported or oversized artwork.");
