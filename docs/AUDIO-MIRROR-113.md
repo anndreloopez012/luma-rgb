@@ -2,7 +2,13 @@
 
 Usa la duplicación cuando quieres escuchar el mismo sonido, por ejemplo en el televisor y unos auriculares. Si quieres enviar un programa a una salida distinta, utiliza la regla para esa aplicación.
 
-## Uso
+## Mezclador nativo de prueba
+
+En [Luma 16.0 de prueba](../integrations/native/VALIDACION-183.md#audio-al-jugar) puedes elegir **Solo aquí** o **Todas las físicas**. Para una combinación concreta utiliza **Añadir** o **Quitar** y **Guardar y usar**. En el menú derecho abre **Audio**, pulsa A en una salida para usarla sola, izquierda o derecha para ajustar su nivel y Y para silenciarla.
+
+El volumen se aplica inmediatamente a la salida de Windows. **Recordar niveles** permite guardarlos al guardar un perfil. Una selección manual puede aumentar el volumen. Una automatización solo puede reducirlo. Los perfiles creados antes de esta opción conservan el comportamiento anterior.
+
+## Uso en la versión clásica
 
 1. Conecta las salidas y verifica el volumen en Windows. Cada dispositivo conserva su propio nivel.
 2. En **Audio** selecciona una salida principal y las demás que quieras escuchar. Al duplicar, se reproduce en las secundarias lo que llega a la principal.
