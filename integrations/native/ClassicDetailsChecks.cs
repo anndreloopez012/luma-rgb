@@ -215,6 +215,8 @@ internal sealed partial class ClassicDetails {
         verify(NativeCommunity160.MissingPresence177("This profile is private").Contains("privada")&&
             NativeCommunity160.MissingPresence177(null).Contains("respondió"),"privacidad y falta de respuesta son estados distintos");
         view.Input(Keys.X);verify(view.rows.Count==1&&view.rows[0].title=="Discord","ajustes e invitaciones");
+        view.Input(Keys.X);verify(view.current.filter==4&&view.rows.Count==0&&view.Subtitle.Contains("Actividad"),"actividad privada sin activar avisos");
+        view.Input(Keys.X);verify(view.current.filter==0&&view.rows.Count==4,"volver a todos los contactos");
         view.invoking=true;view.Input(Keys.Escape);
         verify(!view.Active&&!view.invoking,"abrir y cerrar Amigos sin dejar bloqueadas las acciones");
         view.Open(null,"friends",order);view.Input(Keys.Y);

@@ -114,6 +114,15 @@ internal static partial class NativeCommunity160 {
     }
     static readonly object friendsLock=new object();
     static uint friendOwner;
+    static long snapshot186;
+    internal static string SocialKey186(uint user,string address){
+        return NativeLibrary159.NativeHash("Steam chat/"+user.ToString(CultureInfo.InvariantCulture)+"/"+address);
+    }
+    internal static void ResetSocial186(){
+        lock(friendsLock){
+            snapshot186++;states=new Friend[0];friendOwner=0;stateTime=DateTime.MinValue;
+        }
+    }
     static DateTime stateTime;
     static Friend[] states=new Friend[0];
     internal static bool ParseStates(Friend[] friends,string html){
@@ -175,9 +184,10 @@ internal static partial class NativeCommunity160 {
         uint active;
         var dir=SteamFolder(out active);
         if(user==0||user!=active)return "Actualiza la sesión de Steam.";
+        long ticket;
         lock(friendsLock){
-            if(friendOwner==user&&DateTime.UtcNow-stateTime<TimeSpan.FromSeconds(30))return "Ya se consultó el estado hace unos segundos.";
-            states=new Friend[0];friendOwner=user;stateTime=DateTime.UtcNow;
+            if(friendOwner==user&&DateTime.UtcNow>=stateTime&&DateTime.UtcNow-stateTime<TimeSpan.FromSeconds(30))return "Ya se consultó el estado hace unos segundos.";
+            ticket=++snapshot186;states=new Friend[0];friendOwner=user;stateTime=DateTime.UtcNow;
         }
         try{
             var entries=Contacts(dir,user);
@@ -187,7 +197,7 @@ internal static partial class NativeCommunity160 {
             if(!ParseStates(entries,page))return MissingPresence177(page);
             if(SteamFolder(out active)!=dir||active!=user)return "Cambió la cuenta de Steam. Actualiza Amigos.";
             lock(friendsLock){
-                if(friendOwner!=user)return "Actualiza la sesión de Steam.";
+                if(ticket!=snapshot186||friendOwner!=user)return "Actualiza la sesión de Steam.";
                 states=entries;
             }
             return "";
@@ -215,7 +225,7 @@ internal static partial class NativeCommunity160 {
         var contacts=Contacts(root,user);
         DateTime expires=DateTime.MinValue;
         if(contacts.Length>0){
-            lock(friendsLock)if(user==friendOwner&&DateTime.UtcNow-stateTime<TimeSpan.FromMinutes(2)&&states.Length>0){
+            lock(friendsLock)if(user==friendOwner&&DateTime.UtcNow>=stateTime&&DateTime.UtcNow-stateTime<TimeSpan.FromMinutes(2)&&states.Length>0){
                 foreach(var current in contacts){
                     var snapshot=states.FirstOrDefault(s=>s.id==current.id);
                     if(snapshot==null)continue;
@@ -236,7 +246,7 @@ internal static partial class NativeCommunity160 {
             });
             // Local selection key only. Contact names need not be unique, and
             // status changes reorder the list while a player navigates.
-            item.id=NativeLibrary159.NativeHash("Steam chat/"+user.ToString(CultureInfo.InvariantCulture)+"/"+address);
+            item.id=SocialKey186(user,address);
             item.image=Avatar(root,f.avatar);
             item.online=f.online;item.ingame=f.ingame;
             list.Add(item);

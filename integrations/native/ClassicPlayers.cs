@@ -99,6 +99,7 @@ internal sealed partial class ClassicHost {
         if(!test)installs.Observe183(player,PlayerHome,all);
         ++awardTicket;
         queried177.Clear();
+        details.DisposeActivity();NativeCommunity160.ResetSocial186();
         positions.Clear();grid.Close();details.Close();target=null;
         ClosePanel();Category(0);Publish();
         if(reload)Refresh();

@@ -81,6 +81,13 @@ internal sealed partial class ClassicDetails {
                     RowFor(0xe7ed,watching?"Desactivar avisos de Steam":"Avisarme cuando alguien se conecte",
                         watching?"Activos durante esta sesión de Luma.":"Consulta pública del ID de Steam cada 75 s en esta sesión.",ToggleActivity);
                 }
+                if(friends&&current.filter==4){
+                    if(activity!=null)foreach(var recent in activity.History186(payload)){
+                        var evt=recent;
+                        RowFor(0xe823,evt.title,evt.detail,()=>Run(evt),evt);
+                    }
+                    break;
+                }
                 foreach(var row in payload.items){
                     var item=row;
                     bool registered=!String.IsNullOrEmpty(item.action);
@@ -112,7 +119,7 @@ internal sealed partial class ClassicDetails {
             return;
         }
         if(k==Keys.X&&(current.page=="awards"||current.page=="friends")){
-            current.filter=(current.filter+1)%(current.page=="awards"?3:4);
+            current.filter=(current.filter+1)%(current.page=="awards"?3:5);
             current.at=0;notice="";Draw(false);return;
         }
         if(k==Keys.Enter||k==Keys.Space){ExecuteRow(current.at);return;}
@@ -190,7 +197,7 @@ internal sealed partial class ClassicDetails {
         get{
             if(notice!="")return notice;
             switch(current.page){
-                case "friends":return social==null?"Leyendo contactos…":current.filter==0?social.summary:new[]{"","En partida","Conectados","Invitaciones, contactos y ajustes"}[current.filter];
+                case "friends":return social==null?"Leyendo contactos…":current.filter==0?social.summary:new[]{"","En partida","Conectados","Invitaciones, contactos y ajustes","Actividad de esta sesión   ·   A para abrir el chat"}[current.filter];
                 case "awards":return awards==null?"Consultando el progreso local…":awards.summary+"    /    "+new[]{"Todos","Pendientes","Conseguidos"}[current.filter];
                 case "guides":return guides==null?"Consultando Steam Community…":"Steam Community   ·   "+guides.Length+" guías";
                 case "options":return game.name;
@@ -264,6 +271,7 @@ internal sealed partial class ClassicDetails {
         if(rows.Count==0&&notice==""){
             string msg=page=="guides"&&guides!=null?"No hay guías legibles para este juego.":
                 page=="awards"&&awards!=null?"No hay logros en esta selección.":
+                page=="friends"&&current.filter==4?(activity!=null&&activity.On?"Aquí verás las próximas conexiones y partidas.":"Activa los avisos en Grupos con Y para ver la actividad."):
                 page=="friends"&&social!=null?"Sin contactos con este estado. Usa X para cambiar de vista.":"Preparando la lista…";
             At(parent,Label(msg,29,Muted,true,true),827,432,890,133);
         }

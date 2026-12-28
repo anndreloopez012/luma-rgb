@@ -8,7 +8,7 @@ using Result=NativeCommunity160.Result;
 
 // Monitoring is session-only, starts after explicit opt-in and is tied to the
 // Steam account that opted in. No friend, status or ID is written to disk.
-internal sealed class ClassicActivity {
+internal sealed partial class ClassicActivity {
     readonly DispatcherTimer timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(75)};
     readonly Dictionary<string,Friend> previous=new Dictionary<string,Friend>();
     readonly Action<string> alert;
@@ -28,7 +28,7 @@ internal sealed class ClassicActivity {
         previous.Clear();generation++;timer.Start();Poll();return true;
     }
     internal void Stop(){
-        timer.Stop();generation++;owner=0;previous.Clear();
+        timer.Stop();generation++;owner=0;previous.Clear();recent186.Clear();
     }
     async void Poll(){
         if(!On||busy)return;
@@ -50,21 +50,23 @@ internal sealed class ClassicActivity {
             if(state==null||state.Length==0){
                 previous.Clear();update(social);return;
             }
-            string[] changes=Compare(previous,state);
+            string[] changes=Compare(previous,state,Remember186);
             update(social);
             if(changes.Length>0)alert(changes.Length==1?changes[0]:changes[0]+"   ·   +"+(changes.Length-1)+" cambios en Steam");
         }catch{if(current==generation)previous.Clear();}finally{busy=false;}
     }
-    static string[] Compare(Dictionary<string,Friend> seen,Friend[] now){
+    static string[] Compare(Dictionary<string,Friend> seen,Friend[] now,Action<Friend> remember=null){
         var list=new List<string>();
         var known=new HashSet<string>();
         foreach(var contact in now){
             if(String.IsNullOrWhiteSpace(contact.state))continue;
             Friend old;
             if(seen.TryGetValue(contact.id,out old)&&contact.online){
+                int count=list.Count;
                 if(contact.ingame&&(!old.ingame||contact.state!=old.state))
                     list.Add(contact.name+"   ·   "+contact.state+"   ·   Steam");
                 else if(!old.online)list.Add(contact.name+" se conectó a Steam");
+                if(remember!=null&&list.Count!=count)remember(contact);
             }
             seen[contact.id]=contact;known.Add(contact.id);
         }
@@ -126,6 +128,7 @@ internal sealed class ClassicActivity {
             first.online||first.ingame||first.state!=""||second.state!="Sin conexión")throw new InvalidOperationException("Conflicting social cards");
         if(NativeCommunity160.ParseStates(friends,offline.Replace("offline","online offline"))||second.state!="")
             throw new InvalidOperationException("Contradictory status");
+        CheckHistory186();
         Console.WriteLine("PASS contact activity: duplicate, missing, contradictory and nested labels without mixing contacts");
         var contact=new Friend{id="1",name="J1",online=true,state="En línea"};
         var playing=new Friend{id="1",name="J1",online=true,ingame=true,state="Jugando a Demo"};
@@ -143,7 +146,7 @@ internal static partial class NativeCommunity160 {
         if(user==0||user!=ActiveSteam())return null;
         Refresh(user);
         lock(friendsLock){
-            if(friendOwner!=user||states.Length==0||DateTime.UtcNow-stateTime>TimeSpan.FromMinutes(2))return null;
+            if(friendOwner!=user||states.Length==0||DateTime.UtcNow<stateTime||DateTime.UtcNow-stateTime>=TimeSpan.FromMinutes(2))return null;
             return states.ToArray();
         }
     }
@@ -152,7 +155,7 @@ internal static partial class NativeCommunity160 {
 internal sealed partial class ClassicDetails {
     internal Action<string> Activity{get;set;}
     ClassicActivity activity;
-    internal void DisposeActivity(){if(activity!=null)activity.Stop();}
+    internal void DisposeActivity(){if(activity!=null)activity.Stop();activity=null;}
     internal static bool OldSocial180(Result data,uint owner,DateTime now){
         return data!=null&&(data.socialOwner!=owner||data.validUntil!=DateTime.MinValue&&
             (now>=data.validUntil||now<data.validUntil.AddMinutes(-2)));
