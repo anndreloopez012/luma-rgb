@@ -236,8 +236,12 @@ internal sealed partial class ClassicHost:IDisposable {
             if(i!=at)Select(i);else if(more)Gallery(false);else Pick(chosen,"details");
         });
     }
-    void Select(int n){
-        at=Math.Max(0,Math.Min(n,Math.Min(10,visible.Length-1)));
+    void Select(int n,bool navigation=false){
+        int next=Math.Max(0,Math.Min(n,Math.Min(10,visible.Length-1)));
+        // Holding the D-pad at an edge must not blank the logo or invalidate
+        // its in-flight load. Rebinding a category still refreshes the slot.
+        if(navigation&&next==at)return;
+        at=next;
         positions[groups[group]]=at;
         var game=chosen;
         ++revision;
@@ -250,6 +254,7 @@ internal sealed partial class ClassicHost:IDisposable {
         Part<Button>("PART_ButtonInstall").Visibility=game!=null&&!ClassicArchive.Info(game)&&game.start==null?Visibility.Visible:Visibility.Collapsed;
         surface.Resources.Remove("LumaLogo");
         Part<Image>("wordmark").Effect=null;
+        Part<TextBlock>("HeadlineCue").Tag=game==null?null:game.id;
         Header(game,"","");FavoriteStatus(game);
         if(!test){
             if(game==null)sky.Select(null,null);else LoadIdentity(game,revision);
@@ -436,10 +441,10 @@ internal sealed partial class ClassicHost:IDisposable {
         switch(key){
             case Keys.PageUp:Category(group-1);break;
             case Keys.PageDown:Category(group+1);break;
-            case Keys.Right:Select(at+1);break;
-            case Keys.Left:Select(at-1);break;
-            case Keys.BrowserForward:Select(10);break;
-            case Keys.BrowserBack:Select(0);break;
+            case Keys.Right:Select(at+1,navigation:true);break;
+            case Keys.Left:Select(at-1,navigation:true);break;
+            case Keys.BrowserForward:Select(10,navigation:true);break;
+            case Keys.BrowserBack:Select(0,navigation:true);break;
             case Keys.Enter:if(more)Gallery(false);else Pick(chosen,"details");break;
             case Keys.X:if(!more)Pick(chosen,"play");break;
             case Keys.Y:Gallery(true);break;

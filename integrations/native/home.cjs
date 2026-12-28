@@ -68,6 +68,11 @@ one('CornerRadius="16" Padding="20,9"','CornerRadius="16" Margin="0,.5,0,-.5" Pa
 one(/<Grid Grid.Row="1" Margin="72,0,72,0">[\s\S]*?<Grid x:Name="LumaShelf131"[^>]*\/>/,'<Grid x:Name="NativeCategories" Grid.Row="1"/><Grid x:Name="LumaShelf131" Grid.Row="2"/>');
 one('@gallery','');
 
+// Refreshing a game's metadata replaces the entire data context. Drive the
+// original 300/330 ms reveal from the selection instead, keeping its timing
+// and easing even when two games have the same display name.
+one('Text="{Binding SelectedGame.DisplayName,NotifyOnTargetUpdated=True}" Visibility="Collapsed"',
+ 'x:Name="HeadlineCue" Text="{Binding Tag,RelativeSource={RelativeSource Self},NotifyOnTargetUpdated=True}" Visibility="Collapsed"');
 
 main=main.replace(/@hint([A-Za-z]+)/g,(_,name)=>hint(name))
  .replace(/<ButtonEx x:Name="PART_Button(\w+)"[\s\S]*?<\/ButtonEx>/g,(part,n)=>{
