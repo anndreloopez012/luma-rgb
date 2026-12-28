@@ -51,14 +51,14 @@ internal static class ClassicArchive {
     // Diagnostic for an upgrade that retains Luma's own migration snapshot.
     // Exact identity and the old profile GUID must both match. Compare only
     // local artwork references here; the cold renderer checks pixel decoding.
-    internal static void ReportRetained179(Game[] current){
+    internal static bool ReportRetained179(Game[] current){
         if(records.Count==0){
             Console.WriteLine("Retained Luma index: unavailable. No reference assumed.");
-            return;
+            return false;
         }
-        ReportIndex179(current,Directory.EnumerateFiles(Root,"*.image"));
+        return ReportIndex179(current,Directory.EnumerateFiles(Root,"*.image"));
     }
-    static void ReportIndex179(Game[] current,IEnumerable<string> filesInIndex){
+    static bool ReportIndex179(Game[] current,IEnumerable<string> filesInIndex){
         var unique=records.Values.GroupBy(r=>r.previous,StringComparer.OrdinalIgnoreCase)
             .Where(g=>g.Count()==1).Select(g=>g.Single()).Where(r=>{
                 Guid id;
@@ -81,6 +81,7 @@ internal static class ClassicArchive {
         int covers=files.Count(p=>referenced.Contains(Path.GetFileName(p))&&Library.LocalFile(p,8<<20));
         Console.WriteLine("Retained Luma index: exact identities and profile GUIDs={0}/{1}, missing or ambiguous={2}, local artwork references={3}.",
             matched.Count,records.Count,records.Count-matched.Count,files.Length==0?"unavailable":covers+"/"+files.Length);
+        return matched.Count==records.Count&&files.Length==covers;
     }
     internal static IEnumerable<Game> Tools(){
         foreach(string app in tools){

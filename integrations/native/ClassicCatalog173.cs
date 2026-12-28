@@ -81,7 +81,10 @@ internal static partial class NativeStores160 {
         }
         ClassicArchive.Load();
         var reference=installed.Concat(ReadCatalog160(installed,false,true,false)).Concat(remote).Concat(ClassicArchive.Tools()).ToArray();
-        ClassicArchive.ReportRetained179(reference);
+        bool retained=ClassicArchive.ReportRetained179(reference);
+        var inventory=Reconcile183(Saved(),direct,reference,Families183(direct,WithXboxCodes(installed)));
+        Console.WriteLine("Imported store cards only: total={0} local={1} (including Xbox aliases={2}) archive-only={3} absent={4}",
+            inventory.rows.Length,inventory.rows.Count(x=>x.local&&!x.missing),inventory.Alias,inventory.Retained,inventory.Lost);
         var live=new HashSet<string>(direct.Select(x=>x.id),StringComparer.Ordinal);
         var imported=new HashSet<string>(reference.Select(x=>x.id),StringComparer.Ordinal);
         if(live.Count!=direct.Length||imported.Count!=reference.Length)throw new InvalidDataException("Duplicate game IDs");
@@ -137,7 +140,7 @@ internal static partial class NativeStores160 {
         if(metadata>=0)Console.WriteLine("Missing Steam games with public Windows metadata only: {0}/{1}. Not added.",metadata,unresolved.Length);
         Console.WriteLine("Non-store installed entries={0}, historical Steam utilities={1}",
             installed.Count(x=>!new[]{"Steam","Epic","GOG","Xbox"}.Contains(x.source)),missing.Count(g=>g.source=="Steam"&&ClassicArchive.Info(g)));
-        if(missing.Length!=aliases.Count||extra.Length!=aliases.Count){
+        if(!retained||inventory.Lost!=0||missing.Length!=aliases.Count||extra.Length!=aliases.Count){
             Console.WriteLine("DIFFERENCES: do not replace the installed launcher.");
             return 4;
         }

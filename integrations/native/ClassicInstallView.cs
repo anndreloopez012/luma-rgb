@@ -204,6 +204,7 @@ internal sealed partial class ClassicInstall {
         if(page=="catalog"){Downloads();return;}
         if(page=="catalog-epic-detail"){cover.Source=null;Show("catalog-epic",epicAt178);return;}
         if(page=="catalog-epic"){epic178=null;Lists176(5);return;}
+        if(page=="catalog-review"&&BackReconcile183())return;
         if(page=="catalog-items"){Show("catalog-review",1);return;}
         if(page=="catalog-wait"||page=="catalog-review"){Lists176(listChoice);return;}
         if(page=="read"&&browsing!=null){++version;Show("location",1);return;}
