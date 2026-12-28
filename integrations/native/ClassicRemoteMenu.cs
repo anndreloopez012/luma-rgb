@@ -141,6 +141,7 @@ internal sealed partial class ClassicHost {
         }
         Row("Emuladores   ·   Gestionar",()=>RemotePage(1));
         if(edition.Has("saves"))Row("Partidas portátiles",()=>RemotePage(2));
+        if(edition.Has("stream"))Status185();
     }
     void RemotePage(int slot){
         ClosePanel();

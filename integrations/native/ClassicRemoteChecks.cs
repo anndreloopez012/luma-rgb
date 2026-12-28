@@ -115,6 +115,7 @@ internal static partial class ClassicRemote {
         prior.Remove("prep-cmd");prior["allow-client-commands"]=true;ok(LibraryProposal(oldHost,exe)==null,"no delegated commands");
         prior["allow-client-commands"]=false;prior["detached"]=new[]{"not-the-launcher"};
         ok(LibraryProposal(oldHost,exe)==null,"require existing trusted command");
+        CheckHost185(ok);
         Console.WriteLine("Moonlight / emulator checks: "+passes);
         return true;
     }

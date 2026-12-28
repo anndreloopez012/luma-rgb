@@ -90,7 +90,12 @@ internal static partial class ClassicRemote {
                 }
                 Console.WriteLine("Moonlight: compatible client={0}, last coherent catalog={1}, launch plans={2}",app!=null,source!=null,routes);
             }else Console.WriteLine("Streaming: SKIP, not configured");
-            Console.WriteLine("Local metadata only. No client, server change, game, save data or network playback.");
+            if(Environment.GetEnvironmentVariable("LUMA_LAB_STREAM_PROBE185")=="1"&&Desktop(edition)){
+                bool live;var status=Inspect185(out live);
+                Console.WriteLine("Local host read-only: {0} {1}",live?"PASS":"PENDING",status);
+                if(!live)missing=true;
+            }
+            Console.WriteLine("No client, server change, game, save data or network playback.");
             return missing?4:0;
         }catch{
             Console.WriteLine("Local metadata could not be validated; no client was started.");

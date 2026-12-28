@@ -25,6 +25,12 @@ internal sealed partial class ClassicHost {
         Require(ClassicRemote.ConsoleGame(emu)&&Platform(emu)==emu.source,"console ribbon");
         Tools("modules");
         Require(toolOpen&&menu=="modules","open consoles and streaming");
+        int status=tools.FindIndex(btn=>System.Windows.Automation.AutomationProperties.GetName(btn)=="Comprobar conexión de streaming");
+        Require(status>=0,"streaming diagnostics control");
+        MoveTool(status);Input(Keys.Enter);
+        Require(menu=="modules"&&focus==status&&System.Windows.Automation.AutomationProperties.GetName(tools[status]).Contains("Sin conexión de red"),
+            "local-only probe keeps controller focus in the modules menu");
+        MoveTool(0);
         Input(Keys.Enter);
         Require(!toolOpen&&grid.Active&&grid.Current==remote&&grid.Scope==ClassicRemote.Platform,"streaming grid");
         Input(Keys.Escape);Input(Keys.Enter);
