@@ -17,7 +17,7 @@ using Result=NativeCommunity160.Result;
 // Deck's Achievements.cs and AwardArt.cs. Do not load the extension, retain its
 // profile paths or expose credentials or hidden objectives in the portable UI.
 internal static class ClassicCommunity {
-    const string Extension=@"Playnite\ExtensionsData\cebe6d32-8c46-4459-b993-5a5189d60788\SuccessStory";
+    internal const string Extension=@"Playnite\ExtensionsData\cebe6d32-8c46-4459-b993-5a5189d60788\SuccessStory";
     static readonly string Folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview","Community");
     const int MaxBytes=8<<20;
     static string FileName(string key){return Path.Combine(Folder,"awards-"+NativeLibrary159.NativeHash(key)+".dat");}
@@ -80,6 +80,13 @@ internal static class ClassicCommunity {
                 unlocked=done,ticks=done&&date.Year!=1982?date.UtcDateTime.Ticks:0,art=art});
         }
         return list.OrderByDescending(i=>i.unlocked).ThenByDescending(i=>i.ticks).ToArray();
+    }
+    // The one-time catalogue converter retains the same privacy filters as
+    // the explicit import. An empty file or a stale count is not progress.
+    internal static Snapshot[] Convert181(string raw,Guid id,string provider,string app,int total,int unlocked){
+        var rows=Parse(raw,id,provider,app);
+        if(rows==null||total>0&&(rows.Length!=total||unlocked>=0&&rows.Count(r=>r.unlocked)!=unlocked))return null;
+        return rows;
     }
     internal static int Import(){
         string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),Extension);
@@ -209,7 +216,11 @@ internal static class ClassicCommunity {
         if(ParseItems(new Source{Items=new List<SourceItem>()},"Steam","123")!=null||
             ParseItems(new Source{Items=new List<SourceItem>{null}},"GOG","123")!=null)
             throw new InvalidDataException("An empty snapshot cannot imply zero progress");
-        var read=Parse(serialized,gid,"Epic","demo");
+        var read=Convert181(serialized,gid,"Epic","demo",3,1);
+        if(Convert181(serialized,gid,"Epic","demo",3,2)!=null||
+           Convert181(serialized,gid,"Epic","demo",4,-1)!=null||
+           Convert181(serialized,Guid.NewGuid(),"Epic","demo",3,1)!=null)
+            throw new InvalidDataException("Conflicting achievement history");
         if(read==null||read.Length!=3||read[0].art!=remote||read[0].ticks!=0||!read[0].unlocked||read[1].title!="Logro secreto"||
            read[1].detail!=""||read[1].art!=""||read[2].art!=""||Parse(serialized,Guid.NewGuid(),"Epic","demo")!=null)throw new InvalidDataException("Achievement privacy");
         var xbox=new Game("xbox_demo","Ejemplo","Xbox","","",null);

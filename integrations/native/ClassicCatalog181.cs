@@ -22,7 +22,7 @@ public static class CatalogTransfer181 {
     sealed class Manifest {
         public int version=1;
         public Dictionary<string,string> hashes=new Dictionary<string,string>();
-        public int rows,stores,history,recent,favorites,images,seats,missing,emulators;
+        public int rows,stores,history,recent,favorites,images,seats,missing,emulators,awardFiles,objectives,skipped;
     }
     static void Need(bool valid,string message){
         if(!valid)throw new InvalidDataException(message);
@@ -164,6 +164,27 @@ public static class CatalogTransfer181 {
         Write(target,"players.json",Encoding.UTF8.GetBytes(Json.Serialize(prefs)),proof,4096);
     }
 
+    static string BadgePath(string key){return @"Community\awards-"+Lib181.NativeHash(key)+".dat";}
+    static void Awards181(string root,string target,string key,string previous,string provider,string app,
+        int total,int unlocked,Manifest manifest,ref long budget){
+        Guid id;
+        if(root==null||!Guid.TryParseExact(previous,"D",out id)||id==Guid.Empty)return;
+        string src=Path.Combine(root,id.ToString("D")+".json");
+        if(!File.Exists(src))return;
+        ClassicCommunity.Snapshot[] data;
+        try{
+            var bytes=Read(src,8*MB);
+            Need(bytes.Length<=budget,"Achievement budget exceeded.");
+            budget-=bytes.Length;
+            data=ClassicCommunity.Convert181(Text(bytes),id,provider,app,total,unlocked);
+        }catch(InvalidDataException){manifest.skipped++;return;}
+        catch(ArgumentException){manifest.skipped++;return;}
+        catch(InvalidOperationException){manifest.skipped++;return;}
+        if(data==null){manifest.skipped++;return;}
+        var encoded=Seal(data,"Luma.Awards.161/"+key);
+        Write(target,BadgePath(key),encoded,manifest,8*MB);
+        manifest.awardFiles++;manifest.objectives+=data.Length;
+    }
     static void Catalog(string source,string target){
         var input=Path.Combine(source,@"Console\library.json");
         byte[] snapshot=Read(input,16*MB);
@@ -182,6 +203,17 @@ public static class CatalogTransfer181 {
         string allowed=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Playnite\library\files");
         Directory.CreateDirectory(Path.Combine(target,"Art"));
         Directory.CreateDirectory(Path.Combine(target,"Stores"));
+        var awards=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),ClassicCommunity.Extension);
+        // A library exported on another PC can carry the exact per-game
+        // snapshots. Do not mix two accounts or fill missing IDs from a second directory.
+        string adjacent=Path.Combine(source,@"Console\Achievements");
+        if(Directory.Exists(adjacent)){
+            Need(Lib181.LocalFolder(adjacent),"Unexpected achievements directory.");
+            awards=adjacent;
+        }
+        if(!Lib181.LocalFolder(awards))awards=null;
+        Directory.CreateDirectory(Path.Combine(target,"Community"));
+        long awardBudget=256L*MB;
         long remaining=1024L*MB;
         foreach(var row in rows){
             Need(!HasPath(row.name)&&!HasPath(row.source),"Unexpected path in game metadata.");
@@ -195,6 +227,8 @@ public static class CatalogTransfer181 {
             int known;
             if(!totals.TryGetValue(row.id,out known))known=row.total;
             covers.Add(new ClassicArchive.Record{id=key,previous=row.id,name=row.name,total=known,unlocked=row.unlocked});
+            if(NativeStores160.KeyOf(row.source,row.storeId)!="")
+                Awards181(awards,target,key,row.id,row.source,row.storeId,known,row.unlocked,manifest,ref awardBudget);
             if(String.IsNullOrWhiteSpace(row.cover)){manifest.missing++;continue;}
             Need(ConsoleLibrary80.Allowed(row.cover,allowed),"Artwork outside the previous media library or unavailable.");
             byte[] image=Read(row.cover,8*MB);
@@ -222,7 +256,7 @@ public static class CatalogTransfer181 {
         foreach(var pair in manifest.hashes){
             string key=pair.Key;
             Need(key==Art||key==Stores||key=="players.json"||
-                Regex.IsMatch(key,@"\A(Art\\[a-f0-9]{32}\.image|(player|collections)-[1-8]\.json)\z"),"Unexpected file.");
+                Regex.IsMatch(key,@"\A(Art\\[a-f0-9]{32}\.image|Community\\awards-[a-f0-9]{32}\.dat|(player|collections)-[1-8]\.json)\z"),"Unexpected file.");
             Need(names.Add(key)&&Hash(Read(Path.Combine(dir,key),16*MB))==pair.Value,"Incomplete or altered transfer.");
         }
         Need(names.Contains(Art)&&names.Contains(Stores)&&names.Contains("players.json")&&names.Contains("player-1.json"),"Missing index.");
@@ -230,13 +264,23 @@ public static class CatalogTransfer181 {
         var games=Open<NativeStores160.Title[]>(Path.Combine(dir,Stores),"Luma.Stores.160",16*MB);
         var ids=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var guids=new HashSet<Guid>();
-        int images=0;
+        int images=0,awardFiles=0,objectives=0;
         foreach(var row in rows){
             Guid previous;
             Need(!String.IsNullOrEmpty(row.id)&&!HasPath(row.id)&&!HasPath(row.name)&&ids.Add(row.id)&&
                 Guid.TryParseExact(row.previous,"D",out previous)&&previous!=Guid.Empty&&guids.Add(previous),"Duplicate or invalid identity.");
             if(names.Contains(@"Art\"+Lib181.NativeHash(row.id)+".image"))images++;
+            if(names.Contains(BadgePath(row.id))){
+                var saved=Open<ClassicCommunity.Snapshot[]>(Path.Combine(dir,BadgePath(row.id)),"Luma.Awards.161/"+row.id,8*MB);
+                Need(saved!=null&&saved.Length>0&&saved.Length<=5000&&saved.All(x=>x!=null&&
+                    (!x.hidden||!x.unlocked&&x.title=="Logro secreto"&&x.detail==""&&x.art==""))&&
+                    (row.total<1||row.total==saved.Length&&(row.unlocked<0||row.unlocked==saved.Count(x=>x.unlocked))),
+                    "Invalid or conflicting achievement snapshot.");
+                awardFiles++;objectives+=saved.Length;
+            }
         }
+        Need(awardFiles==manifest.awardFiles&&objectives==manifest.objectives&&
+            awardFiles==names.Count(x=>x.StartsWith(@"Community\",StringComparison.Ordinal)),"Missing achievements.");
         Need(rows.Length==manifest.rows&&games.Length==manifest.stores&&images==manifest.images&&
             images+manifest.missing==rows.Length&&games.All(g=>ids.Contains(g.Key)&&!HasPath(g.name))&&
             games.Select(g=>g.Key).Distinct().Count()==games.Length,"Unexpected record counts.");
@@ -254,8 +298,8 @@ public static class CatalogTransfer181 {
         }
         Need(history==manifest.history&&recent==manifest.recent&&favorites==manifest.favorites&&seats==manifest.seats,"Incomplete history.");
         return String.Format(CultureInfo.InvariantCulture,
-            "PASS catalog-only | identities={0} products={1} emulators={2} covers={3} missing-at-source={4} profiles={5} history={6} recent={7} favorites={8}",
-            rows.Length,games.Length,manifest.emulators,images,manifest.missing,seats,history,recent,favorites);
+            "PASS catalog-only | identities={0} products={1} emulators={2} covers={3} missing-at-source={4} profiles={5} history={6} recent={7} favorites={8} awards={9} objectives={10} ignored-or-empty={11}",
+            rows.Length,games.Length,manifest.emulators,images,manifest.missing,seats,history,recent,favorites,awardFiles,objectives,manifest.skipped);
     }
     internal static bool Dispatch(string[] args){
         if(args.Length==0||args[0]!="--stage-catalog181")return false;

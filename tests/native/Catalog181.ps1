@@ -59,6 +59,11 @@ if($LocalSnapshot){
         @{id=$first;name='Faro';source='Steam';storeId='42';favorite=$true;installed=$true;seconds=600;last='2020-01-01T00:00:00Z';command=$private},
         @{id=$other;name='Ruta';source='GOG';storeId='43';installed=$false;seconds=480;last='2021-01-01T00:00:00Z';total=8;unlocked=-1}
     )
+    [void][IO.Directory]::CreateDirectory("$src\Console\Achievements")
+    @{Id=$first;Items=@(@{Name='Victoria';DateUnlocked='2021-01-01'},@{Name='Spoiler';IsHidden=$true})}|
+        ConvertTo-Json -Depth 6|Set-Content -LiteralPath "$src\Console\Achievements\$first.json"
+    @{Id=$other;Items=@(@{Name='Conflicting total'})}|
+        ConvertTo-Json -Depth 6|Set-Content -LiteralPath "$src\Console\Achievements\$other.json"
     $team=@{version=1;active=1;players=@(@{avatar=2;pending145=@($other)},@{avatar=3;favorites=@($first);sessions=@{$other=@{seconds=150;last='2022-01-01T00:00:00Z'}}})}
     $hub=@{favorites=@('steam_42');recent=@();history=@{steam_42=@{seconds=900}};last160=@{};played160=@{}}
     $team|ConvertTo-Json -Depth 12|Set-Content -LiteralPath "$src\Console\players120.json" -Encoding utf8
@@ -69,6 +74,9 @@ if($LocalSnapshot){
 $before=(Get-FileHash -LiteralPath "$src\Console\library.json").Hash
 $staged=& $engine -SourceRoot $src -StageRoot $stage
 Write-Host $staged
+if(!$LocalSnapshot){
+    Assert-Catalog181 ($staged -match 'awards=1 objectives=2 ignored-or-empty=1') 'only matched achievement records survive migration'
+}
 Assert-Catalog181 ((Get-FileHash -LiteralPath "$src\Console\library.json").Hash -eq $before) 'unchanged source catalogue'
 $denied=$false
 try{[void](& $engine -SourceRoot $src -StageRoot $stage)}catch{$denied=$true}
@@ -113,7 +121,10 @@ if($LocalSnapshot){
     Assert-Catalog181 ($rejected -and !(Test-Path -LiteralPath "$otherStage\Preview")) 'duplicate identities never published'
 }
 # Only alter a disposable test copy. Restore it before the next check.
-foreach($part in 'player-1.json','Stores\library.dat','Art\catalog.dat','catalog-proof181.dat'){
+$checks181=@('player-1.json','Stores\library.dat','Art\catalog.dat','catalog-proof181.dat')
+$award181=Get-ChildItem -LiteralPath "$copy\Community" -Filter 'awards-*.dat' -File|Select-Object -First 1
+if($award181){$checks181+=('Community\'+$award181.Name)}
+foreach($part in $checks181){
     $file=Join-Path $copy $part
     $bytes=[IO.File]::ReadAllBytes($file)
     try{
