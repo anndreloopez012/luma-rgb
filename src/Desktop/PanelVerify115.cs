@@ -216,7 +216,7 @@ partial class Luz {
                 "Conecta el cargador o retíralo si es seguro hacerlo.",
                 "Comprueba que Windows y Luma indiquen el mismo estado."};
             return new[]{"Instala el motor e importa un juego desde Mis consolas.",
-                "Ábrelo en Playnite. Espera a que aparezca el menú del juego.",
+                "Ábrelo en la biblioteca. Espera a que aparezca el menú del juego.",
                 "Prueba el mando y el sonido. Vuelve aquí con Alt + Tab."};
         }
         string Status(){

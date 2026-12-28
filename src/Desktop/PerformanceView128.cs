@@ -122,7 +122,7 @@ partial class Luz {
             data=app.performance128.Snapshot();
             if(scope!=app.scope128){message="";scope=app.scope128;}
             game=scope==""?"Sin juego activo":data.live!=null&&scope==data.live.id?data.live.title:PadName61(app.sessionPath128);
-            if(game=="")game="Juego de Playnite";
+            if(game=="")game="Juego de la biblioteca";
             var p=data.trace.LastOrDefault();
             fresh=p!=null&&p.at<=Utc60()&&Utc60()-p.at<8000;
             now=fresh?p:new Sample128();

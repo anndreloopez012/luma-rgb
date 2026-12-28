@@ -196,7 +196,7 @@ partial class Luz {
         string journal=Path.Combine(Vault80,"revertir119.txt");
         try{
             if((File.Exists(journal)||File.Exists(Pending80))&&DeckRunning140())
-                return "Cierra Playnite y reinicia Luma para completar la recuperación de perfiles.";
+                return "Cierra la biblioteca y reinicia Luma para completar la recuperación de perfiles.";
             if(File.Exists(journal)){
                 Recover119(PadFolder61,journal,ReadBackup80,Apply80);
                 return "Se revirtieron los cambios de una restauración interrumpida. Revisa Mantenimiento.";
@@ -207,7 +207,7 @@ partial class Luz {
             var original=new Originals140(Vault80);
             original.Prepare(PadFolder61,Local60,data);
             try{
-                if(DeckRunning140())return "Cierra Playnite antes de recuperar la copia.";
+                if(DeckRunning140())return "Cierra la biblioteca antes de recuperar la copia.";
                 original.Archive();
                 string before=Path.GetFileName(StoreSnapshot125(Capture80(data.panorama.HasValue?original:null)));
                 File.Delete(Pending80);

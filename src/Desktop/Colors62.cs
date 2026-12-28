@@ -200,7 +200,7 @@ partial class Luz {
         protected override void OnPaint(PaintEventArgs e){
             base.OnPaint(e);var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
             Label62(g,"Apariencia",116,1,310,37,26,White);
-            Label62(g,"Luma en Windows, móvil, Game Bar y Playnite",117,34,490,22,14,Muted);
+            Label62(g,"Luma en tu PC, móvil y biblioteca",117,34,490,22,14,Muted);
             Label62(g,"PALETA DE LA INTERFAZ",10,75,426,36,13,Ink);
             Box62(g,461,77,416,310,20,Surface,Edge);
             Label62(g,look62.name,484,91,260,43,24,White);
@@ -221,7 +221,7 @@ partial class Luz {
             Label62(g,"Biblioteca   /   Favoritos",485,342,217,22,13,Muted);
             Box62(g,706,315,148,45,13,Accent62,Accent62);
             Label62(g,effective62=="ps"?"✕   Jugar":"A   Jugar",709,315,141,45,17,C(0x101322),true);
-            Label62(g,"SÍMBOLOS DE PLAYNITE",10,407,260,37,13,Ink);
+            Label62(g,"SÍMBOLOS DE LA BIBLIOTECA",10,407,260,37,13,Ink);
             Label62(g,icons62=="auto"?"Siguen la distribución activa del mando":"Se mantienen al cambiar de mando",300,407,560,37,14,Muted);
             Label62(g,feedback==""?"Los colores de la interfaz no cambian las luces físicas del equipo.":feedback,10,503,850,31,14,Sea);
         }

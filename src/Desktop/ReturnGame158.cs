@@ -15,6 +15,7 @@ partial class Luz {
         var info=new LastInput158{size=8};
         return GetLastInputInfo(ref info)?info.stamp:0;
     }
+#if !LUMA_PARITY
     static bool Playing158(){
         try{
             EventWaitHandle active;
@@ -22,6 +23,7 @@ partial class Luz {
             using(active)return active.WaitOne(0);
         }catch{return true;}
     }
+#endif
     internal sealed class ExitRoute158 {
         readonly uint input;
         bool idle;
@@ -47,7 +49,9 @@ partial class Luz {
     async void ReturnAfterExit158(Destination154 source){
         int ticket=++routeTicket154;
         var watch=Stopwatch.StartNew();
+#if !LUMA_PARITY
         var state=new ExitRoute158(InputTime158());
+#endif
         try{
 #if LUMA_PARITY
             if(!stopSheet154){
@@ -62,9 +66,7 @@ partial class Luz {
                 if(native159==library&&HasNative159&&ticket==routeTicket154&&GetForegroundWindow()==IntPtr.Zero)Focus154(library.Handle);
                 return;
             }
-#if LUMA_PARITY
-            if(stopSheet154)return;
-#endif
+#if !LUMA_PARITY
             if(!System.IO.File.Exists(PlaynitePath)){Hint154("Activa Playnite en los módulos de Luma.");return;}
             // Keep the fullscreen window underneath during the game's teardown.
             IntPtr host=LauncherWindow154();
@@ -96,6 +98,7 @@ partial class Luz {
                         return;
                 }
             }
-        }catch{if(!IsDisposed&&ticket==routeTicket154)Hint154("Abre Biblioteca para volver a Playnite.");}
+#endif
+        }catch{if(!IsDisposed&&ticket==routeTicket154)Hint154("Vuelve a abrir Biblioteca desde Luma.");}
     }
 }

@@ -263,9 +263,9 @@ partial class Luz {
             Label(g,sub,78,166,94,22,14,muted,false,true);
             string hint=shots?metric+(metric==1?" vídeo":" vídeos"):n==0?"Sin tareas":metric==0?"Sin porcentaje":metric+" con progreso";
             Label(g,hint,13,205,224,32,14,sea,true,true);
-            if(!shots)Label(g,"Steam, Epic y Playnite",15,358,220,32,14,violet,true,true);
+            if(!shots)Label(g,"Steam, Epic y Luma",15,358,220,32,14,violet,true,true);
             string info=shots?gallery.partial?"Galería parcial. Revisa las carpetas de captura.":"Capturas de Game Bar y de la cuenta activa de Steam en esta PC.":
-                "Xbox y GOG usan Playnite. La cola puede incluir tareas pausadas. El progreso depende de cada tienda.";
+                "La cola puede incluir tareas pausadas. Cada tienda decide qué progreso muestra.";
             Label(g,info,18,shots?412:391,214,shots?96:115,14,muted,false,true,true);
         }
         void TransferCards(Graphics g){
@@ -318,7 +318,7 @@ partial class Luz {
             Studio117.Badge(g,shots?0xeb9f:0xe896,532,197,76,paper,28);
             Label(g,shots?mode==2?"Aún no hay vídeos":"Tu galería está vacía":mode==0?"No hay tareas registradas":"Sin instalaciones recientes",287,287,565,50,23,paper,true,true);
             Label(g,shots?"Usa Game Bar para grabar o capturar un juego. Después vuelve aquí y pulsa Actualizar.":
-                mode==1?"Las instalaciones detectadas por Playnite aparecerán en este historial.":"Este panel consulta la cola cada ocho segundos mientras está visible. Abre Playnite para renovar los datos de la consola.",
+                mode==1?"Las instalaciones detectadas por Luma aparecerán en este historial.":"Este panel consulta la cola cada ocho segundos mientras está visible. Abre tu biblioteca para actualizar los datos.",
                 313,340,515,102,16,muted,false,true,true);
         }
     }

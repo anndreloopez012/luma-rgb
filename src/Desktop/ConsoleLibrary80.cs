@@ -174,6 +174,7 @@ partial class Luz {
         var data=pictures.TryGetValue(id,out e)?ConsoleLibrary80.Cover(e):null;
         return Json4(new{image=data==null?"":"data:image/jpeg;base64,"+Convert.ToBase64String(data)});
     }
+#if !LUMA_PARITY
     static bool Play80(Shortcut app){
         if(app.game==null||!app.installed||app.downloading)return false;
         ConsoleLibrary80.Entry current;
@@ -182,4 +183,5 @@ partial class Luz {
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("playnite://playnite/start/"+current.id){UseShellExecute=true});
         return true;
     }
+#endif
 }

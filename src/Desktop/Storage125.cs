@@ -520,7 +520,7 @@ partial class Luz {
             if(game==null){
                 Studio117.Badge(g,repeated?0xe8c8:0xe7fc,556,214,62,violet,25);
                 TextAt(g,repeated?"Sin coincidencias":"Sin juegos en esta selección",324,291,529,54,23,paper,true,true);
-                TextAt(g,data.games.Count==0?"Abre Playnite para sincronizar tu biblioteca instalada.":"Cambia de tienda, unidad o filtro para ver otros títulos.",330,351,511,73,16,muted,false,true,true);
+                TextAt(g,data.games.Count==0?"Abre la biblioteca para detectar tus juegos instalados.":"Cambia de tienda, unidad o filtro para ver otros títulos.",330,351,511,73,16,muted,false,true,true);
                 return;
             }
             Studio117.Plate(g,new Rectangle(301,393,576,139),Studio117.Tint(tile,violet,13),tile,edge,17);
@@ -569,7 +569,7 @@ partial class Luz {
             }
             if(preview==null||preview.versions.Length==0){
                 Studio117.Badge(g,0xe74e,553,183,68,violet,26);
-                TextAt(g,message==""?"Aún no hay partidas. Inicia el juego desde Playnite y ciérralo para crear tu primera copia.":Storage125.Short(message,135),335,267,495,130,17,muted,false,true,true);
+                TextAt(g,message==""?"Aún no hay partidas. Inicia el juego desde la biblioteca y ciérralo para crear tu primera copia.":Storage125.Short(message,135),335,267,495,130,17,muted,false,true,true);
                 return;
             }
             string status=preview.running?"Espera a que termine el juego antes de restaurar.":preview.conflict?

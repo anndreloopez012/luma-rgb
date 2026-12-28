@@ -115,7 +115,7 @@ partial class Luz {
             Studio117.Badge(c,0xe7f4,38,122,61,lav,27);Studio117.Badge(c,0xe950,276,122,61,mint,27);
             Ribbon56(c,108,154,160,29,lav,mint,.3);
             Studio117.Text(c,"Tu espacio viaja contigo",new Rectangle(33,203,313,58),24,white,true);
-            Studio117.Text(c,"Lleva el Deck de PC, los colores, los iconos, las reglas de Playnite y la ecualización a otro equipo.",new Rectangle(33,264,311,101),17,Studio117.Dim,false,false,true);
+            Studio117.Text(c,"Lleva el Deck de PC, los colores, los iconos, los perfiles de juego y la ecualización a otro equipo.",new Rectangle(33,264,311,101),17,Studio117.Dim,false,false,true);
             Studio117.Text(c,"Los vínculos móviles, altavoces y calibraciones se quedan en esta PC. Gestiona los archivos de juego en Partidas.",new Rectangle(33,389,309,109),15,mint,false,false,true);
             Studio117.Text(c,"Frase para proteger el archivo",new Rectangle(408,100,452,42),21,white,true);
             Studio117.Text(c,"Usa 12 caracteres o más. Guárdala aparte. Luma no puede recuperarla.",new Rectangle(409,151,450,54),16,Studio117.Dim,false,false,true);

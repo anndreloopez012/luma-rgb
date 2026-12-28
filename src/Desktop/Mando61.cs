@@ -397,7 +397,7 @@ partial class Luz
                 Copy(g,policy=="follow"?"Sigue el modo elegido. Xbox tiene prioridad al jugar en su aplicación.":policy=="auto"?"Automática según la aplicación. Abre Salida en Windows para seguir el modo.":"Se usa el mando físico. Xbox tiene prioridad en su aplicación.",538,382,324,57,13,sub);
             }else if(General){
                 Glyph(g,0xe73e,535,350,22,24,14,sea);
-                Copy(g,"Playnite y Xbox",564,347,292,29,16,text);
+                Copy(g,"Biblioteca y Xbox",564,347,292,29,16,text);
                 Copy(g,"Los juegos sin distribución propia también usan este perfil.",538,377,317,51,14,sub);
             }else{
                 Copy(g,"Activa solo si el juego necesita XInput. Combinar con Steam Input puede duplicar pulsaciones.",538,382,324,56,13,sub);

@@ -17,7 +17,7 @@ internal sealed class Streaming100 {
                         var status=s.Status;
                         result.installed=true;result.host=name.Replace("Service","");
                         result.service=name;result.active=status==ServiceControllerStatus.Running;
-                        result.help=result.active?"Abre Moonlight, elige esta PC y selecciona Playnite.":"Inicia el servicio en tu PC para conectar desde Moonlight.";
+                        result.help=result.active?"En Moonlight elige esta PC y uno de los juegos o lanzadores compartidos.":"Inicia el servicio en tu PC para conectar desde Moonlight.";
                         if(result.active)break;
                     }
                 }catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}

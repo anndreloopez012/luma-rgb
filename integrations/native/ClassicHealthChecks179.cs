@@ -16,6 +16,15 @@ partial class Luz {
         string first=ConsoleLibrary80.Key(a.guid),second=ConsoleLibrary80.Key(b.guid);
         string oldGuid=Guid.NewGuid().ToString("D"),old=ConsoleLibrary80.Key(oldGuid);
         var health=NativeHealth179(shelf,open);
+        foreach(string role in new[]{"desktop","handheld"}){
+            foreach(string prior in new[]{null,"","playnite","stream,playnite,controllers","mobile,library"}){
+                var edition=new Edition110(role,prior);
+                bool[] enabled=ids123.Select(edition.Has).ToArray();
+                check(edition.Has(health.id)&&ids123[3]==health.id&&enabled[3]&&!edition.Has("playnite")&&
+                      !Tasks123(enabled).Contains("playnite")&&!Tasks123(enabled).Contains("nativeconsole"),
+                      "library is part of Luma independently of the optional modules");
+            }
+        }
         var hub=MergeCatalog152(new List<Shortcut>(),shelf);
         check(shelf.items[second].cover==b.cover&&hub.pictures.Values.Any(e=>e.native160==b)&&
               !hub.json.Contains(b.cover)&&!hub.pictures.Values.Any(e=>e.native160==a),

@@ -27,9 +27,13 @@ partial class Luz {
         Action<int,int,string,string,string,Action> add=(g,i,title,copy,terms,go)=>
             all.Add(new Link115{group=g,glyph=i,name=title,detail=copy,words=terms,open=go});
         bool rgb=edition110.Has("lighting"),mobile=edition110.Has("mobile"),pad=edition110.Has("controllers");
+        #if !LUMA_PARITY
         bool console=System.IO.File.Exists(PlaynitePath);
+        #endif
         add(0,0xe7fc,"Biblioteca","Jugar a pantalla completa en Luma","consola jugar amigos logros tienda sofa salón nativa",OpenNative159);
+        #if !LUMA_PARITY
         if(console)add(5,0xe8f1,"Playnite","Abrir el lanzador clásico","alternativa compatibilidad clásico",()=>Route154("Classic"));
+        #endif
         add(3,0xe8f1,"Mis juegos","Buscar en la biblioteca y favoritos","steam epic gog xbox recientes instalados juegos playnite",()=>Navigate57(3));
         add(0,0xe73e,"Preparar partida","Revisar mandos, sonido y conexión","chequeo jugadores amigos local streaming prueba antes",Prepare152);
         add(0,0xe839,"Streaming",edition110.handheld?"Recibir juegos del escritorio":"Compartir juegos con Moonlight","transmision sunshine winpollo",()=>RunModule110("Stream110"));

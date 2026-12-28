@@ -109,7 +109,7 @@ partial class Luz {
             foreach(var game in catalog.items.Values){
                 if(!game.downloading||game.source=="Steam"&&steam.Contains(game.storeId))continue;
                 queue.Add(new Item{title=game.name,store=game.source,stage="Instalación",
-                    detail="Informe de Playnite",percent=game.percent127>=0&&game.percent127<=100?game.percent127.Value:-1});
+                    detail="Informe de la biblioteca",percent=game.percent127>=0&&game.percent127<=100?game.percent127.Value:-1});
             }
             foreach(var item in epic.Where(x=>x.bIsIncompleteInstall)){
                 if(!queue.Any(q=>q.store=="Epic"&&q.title==item.DisplayName))
@@ -118,7 +118,7 @@ partial class Luz {
             foreach(var entry in catalog.events.Where(e=>e.kind=="install")){
                 DateTime date;
                 if(!DateTime.TryParse(entry.utc,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out date))continue;
-                log.Add(new Item{title=Regex.Replace(entry.title,@"^Instalado · ",""),store="Playnite",
+                log.Add(new Item{title=Regex.Replace(entry.title,@"^Instalado · ",""),store="Biblioteca",
                     stage="Instalado",detail=date.ToLocalTime().ToString("dd MMM yyyy  ·  HH:mm",CultureInfo.GetCultureInfo("es-GT")),date=date});
             }
             log.Sort((a,b)=>b.date.CompareTo(a.date));

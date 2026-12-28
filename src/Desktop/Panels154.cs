@@ -173,6 +173,9 @@ partial class Luz {
 #endif
     };
     static IntPtr LauncherWindow154(){
+#if LUMA_PARITY
+        return IntPtr.Zero;
+#else
         IntPtr result=IntPtr.Zero;
         foreach(var p in Process.GetProcessesByName("Playnite.FullscreenApp")){
             using(p)try{
@@ -180,17 +183,22 @@ partial class Luz {
             }catch{}
         }
         return result;
+#endif
     }
 #if LUMA_PARITY
     static string LibraryRoute160(string route){return route=="Native"?"Console":route;}
 #else
     static string LibraryRoute160(string route){return route=="Native"?"Console":route=="Music"?"Orbit":route;}
 #endif
+#if LUMA_PARITY
+    void Route154(string route){
+        if(stopSheet154||!routes154.Contains(route))return;
+        OpenNative159();
+        if(HasNative159)native159.Go160(LibraryRoute160(route=="Classic"?"Library":route));
+    }
+#else
     async void Route154(string route){
         if(!routes154.Contains(route))return;
-#if LUMA_PARITY
-        if(route=="Classic")route="Library";
-#endif
         if(route!="Classic"){
             OpenNative159();
             if(HasNative159)native159.Go160(LibraryRoute160(route));
@@ -218,4 +226,5 @@ partial class Luz {
             if(token==routeTicket154&&!stopSheet154)Hint154("Playnite no respondió. Revisa el complemento Luma Deck.");
         }catch{Hint154("No se pudo abrir Playnite.");}
     }
+#endif
 }

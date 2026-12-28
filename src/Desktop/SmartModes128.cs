@@ -67,6 +67,6 @@ partial class Luz {
         if(temporary128.rule!=null)return "Temporal  ·  "+temporary128.label;
         if(baseRule128==null)return "Ajustes del equipo";
         if(baseRule128.key=="all-games")return "Perfil general";
-        return baseRule128.key.StartsWith("pn")?"Perfil de Playnite":"Perfil del ejecutable";
+        return baseRule128.key.StartsWith("pn")?"Perfil de la biblioteca":"Perfil del ejecutable";
     }
 }

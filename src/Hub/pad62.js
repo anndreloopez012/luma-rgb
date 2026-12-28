@@ -346,7 +346,7 @@ window.Pad62=(()=>{
     const grid=tag(p,'div','','layout62');
     const box=tag(grid,'article','','glass62');
     tag(box,'h3','Paleta del sistema');
-    tag(box,'p','Se aplica a Luma, tu teléfono y Playnite.');
+    tag(box,'p','Se aplica a la biblioteca, tu teléfono y el panel de Luma.');
     const gallery=tag(box,'div','','palettes62');
     const edit=tag(box,'div','','custom62');
     const inks=['Principal','Detalle'].map(t=>{
@@ -370,7 +370,7 @@ window.Pad62=(()=>{
     const back=tag(sample,'div');const cancel=tag(back,'b');tag(back,'span','Volver');
     const icons=tag(other,'section','','glass62');
     tag(icons,'h3','Iconos de los botones');
-    tag(icons,'p','Cambia los símbolos de Playnite sin modificar lo que hacen los botones.');
+    tag(icons,'p','Cambia los iconos de la biblioteca sin modificar lo que hacen los botones.');
     const choose=modePicker(icons,k=>write('icons:'+k));
     tag(choose.auto,'span','Sincronizar con el mando');
     const hint=tag(icons,'p');

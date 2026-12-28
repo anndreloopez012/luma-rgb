@@ -18,12 +18,16 @@ partial class Luz {
         if(edition110.Has("controllers"))list.Add(read("pads"));
         if(edition110.Has("lighting"))list.Add(read("rgb"));
         if(edition110.Has("mobile"))list.Add(read("mobile"));
+#if LUMA_PARITY
+        list.Add(read("library"));
+#else
         if(edition110.Has("playnite")){
             var pn=read("playnite");
             list.Add(new Check80("playnite","Biblioteca",pn.detail,pn.state,pn.glyph,()=>{
                 OpenNative159();
             }));
         }
+#endif
         if(edition110.Has("stream")){
             var stream=read("stream");
             list.Add(new Check80("stream","Streaming",edition110.handheld?"Vincula tu PC con Moonlight":stream.detail,
@@ -65,13 +69,23 @@ partial class Luz {
         }
     }
 
+#if LUMA_PARITY
+    static readonly string[] ids123={"mobile","lighting","controllers","library","stream","saves","emulators","widgets"};
+    static readonly string[] names123={"Teléfono","Iluminación","Mandos","Biblioteca","Streaming","Partidas","Emuladores","Game Bar"};
+#else
     static readonly string[] ids123={"mobile","lighting","controllers","playnite","stream","saves","emulators","widgets"};
     static readonly string[] names123={"Teléfono","Iluminación","Mandos","Playnite","Streaming","Partidas","Emuladores","Game Bar"};
+#endif
     static readonly int[] icons123={0xe8ea,0xe793,0xe7fc,0xe8f1,0xe839,0xe74e,0xe950,0xe80a};
     internal static string Tasks123(bool[] enabled){
         if(enabled==null||enabled.Length!=8)throw new ArgumentException();
         var tasks=new[]{"mobile","rgb","mando","playnite","stream","saves","emulators","widgets"};
+#if LUMA_PARITY
+        // The library ships with the executable. Startup is an independent choice.
+        return String.Join(",",tasks.Select((s,i)=>i==3?null:(enabled[i]?"":"!")+s).Where(s=>s!=null));
+#else
         return String.Join(",",tasks.Select((s,i)=>(enabled[i]?"":"!")+s));
+#endif
     }
     async void Modules123(){
         using(var page=ModulesPage123()){
@@ -103,6 +117,9 @@ partial class Luz {
             int n=i;
             var b=new StudioButton117(page,names123[n],4+221*(n%4),79+139*(n/4),211,128,()=>{
                 if(busy)return;
+#if LUMA_PARITY
+                if(n==3){info.Text="Biblioteca incluida en Luma. Abre Biblioteca desde el menú para jugar.";return;}
+#endif
                 if(n==7&&before[n]){info.Text="El widget ya está registrado. Para quitarlo usa Aplicaciones instaladas de Windows.";return;}
                 after[n]=!after[n];update();
             });
@@ -113,7 +130,7 @@ partial class Luz {
                 Studio117.Badge(canvas,icons123[n],15,12,40,t);
                 Studio117.Glyph(canvas,after[n]?0xe73e:0xe710,new Rectangle(161,17,37,32),18,t);
                 Studio117.Text(canvas,names123[n],new Rectangle(17,55,180,31),18,Studio117.Paper,true);
-                Studio117.Text(canvas,after[n]?(before[n]?"Seleccionado":"Añadir"):(before[n]?"Desactivar":"Opcional"),new Rectangle(17,87,180,28),14,t,true);
+                Studio117.Text(canvas,ids123[n]=="library"?"Incluida":after[n]?(before[n]?"Seleccionado":"Añadir"):(before[n]?"Desactivar":"Opcional"),new Rectangle(17,87,180,28),14,t,true);
             };
         }
         new StudioButton117(page,"Volver",6,473,139,51,page.Close);

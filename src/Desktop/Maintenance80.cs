@@ -35,7 +35,7 @@ partial class Luz {
                     audio+"\n"+games+(HasConsole140(snapshot)?"\nConsola · recuperar los jugadores y preferencias incluidos"+(snapshot.previews=="steam-allowed"?" (avances en línea de Steam)":""):"")+"\n\nSe guardará una copia antes de empezar. Las sesiones móviles y las partidas se conservan. ¿Programar la restauración?",
                     "Luma · Recuperar",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
                 Atomic60(Pending80,name);
-                MessageBox.Show("Al terminar tu partida, cierra Playnite, usa Salir de Luma en la bandeja y vuelve a abrirla. También se aplicará al iniciar sesión.");
+                MessageBox.Show("Al terminar tu partida, cierra la biblioteca, usa Salir de Luma en la bandeja y vuelve a abrirla. También se aplicará al iniciar sesión.");
             }catch{MessageBox.Show("Selecciona una copia válida de esta cuenta en la carpeta de Luma.");}
         }
     }

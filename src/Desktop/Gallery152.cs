@@ -142,7 +142,7 @@ partial class Luz {
         internal void SelectScope(int value){
             if(value<0||value>2||!scope[value].Enabled)return;
             confirmUntil=0;target=value;
-            if(value==1)Say("La paleta se comparte con el móvil, Game Bar y Playnite. La luz del equipo queda igual.");
+            if(value==1)Say("La paleta se comparte con el móvil y la biblioteca. La luz del equipo queda igual.");
             else if(chosen.mode==1||chosen.mode==2)Say("Se sincronizará la pantalla "+(chosen.mode==1?"mientras la luz esté activa.":"al jugar.")+" Se respetan las zonas personalizadas.");
             else Say(value==2?"Solo cambia la iluminación base. Se conserva la interfaz.":"Se aplican la paleta de Luma y la iluminación base.");
             Invalidate(true);

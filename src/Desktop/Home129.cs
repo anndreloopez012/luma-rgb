@@ -279,12 +279,12 @@ partial class Luz {
         var page=new StudioForm117{Text="Luma · Experiencia"};
         page.Paint+=(o,e)=>{
             Studio117.Heading(e.Graphics,0xe790,"Experiencia",216,680);
-            Studio117.Text(e.Graphics,"Configura esta PC. El arranque de Playnite se aplicará al abrirlo de nuevo.",new Rectangle(6,68,851,32),15,Studio117.Dim);
+            Studio117.Text(e.Graphics,"Configura esta PC. La próxima vez que abras la biblioteca verás la nueva entrada.",new Rectangle(6,68,851,32),15,Studio117.Dim);
         };
         new StudioButton117(page,"Volver",712,9,166,44,page.Close);
-        string[] titles={"Al abrir Luma","Movimiento","Tamaño de lectura","Color del panel","Sonido al navegar","Intro de Playnite"};
+        string[] titles={"Al abrir Luma","Movimiento","Tamaño de lectura","Color del panel","Sonido al navegar","Intro de biblioteca"};
         bool lights=edition110.Has("lighting")&&!edition110.handheld;
-        string[] desc={lights?"Elige entre el panel del equipo y los controles de iluminación.":"Elige entre el panel del equipo y la vista de módulos.","Las transiciones respetan los ajustes de Windows.","Amplía el texto en paneles adaptables sin cambiar la escala del sistema.","Usa tu color de iluminación o la paleta de Luma en el fondo del panel.","Usa un sonido breve de Windows al abrir secciones de Luma.","Elige el panorama de Playnite, una aurora con tus colores o inicio directo."};
+        string[] desc={lights?"Elige entre el panel del equipo y los controles de iluminación.":"Elige entre el panel del equipo y la vista de módulos.","Las transiciones respetan los ajustes de Windows.","Amplía el texto en paneles adaptables sin cambiar la escala del sistema.","Usa tu color de iluminación o la paleta de Luma en el fondo del panel.","Usa un sonido breve de Windows al abrir secciones de Luma.","Elige el fondo de inicio, la aurora o la entrada directa."};
         int[] marks={0xe80f,0xe768,0xe8d2,0xe790,0xe767,0xe7fc};
         Func<int,string> state=n=>new[]{start129?"Panel":lights?"Iluminación":"Mi equipo",quiet129?"Reducido":"Sistema",large129?"Grande":"Normal",autoTone129?"Iluminación":"Paleta",tones129?"Activado":"Desactivado",new[]{"Cine","Aurora","Sin intro"}[boot129]}[n];
         for(int i=0;i<6;i++){
