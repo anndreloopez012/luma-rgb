@@ -192,7 +192,13 @@ internal sealed partial class ClassicHost {
                 Require(reopened.menu=="finish"&&reopened.focus==1&&reopened.toolOpen,"held direction plus A rejected");
                 Array.Reverse(frame.pads);send(0,4096);send(0,0);
                 Require(!child.HasExited&&reopened.toolOpen&&reopened.menu=="finish"&&reopened.focus==1,"J2 cannot confirm J1 choice after reorder");
-                send(4096,0);
+                j1.session81=303;
+                send(0,0);send(4096,0);send(0,0);
+                Require(!child.HasExited&&reopened.menu=="finish"&&reopened.focus==1,"replacement in J1 cannot confirm disconnected owner's choice");
+                send(2,0);send(0,0);send(2,0);send(0,0);
+                Array.Reverse(frame.pads);send(4096,8192);send(0,0);
+                Require(!child.HasExited&&reopened.menu=="menu"&&reopened.toolOpen,"J2 cancel wins even when J1 is enumerated first");
+                send(16384,0);send(0,0);send(2,0);send(0,0);send(4096,0);
                 Require(!reopened.anyPanel,"J1 clean confirmation accepted");
                 await recovery;
                 Require(child.HasExited&&child.ExitCode==0&&stopped==1&&returns==1&&since>=0&&since<=3900,"one real window close and recent return");
@@ -200,6 +206,7 @@ internal sealed partial class ClassicHost {
                 send(0,0);send(0,4096);
                 Require(reopened.details.Active&&reopened.target==game,"second pad navigation after return");
                 Console.WriteLine("PASS minimized window on reopen, ambiguous processes rejected, J1/J2 independent, fresh same-player close and return");
+                Console.WriteLine("PASS reassigned J1 cannot confirm prior choice and simultaneous J2 cancel takes precedence");
             }
         }
         using(var host=new ClassicHost(true)){

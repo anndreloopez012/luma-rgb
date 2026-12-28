@@ -79,9 +79,16 @@ partial class Luz {
             if(!preview)Close();
         }
         static int Buttons(int raw){return ((raw&15)<<12)|((raw&240)>>4)|(raw&768);}
+#if LUMA_PARITY
+        readonly ClassicController windowsPads183=new ClassicController{RepeatUp=true};
+#endif
         sealed class Feed154 {
             readonly PadGesture153 gesture=new PadGesture153();
             int accept=-1,seq=-1;
+#if LUMA_PARITY
+            int priorInput183;
+            internal bool held183;
+#endif
             long session=-1;
             internal Keys Sample(LivePad62 p,long now,bool confirm=false){
                 bool first=session!=p.session81||seq<0;
@@ -96,6 +103,10 @@ partial class Luz {
                 return Native(Buttons(bits),now,confirm);
             }
             internal Keys Native(int input,long now,bool confirm=false){
+#if LUMA_PARITY
+                held183=input==priorInput183;
+                priorInput183=input;
+#endif
                 var key=gesture.Step(input,now);
                 if(confirm&&key!=Keys.None){
                     // Confirmation never repeats. Require a neutral reading
@@ -107,22 +118,59 @@ partial class Luz {
             }
         }
         Keys Sample(long now,bool passive,out long seat){
+            return SampleFrame183(app.GetPads62()??new Pads62(),now,passive,out seat);
+        }
+        Keys SampleFrame183(Pads62 frame,long now,bool passive,out long seat){
             seat=0;
-            pads=app.GetPads62()??new Pads62();
+            pads=frame;
             var present=new HashSet<string>();
             Keys action=Keys.None;
+#if LUMA_PARITY
+            int rank=0;
+            if(pads.pads.Length!=0&&pads.sample68!=0){
+                long utc=DateTime.UtcNow.Ticks;
+                if(pads.sample68<utc-TimeSpan.TicksPerSecond||pads.sample68>utc+TimeSpan.TicksPerMillisecond*200){
+                    feeds.Clear();return Keys.None;
+                }
+            }
+#endif
             foreach(var pad in pads.pads){
+#if LUMA_PARITY
+                // A conflicted bridge still owns input. Never add a second
+                // path through its virtual device when both seats are blocked.
+                if(pad.session81>0&&pads.pads.Any(other=>other!=pad&&other.session81>0&&ClassicController.Conflict183(pad,other)))continue;
+                string id=pad.session81>0?"seat:"+pad.session81:pad.id+"#"+pad.player132;
+#else
                 string id=pad.id+"#"+pad.player132;
+#endif
                 present.Add(id);
                 Feed154 f;if(!feeds.TryGetValue(id,out f))feeds[id]=f=new Feed154();
                 var key=f.Sample(pad,now,page=="quit");
+#if LUMA_PARITY
+                int next=ClassicController.Rank183(key,f.held183);
+                if(next>rank){action=key;seat=pad.session81;rank=next;}
+#else
                 if(action==Keys.None&&key!=Keys.None){action=key;seat=pad.session81;}
+#endif
             }
+#if LUMA_PARITY
+            if(pads.pads.Length==0&&!passive){
+                present.Add("native");
+                if(!feeds.ContainsKey("native")){
+                    feeds["native"]=new Feed154();
+                    windowsPads183.Reset();
+                }
+                var key=windowsPads183.Read();
+                seat=windowsPads183.LastSeat;
+                action=windowsPads183.PanelAction183(key,page=="quit");
+            }
+#else
             if(present.Count==0&&!passive){
                 present.Add("native");
                 Feed154 f;if(!feeds.TryGetValue("native",out f))feeds["native"]=f=new Feed154();
                 action=f.Native(PadInput60(true),now,page=="quit");
             }
+#endif
             foreach(var k in feeds.Keys.Where(k=>!present.Contains(k)).ToArray())feeds.Remove(k);
             return action;
         }

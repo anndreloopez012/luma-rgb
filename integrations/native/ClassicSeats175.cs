@@ -119,8 +119,7 @@ internal sealed partial class ClassicHost {
                     for(int m=0;m<n;m++){
                         var q=pads[m];
                         if(q==null||q.session81<=0||q.player132<1||q.player132>8)continue;
-                        if(q.player132==p.player132||q.session81==p.session81||
-                            p.virtualOn&&q.virtualOn&&p.route81>0&&p.route81==q.route81)
+                        if(ClassicController.Conflict183(p,q))
                             bad|=bit|(1<<(q.player132-1));
                     }
                     mask|=bit;

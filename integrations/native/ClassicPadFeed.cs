@@ -10,6 +10,14 @@ internal sealed partial class ClassicController {
     readonly long[] session=new long[8];
     readonly int[] seen=new int[8];
     bool bridged;
+    long lastFrame183;
+    static bool Active183(Seat p){
+        return p!=null&&p.session81>0&&(p.mask161>=0&&p.mask161<=65535||Legacy(p));
+    }
+    internal static bool Conflict183(Seat a,Seat b){
+        return a.session81==b.session81||a.player132>0&&a.player132==b.player132||
+            a.virtualOn&&b.virtualOn&&a.route81>0&&a.route81==b.route81;
+    }
     void Drop(int i){
         last[i]=-1;repeat[i]=0;session[i]=0;seen[i]=0;
     }
@@ -36,31 +44,50 @@ internal sealed partial class ClassicController {
     internal bool ReadBridge(Frame frame,long utc,long now,out Keys result){
         result=Keys.None;LastSeat=0;FreshAccept181=false;
         if(frame==null||frame.pads==null||frame.pads.Length==0||frame.pads.Length>8||
-           !Array.Exists(frame.pads,p=>p!=null&&p.session81>0&&(p.mask161>=0&&p.mask161<=65535||Legacy(p)))){
+           !Array.Exists(frame.pads,Active183)){
             if(bridged){Reset();bridged=false;}
             return false;
         }
         if(!bridged){Reset();bridged=true;fallback=false;}
         if(frame.sample68<=0||frame.sample68>utc+TimeSpan.TicksPerMillisecond*200||
             utc-frame.sample68>TimeSpan.TicksPerSecond){Reset();return true;}
-        // Locate by session instead of enumeration index. A disconnected
-        // seat can be reused only after a complete neutral reading.
+        // Ignore an older sample that arrived after a newer one. A clock
+        // correction invalidates the old selection and requires neutral.
+        if(frame.sample68<lastFrame183){
+            if(lastFrame183<=utc+TimeSpan.TicksPerMillisecond*200)return true;
+            Reset();
+        }
+        lastFrame183=frame.sample68;
+        // Invalid and conflicting seats cannot own shortcuts. Keep valid
+        // peers live, even while another pair is being re-enumerated.
+        int usable=0;
+        for(int n=0;n<frame.pads.Length;n++){
+            var p=frame.pads[n];
+            if(!Active183(p))continue;
+            bool conflict=false;
+            for(int m=0;m<frame.pads.Length;m++){
+                if(n!=m&&Active183(frame.pads[m])&&Conflict183(p,frame.pads[m])){conflict=true;break;}
+            }
+            if(!conflict)usable|=1<<n;
+        }
+        // A disconnected seat can be reused only after a neutral sample.
         for(int i=0;i<8;i++){
             long id=session[i];if(id==0)continue;
-            if(!Array.Exists(frame.pads,p=>p!=null&&p.session81==id))Drop(i);
+            int n=0;
+            for(;n<frame.pads.Length;n++)if((usable&(1<<n))!=0&&frame.pads[n].session81==id)break;
+            if(n==frame.pads.Length)Drop(i);
         }
-        int used=0;
-        foreach(var p in frame.pads){
+        var pick=new Choice183();
+        for(int n=0;n<frame.pads.Length;n++){
+            if((usable&(1<<n))==0)continue;
+            var p=frame.pads[n];
             bool legacy=Legacy(p);
-            if(p==null||p.mask161<0&&!legacy||p.mask161>65535||p.session81<=0)continue;
             int slot=Array.IndexOf(session,p.session81);
             if(slot<0){
                 slot=Array.IndexOf(session,0L);
                 if(slot<0)continue;
                 session[slot]=p.session81;seen[slot]=legacy?p.sequence152:p.stamp161;oldAccept[slot]=p.accept152;
             }
-            if((used&(1<<slot))!=0)continue;
-            used|=1<<slot;
             int mask=p.mask161;
             if(legacy){
                 mask=LegacyMask(p.menu152,p.ty);
@@ -79,17 +106,17 @@ internal sealed partial class ClassicController {
                    (p.edge161&(p.edge161-1))==0&&last[slot]==0)mask=p.edge161;
                 seen[slot]=p.stamp161;
             }
-            bool neutral=last[slot]==0;
+            int before=last[slot];
             var pressed=Step(slot,mask,Axis(p.tx),-Axis(p.ty),Axis(p.ux),-Axis(p.uy),0,0,now);
-            if(result==Keys.None&&pressed!=Keys.None){
-                result=pressed;LastSeat=p.session81;FreshAccept181=neutral&&last[slot]==4096;
-            }
+            pick.Offer(pressed,before,last[slot],p.session81);
         }
+        result=Select183(pick);
         return true;
     }
 }
 internal sealed partial class ClassicHost {
     static void CheckLibraryPads(){
+        CheckCoop183();
         long now=10*TimeSpan.TicksPerSecond;
         var control=new ClassicController();
         var pads=Enumerable.Range(1,8).Select(i=>new Seat{session81=i,mask161=0}).ToArray();

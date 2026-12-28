@@ -13,9 +13,49 @@ internal sealed partial class ClassicController {
     readonly Stopwatch clock=Stopwatch.StartNew();
     bool fallback;
     internal bool FreshAccept181{get;private set;}
-    internal void Reset(){for(int i=0;i<8;i++)Drop(i);}
+    internal void Reset(){for(int i=0;i<8;i++)Drop(i);LastSeat=0;FreshAccept181=false;lastFrame183=0;}
+    // A Windows slot can be reassigned immediately after disconnect. Negative
+    // identities are local to this reader and valid only for one connection.
+    long windowsGeneration183;
+    long WindowsSeat183(int i){
+        if(session[i]>=0)session[i]=--windowsGeneration183;
+        return session[i];
+    }
+    // A held direction must not consume a second controller's fresh edge.
+    // Resolve only one library action per sample. A simultaneous cancel wins
+    // over confirmation, including when enumeration order changes.
+    internal static int Rank183(Keys key,bool held){
+        return key==Keys.None?0:key==Keys.Escape?3:held?1:2;
+    }
+    struct Choice183 {
+        internal Keys key;
+        internal long owner;
+        internal bool clean;
+        int rank;
+        internal void Offer(Keys action,int before,int current,long seat){
+            if(action==Keys.None)return;
+            int priority=Rank183(action,before==current);
+            if(priority<=rank)return;
+            key=action;owner=seat;clean=before==0&&current==4096;rank=priority;
+        }
+    }
+    Keys Select183(Choice183 pick){
+        LastSeat=pick.owner;FreshAccept181=pick.clean;
+        return pick.key;
+    }
+    // Keep the connection identities when a confirmation dialogue requires
+    // every pad to return to neutral. An actual disconnect still calls Drop.
+    internal Keys PanelAction183(Keys key,bool confirm){
+        if(key==Keys.F2)key=Keys.Up;
+        if(confirm&&key!=Keys.None){
+            for(int i=0;i<8;i++){last[i]=-1;repeat[i]=0;}
+            if(key==Keys.Enter&&!FreshAccept181)return Keys.None;
+        }
+        return key;
+    }
+    static readonly Func<uint,byte[],int> readX183=XInputGetState;
     internal Keys Read(){
-        Keys result=Keys.None;bool found=false;
+        Keys result;
         shownFrame=null;xOnline=xMoving=0;LastSeat=0;FreshAccept181=false;
         if(Bridge!=null){
             var frame=Bridge();
@@ -24,26 +64,29 @@ internal sealed partial class ClassicController {
                 return result;
             }
         }
+        if(ReadX183(readX183,clock.ElapsedMilliseconds,out result))return result;
+        return ReadGeneric175(readWinMM,clock.ElapsedMilliseconds);
+    }
+    internal bool ReadX183(Func<uint,byte[],int> read,long now,out Keys result){
+        xOnline=xMoving=0;
+        var pick=new Choice183();
         try{
             for(int i=0;i<4;i++){
-                if(XInputGetState((uint)i,data)!=0){if(!fallback)Drop(i);continue;}
+                if(read((uint)i,data)!=0){if(!fallback)Drop(i);continue;}
                 if(fallback){Reset();fallback=false;}
                 xOnline|=1<<i;
                 if(data[4]!=0||data[5]!=0||data[6]>63||data[7]>63||Math.Abs((int)BitConverter.ToInt16(data,8))>9800||
                     Math.Abs((int)BitConverter.ToInt16(data,10))>9800||Math.Abs((int)BitConverter.ToInt16(data,12))>9800||
                     Math.Abs((int)BitConverter.ToInt16(data,14))>9800)xMoving|=1<<i;
-                found=true;
-                bool neutral=last[i]==0;
+                int before=last[i];
                 var next=Step(i,BitConverter.ToUInt16(data,4),BitConverter.ToInt16(data,8),
                     BitConverter.ToInt16(data,10),BitConverter.ToInt16(data,12),BitConverter.ToInt16(data,14),
-                    data[6],data[7],clock.ElapsedMilliseconds);
-                if(result==Keys.None&&next!=Keys.None){
-                    result=next;LastSeat=-(i+1);FreshAccept181=neutral&&last[i]==4096;
-                }
+                    data[6],data[7],now);
+                pick.Offer(next,before,last[i],WindowsSeat183(i));
             }
-        }catch(DllNotFoundException){}
-        if(found){fallback=false;return result;}
-        return ReadGeneric175(readWinMM,clock.ElapsedMilliseconds);
+        }catch(DllNotFoundException){}catch(EntryPointNotFoundException){}
+        result=Select183(pick);
+        return xOnline!=0;
     }
     // Last resort only. WinMM can expose the same pad as XInput.
     // Never merge these channels with either higher-priority input source.
@@ -52,7 +95,7 @@ internal sealed partial class ClassicController {
     internal Keys ReadGeneric175(Func<uint,uint[],int> read,long now){
         if(!fallback){Reset();fallback=true;}
         xOnline=xMoving=0;LastSeat=0;FreshAccept181=false;
-        var result=Keys.None;
+        var pick=new Choice183();
         for(int i=0;i<8;i++){
             Array.Clear(generic,0,generic.Length);
             generic[0]=52;generic[1]=255;generic[10]=65535;
@@ -65,13 +108,11 @@ internal sealed partial class ClassicController {
             int y=32767-(int)Math.Min(65535U,generic[3]);
             xOnline|=1<<i;
             if(buttons!=0||mask!=0||Math.Abs(x)>9800||Math.Abs(y)>9800)xMoving|=1<<i;
-            bool neutral=last[i]==0;
+            int before=last[i];
             var key=Step(i,mask,x,y,0,0,0,0,now);
-            if(result==Keys.None&&key!=Keys.None){
-                result=key;LastSeat=-(i+5);FreshAccept181=neutral&&last[i]==4096;
-            }
+            pick.Offer(key,before,last[i],WindowsSeat183(i));
         }
-        return result;
+        return Select183(pick);
     }
     internal Keys Step(int i,int buttons,int lx,int ly,int rx,int ry,int lt,int rt,long now){
         if(buttons<0){last[i]=-1;return Keys.None;}
