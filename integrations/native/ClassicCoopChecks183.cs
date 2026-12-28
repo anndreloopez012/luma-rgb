@@ -7,6 +7,7 @@ using Seat=Luz.LivePad62;
 internal sealed partial class ClassicHost {
     // All frames are in-memory. Do not attach to a live controller bridge.
     static void CheckCoop183(){
+        CheckCoop184();
         var controller=new ClassicController();
         var pads=Enumerable.Range(1,8).Select(i=>new Seat{session81=i,player132=i,
             mask161=0,route81=i+50,virtualOn=true}).ToArray();

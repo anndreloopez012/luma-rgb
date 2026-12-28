@@ -135,7 +135,8 @@ internal sealed partial class ClassicHost {
         Require(ClassicPadHealth179.Parents(interfaces.ToCharArray())==2&&ClassicPadHealth179.Parents(new char[2])==0
             &&ClassicPadHealth179.Parents((usb+"A\0").ToCharArray())==-1,"only complete, present USB parent records");
         var panel=seats175;
-        var pads=Enumerable.Range(1,8).Select(i=>new Luz.LivePad62{session81=i,player132=i,route81=i+50,virtualOn=true}).ToArray();
+        var pads=Enumerable.Range(1,8).Select(i=>new Luz.LivePad62{session81=i,player132=i,route81=i+50,virtualOn=true,
+            activeOutput=i<=4?"xbox":"ps",outputStatus="ready",hidden=true}).ToArray();
         long now=DateTime.UtcNow.Ticks;
         var frame=new Luz.Pads62{sample68=now,pads=pads.Take(2).ToArray()};
         Require(panel!=null&&!panel.testing,"test is opt in");
@@ -144,11 +145,16 @@ internal sealed partial class ClassicHost {
         panel.usb=2;panel.outputs=2;
         pads[0].mask161=32768;panel.Draw(frame,15,15,now);
         Require(panel.confirmed==0&&panel.lit==0,"Y used to open a test never confirms a player");
+        frame.sample68=++now;
         pads[0].mask161=0;panel.Draw(frame,15,15,now);
+        frame.sample68=++now;
         pads[0].tx=83;
         panel.Draw(frame,15,15,now);
         Require(panel.sessions==2&&panel.confirmed==1&&panel.lit==1&&panel.totals.All(t=>t.Text=="2"),
             "two receivers, two sessions and two outputs do not prove player two moved");
+        Require(panel.guide.Text.Contains("Centra"),"show neutral step before asking for a different direction");
+        pads[0].tx=0;frame.sample68=++now;panel.Draw(frame,15,15,now);
+        Require(panel.guide.Text.Contains("J2"),"name the idle second player");
         Capture(view,"pad-test",1280,720);
         var identity=(DockPanel)smartPreview.Children[0];
         Require(identity.Children[0] is Border&&((Border)identity.Children[0]).ActualHeight==132&&

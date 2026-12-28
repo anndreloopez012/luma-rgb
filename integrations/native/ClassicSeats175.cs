@@ -40,7 +40,8 @@ internal sealed partial class ClassicHost {
         internal readonly FrameworkElement description;
         internal readonly UniformGrid metrics;
         internal readonly TextBlock[] totals=new TextBlock[3];
-        readonly TextBlock guide;
+        internal readonly TextBlock guide;
+        readonly CoopEvidence184 coop=new CoopEvidence184();
         readonly bool poll;
         internal bool testing,conflict;
         internal int connected,lit,confirmed,sessions;
@@ -97,6 +98,7 @@ internal sealed partial class ClassicHost {
             // In particular the Y that opened the test is not evidence.
             Array.Clear(previous,0,previous.Length);
             last=-1;confirmed=lit=0;
+            coop.Reset();guide.Text=coop.Hint;
             Caption();
         }
         // The slot number is assigned by Luma. It is independent from the
@@ -166,6 +168,8 @@ internal sealed partial class ClassicHost {
             if(testing){
                 if(poll)ClassicPadHealth179.Sample(out usb,out outputs);
                 UpdateTotal(0,usb);UpdateTotal(1,sessions);UpdateTotal(2,outputs);
+                coop.Observe(frame,now,usb,outputs);
+                if(guide.Text!=coop.Hint)guide.Text=coop.Hint;
             }
             int key=mask|(live<<8)|(bad<<16)|(testing?1<<24:0);
             if(last==key&&lastConfirmed==confirmed&&lastSessions==sessions)return;
@@ -200,13 +204,12 @@ internal sealed partial class ClassicHost {
         }
         string TestCaption(){
             if(sessions==0)return "Solo canales de Windows. Mueve una palanca en cada mando.";
-            int tested=0,pending=0;
+            int tested=0;
             for(int n=0;n<8;n++)if(previous[n].session>0){
                 if(previous[n].responded)tested++;
-                else pending=n+1;
             }
             if(tested==connected)return tested==1?"J"+(Array.FindIndex(previous,s=>s.session>0)+1)+" respondió.":"Respondieron los "+tested+" jugadores.";
-            return tested+" de "+connected+" con señal · "+(tested+1==connected?"Mueve la palanca de J"+pending+".":"Mueve una palanca de cada mando.");
+            return tested+" de "+connected+" con señal · Prueba de movimiento";
         }
         int last=-1,lastConfirmed=-1,lastSessions=-1;
     }

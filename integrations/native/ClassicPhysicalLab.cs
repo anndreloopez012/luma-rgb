@@ -138,6 +138,7 @@ internal sealed partial class ClassicHost {
         int usbStart=ClassicPadHealth179.UsbCount();
         var watch=Stopwatch.StartNew();
         var signal=new SeatPanel(new System.Windows.Controls.StackPanel(),()=>{});
+        var pairCheck=new CoopEvidence184();
         int paired=0,both=0;
         var moved=new HashSet<long>();
         int samples=0,peak=0,peakX=0,latest=0,live=0,maxVerified=0,peakVirtual=0;
@@ -152,6 +153,7 @@ internal sealed partial class ClassicHost {
             int slot;Keys secondary;
             int channels=windowsPad.PassiveXInput(now,!claimed,out secondary,out slot);
             peakX=Math.Max(peakX,channels);
+            pairCheck.Observe(frame,DateTime.UtcNow.Ticks,usbStart,channels);
             if(frame!=null&&frame.sample68!=previous){
                 previous=frame.sample68;samples++;forced=frame.xboxForced;
                 signal.Draw(frame,0,0,DateTime.UtcNow.Ticks);
@@ -217,12 +219,16 @@ internal sealed partial class ClassicHost {
             Console.WriteLine("Observed game still matched at end={0}. No game or window control performed.",same);
             if(!same)return 4;
         }
+        Console.WriteLine("Cooperative sample: seat mask={0}, solo mask={1}, overlap={2}, outputs available={3}",
+            pairCheck.Seen,pairCheck.Solo,pairCheck.Together,pairCheck.Ready);
+        Console.WriteLine((pairCheck.Complete?"INPUT: ":"PENDING pair: ")+pairCheck.Hint);
         if(collision)return 1;
         if(peak==0&&peakX==0){Console.WriteLine("PENDING: no active controller");return 3;}
         if(peak==0||maxVerified<peak||latest<peak||live!=latest){
             Console.WriteLine("PENDING: need a confirmed direction for each active physical seat");return 4;
         }
-        Console.WriteLine("PASS live bridge navigation. No game, vibration or paired output verified.");
+        if(peak>=2&&!pairCheck.Complete)return 4;
+        Console.WriteLine("PASS live bridge navigation only. No in-game joining or vibration verified.");
         return 0;
     }
     static int PhysicalLab(){
