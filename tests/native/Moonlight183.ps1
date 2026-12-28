@@ -1,8 +1,9 @@
 #requires -Version 7.2
 # After build.ps1 -Integrated -LocalGames. Pass the original portable ZIP from
-# the pinned installer recipe. Never pair, list a real host or open a stream.
+# the pinned installer recipe. An optional test checks the pairing boundary
+# on a local idle host. Never register a new client or open a stream.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Archive)
+param([Parameter(Mandatory)][string]$Archive,[switch]$CheckWinpollo)
 $ErrorActionPreference='Stop'
 $root=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $build=Get-Item -LiteralPath "$root\build"
@@ -46,6 +47,36 @@ try{
             if($help -cnotmatch ('(?m)^\s*'+[regex]::Escape($flag)+'(?:\s|$)')){throw "Missing $part option $flag"}
         }
         Write-Host "PASS signed Moonlight 6.2.0 · $part · $($required.Count) flags · offline help only"
+    }
+    if($CheckWinpollo){
+        # A new portable profile must stop at pairing. No
+        # PIN, client registration, stream, app command or display capture.
+        $config=Join-Path $env:LOCALAPPDATA 'WinhancedStreamingCompanion\Winpollo\config'
+        $conf=Join-Path $config 'sunshine.conf'
+        $catalog=Join-Path $config 'apps.json'
+        if((Get-Service -Name WinpolloService).Status -ne 'Running' -or !(Test-Path $conf -PathType Leaf)){throw 'Winpollo is not ready.'}
+        $hash=(Get-FileHash -LiteralPath $catalog).Hash
+        $matches186=[regex]::Matches([IO.File]::ReadAllText($conf),'(?im)^[ \t]*port[ \t]*=[ \t]*([^#\r\n]*)')
+        $port=if($matches186.Count){[int]$matches186[0].Groups[1].Value.Trim()}else{50489}
+        if($port -lt 1024 -or $port -gt 65510 -or $matches186.Count -gt 1){throw 'Check the configured port.'}
+        $host186="127.0.0.1:$port"
+        $status=Invoke-WebRequest -Uri "http://$host186/serverinfo" -NoProxy -MaximumRedirection 0 -TimeoutSec 3
+        $body=if($status.Content -is [byte[]]){[Text.Encoding]::UTF8.GetString($status.Content)}else{[string]$status.Content}
+        if($status.StatusCode -ne 200 -or $body -notmatch '<state>SUNSHINE_SERVER_FREE</state>' -or
+            $body -notmatch '<currentgame>0</currentgame>'){throw 'Server is busy or not ready.'}
+        $proc=Start-Process -FilePath $exe -ArgumentList 'list',$host186,'--csv' -WindowStyle Hidden -WorkingDirectory $tree -PassThru -RedirectStandardOutput "$tree\list-local.txt" -RedirectStandardError "$tree\list-local.err"
+        try{
+            if(!$proc.WaitForExit(42000)){throw 'Local handshake timeout.'}
+            $proc.WaitForExit()
+            $result=[IO.File]::ReadAllText("$tree\list-local.err")
+            if($proc.ExitCode -eq 0 -or (Get-Item "$tree\list-local.txt").Length -gt 0){throw 'Unexpected application list for a new client.'}
+            if($result -notmatch 'not been paired|not paired|no (?:está |se ha )?(?:vinculado|emparejado|enlazado)'){
+                if($result -match 'failed to connect|no se pudo conectar'){throw 'Winpollo not reachable from the official client.'}
+                throw 'Unexpected response to the pairing check.'
+            }
+        }finally{$proc.Dispose()}
+        if((Get-FileHash -LiteralPath $catalog).Hash -ne $hash){throw 'Server catalog changed during the probe.'}
+        Write-Host "PASS real Moonlight reached local Winpollo, fresh client refused before listing apps, host catalog unchanged. No pairing or video."
     }
 }finally{
     $folder=Get-Item -LiteralPath $tree
