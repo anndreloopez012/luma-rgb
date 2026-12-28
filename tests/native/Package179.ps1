@@ -75,7 +75,7 @@ try{
     & .\scripts\controller.ps1
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:build\WakeScan.exe installer\WakeScan.cs src\Desktop\Wake.cs
     if($LASTEXITCODE){throw 'WakeScan build failed'}
-    $verified=@(& .\integrations\native\package179.ps1 -NativeCandidate179 -Compiler $compiler |
+    $verified=@(& .\integrations\native\Bundle181.ps1 -PassThru -Compiler $compiler |
         Where-Object {$_.Path -and $_.Algorithm -eq 'SHA256'})
 }finally{Pop-Location}
 if($verified.Count -ne 1){throw 'Expected one verified native candidate'}
