@@ -284,7 +284,7 @@ partial class Luz
         if(action=="events"||action=="cover"||action=="library"||action=="icon"){
             var source=hub;
             if(source==null||!source.Granted(id,2))return null;
-            var payload=action=="icon"?IconResponse102(encoded):action=="library"?LibraryResponse102():action=="events"?Activity127(encoded=="games"):Art80(encoded);
+            var payload=action=="icon"?IconResponse102(encoded):action=="library"?LibraryResponse102():action=="events"?Activity127(encoded=="games",encoded=="stream188"):Art80(encoded);
             return source==hub&&source.Granted(id,2)?payload:null;
         }
         if (action == "inventory"){

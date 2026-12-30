@@ -94,6 +94,10 @@ internal static partial class ClassicRemote {
                 bool live;var status=Inspect185(out live);
                 Console.WriteLine("Local host read-only: {0} {1}",live?"PASS":"PENDING",status);
                 if(!live)missing=true;
+                var mobile=Json().Serialize(Mobile188());
+                bool ready=mobile.Contains("\"probe188\":\"ready\"")||mobile.Contains("\"probe188\":\"busy\"");
+                Console.WriteLine("Mobile host probe: {0}",ready?"PASS":"PENDING");
+                if(!ready)missing=true;
             }
             Console.WriteLine("No client, server change, game, save data or network playback.");
             return missing?4:0;

@@ -81,10 +81,10 @@ partial class Luz {
 #endif
             ",\"from127\":"+Json4(latest==null?"":latest.id)+",\"to127\":"+Json4(latest==null?"":StreamIdentity127(latest.session127))+"}";
     }
-    string Activity127(bool games){
+    string Activity127(bool games,bool testServer188=false){
         var batch=games?Acquire102(false):null;
 #if LUMA_PARITY
-        return ActivityPayload173(batch,nativeGame159,nativeShelf160,Streaming100.Read(),
+        return ActivityPayload173(batch,nativeGame159,nativeShelf160,testServer188?ClassicRemote.Mobile188():Streaming100.Read(),
             batch==null?null:batch.items.Where(x=>NamedApp152(x.id)).Select(x=>x.id).ToArray());
 #else
         var transfers=batch==null?null:batch.items.Where(x=>x.downloading).Take(48)

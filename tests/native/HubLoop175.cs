@@ -17,7 +17,8 @@ partial class Luz {
     internal static string LoopPayload175(Catalog source,string active,string route,string key,Func<string,string,bool> request){
         var shelf=MergeCatalog152(new List<Shortcut>(),source);
         if(route=="library")return LibraryPayload175(shelf,source,active,"[]");
-        if(route=="events")return ActivityPayload173(key=="games"?shelf:null,active,source,null,new string[0]);
+        if(route=="events")return ActivityPayload173(key=="games"?shelf:null,active,source,
+            new{host="Winpollo",active=true,installed=true,probe188=key=="stream188"?"ready":""},new string[0]);
         if((route!="open"&&route!="review127")||active!="")return null;
         if(!HubSelection177(source,route,ref key))return HubServer.ChangedPlayer177;
         Shortcut item;

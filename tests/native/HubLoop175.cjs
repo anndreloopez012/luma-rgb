@@ -64,6 +64,7 @@ async function run(){
     step='registered PWA on the HTTPS fixture';
     await page.waitForFunction(()=>navigator.serviceWorker?.controller!=null);
     check((await post('library')).status===403,'anonymous catalog denied');
+    check((await post('events','stream188')).status===403,'anonymous host probe denied');
     step='QR delivered to temporary window';
     const ticket=await read('pair');
     await page.evaluate(code=>{location.hash=code;},ticket);
@@ -113,6 +114,23 @@ async function run(){
     const launchID=data.apps.find(x=>x.installed).id,ownerKey=data.command179+'.'+launchID;
     check((await post('open',data.command179+'.missing')).status===400,'unknown item refused');
     check((await post('open',launchID)).status===409,'bare game key refused');
+    step='check host on request only';
+    const stream=page.locator('.consoleBar100 [aria-label=Streaming]');
+    await stream.click();
+    const retry=modal.locator('.check188');
+    await retry.click();
+    await score('.stream188 .status188','Disponible para jugar');
+    for(const [width,height] of [[320,568],[568,320],[852,393],[393,852]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+      check(await modal.evaluate(node=>{
+        const r=node.querySelector('.check188').getBoundingClientRect();
+        return node.scrollHeight<=node.clientHeight+1&&node.scrollWidth<=node.clientWidth+1&&r.height>=44&&r.width>=110&&r.left>=0&&r.right<=innerWidth+1;
+      }),'stream sheet responsive geometry '+width);
+      if([320,568,393,852].includes(width))await page.screenshot({path:path.join(__dirname,'../../build/hub-loop/stream188-'+width+'.png')});
+    }
+    await close();
+    pass('explicit streaming check, four mobile sizes, reachable button');
     step='installation review';
     await card('Aurora').click();
     await modal.locator('.review127').click();

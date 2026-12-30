@@ -63,6 +63,41 @@ internal static partial class ClassicRemote {
         }catch(WebException e){if(e.Response!=null)e.Response.Close();return Live185.Unknown;}
         catch{return Live185.Unknown;}
     }
+    static int ServerPort188(Streaming100 service){
+        var catalog=Server();
+        if(String.IsNullOrEmpty(catalog))return 0;
+        string config=Path.Combine(Path.GetDirectoryName(catalog),"sunshine.conf");
+        if(File.Exists(config)&&!Library.LocalFile(config,1<<20))return 0;
+        return Port185(File.Exists(config)?File.ReadAllText(config):"",service.host=="Winpollo"?50489:47989);
+    }
+    // The authenticated activity endpoint only permits an explicit local check.
+    // Never accept a network address, service name or port from the handset.
+    static readonly object gate188=new object();
+    static readonly System.Diagnostics.Stopwatch clock188=System.Diagnostics.Stopwatch.StartNew();
+    static long next188;
+    static string lastHost188="";
+    static Live185 cached188;
+    static string State188(bool active,Live185 state){
+        return !active?"stopped":state==Live185.Available?"ready":state==Live185.Occupied?"busy":"unknown";
+    }
+    internal static object Mobile188(){
+        var service=Streaming100.Read();
+        var status=Live185.Unknown;
+        if(service.active&&Desktop(Edition110.Read())){
+            lock(gate188){
+                if(clock188.ElapsedMilliseconds>=next188||lastHost188!=service.host){
+                    lastHost188=service.host;cached188=Live185.Unknown;
+                    try{
+                        int port=ServerPort188(service);
+                        if(port>0)cached188=Read185("127.0.0.1",port);
+                    }catch(Exception){cached188=Live185.Unknown;}
+                    next188=clock188.ElapsedMilliseconds+3500;
+                }
+                status=cached188;
+            }
+        }
+        return new{service.host,service.installed,service.active,probe188=State188(service.active,status)};
+    }
     internal static string Inspect185(out bool live){
         live=false;
         try{
@@ -70,14 +105,10 @@ internal static partial class ClassicRemote {
             bool local=Desktop(edition);
             string brand,address;int port;Client requested=null;
             if(local){
-                var catalog=Server();
-                if(String.IsNullOrEmpty(catalog))return "Revisa el servicio de streaming y su configuración.";
-                string config=Path.Combine(Path.GetDirectoryName(catalog),"sunshine.conf");
                 var service=Streaming100.Read();
                 if(!service.active)return "Inicia el servidor en este equipo.";
                 brand=service.host;
-                if(File.Exists(config)&&!Library.LocalFile(config,1<<20))return "Revisa el archivo de configuración.";
-                port=Port185(File.Exists(config)?File.ReadAllText(config):"",brand=="Winpollo"?50489:47989);
+                port=ServerPort188(service);
                 address="127.0.0.1";
             }else if(Handheld(edition)){
                 var settings=Settings();
@@ -101,6 +132,8 @@ internal static partial class ClassicRemote {
     static void CheckHost185(Action<bool,string> ok){
         string free="<root status_code=\"200\"><appversion>7.1.431.-1</appversion><state>SUNSHINE_SERVER_FREE</state><currentgame>0</currentgame></root>";
         ok(ServerState185(free)==Live185.Available,"host idle");
+        ok(State188(true,ServerState185(free))=="ready"&&State188(true,ServerState185(free.Replace("FREE","BUSY")))=="busy"&&
+            State188(true,ServerState185("<root/>"))=="unknown"&&State188(false,Live185.Available)=="stopped","mobile host state");
         ok(ServerState185(free.Replace("FREE","BUSY"))==Live185.Occupied,"host busy");
         ok(ServerState185(free.Replace(">0<",">1<"))==Live185.Occupied,"preserve suspended session");
         foreach(var text in new[]{null,"<html/>",free.Replace("200","401"),free.Replace("FREE","UNKNOWN"),

@@ -2556,25 +2556,62 @@ const Suite=(()=>{
   function streamSheet100(){
     if(!can(2)||paused)return;
     const d=consoleSheet100('Streaming');
+    d.classList.add('stream188');
     const hero=node(d,'div','','hero100');
     mark55(hero,16);const info=node(hero,'div');
     const title=node(info,'strong'),detail=node(info,'small');
-    const help=node(d,'p');
+    const state=node(d,'section','','status188');
+    state.setAttribute('aria-live','polite');
+    const badge=node(state,'strong'),hint=node(state,'p');
+    let reading=false,probe='',host='',expiry;
+    const retry=button(d,'Comprobar conexión',async()=>{
+      if(reading||!can(2)||paused||!d.open)return;
+      const version=feedVersion71,session=generation60;
+      clearTimeout(expiry);reading=true;probe='';draw();
+      try{
+        const data=await api('events','stream188',undefined,6500);
+        if(session!==generation60||version!==feedVersion71||paused||!can(2)||!d.open||document.hidden)return;
+        if(!Array.isArray(data?.events))return;
+        readEvents100(data);
+        host=stream100?.host||'';
+        const code=data.stream?.probe188;
+        probe=['ready','busy','unknown'].includes(code)?code:'legacy';
+        expiry=setTimeout(()=>{probe='';if(d.open)draw();},15000);
+      }catch(e){
+        if(d.open&&version===feedVersion71&&!paused&&can(2)){
+          host=stream100?.host||'';probe='failed';
+        }
+      }finally{reading=false;if(d.open)draw();}
+    },'check188');
     const steps=node(d,'ol','','stepsStream100');
-    for(const text of ['Conecta el móvil y la PC a la misma red.','Abre Moonlight y elige la PC. Si te pide un PIN, confírmalo en el servidor de la PC.',available('console')?'Selecciona un juego compartido desde el servidor.':'Selecciona un juego compartido en Moonlight.'])node(steps,'li',text);
-    const retry=button(d,'Comprobar servicio',async()=>{
-      if(polling71)return;
-      lastPoll71=0;await pollFeed71();draw();
-    });
+    for(const text of ['Conecta la PC y el móvil a la misma red.','En Moonlight, elige tu PC y confirma el PIN si aparece.','Elige la biblioteca o un juego compartido.'])node(steps,'li',text);
     function draw(){
       const s=stream100;
-      title.textContent=stale100?'Sin lectura reciente':s?.host||(!s?'Estado no disponible':'Sin servidor detectado');
-      detail.textContent=stale100?'Vuelve a consultar la PC.':s?.active?'Servicio activo · Sin datos sobre la sesión de vídeo':
-        s?.installed?'Servicio detenido':s?'Busca Winpollo, Sunshine o Apollo en la PC.':'Actualiza Luma en la PC para consultar el servicio.';
-      help.textContent=stale100?'':s?.help||'';help.hidden=!help.textContent;
-      steps.hidden=stale100||!s?.active;
+      const unavailable=stale100||paused||!can(2);
+      if(unavailable||host!==s?.host||!s?.active)probe='';
+      const code=unavailable?'stale':reading?'reading':!s?'initial':!s.installed?'missing':!s.active?'stopped':probe||'active';
+      const labels={
+        initial:['Pendiente de lectura','Comprueba la conexión para consultar tu PC.'],
+        active:['Servicio activo','Comprueba si el servidor está libre antes de abrir Moonlight.'],
+        reading:['Consultando la PC…','La partida y los dispositivos vinculados siguen intactos.'],
+        ready:['Disponible para jugar','El servidor respondió y está libre. Puedes abrir Moonlight.'],
+        busy:['Sesión en curso','El servidor está ocupado. Reanuda la sesión desde el cliente que la inició.'],
+        unknown:['Sin respuesta del servidor','El servicio está activo. Revisa el puerto y la configuración en la PC.'],
+        legacy:['Servicio activo','Actualiza Luma en la PC para saber si está disponible.'],
+        missing:['Sin servidor','Configura Winpollo, Sunshine o Apollo en el escritorio.'],
+        stopped:['Servicio detenido','Inicia el servidor en tu PC y vuelve a comprobarlo.'],
+        stale:['Sin conexión reciente','Vuelve a conectar el móvil a Luma.'],
+        failed:['No se pudo comprobar','Revisa la conexión con la PC y vuelve a intentarlo.']
+      };
+      title.textContent=unavailable?'Streaming':s?.host||'Servidor de juegos';
+      detail.textContent='Moonlight · Red local';
+      state.dataset.state=code;
+      badge.textContent=labels[code][0];hint.textContent=labels[code][1];
+      steps.hidden=!['active','ready','legacy'].includes(code);
+      retry.textContent=reading?'Comprobando…':'Comprobar conexión';
       retry.hidden=supported71===false;
     }
+    d.addEventListener('close',()=>clearTimeout(expiry),{once:true});
     d.addEventListener('session100',draw);draw();pollFeed71();
   }
   function consoleBar100(bar,games,apps,showGame){
