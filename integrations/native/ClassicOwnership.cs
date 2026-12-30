@@ -46,7 +46,7 @@ internal static partial class NativeStores160 {
     internal static int ImportLibrary(){
         lock(gate){
             if(!NativeLibrary159.LocalFolder(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\')))throw new IOException();
-            if(File.Exists(archive))throw new IOException("Ya existe una biblioteca de prueba. No se sustituyó.");
+            if(HasSaved189())throw new IOException("Ya existe una biblioteca de prueba. No se sustituyó.");
             var legacy=Path.Combine(local,@"LumaPC\Native159\Stores\library.dat");
             var previous=ReadArchive(legacy);
             var library=ConsoleLibrary80.Read();
@@ -73,6 +73,7 @@ internal static partial class NativeStores160 {
         return owned.Values.OrderBy(t=>t.Key,StringComparer.Ordinal).ToArray();
     }
     internal static bool OwnershipCheck(){
+        if(!CatalogTransfer181.CheckDurable189())throw new InvalidDataException("Store recovery checks failed.");
         if(!CatalogDataChecks173())throw new InvalidDataException("Inconsistent Steam activity metadata");
         if(!CheckXboxCache172())throw new InvalidDataException("Inconsistent local Xbox catalog");
         var entries=new[]{

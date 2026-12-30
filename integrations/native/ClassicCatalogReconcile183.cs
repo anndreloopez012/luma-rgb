@@ -55,7 +55,7 @@ internal static partial class NativeStores160 {
         return new Inventory183{rows=rows.ToArray()};
     }
     internal static Inventory183 InspectInventory183(){
-        bool full=File.Exists(archive);
+        bool full=HasSaved189();
         int seat=Seat185();
         bool portable=HasPortable185(seat);
         if(!full&&!File.Exists(rescued184)&&!portable)return null;

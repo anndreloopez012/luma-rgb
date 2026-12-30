@@ -87,7 +87,14 @@ internal static partial class NativeStores160 {
         return Library160.LocalFolder(path);
     }
     static JavaScriptSerializer Json(){return new JavaScriptSerializer{MaxJsonLength=MaxBytes,RecursionLimit=14};}
-    static Title[] Saved(){return ReadArchive(archive);}
+    static Title[] Saved(){
+#if LUMA_PARITY
+        bool recovered;
+        return Saved189(out recovered);
+#else
+        return ReadArchive(archive);
+#endif
+    }
     static Title[] ReadArchive(string path){
         if(!Library160.LocalFile(path,MaxBytes))return new Title[0];
         byte[] bytes=ProtectedData.Unprotect(File.ReadAllBytes(path),scope,DataProtectionScope.CurrentUser);
@@ -147,7 +154,13 @@ internal static partial class NativeStores160 {
         lock(gate){
             var owned=new Dictionary<string,Title>();
             var present=WithXboxCodes(installed);
+#if LUMA_PARITY
+            bool restored189=false;
+            if(useArchive)foreach(var row in Saved189(out restored189))Add(owned,row);
+            if(useArchive&&publish)Recovered189=restored189;
+#else
             if(useArchive)try{foreach(var row in Saved())Add(owned,row);}catch{if(includeSnapshot)throw;}
+#endif
             var oldArt=new Dictionary<string,ConsoleLibrary80.Entry>();
             if(includeSnapshot){
                 var catalog=ConsoleLibrary80.Read();

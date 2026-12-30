@@ -45,6 +45,14 @@ internal sealed partial class ClassicHost {
         var bytes=ProtectedData.Unprotect(File.ReadAllBytes(path),IndexSalt,DataProtectionScope.CurrentUser);
         var index=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<LocalIndex>(System.Text.Encoding.UTF8.GetString(bytes));
         var items=Read().ToList();
+        // Archived console cards must already be present in the ordinary
+        // library; the lab's labels are only for non-migrated emulator entries.
+        foreach(var row in ClassicArchive.MissingConsoles189()){
+            var found=items.SingleOrDefault(g=>g.id==row.id);
+            if(found==null||found.source!=row.source189||
+                (found.start==null&&(!OfflineConsole189(found)||!ClassicArchive.Info(found)||found.file!=""||found.root!=""||
+                NativeStores160.CanInstall(found))))throw new InvalidDataException("Missing or unsafe offline console entry.");
+        }
         foreach(var row in index.consoles){
             Require(row.id.StartsWith("emu_",StringComparison.Ordinal)&&Library.Emu.Token(row.id.Substring(4)),"console identity");
             if(items.Any(g=>g.id==row.id))continue;
@@ -54,6 +62,27 @@ internal sealed partial class ClassicHost {
         var entries=items.ToArray();
         Require(Fingerprint(entries)==index.digest,"catalog missing or changed after transfer");
         return entries;
+    }
+    // Temporarily deny reads of the test copy. A normal rescan must use
+    // Luma's redundant protected index and recover its primary on the next read.
+    // Never lock, rename or modify a catalogue in the user's installation.
+    static void RepeatScan189(Library.Entry[] expected){
+        if(!CatalogTransfer181.SecondaryAvailable189(Home))return;
+        var root=new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+        Guid key;
+        Require(root.Parent!=null&&root.Parent.Name=="laboratorio"&&root.Parent.Parent!=null&&root.Parent.Parent.Name=="build"&&
+            root.Name.StartsWith("luma-test-",StringComparison.Ordinal)&&Guid.TryParseExact(root.Name.Substring(10),"N",out key)&&
+            Path.GetFullPath(Home).TrimEnd('\\')==Path.Combine(root.FullName,"Preview")&&
+            !NativeStores160.Recovered189,"unexpected catalog probe scope");
+        var file=Path.Combine(Home,"Stores","library.dat");
+        string previous=Fingerprint(expected);
+        using(new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.None)){
+            var rescued=Recover();
+            Require(NativeStores160.Recovered189&&Fingerprint(rescued)==previous,"store fallback rescan");
+        }
+        var restored=Recover();
+        Require(!NativeStores160.Recovered189&&Fingerprint(restored)==previous,"primary store rescan");
+        Console.WriteLine("PASS protected catalogue, exclusive lock fallback and unlock on rescan, {0} unchanged titles.",restored.Length);
     }
     static int LibraryRecovery(bool restart){
         Require(LabDesktop()&&Library.LocalFolder(Home),"private catalog lab");
@@ -65,6 +94,7 @@ internal sealed partial class ClassicHost {
         ClassicArchive.Load();
         var entries=Recover();
         CatalogTransfer181.TestRuntime187(entries);
+        RepeatScan189(entries);
         Require(entries.Length>0&&entries.All(x=>!String.IsNullOrEmpty(x.id))&&
             entries.Select(x=>x.id).Distinct(StringComparer.Ordinal).Count()==entries.Length,"unique game IDs");
         using(var host=new ClassicHost(true)){

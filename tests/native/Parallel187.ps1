@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][ValidatePattern('\A[a-f0-9]{12}\z')][string]$Candidate,
     [Parameter(Mandatory)][ValidatePattern('\A[a-f0-9]{64}\z')][string]$ManifestSHA256,
     [Parameter(Mandatory)][string]$File,
-    [ValidatePattern('\A[a-zA-Z0-9_-]{1,32}\z')][string]$Label='187'
+    [ValidatePattern('\A[a-zA-Z0-9_-]{1,32}\z')][string]$Label='187',
+    [ValidateRange(0,50000)][int]$ExpectedTitles=0
 )
 $ErrorActionPreference='Stop'
 if(!$IsWindows -or ![Environment]::Is64BitProcess){throw 'Windows x64 required.'}
@@ -56,6 +57,7 @@ try{
     if($LASTEXITCODE){throw 'The preview did not reach a usable window on the private desktop.'}
     $observed=[int](Get-Content -LiteralPath "$lab\observed187.txt" -Raw)
     if($observed -lt 1){throw 'Empty preview.'}
+    if($ExpectedTitles -and $observed -ne $ExpectedTitles){throw "Expected $ExpectedTitles cards with no emulator module, got $observed."}
     Write-Host "PASS visible WPF preview, titles=$observed, no Playnite module."
 }finally{Pop-Location}
 foreach($name in 'Expected187.cs','DesktopLab.exe','observed187.txt','report.log'){
@@ -68,6 +70,10 @@ Luma 16.0 · Vista previa independiente de tu biblioteca
 Abre «Luma nativa». Las flechas y el mando cambian de juego. A o Intro abre
 la ficha, X juega o muestra la instalación. B vuelve. Alt + F4 cierra la
 biblioteca cuando no hay una instalación ni una partida pendiente.
+
+Si falta una unidad o un emulador, la ficha muestra «Sin conexión».
+Conecta la unidad, abre la ficha y pulsa «Reintentar». El juego solo se
+inicia después de que el motor valide sus archivos y elijas «Jugar».
 
 La copia local de biblioteca, historial y perfiles está en Motor\Preview.
 Usa la misma cuenta de Windows y conserva la carpeta completa en su sitio.

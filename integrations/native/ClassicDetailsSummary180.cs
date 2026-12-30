@@ -18,7 +18,11 @@ internal sealed partial class ClassicDetails {
         var facts=(StackPanel)panel.FindName("facts");
         var stats=(StackPanel)panel.FindName("activity180");
         var synopsis=(StackPanel)panel.FindName("synopsis");
-        if(meta!=null&&!String.IsNullOrWhiteSpace(meta.description))
+        if(ClassicHost.OfflineConsole189(game)){
+            ((TextBlock)synopsis.Children[0]).Text="Juego sin conexión";
+            ((TextBlock)panel.FindName("PART_HtmlDescription")).Text="Conecta la unidad o revisa el juego en Emuladores y pulsa Reintentar. Tu historial se conserva."+
+                (meta!=null&&!String.IsNullOrWhiteSpace(meta.description)?"\n\n"+meta.description:"");
+        }else if(meta!=null&&!String.IsNullOrWhiteSpace(meta.description))
             ((TextBlock)panel.FindName("PART_HtmlDescription")).Text=meta.description;
         else if(ClassicArchive.Info(game)){
             ((TextBlock)synopsis.Children[0]).Text="Información de la herramienta";

@@ -39,7 +39,7 @@ const heading = markup.slice(bar,title)
   .replace('Source="{Binding LibraryPlugin.LibraryIcon}"','x:Name="storeIcon" Source="{Binding Brand}"')
   .replace('{Binding Source.Name,','{Binding Store,')
   .replace(/<DataTrigger Binding="\{Binding Is(?:Running|Installing|Uninstalling|Launching)\}"[^>]*>.*?<\/DataTrigger>/g,'')
-  .replace('</Style.Triggers>','<DataTrigger Binding="{Binding IsTool}" Value="True"><Setter Property="Text" Value="Herramienta"/></DataTrigger></Style.Triggers>');
+  .replace('</Style.Triggers>','<DataTrigger Binding="{Binding IsTool}" Value="True"><Setter Property="Text" Value="Herramienta"/></DataTrigger><DataTrigger Binding="{Binding IsOfflineConsole}" Value="True"><Setter Property="Text" Value="Sin conexión"/></DataTrigger></Style.Triggers>');
 const headline = markup.slice(title,summary)
   .replace('Text="{Binding Game.Genres[0].Name,','x:Name="genre" Text="{Binding Genre,')
   .replace('Text="{Binding ReleaseYear,','x:Name="year" Text="{Binding ReleaseYear,')
@@ -51,7 +51,7 @@ const hero = markup.slice(frame,sky)+markup.slice(poster,bar).replace('Source="{
   heading+'</Button>'+headline;
 if (['DetailsBack','storeIcon','statusLabel','headline','heart','genre','year','title','logoArt','posterWide'].some(n=>hero.split('x:Name="'+n+'"').length!==2)||
     (hero.match(/<RowDefinition /g)||[]).length!==2||!hero.includes('<RowDefinition Height="106"/>')||
-    /ButtonEx|InputHint|FadeImage|Playnite|LibraryPlugin|DynamicResource|StaticResource|\{Binding (?!(?:IsTool|IsInstalled|Store|Brand|Foreground|DisplayName|Genre|ReleaseYear)[,}])/i.test(hero))
+    /ButtonEx|InputHint|FadeImage|Playnite|LibraryPlugin|DynamicResource|StaticResource|\{Binding (?!(?:IsTool|IsOfflineConsole|IsInstalled|Store|Brand|Foreground|DisplayName|Genre|ReleaseYear)[,}])/i.test(hero))
   throw Error('Unexpected GameDetails header dependency');
 // The native reader supplies plain text and already formatted fields. Never
 // embed the former HTML component, user markup or a store-specific converter.

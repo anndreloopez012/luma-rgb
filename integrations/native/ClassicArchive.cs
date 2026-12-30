@@ -13,6 +13,7 @@ using Library=NativeLibrary159;
 internal static class ClassicArchive {
     public sealed class Record {
         public string id,name,previous;
+        public string source189,token189;
         public int total,unlocked;
     }
     static readonly string Root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Preview","Art");
@@ -35,7 +36,7 @@ internal static class ClassicArchive {
         string key=g.source=="Xbox"?NativeStores160.KeyOf("Xbox",(g.token??"").Split('!')[0]):"";
         return records.ContainsKey(key)?ArtFile(key):ArtFile("guid_"+g.guid);
     }
-    internal static bool Info(Game g){return g!=null&&(g.id.StartsWith("utility_",StringComparison.Ordinal)||NativeStores160.IsEpicExtra178(g));}
+    internal static bool Info(Game g){return g!=null&&(g.id.StartsWith("utility_",StringComparison.Ordinal)||ClassicHost.OfflineConsole189(g)||NativeStores160.IsEpicExtra178(g));}
     internal static string Progress(Game g){
         Record row;
         return records.TryGetValue(g.id,out row)&&row.total>0&&row.total<=100000&&row.unlocked<=row.total?
@@ -83,6 +84,18 @@ internal static class ClassicArchive {
         Console.WriteLine("Retained Luma index: exact identities and profile GUIDs={0}/{1}, missing or ambiguous={2}, local artwork references={3}.",
             matched.Count,records.Count,records.Count-matched.Count,files.Length==0?"unavailable":covers+"/"+files.Length);
         return matched.Count==records.Count&&files.Length==covers;
+    }
+    // A card is not a registered emulator. Its label comes from the canonical
+    // console ID even on older imports. Never recover a launch path or a command.
+    internal static IEnumerable<Record> MissingConsoles189(){
+        foreach(var row in records.Values){
+            if(!row.id.StartsWith("emu_",StringComparison.Ordinal))continue;
+            string platform=Library.Emu.Platform189(row.id.Substring(4));
+            if(platform==""||String.IsNullOrWhiteSpace(row.name)||
+                !String.Equals(row.previous,Library.EmulatorGuid159(row.id).ToString("D"),StringComparison.OrdinalIgnoreCase))continue;
+            yield return new Record{id=row.id,name=row.name,previous=row.previous,source189=platform,
+                total=row.total,unlocked=row.unlocked};
+        }
     }
     internal static IEnumerable<Game> Tools(){
         foreach(string app in tools){

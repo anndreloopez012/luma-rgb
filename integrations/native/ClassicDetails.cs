@@ -327,6 +327,7 @@ internal sealed partial class ClassicDetails {
     }
     void DockSelect(int n){
         current.at=n;
+        if(n==0&&ClassicHost.OfflineConsole189(game)){Choose("rescan-console");return;}
         if(n==0&&ClassicArchive.Info(game)){Go("options");return;}
         if(n==0&&Installed){Choose("play");return;}
         Go(n==0?"install":n==1?"awards":"options");
@@ -438,7 +439,7 @@ internal sealed partial class ClassicDetails {
         body.Children.Add(hero);
         hero.DataContext=new {
             Store=game.source,Brand=new DrawingImage(new GeometryDrawing(ColorOf(0xeaf6ff),null,ClassicRail.Brand(game.source))),
-            IsInstalled=Installed,IsTool=ClassicArchive.Info(game),
+            IsInstalled=Installed,IsTool=ClassicArchive.Info(game),IsOfflineConsole=ClassicHost.OfflineConsole189(game),
             Genre=meta==null||String.IsNullOrWhiteSpace(meta.genre)?"Juego":meta.genre,
             ReleaseYear=meta==null?null:meta.year,DisplayName=game.name
         };
@@ -526,7 +527,7 @@ internal sealed partial class ClassicDetails {
         for(int i=0;i<names.Length;i++){
             int n=i;
             var button=dockButtons[i]=(Button)dock.FindName(names[i]);
-            if(i==0)button.Content=tool?"Herramienta":Installed?"Jugar":"Instalar";
+            if(i==0)button.Content=ClassicHost.OfflineConsole189(game)?"Reintentar":tool?"Herramienta":Installed?"Jugar":"Instalar";
             System.Windows.Automation.AutomationProperties.SetName(button,(string)button.Content);
             button.Click+=delegate{DockSelect(n);};
         }

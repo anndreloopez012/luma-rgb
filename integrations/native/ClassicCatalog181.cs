@@ -72,6 +72,7 @@ public static partial class CatalogTransfer181 {
         public int version=1;
         public Dictionary<string,string> hashes=new Dictionary<string,string>();
         public int facts187,walls187;
+        public bool recovery189;
         public int rows,stores,history,recent,favorites,images,seats,missing,emulators,awardFiles,objectives,skipped,clientLists184;
     }
     static void Need(bool valid,string message){
@@ -258,7 +259,7 @@ public static partial class CatalogTransfer181 {
         var keys=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         var covers=new List<ClassicArchive.Record>();
         var games=new List<NativeStores160.Title>();
-        var manifest=new Manifest{rows=rows.Length};
+        var manifest=new Manifest{rows=rows.Length,recovery189=true};
         string allowed=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"Playnite\library\files");
         Directory.CreateDirectory(Path.Combine(target,"Art"));
         Directory.CreateDirectory(Path.Combine(target,"Stores"));
@@ -285,7 +286,8 @@ public static partial class CatalogTransfer181 {
         foreach(var row in rows){
             Need(!HasPath(row.name)&&!HasPath(row.source),"Unexpected path in game metadata.");
             string key=NativeStores160.KeyOf(row.source,row.storeId);
-            if(key!="")games.Add(new NativeStores160.Title(row.source,row.storeId,row.name));
+            bool product=key!="";
+            if(product)games.Add(new NativeStores160.Title(row.source,row.storeId,row.name));
             else if(row.source=="Steam"&&Tools.Contains(row.storeId))key="utility_"+row.storeId;
             else if(consoles.TryGetValue(row.id,out key))manifest.emulators++;
             else throw new InvalidDataException("Unresolved product or emulator. Check the catalogue before removal.");
@@ -293,7 +295,9 @@ public static partial class CatalogTransfer181 {
             keys.Add(row.id,key);
             int known;
             if(!totals.TryGetValue(row.id,out known))known=row.total;
-            covers.Add(new ClassicArchive.Record{id=key,previous=row.id,name=row.name,total=known,unlocked=row.unlocked});
+            covers.Add(new ClassicArchive.Record{id=key,previous=row.id,name=row.name,total=known,unlocked=row.unlocked,
+                source189=product?row.source:key.StartsWith("emu_",StringComparison.Ordinal)?Lib181.Emu.Platform189(key.Substring(4)):null,
+                token189=product?row.storeId:null});
             if(NativeStores160.KeyOf(row.source,row.storeId)!="")
                 Awards181(awards,target,key,row.id,row.source,row.storeId,known,row.unlocked,manifest,ref awardBudget);
             if(clients!=null&&!manifest.hashes.ContainsKey(BadgePath(key))){
@@ -354,6 +358,7 @@ public static partial class CatalogTransfer181 {
         Need(names.Contains(Art)&&names.Contains(Stores)&&names.Contains("players.json")&&names.Contains("player-1.json"),"Missing index.");
         var rows=Open<ClassicArchive.Record[]>(Path.Combine(dir,Art),"Luma.Classic.Art.1",8*MB);
         var games=Open<NativeStores160.Title[]>(Path.Combine(dir,Stores),"Luma.Stores.160",16*MB);
+        if(manifest.recovery189)Need(MatchProducts189(Secondary189(rows,manifest.stores),games),"Inconsistent store recovery copy.");
         var ids=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var guids=new HashSet<Guid>();
         int images=0,awardFiles=0,objectives=0,clientLists=0;

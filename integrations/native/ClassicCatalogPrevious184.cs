@@ -72,7 +72,7 @@ internal static partial class NativeStores160 {
         return plan;
     }
     internal static Previous184 ReviewPrevious184(){
-        if(File.Exists(archive))return new Previous184{full=true};
+        if(HasSaved189())return new Previous184{full=true};
         if(File.Exists(rescued184))return new Previous184{exists=true,cards=ReadPrevious184(rescued184)};
         var prior=ReadArchive(Path.Combine(local,@"LumaPC\Native159\Stores\library.dat"));
         var extra=new Title[0];
@@ -96,7 +96,7 @@ internal static partial class NativeStores160 {
     }
     internal static bool ConfirmPrevious184(Previous184 plan){
         lock(gate){
-            if(plan==null||plan.full||plan.exists||plan.cards.Length==0||File.Exists(archive)||File.Exists(rescued184))return false;
+            if(plan==null||plan.full||plan.exists||plan.cards.Length==0||HasSaved189()||File.Exists(rescued184))return false;
             var cards=Clean184(plan.cards);
             if(!Ensure(Path.GetDirectoryName(home))||!Ensure(home))return false;
             var tmp=Path.Combine(home,Guid.NewGuid().ToString("N")+".tmp");
@@ -105,7 +105,7 @@ internal static partial class NativeStores160 {
                 var bytes=ProtectedData.Protect(Encoding.UTF8.GetBytes(text),purpose184,DataProtectionScope.CurrentUser);
                 if(bytes.Length>MaxBytes)return false;
                 using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){f.Write(bytes,0,bytes.Length);f.Flush(true);}
-                if(Json().Serialize(ReadPrevious184(tmp))!=text||File.Exists(archive))return false;
+                if(Json().Serialize(ReadPrevious184(tmp))!=text||HasSaved189())return false;
                 File.Move(tmp,rescued184);
                 return true;
             }finally{if(File.Exists(tmp))File.Delete(tmp);}
@@ -113,7 +113,7 @@ internal static partial class NativeStores160 {
     }
     static void AddPrevious184(Dictionary<string,Title> cards,HashSet<string> installed,string store){
         // A full migration always wins. Keep discovery and manual lists intact.
-        if(File.Exists(archive)||!File.Exists(rescued184))return;
+        if(HasSaved189()||!File.Exists(rescued184))return;
         try{
             var imported=ReadPrevious184(rescued184).Where(g=>store==null||g.source==store).ToArray();
             var seen=new HashSet<string>(installed,StringComparer.Ordinal);seen.UnionWith(cards.Keys);

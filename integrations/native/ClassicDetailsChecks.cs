@@ -313,6 +313,26 @@ internal sealed partial class ClassicDetails {
         }
         verify(view.current.at==0&&view.scroll.VerticalOffset==0&&view.trail.Count==0,"nueva ficha sin estado residual");
         view.Input(Keys.Escape);
+        string id189="emu_switch_"+new string('1',24);
+        var archived189=new ClassicArchive.Record{id=id189,name="Juego de prueba",source189="Nintendo Switch",
+            previous=NativeLibrary159.EmulatorGuid159(id189).ToString("D")};
+        var records189=new[]{archived189,archived189,null,
+            new ClassicArchive.Record{id=id189+"x",name="Otro",previous=archived189.previous},
+            new ClassicArchive.Record{id="emu_switch_"+new string('2',24),name="Sin validar",previous=archived189.previous}};
+        var offline189=ClassicHost.KeepConsoleCards189(new Game[0],records189).Single();
+        verify(offline189.id==id189&&offline189.source=="Nintendo Switch"&&offline189.guid==archived189.previous&&
+            ClassicHost.OfflineConsole189(offline189)&&ClassicArchive.Info(offline189)&&new ClassicRail.Card(offline189).InformationOnly,
+            "consola sin unidad · conserva identidad, sin descarga ni ejecución");
+        view.Open(offline189,"install",order);layout();
+        verify(view.current.page=="game"&&view.dockButtons[0].Content.ToString()=="Reintentar","consola desconectada con reintento");
+        view.Input(Keys.Enter);verify(last=="rescan-console","reintento con mando sin instalación");
+        view.Close();
+        var live189=new Game(id189,offline189.name,offline189.source,"","",()=>{throw new InvalidOperationException("launch");});
+        var after189=ClassicHost.KeepConsoleCards189(new[]{live189},records189).Single();
+        verify(after189==live189&&!ClassicArchive.Info(after189),"consola reconectada · una ficha jugable");
+        view.Open(after189,"game",order);layout();
+        verify(view.dockButtons[0].Content.ToString()=="Jugar","consola disponible");
+        view.Close();
         verify(ClassicMetadata.Plain("Texto<br/> &amp; <i>ejemplo</i>").Contains("& ejemplo"),"texto de tienda sin HTML");
     }
 }

@@ -126,10 +126,32 @@ internal sealed partial class ClassicHost:IDisposable {
     }
     static bool Pc(Game game){return new[]{"Steam","Epic","GOG","Local","Xbox"}.Contains(game.source);}
     internal static string Platform(Game game){return ClassicRemote.Streamed(game)?ClassicRemote.Platform:Pc(game)?"PC (Windows)":game.source;}
+    internal static bool OfflineConsole189(Game game){
+        return ClassicRemote.Emulator(game)&&game.start==null;
+    }
+    // An archived console identity can display art and history. Only Emu.Append,
+    // after validating the module, engine and file, may attach a launch action.
+    internal static Game[] KeepConsoleCards189(IEnumerable<Game> scanned,IEnumerable<ClassicArchive.Record> archive){
+        var unique=new HashSet<string>(StringComparer.Ordinal);
+        var rows=scanned.Where(g=>unique.Add(g.id)).ToList();
+        foreach(var record in archive){
+            if(record==null||String.IsNullOrWhiteSpace(record.name)||String.IsNullOrEmpty(record.id)||
+                !record.id.StartsWith("emu_",StringComparison.Ordinal)||!NativeLibrary159.Emu.Token(record.id.Substring(4))||
+                !String.Equals(record.previous,NativeLibrary159.EmulatorGuid159(record.id).ToString("D"),StringComparison.OrdinalIgnoreCase)||
+                !unique.Add(record.id))continue;
+            string platform=NativeLibrary159.Emu.Platform189(record.id.Substring(4));
+            var shell=new Game(record.id,record.name,platform,"","",null){guid=record.previous};
+            var cover=ClassicArchive.Art(shell);
+            if(!String.IsNullOrEmpty(cover)&&NativeLibrary159.LocalFile(cover,24<<20))
+                shell=new Game(record.id,record.name,platform,cover,"",null){guid=record.previous};
+            rows.Add(shell);
+        }
+        return rows.ToArray();
+    }
     static Game[] Read(){
         var local=NativeLibrary159.Read();
         var remote=NativeStores160.Read(local,false);
-        return local.Concat(remote).Concat(ClassicRemote.Read()).Concat(ClassicArchive.Tools()).GroupBy(g=>g.id).Select(g=>g.First()).ToArray();
+        return KeepConsoleCards189(local.Concat(remote).Concat(ClassicRemote.Read()).Concat(ClassicArchive.Tools()),ClassicArchive.MissingConsoles189());
     }
     internal static Luz.NativeOrder159 TrayOrder(){
         int seat=0;
@@ -169,7 +191,8 @@ internal sealed partial class ClassicHost:IDisposable {
     void CatalogStatus(string status){
         System.Windows.Automation.AutomationProperties.SetItemStatus(Part<Button>("Downloads"),status);
     }
-    async void Refresh(){
+    void Refresh(){RefreshLibrary189(null);}
+    async void RefreshLibrary189(string rescan){
         if(test||loading)return;
         loading=true;CatalogStatus("Actualizando");Announce("Actualizando la biblioteca…");
         try{
@@ -188,7 +211,11 @@ internal sealed partial class ClassicHost:IDisposable {
                 grid.ReplaceEntries(gridSet,gridId);
             }
             CatalogStatus("Juegos disponibles: "+games.Length);
-            if(resume==null||playing179!=resume)Announce(games.Length+" juegos en la biblioteca");
+            if(rescan!=null){
+                bool available=games.Any(g=>g.id==rescan&&g.start!=null);
+                Announce(available?"Juego disponible. Pulsa X para jugar.":"Comprueba la unidad y la ruta en Emuladores.");
+            }else if(NativeStores160.Recovered189)Announce("Catálogo recuperado de la copia de seguridad de Luma.");
+            else if(resume==null||playing179!=resume)Announce(games.Length+" juegos en la biblioteca");
         }catch{if(!disposed)CatalogStatus("Error al leer el catálogo");Announce("No se pudo completar la lectura de las tiendas.");}
         finally{loading=false;}
     }
@@ -279,7 +306,7 @@ internal sealed partial class ClassicHost:IDisposable {
         surface.Resources["LumaAchievementSummary"]=badge.Length==0?"":badge+" logros";
         surface.Resources["LumaAchievementProgress"]=(double)Math.Max(0,Math.Min(100,percent));
         surface.DataContext=new {Count=visible.Length,SelectedGame=g==null?null:new {
-            Library=g.source,DisplayName=g.name,Favorite=order.favorites.Contains(g.id),Platform=Platform(g),
+            Library=g.source,DisplayName=g.name,Favorite=order.favorites.Contains(g.id),Platform=Platform(g)+(OfflineConsole189(g)?"   ·   Sin conexión":""),
             Genre=genre,Year=year,Playtime=seconds,Duration=seconds>=3600?seconds/3600+" h "+seconds/60%60+" min":Math.Max(1,seconds/60)+" min",LastActivity=Last(g)
         }};
     }
@@ -373,6 +400,9 @@ internal sealed partial class ClassicHost:IDisposable {
         lastAction=action;
         if(game==null&&action!="friends")return;
         if(action=="favorite"){Favorite(game);return;}
+        if(action=="rescan-console"&&OfflineConsole189(game)){
+            details.Close();Return();RefreshLibrary189(game.id);return;
+        }
         if(action=="previous"||action=="next"){
             var set=grid.Active?gridSet:visible;
             // A library refresh may replace the object while details are open.
