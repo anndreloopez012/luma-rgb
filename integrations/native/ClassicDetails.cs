@@ -27,6 +27,11 @@ internal sealed partial class ClassicDetails {
         internal string page;
         internal int at,filter;
         internal double top;
+        // Opaque, account-scoped key. Never use a name or the row number
+        // to re-enter a person's card after a fresh presence snapshot.
+        internal string friend188="",returnKey188="";
+        internal uint owner188;
+        internal int voice188;
     }
     Place current;
     Game game;
@@ -94,7 +99,13 @@ internal sealed partial class ClassicDetails {
     }
     void Back(){
         if(current.page=="article"){guidePage=null;article=headline="";guideHeadings.Clear();}
-        if(trail.Count>0){Show(trail.Pop());return;}
+        if(trail.Count>0){
+            var prior=trail.Pop();
+            if(prior.page=="friends")listFor=null;
+            Show(prior);
+            if(prior.page=="friends")RestoreContact188(prior);
+            return;
+        }
         Close();if(back!=null)back();
     }
     void Choose(string action){
@@ -176,7 +187,7 @@ internal sealed partial class ClassicDetails {
                 if(ticket!=epoch)return;
                 awards=data;
             }else if(page=="friends"&&social==null){
-                var data=await Task.Run(()=>NativeCommunity160.Social(),token);
+                var data=storeProgress177?await Task.Run(()=>NativeCommunity160.Social(),token):GuestSocial188();
                 if(ticket!=epoch)return;
                 social=data;
             }else if(page=="install"&&installStatus==""){
@@ -284,8 +295,9 @@ internal sealed partial class ClassicDetails {
         if(k==Keys.F7)k=Keys.Up;
         if(k==Keys.F9)k=Keys.Down;
         var place=current;
-        if(k==Keys.Y&&place.page=="friends"&&place.filter!=3){
-            place.filter=3;place.at=0;notice="";Draw(false);return;
+        if(place.page=="friends"){
+            if(invoking||!storeProgress177&&k!=Keys.Enter&&k!=Keys.Space||place.voice188!=0&&(k==Keys.X||k==Keys.Y))return;
+            if(k==Keys.Y&&place.filter!=3){OpenGroups188();return;}
         }
         if(k==Keys.Y&&place.page!="game"){
             if(place.page=="awards")awards=null;

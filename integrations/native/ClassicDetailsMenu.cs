@@ -75,7 +75,8 @@ internal sealed partial class ClassicDetails {
                 bool friends=current.page=="friends";
                 var payload=friends?social:awards;
                 if(payload==null)break;
-                if(friends&&(current.filter==0||current.filter==3)&&
+                if(friends&&SocialRows188(payload))break;
+                if(friends&&current.filter==3&&
                     (payload.items.Any(i=>i.action=="update.steam")||activity!=null&&activity.On)){
                     bool watching=activity!=null&&activity.On;
                     RowFor(0xe7ed,watching?"Desactivar avisos de Steam":"Avisarme cuando alguien se conecte",
@@ -102,6 +103,10 @@ internal sealed partial class ClassicDetails {
                     }
                     RowFor(friends?0xe77b:command?0xe8a7:item.unlocked?0xe7c1:0xe72e,item.title,item.detail,
                         command?(Action)(()=>Run(item)):()=>Go("medal"),item);
+                    if(friends&&current.filter==3&&item.action=="discord"){
+                        RowFor(0xe720,"Micrófono de Discord","Silenciar o activar el micrófono de tu llamada.",()=>VoiceConfirm188(1));
+                        RowFor(0xe7f5,"Audio de voz de Discord","Silenciar o recuperar el audio de tu llamada.",()=>VoiceConfirm188(2));
+                    }
                 }
                 break;
         }
@@ -118,7 +123,11 @@ internal sealed partial class ClassicDetails {
             if(k==Keys.Enter||k==Keys.Space)Back();
             return;
         }
+        if(k==Keys.X&&InContact188)return;
         if(k==Keys.X&&(current.page=="awards"||current.page=="friends")){
+            if(current.page=="friends"&&current.filter==3&&trail.Count>0&&trail.Peek().page=="friends"){
+                Back();return;
+            }
             current.filter=(current.filter+1)%(current.page=="awards"?3:5);
             current.at=0;notice="";Draw(false);return;
         }
@@ -186,7 +195,7 @@ internal sealed partial class ClassicDetails {
             switch(current.page){
                 case "awards":return "Logros";
                 case "guides":return "Guías";
-                case "friends":return "Amigos y Discord";
+                case "friends":return current.voice188!=0?"Voz de Discord":InContact188?"Actividad de tu amigo":current.filter==3?"Invitaciones y grupos":"Amigos y Discord";
                 case "install":return "Instalar";
                 case "confirm":case "xbox":return "Confirmar instalación";
                 default:return "Opciones del juego";
@@ -197,7 +206,7 @@ internal sealed partial class ClassicDetails {
         get{
             if(notice!="")return notice;
             switch(current.page){
-                case "friends":return social==null?"Leyendo contactos…":current.filter==0?social.summary:new[]{"","En partida","Conectados","Invitaciones, contactos y ajustes","Actividad de esta sesión   ·   A para abrir el chat"}[current.filter];
+                case "friends":return SocialSubtitle188();
                 case "awards":return awards==null?"Consultando el progreso local…":awards.summary+"    /    "+new[]{"Todos","Pendientes","Conseguidos"}[current.filter];
                 case "guides":return guides==null?"Consultando Steam Community…":"Steam Community   ·   "+guides.Length+" guías";
                 case "options":return game.name;
@@ -219,7 +228,9 @@ internal sealed partial class ClassicDetails {
         bool personal=page=="friends";
         var selected=rows.Count>0?rows[current.at]:null;
         var item=selected==null?null:selected.item;
-        if(!personal&&item!=null&&item.action==""){
+        if(personal){
+            ContactHero188(inner,InContact188?SelectedContact188():item);
+        }else if(item!=null&&item.action==""){
             At(inner,TileImage(item,185,true),67,102,185,185);
             At(inner,Label(item.hidden?"LOGRO OCULTO":item.unlocked?"CONSEGUIDO":"LOGRO",22,item.unlocked?Gold:Ice,true),65,340,520,40);
             var title=Label(item.title,41,Paper,true,true);title.MaxWidth=522;
@@ -227,19 +238,13 @@ internal sealed partial class ClassicDetails {
             var note=Label(item.detail,27,Muted,false,true);note.MaxWidth=521;
             At(inner,new Viewbox{Child=note,StretchDirection=StretchDirection.DownOnly},63,546,519,276);
         }else{
-            if(personal){
-                if(item!=null&&item.action=="steam.chat")At(inner,TileImage(item,212,false),215,195,212,212);
-                else At(inner,Glyph(0xe716,138,Mint),142,184,350,246);
-                At(inner,Label(item!=null&&item.action=="steam.chat"?"STEAM    /    AMIGOS":"COMUNIDAD",24,Mint,true),61,525,519,42);
-            }else{
-                if(cover!=null)At(inner,Photo(cover,Stretch.Uniform),127,66,390,450);
-                else if(logo!=null)At(inner,Photo(logo,Stretch.Uniform),73,99,495,352);
-                else At(inner,Glyph(0xe7fc,122,Ice),123,140,390,279);
-                At(inner,Label(game.source.ToUpperInvariant(),24,Mint,true),61,558,519,42);
-            }
-            var label=Label(personal?(item!=null&&item.action=="steam.chat"?item.title:"Amigos y actividad"):game.name,40,Paper,true,true);label.MaxWidth=516;
+            if(cover!=null)At(inner,Photo(cover,Stretch.Uniform),127,66,390,450);
+            else if(logo!=null)At(inner,Photo(logo,Stretch.Uniform),73,99,495,352);
+            else At(inner,Glyph(0xe7fc,122,Ice),123,140,390,279);
+            At(inner,Label(game.source.ToUpperInvariant(),24,Mint,true),61,558,519,42);
+            var label=Label(game.name,40,Paper,true,true);label.MaxWidth=516;
             At(inner,new Viewbox{Child=label,StretchDirection=StretchDirection.DownOnly},59,615,518,128);
-            var msg=personal?(item!=null&&item.action=="steam.chat"?item.detail:"Confirma las invitaciones en la plataforma que elijas."):page=="guides"?"Lee las guías sin salir de la biblioteca.":Installed?"Instalado":"Sin instalar";
+            var msg=page=="guides"?"Lee las guías sin salir de la biblioteca.":Installed?"Instalado":"Sin instalar";
             At(inner,Label(msg,23,Muted,false,true),61,751,516,100);
         }
         At(parent,Label(Heading,48,Paper,true),821,107,835,73);
@@ -276,7 +281,8 @@ internal sealed partial class ClassicDetails {
             At(parent,Label(msg,29,Muted,true,true),827,432,890,133);
         }
         bool feed=page=="awards"||page=="friends";
-        var keys=Hints(feed?"X":"","Filtrar",feed||page=="guides"?"Y":"",page=="friends"&&current.filter!=3?"Grupos":"Actualizar",selected!=null&&selected.run!=null?"A":"","Elegir","B","Volver");
+        bool filter=feed&&!InContact188&&(!personal||storeProgress177)&&!(personal&&current.filter==3&&trail.Count>0&&trail.Peek().page=="friends");
+        var keys=Hints(filter?"X":"","Filtrar",feed&&current.voice188==0&&(!personal||storeProgress177)||page=="guides"?"Y":"",personal&&current.filter!=3?"Grupos":"Actualizar",selected!=null&&selected.run!=null?"A":"","Elegir","B","Volver");
         At(parent,keys,824,916,716,60);
         if(rows.Count>0){
             var count=At(parent,Label((current.at+1)+"   /   "+rows.Count,22,Muted,true),1530,917,230,58);

@@ -51,6 +51,54 @@ internal sealed partial class ClassicDetails {
         }finally{view.Close();}
     }
 
+    static void CheckSocial188(ClassicDetails view,Luz.NativeOrder159 order,Action layout,Action<bool,string> verify){
+        uint account=1;
+        string first=NativeCommunity160.FriendId("52",account),next=NativeCommunity160.FriendId("77",account);
+        string key=NativeCommunity160.SocialKey186(account,next);
+        var known=new[]{new NativeCommunity160.Friend{id=first},new NativeCommunity160.Friend{id=next}};
+        verify(NativeCommunity160.ResolveContact188(account,key,known)==next&&
+            NativeCommunity160.ResolveContact188(2,key,known)==""&&
+            NativeCommunity160.ResolveContact188(account,key,known.Take(1).ToArray())==""&&
+            NativeCommunity160.ResolveContact188(account,key,known.Concat(known).ToArray())==""&&
+            NativeCommunity160.ResolveContact188(account,NativeCommunity160.SocialKey186(account,"bad"),new[]{new NativeCommunity160.Friend{id="bad"}})=="",
+            "disponibilidad de contacto por cuenta, pertenencia e identidad");
+        Func<string> never=()=>{throw new InvalidOperationException("La prueba no debe activar clientes");};
+        var one=new Award{title="Mismo alias",id=NativeCommunity160.SocialKey186(account,first),action="steam.chat",perform=never};
+        var two=new Award{title="Mismo alias",id=key,action="steam.chat",online=true,ingame=true,
+            detail="Steam   ·   Jugando a Prueba   ·   Abrir chat",perform=never};
+        var panel=new Award{title="Invitar o unirse en Steam",action="steam.friends",perform=never};
+        var refresh=new Award{title="Consultar estados públicos",action="update.steam",perform=never};
+        var original=new NativeCommunity160.Result{socialOwner=account,items=new[]{panel,refresh,one,two}};
+        view.Open(null,"friends",order);
+        view.social=original;view.Draw(false);layout();
+        verify(view.rows[0].item==one&&view.rows[1].item==two&&!view.rows[1].note.Contains("Abrir chat"),
+            "amigos antes de los ajustes");
+        view.Input(Keys.Down);view.Input(Keys.A);layout();
+        verify(view.InContact188&&view.SelectedContact188()==two&&view.rows.Count==5&&
+            view.rows[0].title=="Abrir chat"&&view.rows[1].title=="Jugar juntos"&&view.rows[2].title=="Ver perfil público",
+            "actividad, chat, invitaciones y perfil sin salir al cliente");
+        view.Input(Keys.Down);view.Input(Keys.Y);layout();
+        verify(view.current.filter==3&&view.rows.Any(r=>r.item==panel)&&view.rows.All(r=>r.item!=two),"grupos separados");
+        view.Input(Keys.B);
+        verify(view.InContact188&&view.current.at==1,"regreso desde grupos");
+        view.ReplaceFriends177(new NativeCommunity160.Result{socialOwner=account,items=original.items.Reverse().ToArray()});
+        view.Input(Keys.B);layout();
+        verify(!view.InContact188&&view.rows[view.current.at].item==two&&view.current.at==0,"volver al mismo amigo tras cambio de orden");
+        view.Input(Keys.A);
+        view.ReplaceFriends177(new NativeCommunity160.Result{socialOwner=account,items=new[]{one}});
+        verify(view.SelectedContact188()==null&&view.rows.Count==1&&view.rows[0].title=="Volver a Amigos",
+            "retirar acciones si desaparece el contacto");
+        view.Input(Keys.B);view.Input(Keys.A);
+        view.ReplaceFriends177(new NativeCommunity160.Result{socialOwner=2,items=new[]{one}});
+        verify(view.SelectedContact188()==null&&view.rows.Count==1,"retirar acciones al cambiar de cuenta");
+        view.Input(Keys.B);view.Close();
+        view.Open(null,"friends",order,false);view.social=original;view.Draw(false);layout();
+        view.Input(Keys.Y);
+        verify(view.rows.Count==1&&view.rows[0].item==null&&view.current.filter==0,"invitado sin contactos ni cambios de cuenta");
+        view.Input(Keys.A);verify(!view.Active,"regreso del invitado");
+        Console.WriteLine("PASS social card, account-bound friend selection, invitation routes, back, reordered contacts and guests. No external actions.");
+    }
+
     static void CheckHero179(Grid grid,Action layout,Action<bool,string> verify){
         var order=new Luz.NativeOrder159();
         string name=String.Join(" · ",Enumerable.Repeat("Una odisea <Luma> & {Orbit} más allá del horizonte",4));
@@ -214,7 +262,21 @@ internal sealed partial class ClassicDetails {
         verify(view.rows.Count==2&&view.current.filter==2,"retomar filtro con contactos");
         verify(NativeCommunity160.MissingPresence177("This profile is private").Contains("privada")&&
             NativeCommunity160.MissingPresence177(null).Contains("respondió"),"privacidad y falta de respuesta son estados distintos");
-        view.Input(Keys.X);verify(view.rows.Count==1&&view.rows[0].title=="Discord","ajustes e invitaciones");
+        view.Input(Keys.X);verify(view.rows.Count==3&&view.rows[0].title=="Discord"&&view.rows[2].title.Contains("voz"),"ajustes, voz e invitaciones");
+        view.Input(Keys.Down);view.Input(Keys.A);layout();
+        verify(view.current.voice188==1&&view.current.at==0&&view.rows[0].title=="Cancelar","micrófono con cancelación inicial");
+        view.Input(Keys.A);verify(view.current.voice188==0&&view.current.at==1,"cancelación conserva la fila de Discord");
+        view.Input(Keys.Down);view.Input(Keys.A);layout();
+        verify(view.current.voice188==2&&view.current.at==0&&view.rows[0].title=="Cancelar","voz con cancelación inicial");
+        view.Input(Keys.Down);view.Input(Keys.B);
+        var target188=new IntPtr(1);var other188=new IntPtr(2);
+        verify(NativeCommunity160.VoiceShortcut188(1,target188,target188,target188,false)=="^+m"&&
+            NativeCommunity160.VoiceShortcut188(2,target188,target188,target188,false)=="^+d"&&
+            NativeCommunity160.VoiceShortcut188(1,target188,other188,target188,false)==""&&
+            NativeCommunity160.VoiceShortcut188(1,target188,target188,other188,false)==""&&
+            NativeCommunity160.VoiceShortcut188(2,target188,target188,target188,true)==""&&
+            NativeCommunity160.VoiceShortcut188(0,target188,target188,target188,false)=="",
+            "atajos de voz solo al destino correcto y con foco");
         view.Input(Keys.X);verify(view.current.filter==4&&view.rows.Count==0&&view.Subtitle.Contains("Actividad"),"actividad privada sin activar avisos");
         view.Input(Keys.X);verify(view.current.filter==0&&view.rows.Count==4,"volver a todos los contactos");
         view.invoking=true;view.Input(Keys.Escape);
@@ -222,6 +284,7 @@ internal sealed partial class ClassicDetails {
         view.Open(null,"friends",order);view.Input(Keys.Y);
         verify(view.current.filter==3,"acceso a invitaciones");
         view.Input(Keys.Escape);
+        CheckSocial188(view,order,layout,verify);
         var tool=new Game("utility_431960","Herramienta","Steam","","",null){token="431960"};
         var strip181=Enumerable.Range(0,40*20*4).Select(i=>(byte)(i%4==3?255:i%251)).ToArray();
         var banner181=System.Windows.Media.Imaging.BitmapSource.Create(40,20,96,96,System.Windows.Media.PixelFormats.Bgra32,null,strip181,160);

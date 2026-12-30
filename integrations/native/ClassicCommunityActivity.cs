@@ -164,7 +164,7 @@ internal sealed partial class ClassicDetails {
     // The clock already runs on the library dispatcher. No new polling
     // thread or external request when public monitoring is disabled.
     internal async void CheckSocial180(){
-        if(Preview||checkingSocial180||invoking||!Active||current.page!="friends"||social==null)return;
+        if(Preview||!storeProgress177||checkingSocial180||invoking||!Active||current.page!="friends"||social==null)return;
         int ticket=epoch;
         var old=social;
         checkingSocial180=true;
@@ -183,7 +183,7 @@ internal sealed partial class ClassicDetails {
         }finally{checkingSocial180=false;}
     }
     void ReplaceFriends177(Result data){
-        if(!Active||current.page!="friends"||data==null)return;
+        if(!Active||!storeProgress177||current.page!="friends"||data==null)return;
         var item=current.at>=0&&current.at<rows.Count?rows[current.at].item:null;
         social=data;listFor=null;
         // Retire old avatars, even on a transient change of account.
@@ -196,7 +196,7 @@ internal sealed partial class ClassicDetails {
         Redraw();
     }
     void ToggleActivity(){
-        if(Preview)return;
+        if(Preview||!storeProgress177)return;
         if(activity==null)activity=new ClassicActivity(s=>{if(Activity!=null)Activity(s);},data=>{
             if(!Active||current.page!="friends"||invoking)return;
             ReplaceFriends177(data);
