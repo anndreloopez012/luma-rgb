@@ -4,6 +4,7 @@ param([switch]$Installed179)
 $ErrorActionPreference='Stop'
 if(!$IsWindows){throw 'Windows shortcuts required'}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$revision188=& "$repo\integrations\native\Revision188.ps1"
 $engine="$repo\integrations\native\Migration180.ps1"
 # No Windows profile, real startup path or real executable is accessed during
 # local tests. Only the install job can restart its verified candidate bytes.
@@ -18,7 +19,7 @@ if($Installed179){
         !('LibraryProbe179' -as [type])){throw 'CI installer job only'}
     $installed=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'LumaPC'
     $registration=Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\LumaRGB.NativeCandidate179_is1'
-    if($registration.DisplayVersion -cne '16.0-preview.187' -or $registration.InstallLocation.TrimEnd('\') -ine $installed -or
+    if($registration.DisplayVersion -cne "16.0-preview.$revision188" -or $registration.InstallLocation.TrimEnd('\') -ine $installed -or
        (Get-Process -Name 'Playnite*',Luma,ManbaConsola -ErrorAction SilentlyContinue)){throw 'Expected the stopped VM candidate'}
 }
 $folder="$repo\build\migration-180"

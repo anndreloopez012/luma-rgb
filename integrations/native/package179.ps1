@@ -6,6 +6,7 @@ param([switch]$NativeCandidate179,[string]$Compiler='ISCC.exe')
 $ErrorActionPreference='Stop'
 if(!$NativeCandidate179){throw 'Explicit opt-in required: -NativeCandidate179'}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$revision188=& "$repo\integrations\native\Revision188.ps1"
 $iscc=Get-Item -LiteralPath (Get-Command $Compiler -CommandType Application).Source
 if($iscc.Name -ine 'ISCC.exe' -or (Get-AuthenticodeSignature -LiteralPath $iscc.FullName).Status -ne 'Valid'){
     throw 'Use a signed copy of ISCC.exe.'
@@ -113,11 +114,11 @@ try{
     $flags=@('/DNativeCandidate179=1','/DOnlineWidget=1',"/O$out")
     & $iscc.FullName /Q @flags 'installer\Luma.iss'
     if($LASTEXITCODE){throw 'ISCC failed'}
-    $result=Join-Path $out 'Luma-Native-Candidate-187.exe'
+    $result=Join-Path $out "Luma-Native-Candidate-$revision188.exe"
     Assert-CandidateFile $result
     # Compare every input, including optional modules, to ISCC's own indexed
     # list and checksums. Keep only relative names in the retained manifest.
-    $manifest=Join-Path $out 'Luma-Native-Candidate-187.manifest.txt'
+    $manifest=Join-Path $out "Luma-Native-Candidate-$revision188.manifest.txt"
     $rows=@(Import-Csv -LiteralPath $manifest -Delimiter ([char]9) -Encoding UTF8)
     $lines=foreach($row in $rows){
         $source=[IO.Path]::GetFullPath($row.SourceFilename)

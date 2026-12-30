@@ -1,4 +1,5 @@
 ﻿#ifdef NativeCandidate179
+#define NativeRevision "188"
 #if defined(PlaynitePath) || defined(SignedCore) || defined(SplitMedia) || defined(SignedWidget) || defined(DevelopmentWidget)
 #error NativeCandidate179 is a separate, unsigned, native-only test package.
 #endif
@@ -30,8 +31,8 @@ SignedUninstaller=yes
 #endif
 #ifdef NativeCandidate179
 AppId=LumaRGB.NativeCandidate179
-AppName=Luma · Prueba nativa 187
-AppVersion=16.0-preview.187
+AppName=Luma · Prueba nativa {#NativeRevision}
+AppVersion=16.0-preview.{#NativeRevision}
 UsePreviousAppDir=no
 UsePreviousTasks=no
 CloseApplications=no
@@ -54,8 +55,8 @@ SetupIconFile=..\src\Desktop\Luma.ico
 UninstallDisplayIcon={app}\Luma.exe
 #ifdef NativeCandidate179
 OutputDir=..\build\candidate-179
-OutputBaseFilename=Luma-Native-Candidate-187
-OutputManifestFile=Luma-Native-Candidate-187.manifest.txt
+OutputBaseFilename=Luma-Native-Candidate-{#NativeRevision}
+OutputManifestFile=Luma-Native-Candidate-{#NativeRevision}.manifest.txt
 #else
 #ifdef SplitMedia
 OutputDir={#SplitMedia}
