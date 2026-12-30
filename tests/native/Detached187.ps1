@@ -6,8 +6,10 @@ param(
     [Parameter(Mandatory)][ValidatePattern('\A[a-f0-9]{12}\z')][string]$Candidate,
     [Parameter(Mandatory)][ValidatePattern('\A[a-f0-9]{64}\z')][string]$ManifestSHA256,
     [Parameter(Mandatory)][string]$File,
-    [string]$Reference
+    [string]$Reference,
+    [switch]$SaveWindow
 )
+if($SaveWindow -and !$Reference){throw 'Provide a local reference for the window comparison.'}
 $ErrorActionPreference='Stop'
 if(!$IsWindows -or ![Environment]::Is64BitProcess){throw 'Windows x64 required.'}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -47,6 +49,7 @@ try{
         $ref=Get-Item -LiteralPath $Reference -Force
         if($ref.Extension -ine '.png' -or $ref.Length -gt 32MB -or $ref.LinkType){throw 'Expected a local PNG reference.'}
         [IO.File]::Copy($ref.FullName,"$lab\Window188.png")
+        if($SaveWindow){[IO.File]::WriteAllText("$lab\SaveWindow188.flag",'')}
     }
     $probe=@"
 using System;
@@ -85,6 +88,12 @@ class Detached187 {
             $report=Get-Content -LiteralPath "$lab\report.log"
             if(!($report -match '^Best local registration .*: 23/23 regions$')){
                 throw 'Window alignment failed. Check the source collection, resolution, and theme.'
+            }
+            if($SaveWindow){
+                Assert-Local187 "$lab\Client188.png"
+                $capture=Join-Path $base "WPF-$id.png"
+                [IO.File]::Copy("$lab\Client188.png",$capture,$false)
+                Write-Host "Private client comparison: $capture"
             }
             Write-Host 'PASS window geometry only. Review full pixel differences separately.'
         }

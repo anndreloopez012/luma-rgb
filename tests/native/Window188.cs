@@ -87,7 +87,15 @@ internal static class Window188 {
                 timer.Tick+=delegate{timer.Stop();frame.Continue=false;};
                 timer.Start();Dispatcher.PushFrame(frame);
                 Console.WriteLine("WPF private client. Scale {0:F2}, library={1}.",dpi.M11,entries.Length);
-                Call(host,"Compare",Frame(window),Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Window188.png"));
+                var frameImage=Frame(window);
+                var directory=AppDomain.CurrentDomain.BaseDirectory;
+                Call(host,"Compare",frameImage,Path.Combine(directory,"Window188.png"));
+                if(File.Exists(Path.Combine(directory,"SaveWindow188.flag"))){
+                    var png=new PngBitmapEncoder();
+                    png.Frames.Add(BitmapFrame.Create(frameImage));
+                    using(var stream=new FileStream(Path.Combine(directory,"Client188.png"),FileMode.CreateNew,FileAccess.Write))
+                        png.Save(stream);
+                }
             }finally{window.Close();}
         }
         return 0;
