@@ -108,7 +108,7 @@ async function run(){
     await card('Aurora').waitFor();
     pass('phone portrait and landscape, filter lookup and return to full shelf');
     const data=(await post('library')).data;
-    check(data.apps.length===3&&!JSON.stringify(data).includes('LocalPrivate')&&data.apps.some(x=>x.favorite),'public library');
+    check(data.apps.length===4&&!JSON.stringify(data).includes('LocalPrivate')&&data.apps.some(x=>x.favorite),'public library');
     check(!JSON.stringify(data).includes('4000000050'),'opaque store IDs');
     check(data.command179?.length===32&&data.command179!==data.profile175,'activation distinct from game selection');
     const launchID=data.apps.find(x=>x.installed).id,ownerKey=data.command179+'.'+launchID;
@@ -131,6 +131,17 @@ async function run(){
     }
     await close();
     pass('explicit streaming check, four mobile sizes, reachable button');
+    step='disconnected emulator';
+    const removed=data.apps.find(x=>x.offline189);
+    check(removed?.name==='Horizonte'&&removed.installed===false&&removed.review127,'preserved game metadata');
+    check((await post('open',data.command179+'.'+removed.id)).status===400,'offline game has no launch intent');
+    await card('Horizonte').click();
+    await score('dialog.console100[open]','Juego sin conexión');
+    check(!/instala|descarga/i.test(await modal.innerText())&&!await modal.locator('progress').isVisible(),'offline state does not offer an installation');
+    await modal.locator('.review127').click();
+    await score('dialog.console100[open]','Revisa la ficha');
+    await command('disconnected');await close();
+    pass('offline console visible, detail only, no download or launch');
     step='installation review';
     await card('Aurora').click();
     await modal.locator('.review127').click();

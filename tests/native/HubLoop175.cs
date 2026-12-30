@@ -37,12 +37,14 @@ internal sealed partial class ClassicHost {
         var ready=new Game("steam_4000000050","Nebulosa","Steam","","",block){token="4000000050"};
         var available=new Game("steam_4000000051","Aurora","Steam","","",null){token="4000000051"};
         var privateTitle=new Game("steam_4000000052","Solsticio","Steam","","",null){token="4000000052"};
+        var removed189=new Game("emu_switch_"+new string('d',24),"Horizonte","Nintendo Switch","","",null);
+        removed189.guid=NativeLibrary159.EmulatorGuid159(removed189.id).ToString("D");
         var hidden=new Game("local_invisible","LocalPrivate","Local","","",block);
         string active="";
         Canvas();
         hubFeed=new Luz.HubFeed173(null);
-        onShelf=(rows,profile)=>hubFeed.Shelf(rows.Where(g=>player==0||g!=privateTitle).ToArray(),profile,player);
-        Bind(new[]{ready,available,hidden,privateTitle},"Instalados");
+        onShelf=(rows,profile)=>hubFeed.Shelf(rows.Where(g=>player==0||g!=privateTitle&&g!=removed189).ToArray(),profile,player);
+        Bind(new[]{ready,available,hidden,privateTitle,removed189},"Instalados");
         // Feed the normal pad decoder without opening a device or injecting
         // Windows input. Two slots, a held edge, and a release per gesture.
         var controller=new ClassicController();
@@ -82,6 +84,10 @@ internal sealed partial class ClassicHost {
                 switch(key){
                     case "idle":
                         return !details.Active&&active==""&&timed==""?"ok":"fail";
+                    case "disconnected":
+                        if(!details.Active||target!=removed189||active!=""||lastAction!="details"||
+                            ResolveIntent(all,removed189.id,"Play")!=null||ResolveIntent(all,removed189.guid,"Stream")!=null)return "fail";
+                        Input(Keys.Escape);return details.Active?"fail":"ok";
                     case "reviewed":
                         if(!details.Active||target!=available||active!="")return "fail";
                         Input(Keys.Escape);return details.Active?"fail":"ok";

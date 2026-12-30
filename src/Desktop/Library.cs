@@ -95,6 +95,9 @@ partial class Luz
         public bool icon102 {get{return target!=null&&(source=="Aplicaciones"||source=="Mis accesos");}}
         public bool web102 {get{return id=="spotify"&&target=="https://open.spotify.com/";}}
         public string session127 {get{return game==null?"":ConsoleLibrary80.Key(game.id);}}
+#if LUMA_PARITY
+        public bool offline189 {get{return game!=null&&ClassicHost.OfflineConsole189(game.native160);}}
+#endif
         public bool review127 {get{return game!=null&&(!installed||downloading)&&(game.native160!=null||ConsoleName=="Playnite");}}
         internal int steam127=-1;
         public int percent127 {get{

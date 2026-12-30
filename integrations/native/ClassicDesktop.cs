@@ -60,7 +60,7 @@ partial class Luz {
         internal void Played159(string id){host.Observed(id);}
     }
     internal static ConsoleLibrary80.Catalog SharedShelf(Game[] games,Order order){
-        return Shelf160(games.Where(g=>!ClassicArchive.Info(g)&&!ClassicRemote.Streamed(g)),order);
+        return Shelf160(games.Where(g=>(!ClassicArchive.Info(g)||ClassicHost.OfflineConsole189(g))&&!ClassicRemote.Streamed(g)),order);
     }
     static readonly string StreamEvent="Local\\Luma.Library161.Stream.";
     EventWaitHandle streamEvent161;
@@ -159,7 +159,7 @@ internal sealed partial class ClassicHost {
             if(details.Active||anyPanel||launch.Active||grid.Typing){Announce("Cierra el panel abierto antes de continuar.");return false;}
             if(page=="Stream"&&!ClassicRemote.Published(Guid.Parse(game.guid)))return false;
             StopIntro();
-            Pick(game,page=="Review"?"install":"play");
+            Pick(game,OfflineConsole189(game)?"details":page=="Review"?"install":"play");
             return true;
         }
         if(installs.Active||launch.Active)return false;
@@ -186,6 +186,7 @@ internal sealed partial class ClassicHost {
         var matches=games.Where(x=>x!=null&&(action=="Stream"?x.guid:x.id)==id).Take(2).ToArray();
         if(matches.Length!=1)return null;
         var g=matches[0];
+        if(OfflineConsole189(g))return action=="Review"?g:null;
         return g.source=="Local"||ClassicRemote.Streamed(g)||ClassicArchive.Info(g)||(g.start==null)!=(action=="Review")?null:g;
     }
     internal static string CardFile(Game game){

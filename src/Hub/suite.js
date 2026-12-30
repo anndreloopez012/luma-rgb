@@ -2437,7 +2437,7 @@ const Suite=(()=>{
       bar.style.setProperty('--progress',Math.min(100,item.unlocked*100/item.total)+'%');
     }
     const date=Date.parse(item.last);
-    if(item.installed===false||item.downloading)node(host,'small',item.downloading?'En descarga'+percent127(item):item.review127?'Ver instalación':'Sin instalar','install71');
+    if(item.installed===false||item.downloading)node(host,'small',item.offline189?'Sin conexión':item.downloading?'En descarga'+percent127(item):item.review127?'Ver instalación':'Sin instalar','install71');
     else if(Number.isFinite(date))node(host,'small','Última partida · '+new Date(date).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}),'last71');
   }
   // The event stream reports activity, never a roster or an active video session.
@@ -2708,7 +2708,7 @@ const Suite=(()=>{
   function review127(game){
     if(!can(2)||paused)return;
     const activation=shelf175?.profile,session=shelf175?.command;
-    const d=consoleSheet100(game.downloading?'Descarga':'Instalación');
+    const d=consoleSheet100(game.offline189?'Juego sin conexión':game.downloading?'Descarga':'Instalación');
     const hero=node(d,'div','','hero100');mark55(hero,9);
     const box=node(hero,'div');node(box,'strong',game.name);node(box,'small',details127(game));
     const detail=node(d,'p');
@@ -2723,6 +2723,13 @@ const Suite=(()=>{
       }else await run('open','console');
     },'primary review127');
     function draw(){
+      if(game.offline189){
+        detail.textContent='Conecta la unidad del juego o revisa su ruta en Emuladores. Abre la ficha en tu PC y pulsa Reintentar.';
+        meter.hidden=true;
+        review.textContent='Ver ficha en Luma';
+        review.hidden=!game.review127;
+        return;
+      }
       const percent=percent127(game);
       detail.textContent=game.downloading?'Descarga en curso'+percent+(percent?'':'. La tienda aún no informa del porcentaje.'):
         'Elige el destino y confirma en tu PC. Algunas tiendas necesitan una aprobación en su propio cliente.';
@@ -2944,7 +2951,7 @@ const Suite=(()=>{
           }
           const blocked=x.installed===false||x.downloading===true;
           const launch=button(pair,'',()=>launch127(x),'launch42');
-          if(blocked)launch.setAttribute('aria-label',(x.review127||!available('console')?x.downloading?'Ver descarga':'Ver instalación':'Abrir Luma')+' · '+x.name);
+          if(blocked)launch.setAttribute('aria-label',(x.offline189?'Juego sin conexión':x.review127||!available('console')?x.downloading?'Ver descarga':'Ver instalación':'Abrir Luma')+' · '+x.name);
           const icon=caseArt120(pair,launch,x);mark55(icon,x.source==='Aplicaciones'?8:x.source==='Epic'?1:6);
           launch.dataset.store=x.source;launch.dataset.game=x.id;
           if(x.icon102||['Aplicaciones','Mis accesos'].includes(x.source))includeArt102(icon,x.id);
