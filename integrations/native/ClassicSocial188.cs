@@ -133,20 +133,33 @@ internal sealed partial class ClassicDetails {
     }
     void ContactHero188(Grid inner,Item selected){
         bool contact=storeProgress177&&selected!=null&&selected.action=="steam.chat";
-        Brush accent=contact&&selected.ingame?Mint:Ice;
+        string action=selected==null?"":selected.action;
+        bool voice=current.voice188!=0||action=="discord"||action=="update.discord";
+        bool provider=!contact&&!InContact188&&storeProgress177&&selected!=null;
+        Brush accent=voice?ColorOf(0xbcb7ff):action=="xbox"?ColorOf(0x9ae4a9):contact&&selected.ingame?Mint:Ice;
         var glow=new RadialGradientBrush(((SolidColorBrush)accent).Color,Colors.Transparent){Opacity=.20};
         At(inner,new Border{Background=glow},0,0,643,652);
-        var portrait=contact?(UIElement)TileImage(selected,218,false):Glyph(0xe716,118,accent);
+        int symbol=current.voice188==1?0xe720:voice?0xe7f5:action=="update.steam"?0xe72c:action=="xbox"?0xe7fc:0xe716;
+        UIElement portrait;
+        if(contact&&String.IsNullOrEmpty(selected.image)&&!String.IsNullOrWhiteSpace(selected.title)){
+            var first=System.Globalization.StringInfo.GetNextTextElement(selected.title.Trim());
+            var monogram=Label(first.ToUpperInvariant(),101,accent,true);
+            monogram.TextAlignment=TextAlignment.Center;
+            portrait=monogram;
+        }else portrait=contact?(UIElement)TileImage(selected,218,false):Glyph(symbol,118,accent);
         At(inner,Tag(portrait,ColorOf(0x0b1f2f),45,accent),204,169,234,234);
-        string badge=contact?(selected.ingame?"EN PARTIDA":selected.online?"EN LÍNEA":"STEAM"):"COMUNIDAD";
+        string badge=contact?(selected.ingame?"EN PARTIDA":selected.online?"EN LÍNEA":"STEAM"):
+            voice?"DISCORD":action=="xbox"?"XBOX":action=="epic"?"EPIC GAMES":action=="gog"?"GOG":
+            action=="steam.friends"||action=="update.steam"?"STEAM":"COMUNIDAD";
         At(inner,Chip(badge,accent),210,434,223,56);
-        string title=contact?selected.title:current.voice188==1?"Micrófono de Discord":current.voice188==2?"Audio de voz de Discord":InContact188?"Contacto no disponible":
+        string title=contact||provider?selected.title:current.voice188==1?"Micrófono de Discord":current.voice188==2?"Audio de voz de Discord":InContact188?"Contacto no disponible":
             current.filter==3?"Invitaciones y grupos":current.filter==4?"Actividad de Steam":"Amigos y Discord";
-        var label=Label(title,42,Paper,true,true);label.MaxWidth=516;label.TextAlignment=TextAlignment.Center;
-        At(inner,new Viewbox{Child=label,StretchDirection=StretchDirection.DownOnly},63,522,517,130);
-        string status=contact?FriendNote188(selected):current.voice188!=0?"Abre Discord para Windows y entra en una llamada antes de continuar.":!storeProgress177?GuestSocial188().summary:
+        var label=Label(title,42,Paper,true,true);label.Width=516;label.TextAlignment=TextAlignment.Center;
+        At(inner,new Grid{Children={new Viewbox{Child=label,StretchDirection=StretchDirection.DownOnly,
+            VerticalAlignment=VerticalAlignment.Center}}},63,508,517,130);
+        string status=contact?FriendNote188(selected):provider?selected.detail:current.voice188!=0?"Abre Discord para Windows y entra en una llamada antes de continuar.":!storeProgress177?GuestSocial188().summary:
             InContact188?"Vuelve a la lista para elegir otro contacto.":"Confirma la invitación en la plataforma que elijas.";
-        var note=Label(status,26,Muted,false,true);note.TextAlignment=TextAlignment.Center;note.MaxWidth=516;
-        At(inner,new Viewbox{Child=note,StretchDirection=StretchDirection.DownOnly},63,676,517,154);
+        var note=Label(status,26,Muted,false,true);note.TextAlignment=TextAlignment.Center;note.Width=516;
+        At(inner,new Viewbox{Child=note,StretchDirection=StretchDirection.DownOnly},63,651,517,154);
     }
 }

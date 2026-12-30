@@ -59,11 +59,18 @@ const power=`<StackPanel x:Name="Battery183" Visibility="Collapsed" Orientation=
  </Grid>
  <TextBlock x:Name="BatteryText183" VerticalAlignment="Center" FontSize="24" Foreground="#EFF8FF" FontWeight="SemiBold"/>
 </StackPanel>`;
-one('@status','<StackPanel Grid.Column="2" Grid.ColumnSpan="6" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">'+power+'<TextBlock x:Name="Clock" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="26" Foreground="White" Margin="4,0,20,0"/>'+icon("Downloads","Descargas")+icon("Notifications","Notificaciones")+icon("Menu","Menú")+'</StackPanel></Grid>');
+one('@status','<StackPanel Grid.Column="2" Grid.ColumnSpan="6" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">'+power+'<TextBlock x:Name="Clock" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="26" Foreground="#F2F8FC" Margin="4,0,20,0"/>'+icon("Downloads","Descargas")+icon("Notifications","Notificaciones")+icon("Menu","Menú")+'</StackPanel></Grid>');
 one('@progress','<TextBlock x:Name="PART_ElemProgressIndicator" FontSize="21" Foreground="#85FFE3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Visibility="Collapsed"/>');
 one('@filter','<Grid x:Name="Filter" Visibility="Collapsed"/>');
 one('@activity','');
 one('@actions',command('GameOptions','Opciones del juego','<Grid Width="29" Height="29" Margin="-.5,-.125,.5,.125"><Ellipse Width="26.75" Height="26.75" Stroke="#F2F8FC" StrokeThickness="1.25"/><Path Stroke="#F2F8FC" StrokeThickness="2.1" Data="M6.75,9.75 H22.25 M6.75,14.5 H22.25 M6.75,19.25 H22.25"/></Grid>')+command('Filters','Filtro','<Border Margin="1,0,-1,0">'+hint('RS',30)+'</Border>'));
+// The small LS prompt is centered in a row with fractional font metrics.
+// Snap its top edge and the optical left edge of the slashes in the 1920
+// design canvas without moving the hit target, title or adjacent legend.
+one('<ContentControl Focusable="False" Height="24" ContentTemplate="{DynamicResource ButtonPromptLS}"',
+    '<ContentControl Focusable="False" Height="24" Margin="-.125,.375,.125,-.375" ContentTemplate="{DynamicResource ButtonPromptLS}"');
+one('<Path VerticalAlignment="Center" Data="M0,32 L13,0',
+    '<Path VerticalAlignment="Center" Margin="-.125,0,.125,0" Data="M0,32 L13,0');
 // In the 1920 × 1080 viewport this outline sits on a half-pixel. Round
 // its position without shifting the label or progress indicator inside it.
 one('CornerRadius="16" Padding="20,9"','CornerRadius="16" Margin="0,.5,0,-.5" Padding="20,8.5,20,9.5"');
