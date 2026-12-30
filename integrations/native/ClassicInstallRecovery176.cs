@@ -10,19 +10,24 @@ internal sealed partial class ClassicInstall {
     bool savingList;
     int listChoice;
     string listIssue="";
+    bool xboxPicker188;
     void Lists176(int at){
         if(disposed||savingList)return;
-        version++;listReview=null;listIssue="";inventory183=null;previous184=null;exchange185=null;Show("catalog",at);
+        version++;listReview=null;listIssue="";inventory183=null;previous184=null;exchange185=null;xboxPicker188=false;Show("catalog",at);
     }
-    async void Examine176(int choice){
-        if(disposed||page!="catalog"||savingList)return;
+    void XboxSources188(int at){
+        if(disposed||savingList)return;
+        version++;listReview=null;listIssue="";listChoice=2;xboxPicker188=false;Show("catalog-xbox",at);
+    }
+    async void Examine176(int choice,bool xbox=false){
+        if(disposed||page!=(choice==2?"catalog-xbox":"catalog")||savingList||xbox&&choice!=2)return;
         int token=++version;
-        listChoice=choice;listReview=null;listIssue="";
+        listChoice=choice;listReview=null;listIssue="";xboxPicker188=xbox;
         Show("catalog-wait",0);
         if(test)return;
         NativeStores160.Review176 result=null;
         string error="";
-        try{result=await Task.Run(()=>choice==6?NativeStores160.BrowseSteam180():NativeStores160.ReviewList176(choice));}
+        try{result=await Task.Run(()=>choice==6?NativeStores160.BrowseSteam180():xbox?NativeStores160.BrowseXbox188():NativeStores160.ReviewList176(choice));}
         catch(NativeStores160.InvalidLine179 issue){
             error="Comprueba la línea "+issue.number+". Usa solo el identificador o un enlace oficial de la tienda, sin parámetros. Ningún juego ha cambiado.";
         }
@@ -31,6 +36,7 @@ internal sealed partial class ClassicInstall {
         catch{error="Revisa el formato y los identificadores del archivo. No se añadió ningún título.";}
         if(disposed||token!=version||page!="catalog-wait")return;
         if(choice==6&&result==null)error="Abre Steam con tu cuenta y comprueba que el catálogo local esté disponible. No se ha añadido ningún juego.";
+        if(xbox&&result==null)error="Comprueba que Xbox y GOG Galaxy hayan actualizado su catálogo o usa xbox.txt. Tu biblioteca no ha cambiado.";
         listReview=result;listIssue=error;
         Show("catalog-review",0);
     }
@@ -51,15 +57,20 @@ internal sealed partial class ClassicInstall {
         Close();refresh();
         notice(current.Remove?"Lista de "+current.Store+" retirada.":"Lista de "+current.Store+" actualizada.");
     }
-    void SteamChoices180(NativeStores160.SteamPicker180 picker){
+    void StoreChoices188(NativeStores160.SteamPicker180 picker){
+        string store=listReview.Store;
+        bool xbox=store=="Xbox";
         int count=picker.picks.Count;
         int total=picker.candidates.Length;
         if(total==0){
-            Summary("STEAM","Sin novedades","No hay más fichas de Windows para revisar en este equipo. Puedes usar tu lista de Steam.");
+            Summary(store.ToUpperInvariant(),"Sin novedades",xbox?
+                "No hay más fichas de suscripción para PC en los catálogos locales de Xbox y GOG Galaxy. Puedes usar xbox.txt.":
+                "No hay más fichas de Windows para revisar en este equipo. Puedes usar tu lista de Steam.");
             Row("Volver a las listas","Se conserva tu biblioteca","Volver",Back);return;
         }
-        Summary("STEAM   ·   SIN VERIFICAR",count==0?"Elige tus juegos":count+" de "+total,
-            "Son datos de paquetes de este PC. Pueden incluir otros usuarios.\n\nMarca solo juegos que reconozcas. Steam validará la licencia al instalar.");
+        Summary(store.ToUpperInvariant()+"   ·   SIN VERIFICAR",count==0?"Elige tus juegos":count+" de "+total,xbox?
+            "Fichas de suscripción guardadas por Galaxy. Algunos títulos pueden haber salido del catálogo.\n\nXbox comprobará el acceso al instalar.":
+            "Son sugerencias de la cuenta activa y de paquetes del PC. Pueden incluir otros usuarios.\n\nSteam validará la licencia al instalar.");
         Action review=()=>{
             if(!picker.Stage(listReview))return;
             Show("catalog-review",0);
@@ -73,20 +84,28 @@ internal sealed partial class ClassicInstall {
             }
             var item=picker.candidates[i];
             bool on=picker.picks.Contains(item.token);
-            Row(item.name,"Steam   ·   "+item.token+(on?"   ·   Seleccionado":""),on?"Quitar":"Marcar",()=>{
+            Row(item.name,store+"   ·   "+item.token+(on?"   ·   Seleccionado":""),on?"Quitar":"Marcar",()=>{
                 picker.at=cursor;
                 if(picker.Toggle(listReview,item))Paint(false);
+                else notice("Tu lista está llena. Retira una ficha antes de añadir otra.");
             });
         }
     }
     void CatalogScreen176(){
         title.Text="Recuperar biblioteca";title.ToolTip=title.Text;
         if(page=="catalog-epic"||page=="catalog-epic-detail"){EpicPage178();return;}
+        if(page=="catalog-xbox"){
+            Summary("XBOX   ·   WINDOWS","Añadir fichas","Revisa el catálogo local o usa un archivo propio. Tú decides qué fichas guardar. Xbox valida el acceso a cada juego.");
+            Row("Catálogo de suscripción","Juegos para PC detectados en Xbox y GOG Galaxy","Explorar",()=>Examine176(2,true));
+            Row("Xbox   ·   xbox.txt","Código, familia de paquete o enlace de Xbox o Microsoft Store","Revisar",()=>Examine176(2));
+            Row("Volver a las listas","Conservar tu biblioteca","Volver",Back);
+            return;
+        }
         if(page=="catalog"){
             Summary("ARCHIVOS LOCALES","Tus listas","En Documentos\\Luma, guarda un ID o enlace oficial por línea en el TXT. Omite todo desde «?» o «#».\n\nRevisión local. Solo se guardan los ID que confirmes.");
             Row("Steam   ·   steam.json","Lista de juegos exportada con GetOwnedGames","Revisar",()=>Examine176(0));
             Row("Steam   ·   steam.txt","ID de juego o enlace de Steam Store o Comunidad","Revisar",()=>Examine176(1));
-            Row("Xbox   ·   xbox.txt","Código, familia de paquete o enlace de Xbox o Microsoft Store","Revisar",()=>Examine176(2));
+            Row("Xbox   ·   Catálogo o lista","Explorar fichas de suscripción o revisar xbox.txt","Abrir",()=>XboxSources188(0));
             Row("Retirar lista de Steam","Solo la lista añadida para la cuenta de Steam activa","Opciones",()=>Examine176(3));
             Row("Retirar lista de Xbox","Solo la lista añadida para este usuario de Windows","Opciones",()=>Examine176(4));
             Row("Epic   ·   Utilidades y complementos","Fichas locales independientes de tus juegos","Explorar",OpenEpic178);
@@ -108,11 +127,11 @@ internal sealed partial class ClassicInstall {
         var result=listReview;
         if(result==null){
             Summary("ARCHIVOS LOCALES","Revisa la lista",listIssue);
-            Row("Volver a las listas",listChoice==6?"Volver sin aplicar cambios":"Comprobar el nombre y el formato del archivo","Volver",Back);
+            Row("Volver a las listas",listChoice==6||xboxPicker188?"Volver sin aplicar cambios":"Comprobar el nombre y el formato del archivo","Volver",Back);
             return;
         }
         var picker=result.picker180;
-        if(picker!=null&&!picker.staged){SteamChoices180(picker);return;}
+        if(picker!=null&&!picker.staged){StoreChoices188(picker);return;}
         string who=result.Store=="Steam"?"Cuenta activa de Steam":"Usuario actual de Windows";
         if(page=="catalog-items"){
             Row("Volver al resumen",who,"Volver",Back);
@@ -120,7 +139,7 @@ internal sealed partial class ClassicInstall {
             return;
         }
         if(picker!=null){
-            Summary("STEAM   ·   SIN VERIFICAR","¿Añadir fichas?",result.additions.Length+" marcadas para la cuenta activa.\n\nNo se instalan juegos ni se comprueban licencias.");
+            Summary(result.Store.ToUpperInvariant()+"   ·   SIN VERIFICAR","¿Añadir fichas?",result.additions.Length+" marcadas · "+who+".\n\nNo se instalan juegos ni se comprueban licencias.");
             Row("Cancelar","Volver sin cambiar tu biblioteca","Volver",Back);
             Row("Revisar los juegos","Ver los nombres e identificadores seleccionados","Revisar",()=>Show("catalog-items",0));
             Row("Cambiar selección","Seguir eligiendo en el catálogo","Editar",()=>{picker.staged=false;Show("catalog-review",picker.at);});

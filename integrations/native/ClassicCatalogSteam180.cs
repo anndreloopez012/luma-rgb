@@ -107,23 +107,33 @@ internal static partial class NativeStores160 {
         internal readonly HashSet<string> picks=new HashSet<string>(StringComparer.Ordinal);
         internal bool staged;
         internal int at;
-        internal SteamPicker180(Title[] rows){candidates=rows;}
+        readonly string source;
+        internal SteamPicker180(Title[] rows,string store="Steam"){
+            if(store!="Steam"&&store!="Xbox"||rows==null||rows.Length>Max176(store)||
+               rows.Any(t=>t==null||t.source!=store||t.Key==""||store=="Xbox"&&!Match(t.token,"[A-Z0-9]{12}"))||
+               rows.Select(t=>t.Key).Distinct().Count()!=rows.Length)throw new InvalidDataException();
+            candidates=rows;source=store;
+        }
+        bool Valid(Review176 review){
+            return review!=null&&review.picker180==this&&review.option==(source=="Steam"?1:2)&&review.previous!=null;
+        }
         internal bool Toggle(Review176 review,Title item){
-            if(staged||item==null||!candidates.Contains(item))return false;
+            if(!Valid(review)||staged||item==null||!candidates.Contains(item)||review.previous.Contains(item.token))return false;
             if(picks.Remove(item.token))return true;
-            if(picks.Count+review.previous.Length>=Max176("Steam"))return false;
+            if(picks.Count+review.previous.Length>=Max176(source))return false;
             return picks.Add(item.token);
         }
         internal bool Stage(Review176 review){
-            if(picks.Count==0||staged)return false;
+            if(!Valid(review)||picks.Count==0||staged)return false;
             review.additions=candidates.Where(g=>picks.Contains(g.token)).ToArray();
             review.proposed=review.previous.Concat(review.additions.Select(g=>g.token)).ToArray();
             review.read=review.additions.Length;staged=true;
             return Ready(review);
         }
         internal bool Ready(Review176 review){
-            return staged&&review.option==1&&picks.Count!=0&&review.additions.Length==picks.Count&&
-                review.proposed.Length<=Max176("Steam")&&review.proposed.Distinct().Count()==review.proposed.Length&&
+            return Valid(review)&&staged&&picks.Count!=0&&review.additions.Length==picks.Count&&
+                review.additions.All(t=>t.source==source&&t.Key!=""&&(source!="Xbox"||Match(t.token,"[A-Z0-9]{12}")))&&
+                review.proposed.Length<=Max176(source)&&review.proposed.Distinct().Count()==review.proposed.Length&&
                 review.additions.SequenceEqual(candidates.Where(g=>picks.Contains(g.token)))&&
                 review.proposed.SequenceEqual(review.previous.Concat(review.additions.Select(g=>g.token)));
         }
@@ -131,7 +141,7 @@ internal static partial class NativeStores160 {
     internal static Review176 BrowseSteam180(){
         string owner=Owner176("Steam");
         var old=Prior176("Steam",owner);
-        var input=SteamProducts180();
+        var input=ReviewSteamProducts188();
         var installed=NativeLibrary159.StoreGames172();
         var existing=ReadCatalog160(installed,false,true,false,false)
             .Where(g=>g.source=="Steam").ToDictionary(g=>g.id,g=>new Title("Steam",g.token,g.name));

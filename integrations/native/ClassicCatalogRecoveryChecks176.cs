@@ -10,6 +10,7 @@ internal static partial class NativeStores160 {
     internal static void ListChecks176(Action<bool,string> check){
         ExtraChecks178(check);
         PackageChecks180(check);
+        SteamReviewChecks188(check);
         var sample=Json().Serialize(new{response=new{game_count=4,games=new[]{
             new{appid=17,name="Ignore",url="file:///test"},new{appid=20,name="Another",url=""},
             new{appid=17,name="Duplicate",url=""},new{appid=228980,name="Utility",url=""}}}});
@@ -103,6 +104,25 @@ internal sealed partial class ClassicInstall {
             };
             panel.Downloads();panel.Input(Keys.Down);panel.Input(Keys.Enter);
             check(panel.page=="catalog"&&panel.rows.Count==10,"recover from downloads");layout();
+            panel.Input(Keys.Down);panel.Input(Keys.Down);panel.Input(Keys.Enter);layout();
+            check(panel.page=="catalog-xbox"&&panel.cursor==0&&panel.rows.Count==3,"Xbox source choice");
+            panel.Input(Keys.Enter);
+            check(panel.page=="catalog-wait"&&panel.listChoice==2&&panel.xboxPicker188,"Xbox scan on demand");
+            var one=new NativeStores160.Title("Xbox","9ABCDEF12345","Aurora");
+            var xbox=new NativeStores160.SteamPicker180(new[]{one},"Xbox");
+            var selection=new NativeStores160.Review176{option=2,previous=new string[0],picker180=xbox,additions=new NativeStores160.Title[0]};
+            panel.listReview=selection;panel.Show("catalog-review",0);layout();
+            check(xbox.picks.Count==0&&!xbox.Stage(selection)&&panel.rows[1].detail.Contains("Xbox"),"empty Xbox selection");
+            panel.Input(Keys.Down);panel.Input(Keys.Enter);panel.Input(Keys.Up);panel.Input(Keys.Enter);layout();
+            check(xbox.Ready(selection)&&selection.proposed.SequenceEqual(new[]{one.token})&&panel.rows[0].name=="Cancelar","explicit Xbox review");
+            selection.option=1;check(!xbox.Ready(selection),"reject foreign provider after review");selection.option=2;
+            panel.Input(Keys.Escape);layout();
+            check(panel.page=="catalog-xbox"&&panel.cursor==0&&panel.listReview==null,"cancel Xbox marks");
+            panel.Input(Keys.Down);panel.Input(Keys.Enter);check(!panel.xboxPicker188&&panel.page=="catalog-wait","file remains accessible");
+            panel.Input(Keys.Escape);layout();
+            check(panel.page=="catalog-xbox"&&panel.cursor==1,"return to selected Xbox source");
+            panel.Input(Keys.Escape);check(panel.page=="catalog"&&panel.cursor==2&&panel.receipts.Count==0,"return without downloading");
+            panel.Input(Keys.Up);panel.Input(Keys.Up);
             PortableChecks185(panel,layout,check);
             PreviousChecks184(panel,layout,check);
             ReconcileFlow183(panel,layout,check);

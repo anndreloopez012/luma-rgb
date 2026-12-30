@@ -103,7 +103,10 @@ internal static partial class NativeStores160 {
                     new{idType="XBOXTITLEID",id=number},new{idType="PACKAGEFAMILYNAME",id=family}}}});
         var item=XboxSummary172(number,sku,payload);
         if(item==null||item.game.name!="Nebula"||item.game.token!=sku||item.family!=family)return false;
+        var pc=payload.Replace("\"isXPA\":true","\"isXPA\":false");
+        if(pc==payload||XboxSummary172(number,sku,pc)==null)return false;
         foreach(var invalid in new[]{payload.Replace("true","false"),payload.Replace("PC","XCloud"),
+            pc.Replace("PC","XCloud"),pc.Replace("\"isXPA\":false","\"isXPA\":1"),pc.Replace("true","false"),
             payload.Replace("GAME","DLC"),payload.Replace(number,"456"),payload.Replace(family,"../outside"),
             payload.Replace("XBOXTITLEID","PACKAGEFAMILYNAME"),payload.Replace(sku,"9ABCDEF54321"),"{","null"}){
             if(XboxSummary172(number,sku,invalid)!=null)return false;

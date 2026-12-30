@@ -117,7 +117,11 @@ internal static partial class NativeStores160 {
         if(!XboxTitleId172(title))return null;
         var row=Field(CacheDocument172(text),"data")as Map;
         string family=CatalogFamily172(code,row);
-        if(family==""||!Object.Equals(Field(row,"isDownloadable"),true)||!Object.Equals(Field(row,"isXPA"),true))return null;
+        // Play Anywhere describes cross-platform licensing, not PC support.
+        // The caller already requires an owned Windows release or an explicit
+        // opt-in subscription review. Require a real downloadable PC SKU and
+        // both ID round trips even when the product does not offer XPA.
+        if(family==""||!Object.Equals(Field(row,"isDownloadable"),true)||!(Field(row,"isXPA") is bool))return null;
         var numbers=Rows(row,"alternateIds").Where(x=>Value(x,"idType")=="XBOXTITLEID").Select(x=>Value(x,"id")).ToArray();
         if(numbers.Length!=1||numbers[0]!=title)return null;
         var card=new Title("Xbox",code,Value(row,"title")){catalog=title};

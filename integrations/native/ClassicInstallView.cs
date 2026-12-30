@@ -212,6 +212,8 @@ internal sealed partial class ClassicInstall {
     void Back(){
         if(savingList)return;
         if(page=="catalog"){Downloads();return;}
+        if(page=="catalog-xbox"){Lists176(2);return;}
+        if(listChoice==2&&(page=="catalog-review"||page=="catalog-wait")){XboxSources188(xboxPicker188?0:1);return;}
         if(page=="catalog-epic-detail"){cover.Source=null;Show("catalog-epic",epicAt178);return;}
         if(page=="catalog-epic"){epic178=null;Lists176(5);return;}
         if(BackExport186())return;

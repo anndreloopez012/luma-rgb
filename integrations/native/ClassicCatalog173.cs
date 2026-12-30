@@ -73,7 +73,7 @@ internal static partial class NativeStores160 {
         Title[] reviewable=null;
         try{
             var seen=direct.Where(g=>g.source=="Steam").ToDictionary(g=>g.id,g=>new Title("Steam",g.token,g.name));
-            reviewable=Verify176("Steam",SteamProducts180(),seen,WithXboxCodes(installed));
+            reviewable=Verify176("Steam",ReviewSteamProducts188(),seen,WithXboxCodes(installed));
         }catch(IOException){}catch(InvalidDataException){}catch(UnauthorizedAccessException){}
         if(!NativeLibrary159.LocalFile(archive,MaxBytes)||Saved().Length==0){
             Console.WriteLine("PENDING: no local reference saved in Preview/Stores.");
@@ -134,7 +134,7 @@ internal static partial class NativeStores160 {
         if(reviewable!=null){
             var ids=new HashSet<string>(unresolved);
             int overlap=reviewable.Count(g=>ids.Contains(g.token));
-            Console.WriteLine("Optional Steam package review, unverified: matches={0}/{1}, candidates={2}, other IDs={3}. None added.",
+            Console.WriteLine("Optional Steam local review, unverified: matches={0}/{1}, candidates={2}, other IDs={3}. None added.",
                 overlap,unresolved.Length,reviewable.Length,reviewable.Length-overlap);
         }
         if(xboxMap>=0)Console.WriteLine("Missing Xbox games with two-way Windows metadata only: {0}/{1}. Not added.",xboxMap,missing.Count(g=>g.source=="Xbox")-aliases.Count);
