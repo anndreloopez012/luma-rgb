@@ -1,5 +1,5 @@
 ﻿#ifdef NativeCandidate179
-#define NativeRevision "188"
+#define NativeRevision "189"
 #if defined(PlaynitePath) || defined(SignedCore) || defined(SplitMedia) || defined(SignedWidget) || defined(DevelopmentWidget)
 #error NativeCandidate179 is a separate, unsigned, native-only test package.
 #endif
