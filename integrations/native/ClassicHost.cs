@@ -557,6 +557,9 @@ internal sealed partial class ClassicHost:IDisposable {
             }
             var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};
             using(var host=new ClassicHost(false)){
+                // Read the existing bridge, without starting a second tray or pad driver.
+                var source=new PreviewPads188();
+                host.bridge=source.Read;
                 return app.Run(host.MakeWindow());
             }
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}

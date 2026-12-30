@@ -7,7 +7,9 @@ using Seat=Luz.LivePad62;
 internal sealed partial class ClassicController {
     internal Func<Frame> Bridge;
     internal bool RepeatUp;
-    readonly long[] session=new long[8];
+    readonly long[] session=new long[8],route188=new long[8];
+    readonly int[] player188=new int[8];
+    readonly bool[] legacy188=new bool[8];
     readonly int[] seen=new int[8];
     bool bridged;
     long lastFrame183;
@@ -79,7 +81,13 @@ internal sealed partial class ClassicController {
             long id=session[i];if(id==0)continue;
             int n=0;
             for(;n<frame.pads.Length;n++)if((usable&(1<<n))!=0&&frame.pads[n].session81==id)break;
-            if(n==frame.pads.Length)Drop(i);
+            // A route or player may be reassigned without a USB disconnect.
+            // The new owner has to return to neutral before it can act.
+            if(n==frame.pads.Length){Drop(i);continue;}
+            if(player188[i]!=frame.pads[n].player132||route188[i]!=frame.pads[n].route81||
+               legacy188[i]!=Legacy(frame.pads[n])){
+                Drop(i);usable&=~(1<<n);
+            }
         }
         var pick=new Choice183();
         for(int n=0;n<frame.pads.Length;n++){
@@ -91,6 +99,7 @@ internal sealed partial class ClassicController {
                 slot=Array.IndexOf(session,0L);
                 if(slot<0)continue;
                 session[slot]=p.session81;seen[slot]=legacy?p.sequence152:p.stamp161;oldAccept[slot]=p.accept152;
+                player188[slot]=p.player132;route188[slot]=p.route81;legacy188[slot]=legacy;
             }
             int mask=p.mask161;
             if(legacy){
@@ -121,6 +130,7 @@ internal sealed partial class ClassicController {
 internal sealed partial class ClassicHost {
     static void CheckLibraryPads(){
         CheckCoop183();
+        CheckPreviewPads188();
         long now=10*TimeSpan.TicksPerSecond;
         var control=new ClassicController();
         var pads=Enumerable.Range(1,8).Select(i=>new Seat{session81=i,mask161=0}).ToArray();

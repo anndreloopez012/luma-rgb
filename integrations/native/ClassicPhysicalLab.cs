@@ -51,8 +51,11 @@ internal sealed partial class ClassicController {
 
 internal sealed partial class ClassicHost {
     static Frame PassiveBridge(){
+        return ReadChannel188(@"Local\Luma.Pads62");
+    }
+    static Frame ReadChannel188(string channel){
         try{
-            using(var file=MemoryMappedFile.OpenExisting(@"Local\Luma.Pads62",MemoryMappedFileRights.Read))
+            using(var file=MemoryMappedFile.OpenExisting(channel,MemoryMappedFileRights.Read))
             using(var reader=file.CreateViewAccessor(0,32768,MemoryMappedFileAccess.Read)){
                 for(int n=0;n<3;n++){
                     long stamp=reader.ReadInt64(0);int size=reader.ReadInt32(8);
@@ -68,7 +71,7 @@ internal sealed partial class ClassicHost {
                     return frame;
                 }
             }
-        }catch(IOException){}catch(UnauthorizedAccessException){}
+        }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
         return null;
     }
     static string PadKind(string value){
