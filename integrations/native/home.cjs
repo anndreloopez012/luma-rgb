@@ -32,10 +32,12 @@ function hint(name,h=31){
 }
 function icon(id,label){
  // The classic unread indicator uses the status palette's GlyphBrush
- // (#FF4ACAFF), independent of the player's button accent.
+ // (#FF4ACAFF), independent of the player's button accent. Keep the
+ // classic Segoe UI dot and its baseline. The arrow and bell use local
+ // vector geometry, so neither needs a font from the old launcher.
  const glyph={
-  Downloads:'<Path Width="27" Height="25" Margin="0,-.5,0,.5" Stretch="Fill" Fill="#D4F5FF" Data="M11.75,0 H16.5 V12.4 L21.3,7.3 L24.4,10.4 L14,20.5 L3.6,10.4 L6.7,7.3 L11.75,12.4 Z M0,15.7 H4.4 V21.85 H23.6 V15.7 H28 V23.6 Q28,26 25.6,26 H2.4 Q0,26 0,23.6 Z"/>',
-  Notifications:'<Grid Width="28" Height="28"><Path Fill="White" Data="M11.8,2.5 A2.2,2.5 0 1 1 16.2,2.5 C23,5.5 21.5,9.3 22,15 Q22.4,18.8 25.5,20.5 Q27,23.25 24.5,23.25 H3.5 Q1,23.25 2.5,20.5 Q5.6,18.8 6,15 C6.5,9.3 5,5.5 11.8,2.5 M10,24 H18 Q18,27 16,27 H12 Q10,27 10,24"/><Ellipse x:Name="Unread" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,.125,1" Width="10" Height="10" Fill="#FF4ACAFF"/></Grid>',
+  Downloads:'<Path Width="26.75" Height="25" Margin="0,-.5,0,.5" Stretch="Fill" Fill="#D4F5FF" Data="M11.75,0 H16.5 V12.2 L21.4,7.2 L24.6,10.4 L14,20.25 L3.4,10.4 L6.6,7.2 L11.75,12.2 Z M0,15.6 H4.35 V21.85 H23.65 V15.6 H28 V23.6 Q28,26 25.6,26 H2.4 Q0,26 0,23.6 Z"/>',
+  Notifications:'<Grid Width="28" Height="28"><Path Fill="White" Data="M11.8,2.5 A2.2,2.5 0 1 1 16.2,2.5 C22.5,4.5 21.75,10.5 22,15 Q22.05,18.5 25.5,20.5 Q27,23.25 24.5,23.25 H3.5 Q1,23.25 2.5,20.5 Q5.95,18.5 6,15 C6.25,10.5 5.5,4.5 11.8,2.5 M10,24.15 H18 Q18,26.8 16,26.8 H12 Q10,26.8 10,24.15"/><TextBlock x:Name="Unread" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-7" Text="&#x25CF;" FontSize="24" Foreground="#FF4ACAFF"/></Grid>',
   Menu:'<TextBlock FontFamily="Segoe MDL2 Assets" FontSize="28" Text="&#xE700;" Foreground="#F3F8FF" VerticalAlignment="Center" HorizontalAlignment="Center"/>'
  };
  // ClassicSession updates the button's Tag when activity changes.
