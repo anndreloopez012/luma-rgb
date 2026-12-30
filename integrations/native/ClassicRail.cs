@@ -64,6 +64,8 @@ internal static class ClassicRail {
 
     sealed class Tabs:Grid {
         internal readonly CheckBox[] items;
+        readonly ScrollViewer scroll;
+        bool followPending;
         internal Action<int> choose;
         internal int active;
         internal Tabs(Panel panel,string[] names){
@@ -75,9 +77,13 @@ internal static class ClassicRail {
             Children.Add(Prompt(panel,"LB",()=>Step(-1)));
             var next=Prompt(panel,"RB",()=>Step(1));Grid.SetColumn(next,2);Children.Add(next);
             var strip=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center};
-            var scroll=new ScrollViewer{Focusable=false,CanContentScroll=false,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,
+            scroll=new ScrollViewer{Focusable=false,CanContentScroll=false,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,
                 VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalContentAlignment=HorizontalAlignment.Center,Content=strip};
             Grid.SetColumn(scroll,1);Children.Add(scroll);
+            scroll.ScrollChanged+=delegate(object sender,ScrollChangedEventArgs e){
+                if(e.ExtentWidthChange!=0||e.ViewportWidthChange!=0)ShowActive();
+            };
+            IsVisibleChanged+=delegate{if(IsVisible)ShowActive();};
             // A local Foreground value would mask the checked and hover triggers.
             var baseStyle=new Style(typeof(CheckBox));
             baseStyle.Setters.Add(new Setter(CheckBox.ForegroundProperty,new SolidColorBrush(Color.FromRgb(242,249,255))));
@@ -99,7 +105,30 @@ internal static class ClassicRail {
         void Step(int delta){
             if(choose!=null&&items.Length>0)choose((active+items.Length+delta)%items.Length);
         }
-        internal void ShowActive(){if(active>=0&&active<items.Length)items[active].BringIntoView();}
+        // A label change can push the selected tab offscreen even without
+        // navigation. Wait for WPF to measure the new widths and follow only
+        // the final selection if several bumper presses came in together.
+        internal void ShowActive(){
+            if(followPending||active<0||active>=items.Length)return;
+            followPending=true;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,(Action)delegate{
+                followPending=false;
+                if(!IsLoaded||!IsVisible||active<0||active>=items.Length||scroll.ScrollableWidth<=0)return;
+                var item=items[active];
+                double width=scroll.ViewportWidth;
+                if(width<=0||item.ActualWidth<=0)return;
+                double left=VisualTreeHelper.GetOffset(item).X;
+                double right=left+item.ActualWidth;
+                double offset=scroll.HorizontalOffset;
+                // Keep enough space for the focus ring without moving an
+                // already visible tab under the pointer.
+                double margin=Math.Min(14,Math.Max(0,(width-item.ActualWidth)/2));
+                double next=left<offset+margin?left-margin:
+                    right>offset+width-margin?right+margin-width:offset;
+                next=Math.Max(0,Math.Min(scroll.ScrollableWidth,next));
+                if(Math.Abs(next-offset)>.25)scroll.ScrollToHorizontalOffset(next);
+            });
+        }
         internal bool Matches(string[] names){
             if(items.Length!=names.Length)return false;
             for(int i=0;i<names.Length;i++)if((string)items[i].Tag!=names[i])return false;
