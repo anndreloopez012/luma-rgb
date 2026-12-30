@@ -327,7 +327,7 @@ const Suite=(()=>{
   // Keep notices local to this authorized session. The first response is a
   // watermark so an existing library cannot generate a burst of old alerts.
   const eventKind71={
-    install:['Instalación',9],achievement:['Logro',1],friend:['Amigos',10],play:['Partida',6]
+    available:['Biblioteca',6],install:['Instalación',9],achievement:['Logro',1],friend:['Amigos',10],play:['Partida',6]
   };
   let feed71=[],known71=new Set(),eventBase71=false,polling71=false,feedVersion71=0,unread71=0,lastPoll71=0;
   let supported71=null,silence71=false;

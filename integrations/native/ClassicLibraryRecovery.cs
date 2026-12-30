@@ -82,6 +82,11 @@ internal sealed partial class ClassicHost {
         }
         var restored=Recover();
         Require(!NativeStores160.Recovered189&&Fingerprint(restored)==previous,"primary store rescan");
+        var tray=Luz.SharedShelf(Scan189(Library.Read()),TrayOrder());
+        var slots=tray.items.Values.Select(x=>x.native160.id).ToArray();
+        foreach(var row in ClassicArchive.MissingConsoles189())
+            Require(slots.Count(k=>k==row.id)==1,"tray missing offline console");
+        Console.WriteLine("PASS native tray retains disconnected consoles. Mobile cards: "+slots.Length);
         Console.WriteLine("PASS protected catalogue, exclusive lock fallback and unlock on rescan, {0} unchanged titles.",restored.Length);
     }
     static int LibraryRecovery(bool restart){

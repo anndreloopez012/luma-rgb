@@ -52,6 +52,24 @@ internal sealed partial class ClassicHost {
         var local=new Game("local_x","Páramo","Local","","",refuse);
         var extra=new Game("utility_77","Páramo","Steam","","",null);
         var remote=ClassicRemote.ProbeStream();
+        var id189="emu_switch_"+new string('b',24);
+        var detached189=new Game(id189,"Cielo","Nintendo Switch","","",null);
+        var ready189=new Game(id189,"Cielo","Nintendo Switch","","",refuse);
+        var feed189=new Luz.HubFeed173(null);
+        var order189=new Luz.NativeOrder159();
+        order189.Star(id189);
+        feed189.Shelf(new[]{detached189,extra},order189,0);
+        var mobile189=feed189.Current.items.Values.Single();
+        Require(mobile189.favorite&&!mobile189.installed&&mobile189.native160==detached189&&
+            ResolveIntent(new[]{detached189},id189,"Review")==detached189&&
+            ResolveIntent(new[]{detached189},id189,"Play")==null,"offline mobile console");
+        feed189.Shelf(new[]{ready189},order189,0);
+        Require(feed189.Current.items.Values.Single().installed&&feed189.Current.events.Single().kind=="available"&&
+            ResolveIntent(new[]{ready189},id189,"Review")==null,"reconnect console without stale review or install notice");
+        var second189="emu_switch_"+new string('c',24);
+        feed189.Shelf(new[]{detached189,new Game(second189,"Horizonte","Nintendo Switch","","",null)},order189,1);
+        feed189.Shelf(new[]{ready189,new Game(second189,"Horizonte","Nintendo Switch","","",refuse)},order189,1);
+        Require(feed189.Current.events.Single().title=="2 juegos disponibles de nuevo","one notification per reconnected volume scan");
         var set=new[]{game,review,local,extra,remote};
         Require(ResolveIntent(set,game.id,"Play")==game&&ResolveIntent(set,review.id,"Review")==review,"resolve by opaque ID");
         Require(ResolveIntent(set,game.guid,"Stream")==game&&ResolveIntent(set,game.id,"Stream")==null,"stream by guid only");

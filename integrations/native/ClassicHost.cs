@@ -149,7 +149,9 @@ internal sealed partial class ClassicHost:IDisposable {
         return rows.ToArray();
     }
     static Game[] Read(){
-        var local=NativeLibrary159.Read();
+        return Scan189(NativeLibrary159.Read());
+    }
+    internal static Game[] Scan189(Game[] local){
         var remote=NativeStores160.Read(local,false);
         return KeepConsoleCards189(local.Concat(remote).Concat(ClassicRemote.Read()).Concat(ClassicArchive.Tools()),ClassicArchive.MissingConsoles189());
     }

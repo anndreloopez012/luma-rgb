@@ -89,10 +89,12 @@ partial class Luz {
             var games=await Task.Run(()=>NativeLibrary159.Read());
             if(ticket!=trayScan160||stopSheet154||IsDisposed||HasNative159)return;
             nativeList159=games;
-            TrayShelf160(games,ticket);
 #if LUMA_PARITY
-            var all=await Task.Run(()=>games.Concat(NativeStores160.Read(games,false)).Concat(ClassicRemote.Read()).ToArray());
+            // Send one complete shelf. The transient installed-only list used to
+            // drop the player's archived cards and invalidate mobile taps.
+            var all=await Task.Run(()=>ClassicHost.Scan189(games));
 #else
+            TrayShelf160(games,ticket);
             var all=await Task.Run(()=>games.Concat(NativeStores160.Read(games,false)).ToArray());
 #endif
             TrayShelf160(all,ticket);

@@ -41,6 +41,7 @@ partial class Luz {
                 if(!members.TryGetValue(player,out counters))members[player]=counters=new Dictionary<string,Score>();
                 seat=player;pid=0;birth=0;
             }else{full.events=Current.events;full.profile175=Current.profile175;full.command179=Current.command179;}
+            int connected=0;string consoleName="";
             foreach(var pair in full.items){
                 Score count;
                 var item=pair.Value;
@@ -51,8 +52,13 @@ partial class Luz {
                 }
                 Entry old;
                 if(same&&Current.items.TryGetValue(pair.Key,out old)&&old.source==item.source&&old.storeId==item.storeId&&
-                    !old.installed&&item.installed)full.events=Add(full.events,"install","Instalado · "+item.name);
+                    !old.installed&&item.installed){
+                    if(ClassicHost.OfflineConsole189(old.native160)){connected++;consoleName=item.name;}
+                    else full.events=Add(full.events,"install","Instalado · "+item.name);
+                }
             }
+            if(connected>0)full.events=Add(full.events,"available",connected==1?
+                "Disponible de nuevo · "+consoleName:connected+" juegos disponibles de nuevo");
             Send(full);
         }
         Entry Find(Game game,int player){
