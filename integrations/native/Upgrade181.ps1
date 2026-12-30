@@ -19,12 +19,18 @@ param(
     [string]$PosterCache,
     [switch]$LibraryDetails,
     [switch]$ClientAwards,
+    [string]$Backup189,
+    [ValidatePattern('\A[0-9a-f]{64}\z')][string]$BackupSHA256,
     [ValidatePattern('\A[0-9a-f]{64}\z')][string]$OfflineProbe182,
     [ValidatePattern('\A[a-f0-9]{32}\z')][string]$Trial
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version 3
 if(!$IsWindows){throw 'Use PowerShell 7 on Windows'}
+if([bool]$Backup189 -ne [bool]$BackupSHA256 -or
+   ($Backup189 -and ($Action -notin 'Apply','Check' -or $PosterCache -or $LibraryDetails -or $ClientAwards))){
+    throw 'Choose either a pinned Luma backup or a fresh import, not both.'
+}
 $lab=$PSBoundParameters.ContainsKey('Trial')
 if($PSBoundParameters.ContainsKey('OfflineProbe182') -and (!$lab -or !$OfflineProbe182)){throw 'Offline validation requires a private trial'}
 if($lab){
@@ -410,7 +416,11 @@ function New-Profile181([string]$Stage){
         if(Test-Path -LiteralPath "$install\Console\library.json"){throw 'Reconcile existing native and legacy catalogues before migrating'}
         return $false
     }
-    if(Test-Path -LiteralPath "$install\Console\library.json"){
+    if($Backup189){
+        . "$PSScriptRoot\Recovery189.ps1"
+        [void](Expand-VerifiedCatalog189 -Path $Backup189 -Base $Stage -Digest $BackupSHA256)
+        Confirm-Path181 "$Stage\Preview" -Folder
+    }elseif(Test-Path -LiteralPath "$install\Console\library.json"){
         Confirm-Path181 "$install\Console\library.json"
         $catalogScript="$PSScriptRoot\Catalog181.ps1"
         Confirm-Path181 $catalogScript
@@ -447,6 +457,15 @@ function New-Profile181([string]$Stage){
     $true
 }
 
+if($Backup189){
+    if([IO.Path]::GetExtension($Backup189) -ine '.lumacatalog' -or
+       $Backup189.StartsWith("$install\",'OrdinalIgnoreCase') -or $Backup189.StartsWith("$txn\",'OrdinalIgnoreCase') -or
+       (Test-Path -LiteralPath "$install\Preview")){throw 'Use a separate backup. An existing player profile cannot be replaced.'}
+    Confirm-Path181 $Backup189
+    if((Get-Item -LiteralPath $Backup189).Length -gt 2GB -or (Get-Hash181 $Backup189) -ine $BackupSHA256){
+        throw 'The selected backup has changed.'
+    }
+}
 Confirm-Path181 $home181 -Folder
 Confirm-Path181 $startup181 -Folder
 Confirm-Path181 $install -Folder

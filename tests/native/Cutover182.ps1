@@ -19,6 +19,8 @@ param(
     [ValidatePattern('\A[a-z0-9_-]+(?:\\[a-z0-9_-]+)*\z')][string]$PosterCache,
     [switch]$LibraryDetails,
     [switch]$ClientAwards,
+    [string]$Backup189,
+    [ValidatePattern('\A[0-9a-f]{64}\z')][string]$BackupSHA256,
     [ValidatePattern('\A[0-9a-f]{32}\z')][string]$Trial
 )
 $ErrorActionPreference='Stop'
@@ -55,6 +57,11 @@ function Copy-Checked182([string]$File,[string]$To,[string]$Digest){
     if((Hash182 $To) -ine $before -or (Hash182 $File) -ine $before){throw 'Source changed during rehearsal'}
 }
 if((Hash182 $manifest) -ine $ManifestSHA256){throw 'Check the trusted manifest digest'}
+if([bool]$Backup189 -ne [bool]$BackupSHA256 -or
+   ($Backup189 -and ($LibraryDetails -or $ClientAwards -or $PosterCache -or
+    $Backup189 -notmatch '\A[A-Za-z]:\\[^"\r\n]+\.lumacatalog\z' -or (Hash182 $Backup189) -ine $BackupSHA256))){
+    throw 'Invalid standalone recovery parameters.'
+}
 $native=@'
 using System;
 using System.ComponentModel;
@@ -117,6 +124,7 @@ if(!$worker){
     if($LibraryDetails){$cmd+=' -LibraryDetails'}
     if($ClientAwards){$cmd+=' -ClientAwards'}
     if($PosterCache){$cmd+=' -PosterCache '+$PosterCache}
+    if($Backup189){$cmd+=' -Backup189 "'+$Backup189+'" -BackupSHA256 '+$BackupSHA256}
     $exitCode=[Desktop182]::Run($desktop,"$PSHOME\pwsh.exe",$cmd,$base)
     try{
         if(Test-Path -LiteralPath "$base\result.txt"){Get-Content -LiteralPath "$base\result.txt"}
@@ -163,6 +171,10 @@ try{
     }
     $profiles='Hub\Local\biblioteca-local159.json','Hub\Local\jugador-activo160.txt','Hub\Local\jugador-2-160.json','Hub\Local\jugador-3-160.json','Hub\Local\jugador-4-160.json'
     $exports='Integraciones\Playnite\LumaInicio.exe','Console\library.json','Console\players120.json','Modules\emulators.json'
+    if($Backup189){
+        $profiles=@()
+        $exports=@('Integraciones\Playnite\LumaInicio.exe')
+    }
     foreach($file in $allowed+$profiles+$exports){
         if(Test-Path -LiteralPath "$live\$file"){Copy-Checked182 "$live\$file" "$app\$file"}
     }
@@ -305,6 +317,16 @@ public static class Probe182 {
     }
     if($LibraryDetails){$args182.LibraryDetails=$true}
     if($ClientAwards){$args182.ClientAwards=$true}
+    if($Backup189){
+        $args182.Backup189=$Backup189
+        $args182.BackupSHA256='0'*64
+        $failed=$false
+        try{[void](& $cutover @args182 -Action Check)}catch{if($_.Exception.Message -eq 'The selected backup has changed.'){$failed=$true}else{throw}}
+        if(!$failed -or (Test-Path -LiteralPath "$base\LumaUpgrade181") -or (Test-Path -LiteralPath "$app\Preview")){throw 'Unpinned backup was accepted.'}
+        $args182.BackupSHA256=$BackupSHA256
+        Report182 'PASS rejected changed archive before editing the installation'
+        Report182 'PASS native backup only, no exported catalogue, player files or emulator index supplied'
+    }
     $plan=& $cutover @args182 -Action Check
     if($plan.State -cne 'Ready' -or $plan.Panels -ne 3 -or $plan.Bridges -ne 2 -or
         !$plan.Tray -or !$plan.Stream -or $plan.Controller -cne 'External'){throw 'Plan differs from expected installation'}

@@ -97,46 +97,7 @@ function Save-Catalog182([string]$Source,[string]$Target){
         }
     }finally{$container.Dispose()}
 }
-function Read-Catalog182([string]$Path,[string]$Base){
-    Test-Location182 $Path
-    if((Get-Item -LiteralPath $Path).Length -gt 2GB){throw 'Archive too large.'}
-    $container=[IO.Compression.ZipFile]::OpenRead($Path)
-    $dst="$Base\Preview"
-    [void](New-Item -ItemType Directory -Path $dst)
-    try{
-        $size=0L;$count=0
-        if(!$container.Entries.Count -or $container.Entries.Count -gt 40032){throw 'Invalid catalogue length.'}
-        foreach($entry in $container.Entries){
-            if($entry.FullName -cne [string](++$count) -or $entry.Length -lt 1 -or $entry.Length -gt 17MB -or
-               ($size+=$entry.Length) -gt 2GB){throw 'Invalid catalogue entry.'}
-            $inputStream=$entry.Open()
-            try{
-                $buffer=[byte[]]::new($entry.Length)
-                for($offset=0;$offset -lt $buffer.Length;$offset+=$n){
-                    $n=$inputStream.Read($buffer,$offset,$buffer.Length-$offset)
-                    if(!$n){throw 'Truncated recovery record.'}
-                }
-                if($inputStream.ReadByte() -ne -1){throw 'Oversized recovery record.'}
-            }finally{$inputStream.Dispose()}
-            $plain=[Security.Cryptography.ProtectedData]::Unprotect($buffer,$entropy,$scope)
-            $index=[Array]::IndexOf($plain,[byte]0)
-            if($index -lt 1 -or $index -gt 100 -or $plain.Length-$index-1 -gt 16MB){throw 'Invalid record header.'}
-            $name=[Text.UTF8Encoding]::new($false,$true).GetString($plain,0,$index)
-            if($name -cnotmatch $pattern){throw 'Unexpected catalogue record.'}
-            $parent=Split-Path -LiteralPath "$dst\$name"
-            [void][IO.Directory]::CreateDirectory($parent)
-            Test-Location182 $parent -Folder
-            $out=[IO.File]::Open("$dst\$name",'CreateNew','Write','None')
-            try{$out.Write($plain,$index+1,$plain.Length-$index-1)}finally{$out.Dispose()}
-        }
-    }finally{$container.Dispose()}
-    $proofFile="$dst\catalog-proof181.dat"
-    Test-Location182 $proofFile
-    $proof=[Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($proofFile),[Text.Encoding]::UTF8.GetBytes('Luma.CatalogProof.181'),$scope)
-    $indexDoc=[Text.Encoding]::UTF8.GetString($proof)|ConvertFrom-Json -AsHashtable
-    if($count -ne 1+$indexDoc.hashes.Count){throw 'Extra records outside the verified inventory.'}
-    & $catalog -StageRoot $Base -VerifyOnly
-}
+. "$PSScriptRoot\Recovery189.ps1"
 Test-Location182 $build -Folder
 try{
     $inputFile=$File
@@ -147,7 +108,7 @@ try{
         Save-Catalog182 "$source\Preview" $inputFile
     }
     $check=New-Lab182
-    $verified=Read-Catalog182 $inputFile $check
+    $verified=Expand-VerifiedCatalog189 -Path $inputFile -Base $check
     if($Action -eq 'Save'){
         if($summary -cne $verified){throw 'Archive readback failed.'}
         [IO.File]::Copy($inputFile,$File)
