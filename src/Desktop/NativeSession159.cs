@@ -15,7 +15,14 @@ partial class Luz {
     void BindLibrary159(bool start){
         librarySignal159=new EventWaitHandle(false,EventResetMode.AutoReset,PanelBus154+"Library159");
         libraryWait159=ThreadPool.RegisterWaitForSingleObject(librarySignal159,delegate{
-            try{BeginInvoke(new Action(()=>{if(!stopSheet154&&!HasNative159)OpenNative159();else if(HasNative159)Focus154(native159.Handle);}));}
+            try{BeginInvoke(new Action(()=>{
+                if(stopSheet154||IsDisposed||Disposing||changing156||wide154!=null&&!Enabled)return;
+                // Bring the library through the same path as a local menu
+                // request. Simply focusing an existing library leaves the
+                // controller captured by a still-visible topmost sheet.
+                ++routeTicket154;
+                OpenNative159();
+            }));}
             catch(InvalidOperationException){}
         },null,Timeout.Infinite,false);
         GameExit155.NativeSession159=(image,pid,born)=>pid==nativePid159&&born==nativeBirth159&&

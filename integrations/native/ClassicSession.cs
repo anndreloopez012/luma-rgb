@@ -80,7 +80,7 @@ internal sealed partial class ClassicHost {
         if(absent<0||absent>3900)return false;
         return desktop||new[]{"steam","steamwebhelper","galaxyclient","epicgameslauncher","gamingapp"}.Contains(name);
     }
-    static bool ShouldRestore(long absent,IntPtr foreground){
+    internal static bool ShouldRestore(long absent,IntPtr foreground){
         if(foreground==IntPtr.Zero)return ReturnAllowed(absent,"",true);
         int pid;
         if(GetWindowThreadProcessId(foreground,out pid)==0||pid<=0)return false;
@@ -89,14 +89,20 @@ internal sealed partial class ClassicHost {
             return ReturnAllowed(absent,name,name=="explorer"&&IsDesktop(foreground));
         }
     }
-    void RestoreAfterGame(long absent){
+    int restoreGeneration189;
+    async void RestoreAfterGame(long absent){
+        int generation=++restoreGeneration189;
         try{
-            var foreground=GetForegroundWindow();
-            if(!ShouldRestore(absent,foreground))return;
             var window=W.Window.GetWindow(surface);
-            if(window==null||foreground!=GetForegroundWindow())return;
-            if(window.WindowState==W.WindowState.Minimized)window.WindowState=W.WindowState.Maximized;
-            window.Activate();
+            if(window==null||disposed||!window.IsVisible)return;
+            var handle=new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            await Luz.FollowLibrary189(handle,absent,Luz.InputStamp189(),
+                ()=>!disposed&&!shuttingDown&&window.IsVisible&&generation==restoreGeneration189&&
+                    playing179==null&&!launch.Active&&(overlayOwns179==null||!overlayOwns179()),
+                ()=>{
+                    if(window.WindowState==W.WindowState.Minimized)window.WindowState=W.WindowState.Maximized;
+                    window.Activate();
+                });
         }catch{}
     }
     async void Dispatch(Game g,string action){
@@ -108,6 +114,7 @@ internal sealed partial class ClassicHost {
         await RunSession(g,()=>ClassicRemote.Launch(g),GetForegroundWindow,RestoreAfterGame);
     }
     async Task RunSession(Game g,Func<string> start,Func<IntPtr> foreground,Action<long> restore){
+        ++restoreGeneration189;
         pending=true;music.SetActive(false);sky.SetActive(false);
         int ticket=launch.Show(g,Cover(g));
         if(!test)LoadSplash(g,ticket);

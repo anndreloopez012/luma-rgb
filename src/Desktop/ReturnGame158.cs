@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 partial class Luz {
-    // The process can exit well before Playnite's OnGameStopped callback.
+    // The process can exit well before the library receives the stop event.
     // 'Home' doubles as Resume while playing, so never use it for this handoff.
     [StructLayout(LayoutKind.Sequential)]struct LastInput158 {internal uint size,stamp;}
     [DllImport("user32.dll")]static extern bool GetLastInputInfo(ref LastInput158 info);
@@ -61,9 +61,23 @@ partial class Luz {
                 if(!HasNative159)OpenNative159();
                 if(!HasNative159)return;
                 var library=native159;
+#if LUMA_PARITY
+                uint input=InputTime158();
+                // Focus once while the explicit confirmation still owns the
+                // foreground. Release the modal sheet before checking again.
+                Focus154(library.Handle);
+                do{await Task.Delay(100);}
+                while(source.Alive&&watch.ElapsedMilliseconds<3900&&ticket==routeTicket154&&InputTime158()==input);
+                if(source.Alive||!HasNative159||native159!=library)return;
+                await FollowLibrary189(library.Handle,watch.ElapsedMilliseconds,input,
+                    ()=>ticket==routeTicket154&&!stopSheet154&&!changing156&&sheet154==null&&wide154==null&&
+                        HasNative159&&native159==library&&library.Running179==null,
+                    ()=>Focus154(library.Handle));
+#else
                 Focus154(library.Handle);
                 while(source.Alive&&watch.ElapsedMilliseconds<10000&&ticket==routeTicket154)await Task.Delay(100);
                 if(native159==library&&HasNative159&&ticket==routeTicket154&&GetForegroundWindow()==IntPtr.Zero)Focus154(library.Handle);
+#endif
                 return;
             }
 #if !LUMA_PARITY

@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using Game=NativeLibrary159.Entry;
+using Handoff189=Luz.LibraryFocus189;
 using Keys=System.Windows.Forms.Keys;
 
 internal sealed partial class ClassicHost {
@@ -61,6 +62,22 @@ internal sealed partial class ClassicHost {
             Require(ResolveIntent(set,entry.id,entry.start==null?"Review":"Play")==null,"private item "+entry.source);
         Require(ReturnAllowed(3900,"",true)&&ReturnAllowed(500,"steamwebhelper",false),"return on exit");
         Require(!ReturnAllowed(3901,"steam",true)&&!ReturnAllowed(120,"explorer",false)&&!ReturnAllowed(15,"editor",false),"respect other foreground");
+        var retry189=new Handoff189(450,101);
+        Require(retry189.Next(0,101,true,false,true)==Handoff189.Step.Restore,"foreground handoff after exit");
+        Require(retry189.Next(35,101,true,false,true)==Handoff189.Step.Wait,"do not repeat activation every frame");
+        Require(retry189.Next(160,101,true,true,false)==Handoff189.Step.Wait,"observe initial foreground");
+        Require(retry189.Next(580,101,true,false,true)==Handoff189.Step.Restore,"late store after game teardown");
+        Require(retry189.Next(650,101,true,true,false)==Handoff189.Step.Wait&&
+                retry189.Next(1900,101,true,true,false)==Handoff189.Step.Stop,"stable native library stops retries");
+        Require(new Handoff189(120,101).Next(250,102,true,false,true)==Handoff189.Step.Stop,"new input cancels return");
+        Require(new Handoff189(120,101).Next(250,101,true,false,false)==Handoff189.Step.Stop,"unrelated app cancels return");
+        Require(new Handoff189(120,101).Next(250,101,false,false,true)==Handoff189.Step.Stop,"new route, overlay or modal cancels return");
+        Require(new Handoff189(-1,101).Next(0,101,true,false,true)==Handoff189.Step.Stop,"background game without focus");
+        Require(new Handoff189(3800,101).Next(110,101,true,false,true)==Handoff189.Step.Stop,"game focus already expired");
+        var denied189=new Handoff189(0,101);
+        foreach(int ms in new[]{0,400,800,1200})
+            Require(denied189.Next(ms,101,true,false,true)==Handoff189.Step.Restore,"bounded activation retry "+ms);
+        Require(denied189.Next(1600,101,true,false,true)==Handoff189.Step.Stop,"stop if activation denied");
         ConsoleLibrary80.Catalog latest=null;
         onShelf=(entries,profile)=>latest=Luz.SharedShelf(entries,profile);
         order=new Luz.NativeOrder159();
