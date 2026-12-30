@@ -63,7 +63,10 @@ static class DesktopLab {
             try{
                 Console.WriteLine("Private desktop verified: "+name);
                 if(suite=="controllers")return Run("--lab-controllers");
-                else if(suite=="recovery"){Run("--lab-library");Run("--lab-restart");}
+                else if(suite=="recovery"){
+                    Run("--lab-library");Run("--lab-restart");
+                    if(File.Exists("Window188.png"))Run("--lab-window188");
+                }
                 else if(suite=="lists"){Run("--lab-lists");Run("--lab-lists-restart");}
                 else if(suite=="hub")Run("--lab-hub");
                 else if(suite=="parallel")Run("--lab-parallel");

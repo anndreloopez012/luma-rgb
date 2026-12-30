@@ -5,7 +5,8 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('\A[a-f0-9]{12}\z')][string]$Candidate,
     [Parameter(Mandatory)][ValidatePattern('\A[a-f0-9]{64}\z')][string]$ManifestSHA256,
-    [Parameter(Mandatory)][string]$File
+    [Parameter(Mandatory)][string]$File,
+    [string]$Reference
 )
 $ErrorActionPreference='Stop'
 if(!$IsWindows -or ![Environment]::Is64BitProcess){throw 'Windows x64 required.'}
@@ -41,13 +42,20 @@ try{
     if((Get-Item -LiteralPath $temp).FullName -ine $temp -or (Split-Path $temp -Parent) -ine (Split-Path $repo -Parent) -or
        (Get-ChildItem -LiteralPath $temp -Recurse -Force -Attributes ReparsePoint|Select-Object -First 1)){throw 'Unexpected extraction path.'}
     [IO.Directory]::Move($temp,"$lab\Preview")
+    if($Reference){
+        Assert-Local187 $Reference
+        $ref=Get-Item -LiteralPath $Reference -Force
+        if($ref.Extension -ine '.png' -or $ref.Length -gt 32MB -or $ref.LinkType){throw 'Expected a local PNG reference.'}
+        [IO.File]::Copy($ref.FullName,"$lab\Window188.png")
+    }
     $probe=@"
 using System;
 using System.Reflection;
 class Detached187 {
     [STAThread] static int Main(string[] args){
-        if(args.Length!=1 || Array.IndexOf(new[]{"--lab-inventory","--lab-library","--lab-restart"},args[0])<0)return 8;
+        if(args.Length!=1 || Array.IndexOf(new[]{"--lab-inventory","--lab-library","--lab-restart","--lab-window188"},args[0])<0)return 8;
         var a=Assembly.LoadFrom(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Luma.exe"));
+        if(args[0]=="--lab-window188")return Window188.Run(a);
         var host=a.GetType("ClassicHost",true);
         var entry=host.GetMethod("Main",BindingFlags.NonPublic|BindingFlags.Static);
         return (int)entry.Invoke(null,new object[]{args});
@@ -56,7 +64,12 @@ class Detached187 {
 "@
     Set-Content -LiteralPath "$lab\Detached187.cs" -Value $probe -Encoding utf8
     $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-    & $csc /nologo /target:exe /platform:x64 "/out:$lab\Luma.Native.exe" "$lab\Detached187.cs"
+    $fx=Split-Path $csc -Parent
+    $references=@('/r:System.Xaml.dll','/r:System.Drawing.dll')
+    foreach($assembly in 'PresentationCore','PresentationFramework','WindowsBase'){
+        $references+="/r:$fx\WPF\$assembly.dll"
+    }
+    & $csc /nologo /target:exe /platform:x64 @references "/win32manifest:$repo\src\Desktop\Luma.manifest" "/out:$lab\Luma.Native.exe" "$lab\Detached187.cs" "$PSScriptRoot\Window188.cs"
     if($LASTEXITCODE){throw 'Harness failed.'}
     & $csc /nologo /target:exe /platform:x64 "/out:$lab\DesktopLab.exe" "$repo\tests\native\DesktopLab.cs"
     if($LASTEXITCODE){throw 'Desktop harness failed.'}
@@ -68,6 +81,13 @@ class Detached187 {
         if($LASTEXITCODE){throw 'Local inventory failed.'}
         & .\DesktopLab.exe recovery
         if($LASTEXITCODE){throw 'Detached recovery failed.'}
+        if($Reference){
+            $report=Get-Content -LiteralPath "$lab\report.log"
+            if(!($report -match '^Best local registration .*: 23/23 regions$')){
+                throw 'Window alignment failed. Check the source collection, resolution, and theme.'
+            }
+            Write-Host 'PASS window geometry only. Review full pixel differences separately.'
+        }
     }finally{
         $env:LUMA_LAB_REQUIRE_ART186=$prior
         Pop-Location
